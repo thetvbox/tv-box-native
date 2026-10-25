@@ -48,7 +48,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
 - [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
-- [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). Still to do in the Supabase dashboard: enable the Apple provider in Auth (it is disabled) before native Sign in with Apple can work
+- [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
 - [ ] A.17 Web sign-in with a real Supabase session, so the web Shortcuts panel can manage tokens again after A.16 (it currently relies on anonymous access to `personal_access_tokens`)
 - [ ] A.18 Lock down the other open tables (`expo_push_tokens`, push subscriptions, follows and the rest) the same way, once the web app has real sign-in
 - [ ] A.15 Review follow-ups:
