@@ -48,11 +48,11 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
 - [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
-- [ ] A.16 Apply to production and verify: migrations `native_auth_foundation`, `claim_account_by_email`, `harden_account_identity`, `lock_down_personal_access_tokens`, then deploy the `passkey-*` and `link-account` functions
+- [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). Still to do in the Supabase dashboard: enable the Apple provider in Auth (it is disabled) before native Sign in with Apple can work
 - [ ] A.17 Web sign-in with a real Supabase session, so the web Shortcuts panel can manage tokens again after A.16 (it currently relies on anonymous access to `personal_access_tokens`)
 - [ ] A.18 Lock down the other open tables (`expo_push_tokens`, push subscriptions, follows and the rest) the same way, once the web app has real sign-in
 - [ ] A.15 Review follow-ups:
-  - Before deploying A.14: confirm "Confirm email" is on in the production Auth settings, and that no case-insensitive duplicate emails or usernames exist
+  - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
   - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it
   - Rate-limit `passkey-login-options`
   - Add `Localizable.xcstrings` to the app target
