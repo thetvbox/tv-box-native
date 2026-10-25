@@ -1,0 +1,143 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+@MainActor
+struct ListsStoreTests {
+    private let userID = DataFixtures.userID
+    private let show = ShowRef(id: 1, name: "Severance", posterPath: nil)
+    private let list = DataFixtures.list(name: "Favourites")
+
+    private func makeStore(count: Int = 2) -> (ListsStore, FakeListsBackend) {
+        let backend = FakeListsBackend(lists: [ShowListSummary(list: list, itemCount: count)])
+        return (ListsStore(backend: backend, userID: userID), backend)
+    }
+
+    @Test func loadingReadsTheUsersLists() async {
+        let (store, _) = makeStore()
+        await store.load()
+
+        #expect(store.phase == .loaded)
+        #expect(store.lists.map(\.itemCount) == [2])
+    }
+
+    @Test func aFailedLoadReportsTheError() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+        await store.load()
+        #expect(store.phase == .failed)
+        #expect(store.errorMessage == "boom")
+    }
+
+    @Test func loadingMembershipReadsTheListsHoldingTheShow() async {
+        let (store, backend) = makeStore()
+        backend.membership = [list.id]
+        await store.loadMembership(showID: 1)
+        #expect(store.membership == [list.id])
+    }
+
+    @Test func aFailedMembershipLoadReportsTheError() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+        await store.loadMembership(showID: 1)
+        #expect(store.errorMessage == "boom")
+    }
+
+    @Test func creatingAListPutsItFirstWithNoShows() async {
+        let (store, _) = makeStore()
+        await store.load()
+
+        let created = await store.create(name: "Comfort", description: nil)
+
+        #expect(created?.name == "Comfort")
+        #expect(store.lists.first?.list.name == "Comfort")
+        #expect(store.lists.first?.itemCount == 0)
+        #expect(store.lists.count == 2)
+    }
+
+    @Test func aFailedCreateReturnsNil() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+        #expect(await store.create(name: "Comfort", description: nil) == nil)
+        #expect(store.errorMessage == "boom")
+        #expect(store.lists.isEmpty)
+    }
+
+    @Test func deletingRemovesTheList() async {
+        let (store, backend) = makeStore()
+        await store.load()
+
+        #expect(await store.delete(id: list.id))
+
+        #expect(store.lists.isEmpty)
+        #expect(backend.deletedLists == [list.id])
+    }
+
+    @Test func aFailedDeleteBringsTheListBack() async {
+        let (store, backend) = makeStore()
+        await store.load()
+        backend.failure = TestError()
+
+        #expect(await !store.delete(id: list.id))
+
+        #expect(store.lists.count == 1)
+        #expect(store.errorMessage == "boom")
+    }
+
+    @Test func togglingAddsTheShowAndCountsIt() async {
+        let (store, backend) = makeStore(count: 2)
+        await store.load()
+
+        let toggled = await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
+
+        #expect(toggled)
+        #expect(store.membership == [list.id])
+        #expect(store.lists.first?.itemCount == 3)
+        #expect(backend.addedShows.map(\.showID) == [1])
+    }
+
+    @Test func togglingAMemberTakesTheShowOffAndCountsIt() async {
+        let (store, backend) = makeStore(count: 2)
+        backend.membership = [list.id]
+        await store.load()
+        await store.loadMembership(showID: 1)
+
+        await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
+
+        #expect(store.membership.isEmpty)
+        #expect(store.lists.first?.itemCount == 1)
+        #expect(backend.removedShows == [1])
+    }
+
+    @Test func theCountNeverGoesBelowZero() async {
+        let (store, backend) = makeStore(count: 0)
+        backend.membership = [list.id]
+        await store.load()
+        await store.loadMembership(showID: 1)
+
+        await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
+
+        #expect(store.lists.first?.itemCount == 0)
+    }
+
+    @Test func togglingOtherListsLeavesTheirCountsAlone() async {
+        let (store, _) = makeStore(count: 2)
+        await store.load()
+        await store.toggle(show: show, onList: UUID(), at: Date(timeIntervalSince1970: 0))
+        #expect(store.lists.first?.itemCount == 2)
+    }
+
+    @Test func aFailedToggleRestoresMembershipAndCounts() async {
+        let (store, backend) = makeStore(count: 2)
+        await store.load()
+        backend.failure = TestError()
+
+        let toggled = await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
+
+        #expect(!toggled)
+        #expect(store.membership.isEmpty)
+        #expect(store.lists.first?.itemCount == 2)
+        #expect(store.errorMessage == "boom")
+    }
+}

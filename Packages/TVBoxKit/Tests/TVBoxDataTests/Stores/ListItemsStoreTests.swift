@@ -1,0 +1,102 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+@MainActor
+struct ListItemsStoreTests {
+    private let listID = UUID()
+    private let show = ShowRef(id: 1, name: "Severance", posterPath: nil)
+
+    private func makeStore(items: [ShowListItem] = []) -> (ListItemsStore, FakeListsBackend) {
+        let backend = FakeListsBackend(items: items)
+        return (ListItemsStore(backend: backend, listID: listID), backend)
+    }
+
+    @Test func loadingReadsTheListsShows() async {
+        let (store, _) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1), DataFixtures.listItem(list: UUID(), show: 2)])
+        await store.load()
+
+        #expect(store.phase == .loaded)
+        #expect(store.items.map(\.showID) == [1])
+    }
+
+    @Test func aFailedLoadReportsTheError() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+        await store.load()
+        #expect(store.phase == .failed)
+        #expect(store.errorMessage == "boom")
+    }
+
+    @Test func addingPutsTheShowFirstAndSavesIt() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 2)])
+        await store.load()
+
+        #expect(await store.add(show: show, at: Date(timeIntervalSince1970: 0)))
+
+        #expect(store.items.map(\.showID) == [1, 2])
+        #expect(backend.addedShows.map(\.showID) == [1])
+    }
+
+    @Test func addingAShowAlreadyOnTheListChangesNothing() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1)])
+        await store.load()
+
+        #expect(await store.add(show: show, at: Date(timeIntervalSince1970: 0)))
+
+        #expect(store.items.count == 1)
+        #expect(backend.addedShows.isEmpty)
+    }
+
+    @Test func aFailedAddRestoresTheItems() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+
+        #expect(await !store.add(show: show, at: Date(timeIntervalSince1970: 0)))
+
+        #expect(store.items.isEmpty)
+        #expect(store.errorMessage == "boom")
+    }
+
+    @Test func removingTakesTheShowOffTheList() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1)])
+        await store.load()
+
+        #expect(await store.remove(showID: 1))
+
+        #expect(store.items.isEmpty)
+        #expect(backend.removedShows == [1])
+        #expect(store.undo.current == nil)
+    }
+
+    @Test func removingAShowThatIsNotOnTheListSucceedsQuietly() async {
+        let (store, backend) = makeStore()
+        #expect(await store.remove(showID: 9))
+        #expect(backend.removedShows.isEmpty)
+    }
+
+    @Test func aFailedRemovalBringsTheShowBack() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1)])
+        await store.load()
+        backend.failure = TestError()
+
+        #expect(await !store.remove(showID: 1, undoMessage: "Removed"))
+
+        #expect(store.items.count == 1)
+        #expect(store.errorMessage == "boom")
+        #expect(store.undo.current == nil)
+    }
+
+    @Test func undoingARemovalPutsTheShowBack() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1, name: "Severance")])
+        await store.load()
+        await store.remove(showID: 1, undoMessage: "Removed")
+        #expect(store.undo.current?.message == "Removed")
+
+        await store.undo.perform()
+
+        #expect(store.items.map(\.showName) == ["Severance"])
+        #expect(backend.addedShows.map(\.showID) == [1])
+    }
+}

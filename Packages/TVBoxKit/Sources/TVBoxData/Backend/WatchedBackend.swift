@@ -1,0 +1,26 @@
+import Foundation
+
+/// Reads and writes the episodes a user has watched.
+public nonisolated protocol WatchedBackend: Sendable {
+    func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched]
+    func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched]
+    func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>]
+    func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched]
+    func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws
+    func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary]
+    func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary]
+}
+
+public extension WatchedBackend {
+    func fetch(userID: UUID, showID: Int) async throws -> [EpisodeWatched] {
+        try await fetch(userID: userID, showID: showID, limit: DataLimits.activityFetch)
+    }
+
+    func fetchRecent(userID: UUID, datedOnly: Bool = false) async throws -> [EpisodeWatched] {
+        try await fetchRecent(userID: userID, datedOnly: datedOnly, limit: DataLimits.activityFetch)
+    }
+
+    func fetchRecentAllUsers() async throws -> [WithUser<EpisodeWatched>] {
+        try await fetchRecentAllUsers(limit: DataLimits.groupWatchedFetch)
+    }
+}

@@ -7,6 +7,11 @@ public struct RecordedRequest: Sendable {
     public let query: String
     public let body: String
 
+    /// The query string with percent-escapes removed, for readable assertions.
+    public var decodedQuery: String {
+        query.removingPercentEncoding ?? query
+    }
+
     init(_ request: URLRequest) {
         method = request.httpMethod ?? ""
         path = request.url?.path ?? ""

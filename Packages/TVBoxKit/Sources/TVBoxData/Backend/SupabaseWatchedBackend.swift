@@ -1,0 +1,81 @@
+import Foundation
+import Supabase
+
+/// Stores watched episodes in `episode_watched` and reads its per-show summary views.
+public nonisolated final class SupabaseWatchedBackend: WatchedBackend {
+    private let client: SupabaseClient
+
+    public init(client: SupabaseClient) {
+        self.client = client
+    }
+
+    public func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.episodeWatched)
+                .select(DataSchema.Select.all, count: .exact)
+                .eq(DataSchema.Column.userID, value: userID)
+                .eq(DataSchema.Column.showID, value: showID)
+                .order(DataSchema.Column.watchedAt, ascending: false)
+                .order(DataSchema.Column.seasonNumber, ascending: false)
+                .order(DataSchema.Column.episodeNumber, ascending: false)
+                .range(from: from, to: to)
+        }
+    }
+
+    public func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            var query = client.from(DataSchema.Table.episodeWatched)
+                .select(DataSchema.Select.all, count: .exact)
+                .eq(DataSchema.Column.userID, value: userID)
+            if datedOnly { query = query.eq(DataSchema.Column.watchedAtUnknown, value: false) }
+            return query
+                .order(DataSchema.Column.watchedAt, ascending: false)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
+    }
+
+    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.episodeWatched)
+                .select(DataSchema.Select.withUsername, count: .exact)
+                .order(DataSchema.Column.watchedAt, ascending: false)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
+    }
+
+    public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
+        guard !rows.isEmpty else { return [] }
+        return try await SupabaseRows.rows(
+            client.from(DataSchema.Table.episodeWatched)
+                .upsert(rows.map { try SupabaseRows.payload(of: $0) }, onConflict: DataSchema.Conflict.userEpisode)
+                .select()
+        )
+    }
+
+    public func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
+        guard !episodes.isEmpty else { return }
+        let match = episodes
+            .map { "and(\(DataSchema.Column.seasonNumber).eq.\($0.season),\(DataSchema.Column.episodeNumber).eq.\($0.episode))" }
+            .joined(separator: ",")
+        try await client.from(DataSchema.Table.episodeWatched)
+            .delete(returning: .minimal)
+            .eq(DataSchema.Column.userID, value: userID)
+            .eq(DataSchema.Column.showID, value: showID)
+            .or(match)
+            .execute()
+    }
+
+    public func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
+        try await SupabaseRows.rows(
+            client.from(DataSchema.Table.watchSummary).select().eq(DataSchema.Column.userID, value: userID)
+        )
+    }
+
+    public func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {
+        try await SupabaseRows.rows(
+            client.from(DataSchema.Table.undatedSummary).select().eq(DataSchema.Column.userID, value: userID)
+        )
+    }
+}

@@ -1,0 +1,53 @@
+import Foundation
+import TVBoxData
+
+/// In-memory watched-episode backend; it can be told to fail.
+public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
+    public var episodes: [EpisodeWatched]
+    public var failure: (any Error)?
+    public var deleteFailure: (any Error)?
+
+    public private(set) var upserted: [[EpisodeWatched]] = []
+    public private(set) var deleted: [[EpisodeKey]] = []
+
+    public init(episodes: [EpisodeWatched] = []) {
+        self.episodes = episodes
+    }
+
+    public func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
+        if let failure { throw failure }
+        return episodes.filter { $0.userID == userID && $0.showID == showID }
+    }
+
+    public func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
+        if let failure { throw failure }
+        return episodes.filter { $0.userID == userID && (!datedOnly || !$0.watchedAtUnknown) }
+    }
+
+    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>] {
+        if let failure { throw failure }
+        return episodes.map { WithUser(row: $0, username: "ada") }
+    }
+
+    public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
+        if let failure { throw failure }
+        upserted.append(rows)
+        return rows
+    }
+
+    public func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
+        if let failure { throw failure }
+        if let deleteFailure { throw deleteFailure }
+        deleted.append(episodes)
+    }
+
+    public func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
+        if let failure { throw failure }
+        return []
+    }
+
+    public func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {
+        if let failure { throw failure }
+        return []
+    }
+}

@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+@MainActor
+struct SupabaseListsBackendTests {
+    private let userID = DataFixtures.userID
+    private let listID = UUID()
+
+    private func makeBackend(
+        _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
+    ) -> (SupabaseListsBackend, StubServer) {
+        let server = StubServer(handler: handler)
+        return (SupabaseListsBackend(client: server.makeClient()), server)
+    }
+
+    private nonisolated func listJSON(counts: String?) -> String {
+        var fields = DataFixtures.listFields(id: listID)
+        if let counts { fields["show_list_items"] = [["count": Int(counts) ?? 0]] }
+        return DataFixtures.json(fields)
+    }
+
+    @Test func fetchingListsReadsTheItemCounts() async throws {
+        let (backend, server) = makeBackend { _ in .json("[\(self.listJSON(counts: "3")),\(self.listJSON(counts: nil))]") }
+        let lists = try await backend.fetchLists(userID: userID)
+
+        #expect(lists.map(\.itemCount) == [3, 0])
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/show_lists")
+        #expect(request.query.contains("user_id=eq.\(userID.uuidString)"))
+        #expect(request.query.contains("order=updated_at.desc"))
+    }
+
+    @Test func fetchingOneListReturnsItOrNil() async throws {
+        let (found, _) = makeBackend { _ in .json(self.listJSON(counts: nil)) }
+        #expect(try await found.fetchList(id: listID)?.id == listID)
+
+        let (missing, _) = makeBackend { _ in .noRows }
+        #expect(try await missing.fetchList(id: listID) == nil)
+    }
+
+    @Test func fetchingItemsReadsTheListsShowsNewestFirst() async throws {
+        let item = DataFixtures.json(DataFixtures.listItemFields(list: listID, show: 5))
+        let (backend, server) = makeBackend { _ in .json("[\(item)]") }
+        let items = try await backend.fetchItems(listID: listID)
+
+        #expect(items.map(\.showID) == [5])
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/show_list_items")
+        #expect(request.query.contains("list_id=eq.\(listID.uuidString)"))
+        #expect(request.query.contains("order=added_at.desc"))
+    }
+
+    @Test func membershipFiltersByTheListOwner() async throws {
+        let (backend, server) = makeBackend { _ in .json(#"[{"list_id":"\#(self.listID.uuidString)"}]"#) }
+        let membership = try await backend.fetchMembership(userID: userID, showID: 5)
+
+        #expect(membership == [listID])
+        let query = try #require(server.requests.first?.decodedQuery)
+        #expect(query.contains("show_id=eq.5"))
+        #expect(query.contains("show_lists.user_id=eq.\(userID.uuidString)"))
+        #expect(query.contains("show_lists!inner"))
+    }
+
+    @Test func creatingAListPostsItsNameAndOwner() async throws {
+        let (backend, server) = makeBackend { _ in .json(self.listJSON(counts: nil)) }
+        let list = try await backend.createList(userID: userID, name: "Favourites", description: "Best of")
+
+        #expect(list.id == listID)
+        let request = try #require(server.requests.first)
+        #expect(request.method == "POST")
+        #expect(request.body.contains(#""name":"Favourites""#))
+        #expect(request.body.contains(#""description":"Best of""#))
+        #expect(request.body.contains(#""user_id":"#))
+    }
+
+    @Test func deletingAListTargetsItById() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        try await backend.deleteList(id: listID)
+
+        let request = try #require(server.requests.first)
+        #expect(request.method == "DELETE")
+        #expect(request.query.contains("id=eq.\(listID.uuidString)"))
+    }
+
+    @Test func addingAShowUpsertsOnTheListAndShow() async throws {
+        let stored = DataFixtures.json(DataFixtures.listItemFields(list: listID, show: 5))
+        let (backend, server) = makeBackend { _ in .json(stored) }
+        let show = ShowRef(id: 5, name: "Show", posterPath: nil)
+        let draft = ShowListItem.draft(listID: listID, show: show, at: Date(timeIntervalSince1970: 0))
+        let item = try await backend.addShow(draft)
+
+        #expect(item.showID == 5)
+        let request = try #require(server.requests.first)
+        #expect(request.decodedQuery.contains("on_conflict=list_id,show_id"))
+        #expect(!request.body.contains(#""id":"#))
+    }
+
+    @Test func removingAShowTargetsTheListAndShow() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        try await backend.removeShow(listID: listID, showID: 5)
+
+        let request = try #require(server.requests.first)
+        #expect(request.method == "DELETE")
+        #expect(request.query.contains("list_id=eq.\(listID.uuidString)"))
+        #expect(request.query.contains("show_id=eq.5"))
+    }
+}

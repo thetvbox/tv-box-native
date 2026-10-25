@@ -22,7 +22,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         }
         do {
             let answer = try handler(RecordedRequest(request))
-            let headers = [StubConstants.contentTypeHeader: StubConstants.jsonContentType]
+            let headers = [StubConstants.contentTypeHeader: StubConstants.jsonContentType].merging(answer.headers) { _, new in new }
             guard let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: nil, headerFields: headers) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
                 return
