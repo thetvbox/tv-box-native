@@ -45,7 +45,9 @@ backend() {
     supabase start -x studio,imgproxy,mailpit,logflare,vector
     supabase migration up --local
     eval "$(supabase status -o env)"
-    psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+    for sql in supabase/tests/*.sql; do
+        psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
+    done
     mkdir -p "$BUILD_DIR"
     supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
     trap 'kill $! 2>/dev/null' EXIT

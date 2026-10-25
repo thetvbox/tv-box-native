@@ -30,7 +30,7 @@ Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web ap
 
 ```sh
 eval "$(supabase status -o env)"
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+for sql in supabase/tests/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"; done
 supabase functions serve &
 SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   deno test --allow-net --allow-env supabase/functions/tests/

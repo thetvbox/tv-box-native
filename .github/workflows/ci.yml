@@ -56,7 +56,7 @@ jobs:
       - name: Run the database tests
         run: |
           eval "$(supabase status -o env)"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+          for sql in supabase/tests/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"; done
 
       - name: Run the Edge Function tests
         run: |
