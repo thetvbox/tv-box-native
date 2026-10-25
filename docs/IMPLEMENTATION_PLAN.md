@@ -47,7 +47,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.13 Swift 6 language mode; accessibility identifiers shared with the UI tests; Reduce Motion and Dynamic Type fixes; one shared `AppEnvironment`; birthday must be picked; digits-only code entry; privacy manifest
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
 - [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
-- [ ] A.12 Real app icon asset and `DEVELOPMENT_TEAM` for device builds (one-off Xcode or portal task)
+- [ ] A.12 `DEVELOPMENT_TEAM` for device builds (the app icon is done, reused from the web app's `design/` sources); needs the 10-character Team ID from the Apple developer portal
 - [ ] A.15 Review follow-ups:
   - Before deploying A.14: confirm "Confirm email" is on in the production Auth settings, and that no case-insensitive duplicate emails or usernames exist
   - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it

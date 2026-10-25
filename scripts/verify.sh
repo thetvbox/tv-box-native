@@ -38,6 +38,22 @@ ui() {
     xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" -derivedDataPath "$BUILD_DIR/derived" -quiet
 }
 
+backend() {
+    for tool in docker supabase deno psql; do
+        command -v "$tool" >/dev/null || { echo "Missing $tool; see the Backend tests section of the README." >&2; return 1; }
+    done
+    supabase start -x studio,imgproxy,mailpit,logflare,vector
+    supabase migration up --local
+    eval "$(supabase status -o env)"
+    psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+    mkdir -p "$BUILD_DIR"
+    supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
+    trap 'kill $! 2>/dev/null' EXIT
+    sleep 20
+    SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+        deno test --allow-net --allow-env supabase/functions/tests/
+}
+
 deadcode() { periphery scan --project "$PROJECT" --schemes "$SCHEME" --strict --quiet; }
 
 run() {
@@ -46,7 +62,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -55,7 +71,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

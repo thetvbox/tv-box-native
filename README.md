@@ -22,11 +22,11 @@ Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web ap
 
 ## Everyday commands
 
-`./scripts/verify.sh [lint|package|coverage|build|ui|deadcode|all]`. Package tests run without a simulator in seconds; UI tests boot the iPhone simulator named by `SIMULATOR_NAME`. `coverage` runs the package tests itself, so it can be used on its own. Build output goes to `~/Library/Caches/tv-box-native` (override with `BUILD_DIR`), because synced folders such as `~/Documents` break code signing.
+`./scripts/verify.sh [lint|package|coverage|build|ui|backend|deadcode|all]`. Package tests run without a simulator in seconds; UI tests boot the iPhone simulator named by `SIMULATOR_NAME`. `coverage` runs the package tests itself, so it can be used on its own. Build output goes to `~/Library/Caches/tv-box-native` (override with `BUILD_DIR`), because synced folders such as `~/Documents` break code signing.
 
 ## Backend tests
 
-Run against the local Supabase stack (`supabase start`), also done by the `backend` CI job:
+`./scripts/verify.sh backend` runs these (it needs Docker, the Supabase CLI, Deno, and `psql`), and the `backend` CI job does the same:
 
 ```sh
 eval "$(supabase status -o env)"
