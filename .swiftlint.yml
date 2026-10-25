@@ -1,0 +1,50 @@
+excluded:
+  - tv-box-native/Products
+  - tv-box-native/Core/Secrets.swift
+  - "**/.build"
+  - "**/.build-xc"
+  - "**/DerivedData"
+
+opt_in_rules:
+  - force_unwrapping
+  - empty_count
+  - closure_spacing
+  - contains_over_filter_count
+  - fatal_error_message
+  - redundant_type_annotation
+  - no_magic_numbers
+
+disabled_rules:
+  - todo
+
+line_length:
+  warning: 140
+  error: 180
+
+type_body_length:
+  warning: 250
+  error: 400
+
+function_body_length:
+  warning: 60
+  error: 100
+
+identifier_name:
+  min_length: 2
+  excluded:
+    - id
+
+analyzer_rules:
+  - unused_import
+
+custom_rules:
+  single_line_comments:
+    name: "Single-line comments"
+    regex: '^[ \t]*//[^\n]*\n[ \t]*//'
+    message: "Comments are one line only."
+    severity: error
+  no_block_comments:
+    name: "No block comments"
+    regex: '/\*'
+    message: "Use a one-line // comment instead of a block comment."
+    severity: error

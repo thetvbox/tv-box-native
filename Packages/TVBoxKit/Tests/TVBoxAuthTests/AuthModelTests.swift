@@ -1,0 +1,230 @@
+import AuthenticationServices
+import Foundation
+import Testing
+@testable import TVBoxAuth
+import TVBoxCore
+import TVBoxOnboarding
+import TVBoxTestSupport
+
+@MainActor
+struct AuthModelTests {
+    private static let assertion = PasskeyAssertion(
+        credentialID: Data([1]),
+        clientDataJSON: Data([2]),
+        authenticatorData: Data([3]),
+        signature: Data([4]),
+        userHandle: Data([5])
+    )
+
+    @Test func appleSignInWithATokenSignsInAndResolvesTheAccount() async {
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+        model.prepareAppleSignInRequest(ASAuthorizationAppleIDProvider().createRequest())
+
+        await model.handleAppleSignInResult(.success(AppleCredential(identityToken: Data("token".utf8), fullName: nil)))
+
+        #expect(backend.appleSignIns == ["token"])
+        #expect(model.phase == .signedOut)
+        #expect(model.signInError == nil)
+    }
+
+    @Test func appleSignInWithoutATokenShowsAnError() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+        model.prepareAppleSignInRequest(ASAuthorizationAppleIDProvider().createRequest())
+
+        await model.handleAppleSignInResult(.success(AppleCredential(identityToken: nil, fullName: nil)))
+
+        #expect(model.signInError != nil)
+    }
+
+    @Test func aCancelledAppleSheetIsSilent() async {
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+        model.prepareAppleSignInRequest(ASAuthorizationAppleIDProvider().createRequest())
+
+        await model.handleAppleSignInResult(.failure(ASAuthorizationError(.canceled)))
+
+        #expect(model.signInError == nil)
+        #expect(backend.appleSignIns.isEmpty)
+        #expect(model.phase == .loading)
+    }
+
+    @Test func noSessionRoutesToSignedOut() async {
+        let model = AuthModel(backend: FakeBackendFactory.signedOut())
+        await model.resolveAccount()
+        #expect(model.phase == .signedOut)
+    }
+
+    @Test func failedLookupRoutesToAccountErrorNotSignedOut() async {
+        let backend = FakeAuthBackend()
+        backend.resolveError = TestError()
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        guard case .accountError(let message) = model.phase else {
+            Issue.record("Expected .accountError, got \(model.phase)")
+            return
+        }
+        #expect(message == "boom")
+    }
+
+    @Test func sessionWithoutAccountRoutesToLinkOrCreate() async {
+        let backend = FakeAuthBackend()
+        backend.resolution = .needsAccount
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        #expect(model.phase == .linkOrCreate)
+    }
+
+    @Test func completeProfileRoutesToReady() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        #expect(model.phase == .ready(user))
+    }
+
+    @Test func missingNameRoutesToOnboarding() async {
+        let user = AppUser.sample(firstName: nil, lastName: nil)
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        #expect(model.phase == .onboarding(user, missingSteps: [.name]))
+    }
+
+    @Test func neverCompletedProfileNeedsBirthday() async {
+        let user = AppUser.sample(profileCompletedAt: nil)
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        #expect(model.phase == .onboarding(user, missingSteps: [.birthday]))
+    }
+
+    @Test func brandNewProfileNeedsNameThenBirthday() {
+        let user = AppUser.sample(firstName: nil, lastName: nil, profileCompletedAt: nil)
+        #expect(AuthModel.missingRequiredSteps(for: user) == [.name, .birthday])
+    }
+
+    @Test func retryAfterTransientErrorRoutesToReady() async {
+        let backend = FakeAuthBackend()
+        backend.resolveError = TestError()
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        guard case .accountError = model.phase else {
+            Issue.record("Expected initial .accountError, got \(model.phase)")
+            return
+        }
+
+        let user = AppUser.sample()
+        backend.resolveError = nil
+        backend.resolution = .account(user)
+        await model.resolveAccount()
+        #expect(model.phase == .ready(user))
+    }
+
+    @Test func passkeySuccessCompletesAndResolvesAccount() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+
+        await model.signInWithPasskey { _ in Self.assertion }
+
+        #expect(backend.completedPasskeyChallengeIDs == ["challenge-1"])
+        #expect(model.phase == .ready(user))
+        #expect(model.signInError == nil)
+    }
+
+    @Test func cancelledPasskeyIsSilent() async {
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+
+        await model.signInWithPasskey { _ in throw ASAuthorizationError(.canceled) }
+
+        #expect(model.signInError == nil)
+        #expect(backend.completedPasskeyChallengeIDs.isEmpty)
+    }
+
+    @Test func passkeyAuthorizationFailureSurfacesError() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+
+        await model.signInWithPasskey { _ in throw TestError() }
+
+        #expect(model.signInError == "boom")
+    }
+
+    @Test func passkeyServerFailureSurfacesError() async {
+        let backend = FakeAuthBackend()
+        backend.signInError = BackendError.server("Passkey not recognized.")
+        let model = AuthModel(backend: backend)
+
+        await model.signInWithPasskey { _ in Self.assertion }
+
+        #expect(model.signInError == "Passkey not recognized.")
+    }
+
+    @Test func emailOTPSendSuccessReturnsTrue() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+        let sent = await model.sendEmailOTP(email: "a@b.co")
+        #expect(sent)
+        #expect(model.signInError == nil)
+    }
+
+    @Test func emailOTPSendFailureSurfacesError() async {
+        let backend = FakeAuthBackend()
+        backend.signInError = TestError()
+        let model = AuthModel(backend: backend)
+        let sent = await model.sendEmailOTP(email: "a@b.co")
+        #expect(!sent)
+        #expect(model.signInError == "boom")
+    }
+
+    @Test func verifyEmailOTPSuccessResolvesAccount() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+        await model.verifyEmailOTP(email: "a@b.co", code: "123456")
+        #expect(model.phase == .ready(user))
+    }
+
+    @Test func verifyEmailOTPFailureKeepsPhaseAndSurfacesError() async {
+        let backend = FakeAuthBackend()
+        backend.signInError = TestError()
+        let model = AuthModel(backend: backend)
+        await model.verifyEmailOTP(email: "a@b.co", code: "000000")
+        #expect(model.signInError == "boom")
+        #expect(model.phase == .loading)
+    }
+
+    @Test func signOutReturnsToSignedOut() async {
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(AppUser.sample())
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        await model.signOut()
+        #expect(model.phase == .signedOut)
+        #expect(backend.signOutCalls == 1)
+    }
+
+    @Test func completingAccountSetupReResolvesTheAccount() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .needsAccount
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        #expect(model.phase == .linkOrCreate)
+
+        backend.resolution = .account(user)
+        await model.makeAccountSetupModel().linkAccount(email: "a@b.co", code: "123456")
+        #expect(model.phase == .ready(user))
+    }
+}
+
+private enum FakeBackendFactory {
+    @MainActor static func signedOut() -> FakeAuthBackend {
+        FakeAuthBackend()
+    }
+}

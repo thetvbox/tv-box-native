@@ -1,0 +1,43 @@
+import Foundation
+
+/// Accessibility identifiers shared by the app views and the UI tests.
+enum AccessibilityID {
+    enum SignIn {
+        static let passkey = "sign-in.passkey"
+        static let privacyPolicy = "sign-in.privacy-policy"
+    }
+
+    enum Form {
+        static let emailField = "form.email-field"
+        static let emailSubmit = "form.email-submit"
+        static let codeField = "form.code-field"
+        static let changeEmail = "form.change-email"
+        static let error = "form.error"
+    }
+
+    enum AccountSetup {
+        static let choiceTitle = "account-setup.choice-title"
+        static let create = "account-setup.create"
+        static let link = "account-setup.link"
+        static let usernameField = "account-setup.username-field"
+        static let usernameAvailable = "account-setup.username-available"
+        static let usernameTaken = "account-setup.username-taken"
+        static let createSubmit = "account-setup.create-submit"
+    }
+
+    enum Onboarding {
+        static let title = "onboarding.title"
+        static let firstName = "onboarding.first-name"
+        static let lastName = "onboarding.last-name"
+        static let birthdayPicker = "onboarding.birthday-picker"
+        static let displayName = "onboarding.display-name"
+        static let advance = "onboarding.advance"
+        static let skip = "onboarding.skip"
+        static let back = "onboarding.back"
+    }
+
+    enum Home {
+        static let welcome = "home.welcome"
+        static let signOut = "home.sign-out"
+    }
+}

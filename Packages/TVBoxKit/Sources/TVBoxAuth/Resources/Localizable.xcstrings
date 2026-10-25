@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "An account with this email already exists. Choose “I already have an account” to link it." : {
+
+    },
+    "Apple didn't return a usable identity token." : {
+
+    },
+    "Sign-in isn't set up yet." : {
+
+    },
+    "That code didn't work. Check it and try again." : {
+
+    },
+    "That username is taken. Try another." : {
+
+    },
+    "The passkey challenge was malformed. Try again." : {
+
+    },
+    "Usernames are 3–20 letters, numbers, or underscores." : {
+
+    },
+    "Your sign-in didn't include an email address." : {
+
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Select the latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install tools
+        run: brew install swiftlint xcodegen periphery
+
+      - name: Create local secrets from the template
+        run: cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift
+
+      - name: Generate the Xcode project
+        run: ./scripts/verify.sh generate
+
+      - name: Lint, test, coverage, build, UI tests, and dead-code scan
+        run: ./scripts/verify.sh all
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Start the local Supabase stack
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector
+
+      - name: Run the database tests
+        run: |
+          eval "$(supabase status -o env)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+
+      - name: Run the Edge Function tests
+        run: |
+          eval "$(supabase status -o env)"
+          supabase functions serve > functions.log 2>&1 &
+          sleep 20
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            deno test --allow-net --allow-env supabase/functions/tests/

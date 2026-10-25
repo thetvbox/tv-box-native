@@ -1,0 +1,13 @@
+import Foundation
+
+nonisolated enum BirthdayRules {
+    static func isOldEnough(_ birthday: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard birthday <= now else { return false }
+        return calendar.dateComponents([.year], from: birthday, to: now).year.map { $0 >= OnboardingConstants.minimumAge } == true
+    }
+
+    /// Formats the local calendar day for a Postgres `date` column.
+    static func isoDay(_ date: Date) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+    }
+}

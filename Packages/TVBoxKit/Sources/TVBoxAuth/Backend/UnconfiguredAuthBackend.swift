@@ -1,0 +1,22 @@
+import Foundation
+
+/// Reports "signed out" and rejects every sign-in; used by previews and UI tests.
+public nonisolated struct UnconfiguredAuthBackend: AuthBackend {
+    public init() {}
+
+    public func resolveAccount() async throws -> AccountResolution { .signedOut }
+    public func signOut() async throws {}
+    public func signInWithApple(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws {
+        throw AuthBackendError.notConfigured
+    }
+    public func beginPasskeySignIn() async throws -> PasskeyChallenge { throw AuthBackendError.notConfigured }
+    public func completePasskeySignIn(challengeID: String, assertion: PasskeyAssertion) async throws {
+        throw AuthBackendError.notConfigured
+    }
+    public func sendEmailOTP(email: String) async throws { throw AuthBackendError.notConfigured }
+    public func verifyEmailOTP(email: String, code: String) async throws { throw AuthBackendError.notConfigured }
+    public func isUsernameAvailable(_ username: String) async throws -> Bool { throw AuthBackendError.notConfigured }
+    public func createAccount(username: String) async throws { throw AuthBackendError.notConfigured }
+    public func sendLinkCode(email: String) async throws { throw AuthBackendError.notConfigured }
+    public func linkExistingAccount(email: String, code: String) async throws { throw AuthBackendError.notConfigured }
+}

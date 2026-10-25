@@ -1,0 +1,15 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Couldn't save your profile. Try again." : {
+
+    },
+    "Saving your profile isn't set up yet." : {
+
+    },
+    "You must be at least %lld to use TV Box." : {
+
+    }
+  },
+  "version" : "1.0"
+}

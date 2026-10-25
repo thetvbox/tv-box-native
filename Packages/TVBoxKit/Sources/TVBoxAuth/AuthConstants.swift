@@ -1,0 +1,30 @@
+import Foundation
+
+/// Validation rules and tunables scoped to the Auth feature.
+public nonisolated enum AuthConstants {
+    public static let otpLength = 6
+    public static let appleNonceLength = 32
+    public static let usernameCheckDebounce: Duration = .milliseconds(usernameCheckDebounceMilliseconds)
+    private static let usernameCheckDebounceMilliseconds = 350
+
+    public static let relyingPartyID = "thetvbox.github.io"
+    static let publicKeyCredentialType = "public-key"
+    static let offlineValidCode = "123456"
+    static let offlineTakenUsername = "taken"
+
+    private static var emailPattern: Regex<Substring> { /^\S+@\S+\.\S+$/ }
+    private static var usernamePattern: Regex<Substring> { /^[a-zA-Z0-9_]{3,20}$/ }
+
+    /// Keeps only digits, up to the code length, so pasted codes like "123 456" are accepted.
+    public static func sanitizedCode(_ value: String) -> String {
+        String(value.filter(\.isNumber).prefix(otpLength))
+    }
+
+    public static func isValidEmail(_ value: String) -> Bool {
+        value.wholeMatch(of: emailPattern) != nil
+    }
+
+    public static func isValidUsername(_ value: String) -> Bool {
+        value.wholeMatch(of: usernamePattern) != nil
+    }
+}

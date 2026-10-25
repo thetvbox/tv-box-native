@@ -1,0 +1,120 @@
+import AuthenticationServices
+import Foundation
+import Observation
+import TVBoxCore
+import TVBoxOnboarding
+
+/// Root auth state machine; RootView switches on `phase` directly.
+@MainActor
+@Observable
+public final class AuthModel {
+    public private(set) var phase: AuthPhase = .loading
+    public private(set) var signInError: String?
+
+    private let session: SessionBackend
+    private let signIn: SignInBackend
+    private let account: AccountBackend
+    private var appleSignIn = AppleSignInCoordinator()
+
+    public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend) {
+        self.session = session
+        self.signIn = signIn
+        self.account = account
+    }
+
+    public convenience init(backend: AuthBackend = UnconfiguredAuthBackend()) {
+        self.init(session: backend, signIn: backend, account: backend)
+    }
+
+    public func prepareAppleSignInRequest(_ request: ASAuthorizationAppleIDRequest) {
+        appleSignIn.prepare(request)
+    }
+
+    public func handleAppleSignInResult(_ result: Result<AppleCredential, Error>) async {
+        await attemptSignIn {
+            guard let payload = try appleSignIn.payload(from: result) else { return false }
+            try await signIn.signInWithApple(idToken: payload.idToken, rawNonce: payload.rawNonce, fullName: payload.fullName)
+            return true
+        }
+    }
+
+    /// Returns whether the code was sent.
+    @discardableResult
+    public func sendEmailOTP(email: String) async -> Bool {
+        signInError = nil
+        do {
+            try await signIn.sendEmailOTP(email: email)
+            return true
+        } catch {
+            signInError = error.localizedDescription
+            return false
+        }
+    }
+
+    public func verifyEmailOTP(email: String, code: String) async {
+        await attemptSignIn {
+            try await signIn.verifyEmailOTP(email: email, code: code)
+            return true
+        }
+    }
+
+    /// Signs in with a passkey assertion from the supplied authorizer.
+    public func signInWithPasskey(authorize: (PasskeyChallenge) async throws -> PasskeyAssertion) async {
+        await attemptSignIn {
+            let challenge = try await signIn.beginPasskeySignIn()
+            let assertion = try await authorize(challenge)
+            try await signIn.completePasskeySignIn(challengeID: challenge.id, assertion: assertion)
+            return true
+        }
+    }
+
+    /// Resolves the current session to an auth phase.
+    public func resolveAccount() async {
+        phase = .loading
+        do {
+            switch try await session.resolveAccount() {
+            case .signedOut:
+                phase = .signedOut
+            case .needsAccount:
+                phase = .linkOrCreate
+            case .account(let user):
+                let missing = Self.missingRequiredSteps(for: user)
+                phase = missing.isEmpty ? .ready(user) : .onboarding(user, missingSteps: missing)
+            }
+        } catch {
+            phase = .accountError(message: error.localizedDescription)
+        }
+    }
+
+    public func makeAccountSetupModel() -> AccountSetupModel {
+        AccountSetupModel(backend: account) { [weak self] in
+            await self?.resolveAccount()
+        }
+    }
+
+    public func signOut() async {
+        try? await session.signOut()
+        phase = .signedOut
+    }
+
+    /// Lists the required onboarding steps the user still has to complete.
+    static func missingRequiredSteps(for user: AppUser) -> [OnboardingStep] {
+        var steps: [OnboardingStep] = []
+        if user.firstName == nil || user.lastName == nil { steps.append(.name) }
+        if user.profileCompletedAt == nil { steps.append(.birthday) }
+        return steps
+    }
+
+    /// Runs one sign-in attempt and re-resolves the account on success.
+    private func attemptSignIn(_ attempt: () async throws -> Bool) async {
+        signInError = nil
+        do {
+            guard try await attempt() else { return }
+            await resolveAccount()
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            return
+        } catch {
+            signInError = error.localizedDescription
+        }
+    }
+}

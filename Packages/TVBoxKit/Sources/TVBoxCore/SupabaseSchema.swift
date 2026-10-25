@@ -1,0 +1,44 @@
+import Foundation
+
+/// Table, RPC, Edge Function, and column names of the shared Supabase project.
+public nonisolated enum SupabaseSchema {
+    public enum Table {
+        public static let users = "users"
+        public static let userPrivateProfile = "user_private_profile"
+    }
+
+    public enum RPC {
+        public static let currentAppUserID = "current_app_user_id"
+        public static let claimAccountByEmail = "claim_account_by_email"
+        public static let usernameAvailable = "username_available"
+    }
+
+    public enum EdgeFunction {
+        public static let passkeyLoginOptions = "passkey-login-options"
+        public static let passkeyLoginVerify = "passkey-login-verify"
+        public static let linkAccount = "link-account"
+    }
+
+    public enum Column {
+        public static let id = "id"
+        public static let email = "email"
+        public static let username = "username"
+        public static let firstName = "first_name"
+        public static let lastName = "last_name"
+        public static let fullName = "full_name"
+        public static let preferredName = "preferred_name"
+        public static let avatarPath = "avatar_path"
+        public static let createdAt = "created_at"
+        public static let profileCompletedAt = "profile_completed_at"
+        public static let userID = "user_id"
+        public static let dateOfBirth = "date_of_birth"
+        public static let candidate = "candidate"
+        public static let secondaryAccessToken = "secondary_access_token"
+
+        public static let userSelectList = [
+            id, email, username, firstName, lastName, preferredName, avatarPath, createdAt, profileCompletedAt
+        ].joined(separator: ",")
+    }
+
+    public static let uniqueViolationCode = "23505"
+}

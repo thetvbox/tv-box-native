@@ -1,0 +1,88 @@
+name: tv-box-native
+
+options:
+  bundleIdPrefix: com.thetvbox
+  deploymentTarget:
+    iOS: "27.0"
+
+settings:
+  base:
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    SWIFT_VERSION: "6.0"
+
+packages:
+  TVBoxKit:
+    path: Packages/TVBoxKit
+
+targets:
+  tv-box-native:
+    type: application
+    supportedDestinations: [iOS]
+    sources:
+      - path: tv-box-native
+        type: syncedFolder
+      - path: Shared
+    dependencies:
+      - package: TVBoxKit
+        product: TVBoxCore
+      - package: TVBoxKit
+        product: TVBoxDesignSystem
+      - package: TVBoxKit
+        product: TVBoxOnboarding
+      - package: TVBoxKit
+        product: TVBoxAuth
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        CODE_SIGN_ENTITLEMENTS: tv-box-native/tv-box-native.entitlements
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
+        REGISTER_APP_GROUPS: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+
+  tv-box-nativeUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS]
+    sources:
+      - path: tv-box-nativeUITests
+        type: syncedFolder
+      - path: Shared
+    dependencies:
+      - target: tv-box-native
+    settings:
+      base:
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.tv-box-nativeUITests
+        TEST_TARGET_NAME: tv-box-native
+
+schemes:
+  tv-box-native:
+    build:
+      targets:
+        tv-box-native: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - tv-box-nativeUITests
+    profile:
+      config: Release
+    archive:
+      config: Release

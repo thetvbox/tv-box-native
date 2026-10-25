@@ -1,0 +1,6 @@
+project: tv-box-native.xcodeproj
+schemes:
+  - tv-box-native
+retain_codable_properties: true
+report_exclude:
+  - tv-box-native/Core/Secrets.swift
