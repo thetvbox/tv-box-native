@@ -17,6 +17,7 @@ let package = Package(
     platforms: [.iOS("27.0"), .macOS("27.0")],
     products: [
         .library(name: "TVBoxCore", targets: ["TVBoxCore"]),
+        .library(name: "TVBoxData", targets: ["TVBoxData"]),
         .library(name: "TVBoxDesignSystem", targets: ["TVBoxDesignSystem"]),
         .library(name: "TVBoxOnboarding", targets: ["TVBoxOnboarding"]),
         .library(name: "TVBoxAuth", targets: ["TVBoxAuth"])
@@ -28,6 +29,12 @@ let package = Package(
         .target(
             name: "TVBoxCore",
             dependencies: [supabase],
+            resources: [.process("Resources")],
+            swiftSettings: moduleSettings
+        ),
+        .target(
+            name: "TVBoxData",
+            dependencies: ["TVBoxCore", supabase],
             resources: [.process("Resources")],
             swiftSettings: moduleSettings
         ),
@@ -44,8 +51,12 @@ let package = Package(
             resources: [.process("Resources")],
             swiftSettings: moduleSettings
         ),
-        .target(name: "TVBoxTestSupport", dependencies: ["TVBoxCore", "TVBoxOnboarding", "TVBoxAuth", supabase]),
+        .target(
+            name: "TVBoxTestSupport",
+            dependencies: ["TVBoxCore", "TVBoxData", "TVBoxOnboarding", "TVBoxAuth", supabase]
+        ),
         .testTarget(name: "TVBoxCoreTests", dependencies: ["TVBoxCore", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxDataTests", dependencies: ["TVBoxData", "TVBoxCore", "TVBoxTestSupport", supabase]),
         .testTarget(name: "TVBoxOnboardingTests", dependencies: ["TVBoxOnboarding", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxAuthTests", dependencies: ["TVBoxAuth", "TVBoxOnboarding", "TVBoxTestSupport"])
     ],

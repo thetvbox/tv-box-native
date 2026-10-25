@@ -1,0 +1,85 @@
+import Foundation
+
+/// Endpoints, parameter names, and cache lifetimes of the external services.
+nonisolated enum NetworkConstants {
+    static let successStatuses = 200..<300
+    static let notFoundStatus = 404
+    static let cacheFileExtension = "json"
+    static let cacheDirectoryName = "TVBoxData"
+
+    nonisolated enum TimeToLive {
+        static let sixHours: TimeInterval = 21_600
+        static let twelveHours: TimeInterval = 43_200
+        static let day: TimeInterval = 86_400
+        static let week: TimeInterval = 604_800
+        static let month: TimeInterval = 2_592_000
+        static let trending = sixHours
+        static let season = sixHours
+        static let providers = twelveHours
+        static let showDetail = day
+        static let ratings = day
+        static let airDates = twelveHours
+        static let genres = week
+        static let providerList = week
+        static let tvmazeShowID = month
+    }
+}
+
+nonisolated enum TmdbAPI {
+    static let baseURL = makeURL("https://api.themoviedb.org/3")
+    static let imageBase = "https://image.tmdb.org/t/p"
+    static let language = "en-US"
+    static let defaultRegion = "US"
+    static let cachePrefix = "tmdb"
+    static let notAdult = "false"
+    static let firstPage = "1"
+    static let externalIDs = "external_ids"
+
+    nonisolated enum Param {
+        static let apiKey = "api_key"
+        static let language = "language"
+        static let query = "query"
+        static let includeAdult = "include_adult"
+        static let page = "page"
+        static let appendToResponse = "append_to_response"
+        static let watchRegion = "watch_region"
+    }
+
+    nonisolated enum Path {
+        static let search = "/search/tv"
+        static let trending = "/trending/tv/week"
+        static let genres = "/genre/tv/list"
+        static let providerList = "/watch/providers/tv"
+
+        static func show(_ id: Int) -> String { "/tv/\(id)" }
+        static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }
+        static func watchProviders(_ id: Int) -> String { "/tv/\(id)/watch/providers" }
+    }
+}
+
+nonisolated enum OmdbAPI {
+    static let baseURL = makeURL("https://www.omdbapi.com/")
+    static let cachePrefix = "omdb"
+    static let responseTrue = "True"
+    static let notAvailable = "N/A"
+    static let rottenTomatoesSource = "Rotten Tomatoes"
+
+    nonisolated enum Param {
+        static let apiKey = "apikey"
+        static let imdbID = "i"
+    }
+}
+
+nonisolated enum TvmazeAPI {
+    static let baseURL = makeURL("https://api.tvmaze.com")
+    static let cachePrefix = "tvmaze"
+    static let lookupPath = "/lookup/shows"
+    static let imdbParam = "imdb"
+
+    static func episodesPath(_ showID: Int) -> String { "/shows/\(showID)/episodes" }
+}
+
+private nonisolated func makeURL(_ string: String) -> URL {
+    guard let url = URL(string: string) else { preconditionFailure("Invalid service URL \(string)") }
+    return url
+}

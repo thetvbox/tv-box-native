@@ -1,0 +1,148 @@
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+struct StreamingResolverTests {
+    private struct Setup {
+        let resolver: StreamingResolver
+        let tmdb: FakeTmdbService
+        let backend: FakeStreamingOverrideBackend
+    }
+
+    private func providers(for showID: Int, flatrate: [[String: Any]]) -> TmdbWatchProviders {
+        TmdbFixtures.watchProviders(showID: showID, regions: ["US": ["flatrate": flatrate]])
+    }
+
+    private func netflix(for showID: Int = 1) -> [Int: TmdbWatchProviders] {
+        [showID: providers(for: showID, flatrate: [TmdbFixtures.provider(8, "Netflix")])]
+    }
+
+    private func makeSetup(
+        providers: [Int: TmdbWatchProviders] = [:],
+        overrides: [Int: StreamingOverride] = [:]
+    ) -> Setup {
+        let tmdb = FakeTmdbService()
+        tmdb.configure { $0.providers = providers }
+        let backend = FakeStreamingOverrideBackend(overrides: overrides)
+        return Setup(resolver: StreamingResolver(tmdb: tmdb, overrides: backend), tmdb: tmdb, backend: backend)
+    }
+
+    /// The badge for a show, or nil when the show is missing or has none.
+    private func badge(_ platforms: [Int: ResolvedProvider?], _ showID: Int) -> ResolvedProvider? {
+        platforms[showID] ?? nil
+    }
+
+    @Test func picksTheBestProviderForEachShow() async {
+        let setup = makeSetup(providers: [
+            1: providers(for: 1, flatrate: [TmdbFixtures.provider(8, "Netflix")]),
+            2: providers(for: 2, flatrate: [TmdbFixtures.provider(9, "Max")])
+        ])
+
+        let platforms = await setup.resolver.platforms(for: [1, 2], region: "US")
+
+        #expect(badge(platforms, 1)?.name == "Netflix")
+        #expect(badge(platforms, 1)?.logoPath == "/8.jpg")
+        #expect(badge(platforms, 2)?.name == "Max")
+    }
+
+    @Test func aShowWithNoProvidersHasNoBadge() async {
+        let setup = makeSetup(providers: [1: TmdbFixtures.watchProviders(showID: 1, regions: [:])])
+
+        let platforms = await setup.resolver.platforms(for: [1], region: "US")
+
+        #expect(platforms.keys.contains(1))
+        #expect(badge(platforms, 1) == nil)
+    }
+
+    @Test func aManualOverrideWinsForBothTheBadgeAndTheNames() async {
+        let setup = makeSetup(providers: netflix(), overrides: [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")])
+
+        let platforms = await setup.resolver.platforms(for: [1], region: "US")
+        let names = await setup.resolver.platformNames(for: [1], region: "US")
+
+        #expect(badge(platforms, 1)?.name == "Criterion")
+        #expect(names[1] == ["Criterion"])
+        #expect(setup.tmdb.watchProviderCalls.isEmpty)
+    }
+
+    @Test func namesListEveryDirectProvider() async {
+        let setup = makeSetup(providers: [
+            1: providers(for: 1, flatrate: [TmdbFixtures.provider(8, "Netflix"), TmdbFixtures.provider(9, "Max")])
+        ])
+
+        let names = await setup.resolver.platformNames(for: [1], region: "US")
+
+        #expect(names[1] == ["Netflix", "Max"])
+    }
+
+    @Test func answersAreRememberedPerRegion() async {
+        let setup = makeSetup(providers: netflix())
+
+        _ = await setup.resolver.platforms(for: [1], region: "US")
+        _ = await setup.resolver.platformNames(for: [1], region: "US")
+        #expect(setup.tmdb.watchProviderCalls == [1])
+        #expect(setup.backend.fetchedBatches.count == 1)
+
+        let other = await setup.resolver.platforms(for: [1], region: "GB")
+        #expect(setup.tmdb.watchProviderCalls == [1, 1])
+        #expect(other.keys.contains(1))
+        #expect(badge(other, 1) == nil)
+    }
+
+    @Test func invalidatingForgetsEveryRegionOfAShow() async {
+        let setup = makeSetup(providers: netflix())
+        _ = await setup.resolver.platforms(for: [1], region: "US")
+
+        await setup.resolver.invalidate(showID: 1)
+        _ = await setup.resolver.platforms(for: [1], region: "US")
+
+        #expect(setup.tmdb.watchProviderCalls == [1, 1])
+    }
+
+    @Test func invalidatingOneShowKeepsTheOthers() async {
+        let setup = makeSetup(providers: [
+            1: providers(for: 1, flatrate: [TmdbFixtures.provider(8, "Netflix")]),
+            2: providers(for: 2, flatrate: [TmdbFixtures.provider(9, "Max")])
+        ])
+        _ = await setup.resolver.platforms(for: [1, 2], region: "US")
+
+        await setup.resolver.invalidate(showID: 1)
+        _ = await setup.resolver.platforms(for: [1, 2], region: "US")
+
+        #expect(setup.tmdb.watchProviderCalls.filter { $0 == 2 }.count == 1)
+        #expect(setup.tmdb.watchProviderCalls.filter { $0 == 1 }.count == 2)
+    }
+
+    @Test func aFailedOverrideLookupFallsBackToTmdb() async {
+        let setup = makeSetup(providers: netflix())
+        setup.backend.failure = TestError()
+
+        let platforms = await setup.resolver.platforms(for: [1], region: "US")
+
+        #expect(badge(platforms, 1)?.name == "Netflix")
+    }
+
+    @Test func aShowTmdbCannotAnswerForGetsNoBadgeAndIsRetriedLater() async {
+        let setup = makeSetup()
+
+        let first = await setup.resolver.platforms(for: [1], region: "US")
+        _ = await setup.resolver.platforms(for: [1], region: "US")
+
+        #expect(badge(first, 1) == nil)
+        #expect(setup.tmdb.watchProviderCalls == [1, 1])
+    }
+
+    @Test func noShowsMeansNoWork() async {
+        let setup = makeSetup()
+        #expect(await setup.resolver.platforms(for: [], region: "US").isEmpty)
+        #expect(setup.backend.fetchedBatches.isEmpty)
+    }
+
+    @Test func duplicateIDsAreAnsweredOnce() async {
+        let setup = makeSetup(providers: netflix())
+        let platforms = await setup.resolver.platforms(for: [1, 1], region: "US")
+
+        #expect(platforms.count == 1)
+        #expect(setup.tmdb.watchProviderCalls == [1])
+    }
+}

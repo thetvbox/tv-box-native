@@ -1,0 +1,21 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "The response couldn't be read. Try again." : {
+
+    },
+    "The server couldn't complete the request (%lld). Try again." : {
+
+    },
+    "The server sent an unexpected response. Try again." : {
+
+    },
+    "That item couldn't be found." : {
+
+    },
+    "This feature isn't set up yet." : {
+
+    }
+  },
+  "version" : "1.0"
+}

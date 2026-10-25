@@ -1,0 +1,147 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+struct TmdbClientTests {
+    private static let show = #"{"id":1,"name":"Severance","poster_path":"/p.jpg","first_air_date":"2022-02-18","#
+        + #""vote_average":8.4,"genre_ids":[18]}"#
+    private static let detail = """
+    {"id":1,"name":"Severance","overview":"Work.","poster_path":"/p.jpg","backdrop_path":null,"first_air_date":"2022-02-18",\
+    "genres":[{"id":18,"name":"Drama"}],"number_of_seasons":2,"number_of_episodes":19,"status":"Returning Series",\
+    "origin_country":["US"],"original_language":"en",\
+    "seasons":[{"id":10,"season_number":1,"name":"Season 1","episode_count":9,"poster_path":null,"air_date":"2022-02-18"}],\
+    "external_ids":{"imdb_id":"tt11280740"}}
+    """
+
+    private func makeClient(
+        _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse,
+        apiKey: String = "secret"
+    ) -> (TmdbClient, StubServer) {
+        let server = StubServer(handler: handler)
+        let http = TestCache().client(session: server.session)
+        return (TmdbClient(http: http, apiKey: apiKey, baseURL: server.url), server)
+    }
+
+    @Test func searchingReturnsTheMatchesAndSendsTheQuery() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[\#(Self.show)]}"#) }
+        let results = try await client.searchShows(query: "Severance")
+
+        #expect(results.map(\.name) == ["Severance"])
+        #expect(results.first?.ref == ShowRef(id: 1, name: "Severance", posterPath: "/p.jpg"))
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/search/tv")
+        #expect(request.query.contains("query=Severance"))
+        #expect(request.query.contains("api_key=secret"))
+        #expect(request.query.contains("language=en-US"))
+        #expect(request.query.contains("include_adult=false"))
+    }
+
+    @Test func aBlankSearchMakesNoRequest() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[]}"#) }
+        #expect(try await client.searchShows(query: "   ").isEmpty)
+        #expect(server.requests.isEmpty)
+    }
+
+    @Test func searchesAreNeverCached() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[]}"#) }
+        _ = try await client.searchShows(query: "a")
+        _ = try await client.searchShows(query: "a")
+        #expect(server.requests.count == 2)
+    }
+
+    @Test func trendingShowsAreCached() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[\#(Self.show)]}"#) }
+        _ = try await client.trendingShows()
+        let again = try await client.trendingShows()
+
+        #expect(again.count == 1)
+        #expect(server.requests.count == 1)
+        #expect(server.requests.first?.path == "/trending/tv/week")
+    }
+
+    @Test func genresAreRead() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"genres":[{"id":18,"name":"Drama"}]}"#) }
+        let genres = try await client.tvGenres()
+
+        #expect(genres.map(\.name) == ["Drama"])
+        #expect(server.requests.first?.path == "/genre/tv/list")
+    }
+
+    @Test func showDetailIncludesExternalIDs() async throws {
+        let (client, server) = makeClient { _ in .json(Self.detail) }
+        let detail = try await client.showDetail(id: 1)
+
+        #expect(detail.externalIDs?.imdbID == "tt11280740")
+        #expect(detail.seasons.first?.episodeCount == 9)
+        #expect(detail.ref == ShowRef(id: 1, name: "Severance", posterPath: "/p.jpg"))
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/tv/1")
+        #expect(request.query.contains("append_to_response=external_ids"))
+    }
+
+    @Test func seasonDetailReadsTheEpisodes() async throws {
+        let body = """
+        {"id":10,"season_number":1,"name":"Season 1","air_date":"2022-02-18","episodes":[\
+        {"id":100,"episode_number":1,"season_number":1,"name":"Pilot","overview":"","still_path":null,\
+        "air_date":"2022-02-18","runtime":55}]}
+        """
+        let (client, server) = makeClient { _ in .json(body) }
+        let season = try await client.seasonDetail(showID: 1, seasonNumber: 1)
+
+        #expect(season.episodes.first?.key == EpisodeKey(season: 1, episode: 1))
+        #expect(season.episodes.first?.runtime == 55)
+        #expect(server.requests.first?.path == "/tv/1/season/1")
+    }
+
+    @Test func watchProvidersAreReadByRegion() async throws {
+        let body = #"{"id":1,"results":{"US":{"link":null,"flatrate":[{"provider_id":8,"provider_name":"Netflix","#
+            + #""logo_path":"/n.jpg","display_priority":1}]}}}"#
+        let (client, server) = makeClient { _ in .json(body) }
+        let providers = try await client.watchProviders(showID: 1)
+
+        #expect(providers.results["US"]?.flatrate?.first?.providerName == "Netflix")
+        #expect(server.requests.first?.path == "/tv/1/watch/providers")
+    }
+
+    @Test func providerListsAreSortedByTheRegionsPriority() async throws {
+        let body = """
+        {"results":[\
+        {"provider_id":2,"provider_name":"Second","logo_path":null,"display_priority":1,"display_priorities":{"US":9}},\
+        {"provider_id":1,"provider_name":"First","logo_path":null,"display_priority":5,"display_priorities":{"US":2}},\
+        {"provider_id":3,"provider_name":"Global","logo_path":null,"display_priority":4,"display_priorities":{}}]}
+        """
+        let (client, server) = makeClient { _ in .json(body) }
+        let providers = try await client.allTvProviders(region: "US")
+
+        #expect(providers.map(\.providerName) == ["First", "Global", "Second"])
+        #expect(server.requests.first?.query.contains("watch_region=US") == true)
+    }
+
+    @Test func withoutAnAPIKeyEveryCallIsNotConfigured() async {
+        let (client, server) = makeClient({ _ in .json("{}") }, apiKey: "")
+
+        await #expect(throws: DataError.notConfigured) { try await client.trendingShows() }
+        await #expect(throws: DataError.notConfigured) { try await client.searchShows(query: "a") }
+        #expect(server.requests.isEmpty)
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (client, _) = makeClient { _ in .json("{}", status: 500) }
+        await #expect(throws: DataError.requestFailed(status: 500)) { try await client.showDetail(id: 1) }
+    }
+
+    @Test func detailsForManyShowsLeaveOutTheOnesThatFail() async {
+        let (client, _) = makeClient { request in
+            request.path == "/tv/1" ? .json(Self.detail) : .json("{}", status: 404)
+        }
+        let details = await client.showDetails(ids: [1, 2, 1])
+
+        #expect(details.keys.sorted() == [1])
+    }
+
+    @Test func theDefaultInitialiserTargetsTheRealService() {
+        let http = CachedHTTPClient(cache: TestCache().cache)
+        _ = TmdbClient(http: http, apiKey: "secret")
+    }
+}

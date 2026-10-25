@@ -1,0 +1,171 @@
+import Foundation
+
+public nonisolated struct TmdbGenre: Decodable, Equatable, Hashable, Sendable {
+    public let id: Int
+    public let name: String
+}
+
+public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let name: String
+    public let posterPath: String?
+    public let firstAirDate: String?
+    public let voteAverage: Double
+    public let genreIDs: [Int]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case posterPath = "poster_path"
+        case firstAirDate = "first_air_date"
+        case voteAverage = "vote_average"
+        case genreIDs = "genre_ids"
+    }
+
+    public var ref: ShowRef {
+        ShowRef(id: id, name: name, posterPath: posterPath)
+    }
+}
+
+public nonisolated struct TmdbSeasonSummary: Decodable, Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let seasonNumber: Int
+    public let name: String
+    public let episodeCount: Int
+    public let posterPath: String?
+    public let airDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case seasonNumber = "season_number"
+        case episodeCount = "episode_count"
+        case posterPath = "poster_path"
+        case airDate = "air_date"
+    }
+}
+
+public nonisolated struct TmdbExternalIDs: Decodable, Equatable, Sendable {
+    public let imdbID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case imdbID = "imdb_id"
+    }
+}
+
+public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let name: String
+    public let overview: String
+    public let posterPath: String?
+    public let backdropPath: String?
+    public let firstAirDate: String?
+    public let genres: [TmdbGenre]
+    public let numberOfSeasons: Int
+    public let numberOfEpisodes: Int
+    public let status: String
+    public let originCountry: [String]
+    public let originalLanguage: String
+    public let seasons: [TmdbSeasonSummary]
+    public let externalIDs: TmdbExternalIDs?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, overview, genres, status, seasons
+        case posterPath = "poster_path"
+        case backdropPath = "backdrop_path"
+        case firstAirDate = "first_air_date"
+        case numberOfSeasons = "number_of_seasons"
+        case numberOfEpisodes = "number_of_episodes"
+        case originCountry = "origin_country"
+        case originalLanguage = "original_language"
+        case externalIDs = "external_ids"
+    }
+
+    public var ref: ShowRef {
+        ShowRef(id: id, name: name, posterPath: posterPath)
+    }
+}
+
+public nonisolated struct TmdbEpisode: Decodable, Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let episodeNumber: Int
+    public let seasonNumber: Int
+    public let name: String
+    public let overview: String
+    public let stillPath: String?
+    public let airDate: String?
+    public let runtime: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, overview, runtime
+        case episodeNumber = "episode_number"
+        case seasonNumber = "season_number"
+        case stillPath = "still_path"
+        case airDate = "air_date"
+    }
+
+    public var key: EpisodeKey {
+        EpisodeKey(season: seasonNumber, episode: episodeNumber)
+    }
+}
+
+public nonisolated struct TmdbSeasonDetail: Decodable, Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let seasonNumber: Int
+    public let name: String
+    public let airDate: String?
+    public let episodes: [TmdbEpisode]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, episodes
+        case seasonNumber = "season_number"
+        case airDate = "air_date"
+    }
+}
+
+public nonisolated struct TmdbWatchProvider: Decodable, Equatable, Sendable {
+    public let providerID: Int
+    public let providerName: String
+    public let logoPath: String?
+    public let displayPriority: Int
+
+    enum CodingKeys: String, CodingKey {
+        case providerID = "provider_id"
+        case providerName = "provider_name"
+        case logoPath = "logo_path"
+        case displayPriority = "display_priority"
+    }
+}
+
+public nonisolated struct TmdbWatchProviderRegion: Decodable, Equatable, Sendable {
+    public let link: String?
+    public let flatrate: [TmdbWatchProvider]?
+    public let free: [TmdbWatchProvider]?
+    public let ads: [TmdbWatchProvider]?
+    public let rent: [TmdbWatchProvider]?
+    public let buy: [TmdbWatchProvider]?
+}
+
+public nonisolated struct TmdbWatchProviders: Decodable, Equatable, Sendable {
+    public let id: Int
+    public let results: [String: TmdbWatchProviderRegion]
+}
+
+public nonisolated struct TmdbProviderListItem: Decodable, Equatable, Sendable {
+    public let providerID: Int
+    public let providerName: String
+    public let logoPath: String?
+    public let displayPriority: Int
+    public let displayPriorities: [String: Int]
+
+    enum CodingKeys: String, CodingKey {
+        case providerID = "provider_id"
+        case providerName = "provider_name"
+        case logoPath = "logo_path"
+        case displayPriority = "display_priority"
+        case displayPriorities = "display_priorities"
+    }
+
+    /// The provider's display priority in a region, falling back to its global priority.
+    public func priority(in region: String) -> Int {
+        displayPriorities[region] ?? displayPriority
+    }
+}
