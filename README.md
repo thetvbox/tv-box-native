@@ -1,0 +1,37 @@
+# TV Box Native
+
+Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web app. Engineering rules live in `.claude/skills/tv-box-native-development/SKILL.md` and the roadmap in `docs/IMPLEMENTATION_PLAN.md`.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `tv-box-native/` | App target: app wiring, feature views, assets |
+| `Packages/TVBoxKit/Sources/` | Modules: `TVBoxCore`, `TVBoxDesignSystem`, `TVBoxOnboarding`, `TVBoxAuth`, `TVBoxTestSupport` |
+| `Packages/TVBoxKit/Tests/` | A test target for every module except `TVBoxDesignSystem`, which is exercised through previews and the UI tests |
+| `tv-box-nativeUITests/` | UI tests, one file per screen |
+| `supabase/` | Migrations, Edge Functions, and their tests |
+| `project.yml` | XcodeGen spec; generates `tv-box-native.xcodeproj` |
+| `scripts/` | `verify.sh` (build, lint, test) and `watch.sh` (runs verify steps on request) |
+
+## Setup
+
+1. Copy `tv-box-native/Core/Secrets.example.swift.txt` to `tv-box-native/Core/Secrets.swift` and fill in the keys.
+2. `./scripts/verify.sh setup` installs SwiftLint, XcodeGen, and Periphery with Homebrew.
+3. `./scripts/verify.sh generate` creates the Xcode project.
+
+## Everyday commands
+
+`./scripts/verify.sh [lint|package|coverage|build|ui|deadcode|all]`. Package tests run without a simulator in seconds; UI tests boot the iPhone simulator named by `SIMULATOR_NAME`. `coverage` runs the package tests itself, so it can be used on its own. Build output goes to `~/Library/Caches/tv-box-native` (override with `BUILD_DIR`), because synced folders such as `~/Documents` break code signing.
+
+## Backend tests
+
+Run against the local Supabase stack (`supabase start`), also done by the `backend` CI job:
+
+```sh
+eval "$(supabase status -o env)"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
+supabase functions serve &
+SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+  deno test --allow-net --allow-env supabase/functions/tests/
+```

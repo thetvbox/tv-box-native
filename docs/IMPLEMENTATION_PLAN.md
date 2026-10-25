@@ -1,0 +1,113 @@
+# TV Box Native — Implementation Plan
+
+Scope source of truth: `/Users/ravipati/Documents/GitHub/tv-box/mobile/ios-native-NEW/FEATURE_PARITY_SPEC.md`.
+Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
+
+**How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, review gate passed).
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Architecture | Local Swift package `Packages/TVBoxKit`, one target per module; app target holds app wiring and feature views | Logic tests run hostless with `swift test` in seconds; constants live per module |
+| Module graph | `TVBoxCore` ← `TVBoxDesignSystem`, `TVBoxData` ← feature modules; `TVBoxIntents` and widgets reuse Core, Data, and DesignSystem | No cycles; extensions can share everything they need |
+| Auth | Passkey + email OTP + Sign in with Apple on Supabase Auth; account-setup state machine from the RN app | Real sessions, JWT refresh |
+| Appearance | System (default), Light, and Dark chosen in Profile | Rule 9 requires all three modes |
+| Siri and Shortcuts | App Intents read the app's Supabase session from a shared Keychain access group, no personal access token | One identity, nothing to copy or revoke; confirm before Phase 8 |
+| Push | Direct APNs from the `send-push` Edge Function, device tokens in a new additive table | Native tokens can't use the Expo relay |
+| App lock | Face ID/Touch ID gate after sign-in | Parity with the RN app |
+| Project files | Move targets, entitlements, and capabilities to XcodeGen (`project.yml`) so the `.xcodeproj` is generated | Adding widget and intents targets without opening Xcode; confirm before Phase A.8 |
+| Not ported | Site passcode gate, glass-transparency toggle | Native app has neither a public URL nor a need to override Reduce Transparency |
+
+## Status
+
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. Everything past the placeholder home screen is unbuilt.
+
+## Phases
+
+### Phase 0 — Foundation ✅
+- [x] Modular package, hostless tests, lint clean, CI workflow
+- Note: CI runner image with the iOS 27 SDK is still unverified
+
+### Phase A — Standards alignment (in progress)
+- [x] Comments reduced to one line; constants extracted for symbols, glass IDs, bullet glyph, UI-test timeouts
+- [x] `MyApp` renamed `TVBoxApp`; `xcuserdata` untracked; Dependabot added; `scripts/verify.sh` added
+- [x] XcodeGen: `project.yml` is the source of truth and `tv-box-native.xcodeproj` is generated and gitignored
+- [x] A.0 `scripts/watch.sh` runs verification steps from chat
+- [x] A.1 `scripts/verify.sh` runs end to end
+- [x] A.2 Design system moved into the `TVBoxDesignSystem` package module (covered by UI tests, excluded from the coverage gate)
+- [x] A.3 HTTP-stubbed tests for every Supabase backend, `EdgeFunctionClient`, payload encoding, and the client factory
+- [x] A.4 SwiftLint: `no_magic_numbers`, one-line-comment and no-block-comment rules
+- [x] A.5 Coverage gate (`scripts/coverage-threshold.txt`, currently 99.3%); CI runs `scripts/verify.sh all`; actions bumped
+- [x] A.6 One shared `AppUser.sample` replaces the duplicate preview and test fixtures
+- [x] A.7 UI tests for sign-in, account setup, onboarding, privacy, and the signed-in screen, driven by offline scenarios
+- [x] A.8 XcodeGen adopted
+- [x] A.9 Review gate on the full codebase (Opus; the Fable run hit a usage limit); blockers and high findings fixed, the rest listed under A.15
+- [x] A.10 Periphery dead-code scan (`verify.sh deadcode`) runs in `all` and CI
+- [x] A.13 Swift 6 language mode; accessibility identifiers shared with the UI tests; Reduce Motion and Dynamic Type fixes; one shared `AppEnvironment`; birthday must be picked; digits-only code entry; privacy manifest
+- [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
+- [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
+- [ ] A.12 Real app icon asset and `DEVELOPMENT_TEAM` for device builds (one-off Xcode or portal task)
+- [ ] A.15 Review follow-ups:
+  - Before deploying A.14: confirm "Confirm email" is on in the production Auth settings, and that no case-insensitive duplicate emails or usernames exist
+  - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it
+  - Rate-limit `passkey-login-options`
+  - Add `Localizable.xcstrings` to the app target
+  - Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, DB triggers on avatars, Edge Function `userHandle` mismatch and register-verify failures
+  - Cap name lengths; treat an empty display name as missing
+  - `DeclaredAgeRange` evaluation
+  - Use unique avatar policy names; the baseline `send_push_on_notification` hardcodes the production URL
+
+### Phase 1 — Data layer (`TVBoxData`)
+- [ ] TMDB, OMDb, TVmaze clients behind protocols, `URLSession` + on-disk cache with expiry
+- [ ] Pagination helper past the 1000-row PostgREST cap
+- [ ] Streaming-provider resolver (deny-list, overrides) and now-watching/activity derivations ported from `showActivity.ts`
+- [ ] Repositories for ratings, watched, watchlist, lists, dropped, started, rewatches with optimistic update + undo
+- [ ] Success and failure tests for every path
+
+### Phase 2 — App shell and system integration
+- [ ] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab
+- [ ] Face ID/Touch ID app lock wired to scene phase
+- [ ] Notifications bell + unseen badge (`setBadgeCount`)
+- [ ] Appearance setting (System/Light/Dark) with persistence
+- [ ] Design system audited for Dynamic Type, contrast, VoiceOver
+
+### Phase 3 — Show Detail
+- [ ] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
+- [ ] Seasons/episodes, mark watched (dated/undated), bulk mark with undo, rewatch log
+- [ ] Progress side effects (un-dismiss, un-drop, remove from watchlist)
+
+### Phase 4 — Home and Search
+- [ ] Home: Now Watching tiles, season progress capsules, new-episode banners, time-of-day greeting
+- [ ] Search: debounced TMDB search, trending, platform/genre facets with live counts
+
+### Phase 5 — Profile, follows, members
+- [ ] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
+- [ ] Follow/unfollow with optimistic update and undo; Members directory
+
+### Phase 6 — Social screens
+- [ ] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
+
+### Phase 7 — Year in Review
+- [ ] Recap stats and Swift Charts visuals, year switcher, shareable card
+
+### Phase 8 — Native-only capabilities
+- [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
+- [ ] Spotlight indexing of tracked shows
+- [ ] Continue Watching widget (small, medium, Lock Screen); Control Center control; Live Activity where it fits
+- [ ] APNs: device-token table (additive migration + DB test), `send-push` direct path, ask-once permission onboarding
+- [ ] Share via `Transferable`; Handoff
+
+### Phase 9 — Hardening and release
+- [ ] Accessibility audits on every screen
+- [ ] Instruments and hitch-metric pass for scrolling and animation
+- [ ] Full UI suite green in CI; coverage report reviewed
+- [ ] Review gate at the strongest model; fixes applied
+- [ ] TestFlight build
+
+## Every phase includes
+Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, review gate passed.
+
+## Open items
+- `swift-crypto` 5.x is available (resolved 4.5.2); bump together with the next Supabase update.
+- `AppleCredential(ASAuthorization)` is the one line of package code that cannot run without a real Apple credential, so the gate sits just under 100%.
