@@ -30,7 +30,7 @@ struct PrivacyPolicyView: View {
                 .font(.title2.bold())
             Text("Last updated \(LegalConstants.privacyPolicyLastUpdated)")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -141,7 +141,7 @@ struct PrivacyPolicyView: View {
                 .font(.headline)
             content()
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 

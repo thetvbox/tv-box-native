@@ -20,7 +20,7 @@ struct OnboardingView: View {
         ScrollView {
             VStack(spacing: Metrics.spacingExtraLarge) {
                 progressRow
-                    .padding(.top, Metrics.spacingLarge)
+                    .padding(.top, Metrics.spacingTiny)
 
                 VStack(spacing: Metrics.spacingMedium) {
                     Text(title)
@@ -30,7 +30,7 @@ struct OnboardingView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.secondaryText)
                         .multilineTextAlignment(.center)
 
                     stepContent
@@ -59,8 +59,11 @@ struct OnboardingView: View {
                     .frame(height: Metrics.progressCapsuleHeight)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(model.stepIndex + 1) of \(model.steps.count)")
+        .frame(minHeight: Metrics.minimumTapTarget)
+        .accessibilityRepresentation {
+            ProgressView(value: Double(model.stepIndex + 1), total: Double(model.steps.count))
+                .accessibilityLabel("Step \(model.stepIndex + 1) of \(model.steps.count)")
+        }
     }
 
     @ViewBuilder
@@ -69,9 +72,9 @@ struct OnboardingView: View {
         case .name:
             GlassEffectContainer(spacing: Metrics.spacingSmall) {
                 VStack(spacing: Metrics.spacingSmall) {
-                    field("First name", text: $model.firstName, contentType: .givenName)
+                    field("First name", text: $model.firstName, contentType: .givenName, limit: OnboardingConstants.maxNameLength)
                         .accessibilityIdentifier(AccessibilityID.Onboarding.firstName)
-                    field("Last name", text: $model.lastName, contentType: .familyName)
+                    field("Last name", text: $model.lastName, contentType: .familyName, limit: OnboardingConstants.maxNameLength)
                         .accessibilityIdentifier(AccessibilityID.Onboarding.lastName)
                 }
             }
@@ -81,7 +84,7 @@ struct OnboardingView: View {
                 .labelsHidden()
                 .accessibilityIdentifier(AccessibilityID.Onboarding.birthdayPicker)
         case .displayName:
-            field("Display name", text: $model.displayName, contentType: .nickname)
+            field("Display name", text: $model.displayName, contentType: .nickname, limit: OnboardingConstants.maxDisplayNameLength)
                 .accessibilityIdentifier(AccessibilityID.Onboarding.displayName)
         }
     }
@@ -90,8 +93,8 @@ struct OnboardingView: View {
         Binding(get: { model.birthday }, set: { model.pickBirthday($0) })
     }
 
-    private func field(_ title: LocalizedStringKey, text: Binding<String>, contentType: UITextContentType) -> some View {
-        TextField(title, text: text)
+    private func field(_ title: LocalizedStringKey, text: Binding<String>, contentType: UITextContentType, limit: Int) -> some View {
+        TextField(title, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = String($0.prefix(limit)) }))
             .textContentType(contentType)
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()

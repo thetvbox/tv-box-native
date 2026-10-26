@@ -16,13 +16,19 @@ enum UILaunch {
     static let offlineArgument = "-uitest"
     static let scenarioArgument = "-uitest-scenario"
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    static let darkModeMarker = "-uitest-dark-appearance"
     static let validCode = "123456"
     static let wrongCode = "000000"
 
+    static let darkModeArguments = [darkModeMarker]
+    static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
     @MainActor
-    static func app(scenario: String) -> XCUIApplication {
+    static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
+        XCUIDevice.shared.appearance = extraArguments.contains(darkModeMarker) ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments
+        let appArguments = extraArguments.filter { $0 != darkModeMarker }
+        app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + appArguments
         app.launch()
         return app
     }

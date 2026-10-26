@@ -18,7 +18,7 @@ struct AuthHero: View {
                     .font(.title.bold())
                 Text(tagline)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
             }
         }
@@ -30,8 +30,8 @@ struct AuthHero: View {
             .frame(width: AuthViewConstants.heroBadgeSize, height: AuthViewConstants.heroBadgeSize)
             .background {
                 Circle()
-                    .fill(.tint)
-                    .shadow(color: .accentColor.opacity(glowOpacity), radius: AuthViewConstants.heroGlowRadius)
+                    .fill(Palette.prominentFill)
+                    .shadow(color: Palette.prominentFill.opacity(glowOpacity), radius: AuthViewConstants.heroGlowRadius)
             }
             .overlay {
                 Image(systemName: AppSymbols.appBadge)

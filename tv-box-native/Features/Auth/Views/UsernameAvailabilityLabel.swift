@@ -11,24 +11,24 @@ struct UsernameAvailabilityLabel: View {
         case .idle:
             Text("3–20 letters, numbers, or underscores.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
         case .invalid:
             Text("Use 3–20 letters, numbers, or underscores.")
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(Palette.error)
         case .checking:
             Text("Checking…")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
         case .available:
             Label("Available", systemImage: AppSymbols.available)
                 .font(.footnote)
-                .foregroundStyle(.green)
+                .foregroundStyle(Palette.success)
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameAvailable)
         case .taken:
             Label("Already taken", systemImage: AppSymbols.unavailable)
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(Palette.error)
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameTaken)
         }
     }

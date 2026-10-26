@@ -58,7 +58,7 @@ struct SignInView: View {
             dividerLine
             Text("or")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             dividerLine
         }
     }

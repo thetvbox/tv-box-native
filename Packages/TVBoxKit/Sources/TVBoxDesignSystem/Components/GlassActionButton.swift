@@ -22,9 +22,9 @@ public struct GlassActionButton: View {
     public var body: some View {
         switch style {
         case .prominent:
-            Button(action: action) { label }.buttonStyle(.glassProminent)
+            Button(action: action) { label }.buttonStyle(.glassProminent).tint(Palette.prominentFill)
         case .regular:
-            Button(action: action) { label }.buttonStyle(.glass)
+            Button(action: action) { label }.buttonStyle(.glass).tint(Palette.accent)
         }
     }
 

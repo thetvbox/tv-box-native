@@ -37,7 +37,7 @@ final class SignInUITests: XCTestCase {
         let policy = app.navigationBars["Privacy Policy"]
         XCTAssertTrue(policy.waitForExistence(timeout: UITimeout.navigation))
 
-        policy.buttons["Done"].tap()
+        policy.buttons["Close"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.navigation))
     }
 

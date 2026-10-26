@@ -42,14 +42,15 @@ struct RootView: View {
                 MainPlaceholderView(user: user, authModel: authModel)
             }
         }
+        .tint(Palette.accent)
         .motionSensitiveAnimation(value: authModel.phase)
         .task { await authModel.resolveAccount() }
         .sheet(isPresented: $showingPrivacyPolicy) {
             NavigationStack {
                 PrivacyPolicyView()
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingPrivacyPolicy = false }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(role: .close) { showingPrivacyPolicy = false }
                         }
                     }
             }

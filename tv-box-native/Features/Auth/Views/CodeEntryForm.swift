@@ -15,7 +15,7 @@ struct CodeEntryForm: View {
         VStack(spacing: Metrics.spacingSmall) {
             Text("Enter the code sent to \(email)")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
 
             TextField("6-digit code", text: $code)
                 .textContentType(.oneTimeCode)

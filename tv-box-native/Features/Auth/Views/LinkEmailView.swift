@@ -15,7 +15,7 @@ struct LinkEmailView: View {
                 .font(.title3.bold())
             Text("Enter the email on your existing account. We'll send it a code to confirm it's yours.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
                 .multilineTextAlignment(.center)
 
             EmailEntryForm(email: $email, submitTitle: model.isBusy ? "Sending…" : "Send code", isBusy: model.isBusy) {

@@ -14,7 +14,9 @@ public struct SecondaryTextButton: View {
         Button(title, action: action)
             .buttonStyle(.plain)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.secondaryText)
+            .frame(minHeight: Metrics.minimumTapTarget)
+            .contentShape(Rectangle())
     }
 }
 

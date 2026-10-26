@@ -35,7 +35,22 @@ simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
 ui() {
     simulator
-    xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" -derivedDataPath "$BUILD_DIR/derived" -quiet
+    local bundle="$BUILD_DIR/ui.xcresult" status=0
+    rm -rf "$bundle"
+    xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -quiet || status=$?
+    [ "$status" -eq 0 ] || failures
+    return "$status"
+}
+
+# Exports the screenshots and other attachments of the last UI test run into .verify/attachments.
+attachments() {
+    rm -rf .verify/attachments
+    xcrun xcresulttool export attachments --path "$BUILD_DIR/ui.xcresult" --output-path .verify/attachments
+}
+
+# Prints every failure message recorded in the last UI test run.
+failures() {
+    xcrun xcresulttool get test-results tests --path "$BUILD_DIR/ui.xcresult" --compact | python3 scripts/print-test-failures.py
 }
 
 backend() {
@@ -64,7 +79,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | failures | attachments | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -73,7 +88,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|attachments|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

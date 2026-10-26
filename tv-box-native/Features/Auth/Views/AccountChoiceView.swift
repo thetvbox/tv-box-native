@@ -15,7 +15,7 @@ struct AccountChoiceView: View {
                 .accessibilityAddTraits(.isHeader)
             Text("Create an account, or link one you already use on the web or in the older app.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.secondaryText)
                 .multilineTextAlignment(.center)
 
             GlassActionButton(title: "Create an account", style: .prominent, action: onCreate)

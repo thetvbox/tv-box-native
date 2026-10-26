@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Shared sizing and spacing constants for Liquid Glass controls.
 public enum Metrics {
+    public static let minimumTapTarget: CGFloat = 44
     public static let controlHeight: CGFloat = 50
     public static let controlCornerRadius: CGFloat = 14
 
