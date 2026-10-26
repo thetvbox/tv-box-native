@@ -47,6 +47,8 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.13 Swift 6 language mode; accessibility identifiers shared with the UI tests; Reduce Motion and Dynamic Type fixes; one shared `AppEnvironment`; birthday must be picked; digits-only code entry; privacy manifest
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
 - [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
+  - Audit UI tests exist (`AccessibilityAuditUITests`); contrast, tap-target and Close-button fixes are in. The last full run before the pause was still going; re-run `build` then `ui`, and read any remaining issues with the `failures` step (screenshots via `attachments`)
+  - Next after A.11: re-review the Phase 1 review fixes with a strongest-model agent, then push when asked
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
 - [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
 - [ ] A.17 Web sign-in with a real Supabase session, so the web Shortcuts panel can manage tokens again after A.16 (it currently relies on anonymous access to `personal_access_tokens`)
