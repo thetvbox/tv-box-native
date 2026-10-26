@@ -21,7 +21,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. Everything past the placeholder home screen is unbuilt.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories and optimistic stores with undo) is built and tested, but no screen uses it yet. Everything past the placeholder home screen is unbuilt.
 
 ## Phases
 
@@ -55,18 +55,18 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
   - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it
   - Rate-limit `passkey-login-options`
-  - Add `Localizable.xcstrings` to the app target
+  - [x] Add `Localizable.xcstrings` to the app target
   - Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, DB triggers on avatars, Edge Function `userHandle` mismatch and register-verify failures
-  - Cap name lengths; treat an empty display name as missing
+  - [x] Cap name lengths; treat an empty display name as missing
   - `DeclaredAgeRange` evaluation
   - Use unique avatar policy names; the baseline `send_push_on_notification` hardcodes the production URL
 
-### Phase 1 — Data layer (`TVBoxData`)
-- [ ] TMDB, OMDb, TVmaze clients behind protocols, `URLSession` + on-disk cache with expiry
-- [ ] Pagination helper past the 1000-row PostgREST cap
-- [ ] Streaming-provider resolver (deny-list, overrides) and now-watching/activity derivations ported from `showActivity.ts`
-- [ ] Repositories for ratings, watched, watchlist, lists, dropped, started, rewatches with optimistic update + undo
-- [ ] Success and failure tests for every path
+### Phase 1 — Data layer (`TVBoxData`) ✅
+- [x] TMDB, OMDb, TVmaze clients behind protocols, `URLSession` + on-disk cache with expiry
+- [x] Pagination helper past the 1000-row PostgREST cap
+- [x] Streaming-provider resolver (deny-list, overrides) and now-watching/activity derivations ported from `showActivity.ts`
+- [x] Repositories for ratings, watched, watchlist, lists, dropped, started, rewatches with optimistic update + undo
+- [x] Success and failure tests for every path
 
 ### Phase 2 — App shell and system integration
 - [ ] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab
