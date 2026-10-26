@@ -19,6 +19,37 @@ struct OnboardingModelTests {
         OnboardingModel(user: user, missingSteps: missing, backend: backend) { finished.calls += 1 }
     }
 
+    @Test func savedNamesAreCutOffAtTheLimit() async {
+        let backend = FakeProfileBackend()
+        let model = makeModel(backend: backend)
+        model.firstName = String(repeating: "a", count: 80)
+        model.lastName = String(repeating: "b", count: 80)
+        await model.advance()
+
+        let expected = String(repeating: "a", count: OnboardingConstants.maxNameLength)
+            + " " + String(repeating: "b", count: OnboardingConstants.maxNameLength)
+        #expect(backend.savedNames == [expected])
+    }
+
+    @Test func aSavedDisplayNameIsCutOffAtTheLimit() async {
+        let backend = FakeProfileBackend()
+        let model = makeModel(missing: [.displayName], backend: backend)
+        model.displayName = String(repeating: "c", count: 80)
+        await model.advance()
+
+        #expect(backend.savedDisplayNames == [String(repeating: "c", count: OnboardingConstants.maxDisplayNameLength)])
+    }
+
+    @Test func aCutThatLandsOnASpaceLeavesNoTrailingSpace() async {
+        let backend = FakeProfileBackend()
+        let model = makeModel(missing: [.displayName], backend: backend)
+        let stem = String(repeating: "d", count: OnboardingConstants.maxDisplayNameLength - 1)
+        model.displayName = stem + " tail"
+        await model.advance()
+
+        #expect(backend.savedDisplayNames == [stem])
+    }
+
     @Test func stepsAreMissingRequiredThenOptional() {
         let model = makeModel()
         #expect(model.steps == [.name, .birthday, .displayName])

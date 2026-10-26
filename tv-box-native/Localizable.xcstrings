@@ -1,0 +1,33 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@: %@" : {},
+    "3–20 letters, numbers, or underscores." : {},
+    "6-digit code" : {},
+    "Already taken" : {},
+    "Available" : {},
+    "Checking…" : {},
+    "Choose a username" : {},
+    "Couldn't load your account" : {},
+    "Create an account, or link one you already use on the web or in the older app." : {},
+    "Done" : {},
+    "Email" : {},
+    "Enter the code sent to %@" : {},
+    "Enter the email on your existing account. We'll send it a code to confirm it's yours." : {},
+    "If what's collected or how it's used changes meaningfully, this page will be updated and the date above will change." : {},
+    "Last updated %@" : {},
+    "Link your account" : {},
+    "Loading" : {},
+    "New to TV Box?" : {},
+    "Questions about this policy or your data: [%@](mailto:%@)." : {},
+    "Step %lld of %lld" : {},
+    "TV Box Privacy Policy" : {},
+    "Try Again" : {},
+    "Use 3–20 letters, numbers, or underscores." : {},
+    "Username" : {},
+    "We don't share your data with advertisers, data brokers, or anyone outside of running the app itself." : {},
+    "Welcome, %@" : {},
+    "or" : {}
+  },
+  "version" : "1.0"
+}

@@ -17,7 +17,6 @@ public final class OnboardingModel {
     public private(set) var birthday: Date
     public private(set) var hasPickedBirthday = false
     public var displayName: String
-
     private let backend: ProfileBackend
     private let onFinished: () async -> Void
 
@@ -93,17 +92,24 @@ public final class OnboardingModel {
     private func saveCurrentStep() async throws {
         switch currentStep {
         case .name:
-            try await backend.saveName(userID: user.id, firstName: trimmed(firstName), lastName: trimmed(lastName))
+            let first = trimmed(firstName, limit: OnboardingConstants.maxNameLength)
+            let last = trimmed(lastName, limit: OnboardingConstants.maxNameLength)
+            try await backend.saveName(userID: user.id, firstName: first, lastName: last)
         case .birthday:
             guard BirthdayRules.isOldEnough(birthday) else { throw OnboardingError.underMinimumAge }
             try await backend.saveBirthday(userID: user.id, date: birthday)
         case .displayName:
-            let name = trimmed(displayName)
+            let name = trimmed(displayName, limit: OnboardingConstants.maxDisplayNameLength)
             try await backend.saveDisplayName(userID: user.id, displayName: name.isEmpty ? nil : name)
         }
     }
 
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Trimmed and cut off at the limit, so a stored name never exceeds it.
+    private func trimmed(_ value: String, limit: Int) -> String {
+        trimmed(String(trimmed(value).prefix(limit)))
     }
 }

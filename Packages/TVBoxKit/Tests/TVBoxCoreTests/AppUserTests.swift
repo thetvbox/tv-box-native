@@ -14,6 +14,18 @@ struct AppUserTests {
         #expect(AppUser.sample().nameForDisplay == "Tarun")
     }
 
+    @Test func aBlankDisplayNameCountsAsMissing() {
+        var user = AppUser.sample()
+        user.displayName = "   "
+        #expect(user.nameForDisplay == "Tarun")
+        user.displayName = ""
+        #expect(user.nameForDisplay == "Tarun")
+    }
+
+    @Test func aBlankFirstNameFallsBackToTheUsername() {
+        #expect(AppUser.sample(firstName: " ").nameForDisplay == "tarun")
+    }
+
     @Test func usernameIsTheLastResort() {
         #expect(AppUser.sample(firstName: nil).nameForDisplay == "tarun")
     }

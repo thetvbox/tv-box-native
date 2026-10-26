@@ -46,6 +46,11 @@ public nonisolated struct AppUser: Identifiable, Equatable, Sendable, Codable {
 
     /// The name shown across the app: display name, then first name, then username.
     public var nameForDisplay: String {
-        displayName ?? firstName ?? username
+        Self.present(displayName) ?? Self.present(firstName) ?? username
+    }
+
+    /// A name with something in it; blank or whitespace-only text counts as missing.
+    private static func present(_ name: String?) -> String? {
+        name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     }
 }
