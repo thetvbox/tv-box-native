@@ -2,13 +2,12 @@ import Foundation
 
 /// Decides which episodes have aired, preferring TVmaze's corrected dates over TMDB's.
 public nonisolated enum AirDates {
-    private static let firstValidPart = 1
     private static let dateFields: [Calendar.Component] = [.year, .month, .day]
 
     /// True when a `yyyy-MM-dd` date is after today on the viewer's calendar.
     public static func isFuture(_ dateString: String, now: Date = .now, calendar: Calendar = .current) -> Bool {
         let parts = dateString.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == dateFields.count, parts.allSatisfy({ $0 >= firstValidPart }),
+        guard parts.count == dateFields.count, parts.allSatisfy({ $0 >= DataLimits.firstValidDatePart }),
               let target = calendar.date(from: components(for: parts))
         else { return false }
         return target > calendar.startOfDay(for: now)

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 struct CachedHTTPClientTests {
@@ -110,7 +110,12 @@ struct CachedHTTPClientTests {
         await #expect(throws: DataError.unreadableResponse) { try await client.decoded(Greeting.self, for: request(server)) }
     }
 
-    @Test func theDefaultSessionIsTheSharedOne() {
-        _ = CachedHTTPClient(cache: TestCache().cache)
+    @Test func theDefaultSessionKeepsResponsesOutOfTheSharedURLCache() {
+        #expect(!CachedHTTPClient(cache: TestCache().cache).usesURLCache)
+    }
+
+    @Test func aSessionPassedInIsUsedAsGiven() {
+        let server = StubServer { _ in .json("{}") }
+        #expect(TestCache().client(session: server.session).usesURLCache == (server.session.configuration.urlCache != nil))
     }
 }

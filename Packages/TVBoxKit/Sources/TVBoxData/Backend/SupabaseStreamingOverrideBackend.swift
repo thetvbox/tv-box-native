@@ -60,6 +60,16 @@ private nonisolated struct OverrideValues: Encodable {
         self.updatedAt = updatedAt
     }
 
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(showID, forKey: .showID)
+        try container.encode(providerID, forKey: .providerID)
+        try container.encode(providerName, forKey: .providerName)
+        try container.encode(providerLogoPath, forKey: .providerLogoPath)
+        try container.encode(updatedBy, forKey: .updatedBy)
+        try container.encode(updatedAt, forKey: .updatedAt)
+    }
+
     enum CodingKeys: String, CodingKey {
         case showID = "show_id"
         case providerID = "provider_id"

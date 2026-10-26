@@ -35,7 +35,7 @@ struct WatchedStoreTests {
         await store.load(showID: 1)
 
         #expect(store.phase == .failed)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func markingAddsTheEpisodesAndSavesThem() async {
@@ -54,6 +54,7 @@ struct WatchedStoreTests {
         let (store, backend) = makeStore()
         await store.mark(show: show, totalEpisodes: nil, episodes: [info(1)], at: date, dateUnknown: true)
         #expect(backend.upserted.first?.first?.watchedAtUnknown == true)
+        #expect(backend.upserted.first?.first?.watchedAt == EpisodeWatched.unknownDate)
     }
 
     @Test func markingAnAlreadyWatchedEpisodeReplacesIt() async {
@@ -89,7 +90,7 @@ struct WatchedStoreTests {
 
         #expect(!marked)
         #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 1)])
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.undo.current == nil)
     }
 
@@ -139,5 +140,75 @@ struct WatchedStoreTests {
         #expect(!unmarked)
         #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 1)])
         #expect(store.undo.current == nil)
+    }
+
+    @Test func undoingAMarkOnAShowNeverLoadedKeepsEpisodesWatchedBefore() async {
+        let earlier = DataFixtures.episode(show: 1, episode: 1, at: "2025-05-05T00:00:00Z")
+        let (store, backend) = makeStore(episodes: [earlier])
+
+        await store.mark(show: show, totalEpisodes: nil, episodes: [info(1), info(2)], at: date, undoMessage: "Marked")
+        await store.undo.perform()
+
+        #expect(backend.episodes.map(\.key) == [EpisodeKey(season: 1, episode: 1)])
+        #expect(backend.episodes.first?.watchedAt == earlier.watchedAt)
+        #expect(store.episodes(forShow: 1).first?.watchedAt == earlier.watchedAt)
+    }
+
+    @Test func unmarkingOnAShowNeverLoadedRemovesTheSavedEpisodes() async {
+        let (store, backend) = makeStore(episodes: [DataFixtures.episode(show: 1, episode: 1)])
+
+        #expect(await store.unmark(showID: 1, keys: [EpisodeKey(season: 1, episode: 1)]))
+
+        #expect(backend.episodes.isEmpty)
+    }
+
+    @Test func aMarkOnAShowThatCannotBeLoadedIsRefused() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+
+        #expect(await !store.mark(show: show, totalEpisodes: nil, episodes: [info(1)], at: date))
+        #expect(await !store.unmark(showID: 1, keys: [EpisodeKey(season: 1, episode: 1)]))
+        #expect(backend.upserted.isEmpty)
+    }
+
+    @Test func whenTheDeleteFailsAfterTheSaveTheStoreTakesTheServersRows() async {
+        let earlier = DataFixtures.episode(show: 1, episode: 1, at: "2025-05-05T00:00:00Z")
+        let (store, backend) = makeStore(episodes: [earlier])
+        await store.load(showID: 1)
+        await store.mark(show: show, totalEpisodes: nil, episodes: [info(1), info(2)], at: date, undoMessage: "Marked")
+        backend.deleteFailure = TestError()
+
+        await store.undo.perform()
+
+        let saved = backend.episodes.filter { $0.showID == 1 }
+        #expect(Set(store.episodes(forShow: 1).map(\.key)) == Set(saved.map(\.key)))
+        #expect(store.episodes(forShow: 1).first { $0.episodeNumber == 1 }?.watchedAt == earlier.watchedAt)
+        #expect(store.errorMessage == DataError.message(for: TestError()))
+    }
+
+    @Test func aFailedMarkOnlyRollsBackItsOwnEpisodesWhenMarksOverlap() async {
+        let (store, backend) = makeStore()
+        await store.load(showID: 1)
+        backend.yieldsBeforeSaving = true
+        backend.failingEpisodes = [EpisodeKey(season: 1, episode: 1)]
+
+        async let first = store.mark(show: show, totalEpisodes: nil, episodes: [info(1)], at: date)
+        async let second = store.mark(show: show, totalEpisodes: nil, episodes: [info(2)], at: date)
+        let results = await (first, second)
+
+        #expect(results == (false, true))
+        #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 2)])
+    }
+
+    @Test func aSavedEpisodeSurvivesAReloadThatFinishesFirst() async {
+        let (store, backend) = makeStore()
+        await store.load(showID: 1)
+        backend.yieldsBeforeSaving = true
+
+        async let marked = store.mark(show: show, totalEpisodes: nil, episodes: [info(1)], at: date)
+        async let reloaded: Void = store.load(showID: 1)
+        _ = await (marked, reloaded)
+
+        #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 1)])
     }
 }

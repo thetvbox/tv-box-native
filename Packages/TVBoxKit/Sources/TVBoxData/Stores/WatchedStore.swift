@@ -35,7 +35,7 @@ public final class WatchedStore {
             episodesByShow[showID] = try await backend.fetch(userID: userID, showID: showID)
             phase = .loaded
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             phase = .failed
         }
     }
@@ -50,6 +50,7 @@ public final class WatchedStore {
         dateUnknown: Bool = false,
         undoMessage: String? = nil
     ) async -> Bool {
+        guard await ensureLoaded(showID: show.id) else { return false }
         let drafts = episodes.map {
             EpisodeWatched.draft(userID: userID, show: show, totalEpisodes: totalEpisodes, episode: $0, at: date, dateUnknown: dateUnknown)
         }
@@ -68,6 +69,7 @@ public final class WatchedStore {
     /// Unmarks episodes; `undoMessage` offers to mark them again.
     @discardableResult
     public func unmark(showID: Int, keys: [EpisodeKey], undoMessage: String? = nil) async -> Bool {
+        guard await ensureLoaded(showID: showID) else { return false }
         let wanted = Set(keys)
         let removed = episodes(forShow: showID).filter { wanted.contains($0.key) }
         guard !removed.isEmpty else { return true }
@@ -80,27 +82,45 @@ public final class WatchedStore {
         return succeeded
     }
 
+    /// Changes are worked out against the saved rows, so a show nobody has loaded yet is loaded first.
+    private func ensureLoaded(showID: Int) async -> Bool {
+        if episodesByShow[showID] == nil { await load(showID: showID) }
+        return episodesByShow[showID] != nil
+    }
+
     private func byKey(_ rows: [EpisodeWatched]) -> [EpisodeKey: EpisodeWatched] {
         rows.reduce(into: [:]) { $0[$1.key] = $1 }
     }
 
-    /// Applies both kinds of change locally at once, then saves them, restoring the old state on failure.
+    /// Applies both kinds of change locally at once, then saves them, putting back only the affected episodes on failure.
     @discardableResult
     func apply(showID: Int, upserts: [EpisodeWatched], deletes: [EpisodeKey]) async -> Bool {
-        let before = episodesByShow[showID]
-        let removedKeys = Set(deletes).union(upserts.map(\.key))
+        let affected = Set(deletes).union(upserts.map(\.key))
+        let previous = episodes(forShow: showID).filter { affected.contains($0.key) }
         errorMessage = nil
-        episodesByShow[showID] = upserts + episodes(forShow: showID).filter { !removedKeys.contains($0.key) }
+        episodesByShow[showID] = upserts + episodes(forShow: showID).filter { !affected.contains($0.key) }
+        var saved = false
         do {
             let stored = try await backend.upsert(upserts)
+            saved = true
             try await backend.delete(userID: userID, showID: showID, episodes: deletes)
-            let storedByKey = byKey(stored)
-            episodesByShow[showID] = episodes(forShow: showID).map { storedByKey[$0.key] ?? $0 }
+            let storedKeys = Set(stored.map(\.key))
+            episodesByShow[showID] = stored + episodes(forShow: showID).filter { !storedKeys.contains($0.key) }
             return true
         } catch {
-            episodesByShow[showID] = before
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
+            if saved {
+                await reconcile(showID: showID)
+            } else {
+                episodesByShow[showID] = previous + episodes(forShow: showID).filter { !affected.contains($0.key) }
+            }
             return false
         }
+    }
+
+    /// After a partly saved change, takes the server's rows as the truth.
+    private func reconcile(showID: Int) async {
+        guard let rows = try? await backend.fetch(userID: userID, showID: showID) else { return }
+        episodesByShow[showID] = rows
     }
 }

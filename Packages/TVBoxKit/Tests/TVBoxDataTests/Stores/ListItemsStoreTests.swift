@@ -26,7 +26,7 @@ struct ListItemsStoreTests {
         backend.failure = TestError()
         await store.load()
         #expect(store.phase == .failed)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func addingPutsTheShowFirstAndSavesIt() async {
@@ -56,7 +56,7 @@ struct ListItemsStoreTests {
         #expect(await !store.add(show: show, at: Date(timeIntervalSince1970: 0)))
 
         #expect(store.items.isEmpty)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func removingTakesTheShowOffTheList() async {
@@ -84,7 +84,7 @@ struct ListItemsStoreTests {
         #expect(await !store.remove(showID: 1, undoMessage: "Removed"))
 
         #expect(store.items.count == 1)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.undo.current == nil)
     }
 

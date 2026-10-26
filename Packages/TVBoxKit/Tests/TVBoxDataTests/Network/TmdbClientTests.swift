@@ -140,8 +140,28 @@ struct TmdbClientTests {
         #expect(details.keys.sorted() == [1])
     }
 
-    @Test func theDefaultInitialiserTargetsTheRealService() {
-        let http = CachedHTTPClient(cache: TestCache().cache)
-        _ = TmdbClient(http: http, apiKey: "secret")
+    @Test func theDefaultInitialiserSendsRequestsToTheTmdbApiPath() async throws {
+        let server = StubServer(host: "api.themoviedb.org") { _ in .json(#"{"results":[]}"#) }
+        let client = TmdbClient(http: TestCache().client(session: server.session), apiKey: "secret")
+
+        _ = try await client.trendingShows()
+
+        #expect(server.requests.first?.path.hasPrefix("/3/") == true)
+        #expect(server.requests.first?.query.contains("api_key=secret") == true)
+    }
+
+    @Test func aShowWithMissingTextFieldsStillDecodes() async throws {
+        let body = """
+        {"id":1,"name":"Severance","overview":null,"poster_path":null,"backdrop_path":null,"first_air_date":null,\
+        "genres":[],"number_of_seasons":1,"number_of_episodes":null,"status":null,"origin_country":[],\
+        "original_language":null,"seasons":[],"external_ids":null}
+        """
+        let (client, _) = makeClient { _ in .json(body) }
+
+        let show = try await client.showDetail(id: 1)
+
+        #expect(show.name == "Severance")
+        #expect(show.overview == nil)
+        #expect(show.numberOfEpisodes == nil)
     }
 }

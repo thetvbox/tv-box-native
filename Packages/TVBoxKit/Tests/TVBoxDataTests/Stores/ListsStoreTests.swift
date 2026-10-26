@@ -27,7 +27,7 @@ struct ListsStoreTests {
         backend.failure = TestError()
         await store.load()
         #expect(store.phase == .failed)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func loadingMembershipReadsTheListsHoldingTheShow() async {
@@ -41,7 +41,7 @@ struct ListsStoreTests {
         let (store, backend) = makeStore()
         backend.failure = TestError()
         await store.loadMembership(showID: 1)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func creatingAListPutsItFirstWithNoShows() async {
@@ -60,7 +60,7 @@ struct ListsStoreTests {
         let (store, backend) = makeStore()
         backend.failure = TestError()
         #expect(await store.create(name: "Comfort", description: nil) == nil)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.lists.isEmpty)
     }
 
@@ -82,7 +82,7 @@ struct ListsStoreTests {
         #expect(await !store.delete(id: list.id))
 
         #expect(store.lists.count == 1)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func togglingAddsTheShowAndCountsIt() async {
@@ -138,6 +138,67 @@ struct ListsStoreTests {
         #expect(!toggled)
         #expect(store.membership.isEmpty)
         #expect(store.lists.first?.itemCount == 2)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
+    }
+
+    @Test func aSecondToggleOfTheSameListIsIgnoredWhileTheFirstIsSaving() async {
+        let (store, backend) = makeStore()
+        await store.load()
+        backend.yieldsBeforeSaving = true
+        let date = Date(timeIntervalSince1970: 0)
+
+        async let first = store.toggle(show: show, onList: list.id, at: date)
+        async let second = store.toggle(show: show, onList: list.id, at: date)
+        let results = await (first, second)
+
+        #expect(results == (true, false))
+        #expect(backend.addedShows.count == 1)
+        #expect(backend.removedShows.isEmpty)
+        #expect(store.membership == [list.id])
+        #expect(store.lists.first?.itemCount == 3)
+    }
+
+    @Test func removingAShowOffersToPutItBack() async {
+        let (store, backend) = makeStore(count: 2)
+        backend.membership = [list.id]
+        await store.load()
+        await store.loadMembership(showID: 1)
+
+        await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0), undoMessage: "Removed")
+        #expect(store.undo.current?.message == "Removed")
+        #expect(store.membership.isEmpty)
+
+        await store.undo.perform()
+
+        #expect(store.membership == [list.id])
+        #expect(store.lists.first?.itemCount == 2)
+        #expect(backend.addedShows.map(\.showID) == [1])
+    }
+
+    @Test func addingAShowOffersNoUndo() async {
+        let (store, _) = makeStore()
+        await store.load()
+        await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0), undoMessage: "Removed")
+        #expect(store.undo.current == nil)
+    }
+
+    @Test func aFailedListDeletionBringsTheListBackWhereItWas() async {
+        let first = DataFixtures.list(name: "First")
+        let second = DataFixtures.list(name: "Second")
+        let backend = FakeListsBackend(lists: [ShowListSummary(list: first, itemCount: 0), ShowListSummary(list: second, itemCount: 0)])
+        let store = ListsStore(backend: backend, userID: userID)
+        await store.load()
+        backend.failure = TestError()
+
+        #expect(await !store.delete(id: first.id))
+
+        #expect(store.lists.map(\.list.id) == [first.id, second.id])
+    }
+
+    @Test func deletingAListThatIsNotThereDoesNothing() async {
+        let (store, backend) = makeStore()
+        await store.load()
+        #expect(await store.delete(id: UUID()))
+        #expect(backend.deletedLists.isEmpty)
     }
 }

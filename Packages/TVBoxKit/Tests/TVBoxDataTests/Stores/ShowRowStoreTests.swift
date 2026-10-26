@@ -41,7 +41,7 @@ struct ShowRowStoreTests {
         await store.load()
 
         #expect(store.phase == .failed)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.rows.isEmpty)
     }
 
@@ -87,7 +87,7 @@ struct ShowRowStoreTests {
 
         #expect(!saved)
         #expect(store.rows.map(\.showID) == [2])
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.undo.current == nil)
     }
 
@@ -146,7 +146,7 @@ struct ShowRowStoreTests {
 
         #expect(!removed)
         #expect(store.contains(showID: 1))
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.undo.current == nil)
     }
 

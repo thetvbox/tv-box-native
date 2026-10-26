@@ -1,5 +1,7 @@
+import Foundation
 import Testing
 import TVBoxData
+import TVBoxTestSupport
 
 struct DataErrorTests {
     @Test func everyErrorHasAMessageToShow() {
@@ -16,5 +18,11 @@ struct DataErrorTests {
     @Test func errorsCompareByCaseAndStatus() {
         #expect(DataError.requestFailed(status: 1) != DataError.requestFailed(status: 2))
         #expect(DataError.notFound == DataError.notFound)
+    }
+
+    @Test func anyErrorHasASafeMessage() {
+        #expect(DataError.message(for: DataError.notFound) == DataError.notFound.errorDescription)
+        #expect(DataError.message(for: URLError(.notConnectedToInternet)) != DataError.message(for: TestError()))
+        #expect(!DataError.message(for: TestError()).isEmpty)
     }
 }

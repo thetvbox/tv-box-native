@@ -28,7 +28,7 @@ struct RewatchStoreTests {
         backend.failure = TestError()
         await store.load()
         #expect(store.phase == .failed)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
     @Test func addingLogsARewatchAtTheTop() async {
@@ -69,7 +69,7 @@ struct RewatchStoreTests {
 
         #expect(!added)
         #expect(store.rewatches.isEmpty)
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.undo.current == nil)
     }
 
@@ -93,6 +93,29 @@ struct RewatchStoreTests {
         #expect(await !store.remove(id: rewatch.id))
 
         #expect(store.rewatches == [rewatch])
-        #expect(store.errorMessage == "boom")
+        #expect(store.errorMessage == DataError.message(for: TestError()))
+    }
+
+    @Test func removingARewatchOffersToLogItAgain() async {
+        let rewatch = DataFixtures.rewatch(show: 1)
+        let (store, backend) = makeStore(rewatches: [rewatch])
+        await store.load()
+
+        await store.remove(id: rewatch.id, undoMessage: "Removed")
+        #expect(store.undo.current?.message == "Removed")
+        #expect(store.rewatches.isEmpty)
+
+        await store.undo.perform()
+
+        #expect(store.rewatches.count == 1)
+        #expect(backend.inserted.first?.rewatchedAt == rewatch.rewatchedAt)
+        #expect(backend.inserted.first?.showID == 1)
+    }
+
+    @Test func removingARewatchThatIsNotThereDoesNothing() async {
+        let (store, backend) = makeStore()
+        await store.load()
+        #expect(await store.remove(id: UUID()))
+        #expect(backend.deleted.isEmpty)
     }
 }

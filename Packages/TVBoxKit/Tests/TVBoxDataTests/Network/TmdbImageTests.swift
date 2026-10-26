@@ -37,6 +37,12 @@ struct RegionResolverTests {
         #expect(RegionResolver.current(locale: Locale(identifier: "en")) == "US")
     }
 
+    @Test func ignoresRegionsThatAreNotTwoLetters() {
+        #expect(RegionResolver.current(locale: Locale(identifier: "es_419")) == "US")
+        #expect(RegionResolver.current(locale: Locale(identifier: "en_001")) == "US")
+        #expect(RegionResolver.current(locale: Locale(identifier: "es_MX")) == "MX")
+    }
+
     @Test func theDefaultReadsTheCurrentLocale() {
         #expect(!RegionResolver.current().isEmpty)
     }

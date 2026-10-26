@@ -63,9 +63,10 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
     }
 
     public func addShow(_ item: ShowListItem) async throws -> ShowListItem {
-        try await SupabaseRows.row(
+        let payload = try SupabaseRows.payload(of: item, nullable: DataSchema.listItemNullableColumns)
+        return try await SupabaseRows.row(
             client.from(DataSchema.Table.showListItems)
-                .upsert(SupabaseRows.payload(of: item), onConflict: DataSchema.Conflict.listShow)
+                .upsert(payload, onConflict: DataSchema.Conflict.listShow)
                 .select()
         )
     }

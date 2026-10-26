@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxData
+@testable import TVBoxData
 
 struct ExpiringDiskCacheTests {
     private let payload = Data("hello".utf8)
@@ -74,8 +74,12 @@ struct ExpiringDiskCacheTests {
         #expect(await cache.value(forKey: "key") == nil)
     }
 
-    @Test func theStandardCacheLivesInTheSystemCachesDirectory() async {
+    @Test func theStandardCacheStoresInsideTheSystemCachesDirectory() async throws {
         let cache = ExpiringDiskCache.standard()
-        #expect(await cache.value(forKey: "tvbox-never-stored-\(UUID().uuidString)") == nil)
+        let key = "tvbox-test-\(UUID().uuidString)"
+        await cache.store(payload, forKey: key, timeToLive: 60)
+        #expect(await cache.value(forKey: key) == payload)
+        let directory = URL.cachesDirectory.appending(path: NetworkConstants.cacheDirectoryName)
+        #expect(FileManager.default.fileExists(atPath: directory.path()))
     }
 }

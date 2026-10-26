@@ -27,7 +27,7 @@ public final class ListItemsStore {
             items = try await backend.fetchItems(listID: listID)
             phase = .loaded
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             phase = .failed
         }
     }
@@ -36,16 +36,15 @@ public final class ListItemsStore {
     public func add(show: ShowRef, at date: Date) async -> Bool {
         guard !items.contains(where: { $0.showID == show.id }) else { return true }
         let draft = ShowListItem.draft(listID: listID, show: show, at: date)
-        let before = items
         errorMessage = nil
         items.insert(draft, at: 0)
         do {
             let stored = try await backend.addShow(draft)
-            items = items.map { $0.id == draft.id ? stored : $0 }
+            items = [stored] + items.filter { $0.id != draft.id }
             return true
         } catch {
-            items = before
-            errorMessage = error.localizedDescription
+            items = items.filter { $0.id != draft.id }
+            errorMessage = DataError.message(for: error)
             return false
         }
     }
@@ -53,8 +52,8 @@ public final class ListItemsStore {
     /// Removes a show from the list; `undoMessage` offers to put it back.
     @discardableResult
     public func remove(showID: Int, undoMessage: String? = nil) async -> Bool {
-        guard let removed = items.first(where: { $0.showID == showID }) else { return true }
-        let before = items
+        guard let index = items.firstIndex(where: { $0.showID == showID }) else { return true }
+        let removed = items[index]
         errorMessage = nil
         items = items.filter { $0.showID != showID }
         do {
@@ -64,8 +63,8 @@ public final class ListItemsStore {
             }
             return true
         } catch {
-            items = before
-            errorMessage = error.localizedDescription
+            items.reinsert(removed, at: index)
+            errorMessage = DataError.message(for: error)
             return false
         }
     }

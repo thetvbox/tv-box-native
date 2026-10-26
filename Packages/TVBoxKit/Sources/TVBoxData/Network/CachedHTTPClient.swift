@@ -5,7 +5,16 @@ public nonisolated final class CachedHTTPClient: Sendable {
     private let session: URLSession
     private let cache: ExpiringDiskCache
 
-    public init(session: URLSession = .shared, cache: ExpiringDiskCache) {
+    /// A session that keeps responses out of the shared URL cache, which would store request URLs containing API keys.
+    public static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }
+
+    var usesURLCache: Bool { session.configuration.urlCache != nil }
+
+    public init(session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache) {
         self.session = session
         self.cache = cache
     }

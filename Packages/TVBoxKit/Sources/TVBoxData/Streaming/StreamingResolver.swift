@@ -17,6 +17,7 @@ public actor StreamingResolver {
     private let tmdb: any TmdbService
     private let overrides: any StreamingOverrideBackend
     private var cache: [CacheKey: ProviderResolution] = [:]
+    private var invalidations: [Int: Int] = [:]
 
     public init(tmdb: any TmdbService, overrides: any StreamingOverrideBackend) {
         self.tmdb = tmdb
@@ -24,9 +25,11 @@ public actor StreamingResolver {
     }
 
     /// One badge-worthy provider per show.
-    public func platforms(for showIDs: [Int], region: String) async -> [Int: ResolvedProvider?] {
+    public func platforms(for showIDs: [Int], region: String) async -> [Int: ResolvedProvider] {
         await resolve(showIDs, region: region)
-        return Dictionary(uniqueKeysWithValues: Set(showIDs).map { ($0, cache[CacheKey(showID: $0, region: region)]?.best) })
+        return Dictionary(uniqueKeysWithValues: Set(showIDs).compactMap { id in
+            cache[CacheKey(showID: id, region: region)]?.best.map { (id, $0) }
+        })
     }
 
     /// Every provider each show streams on, for "is this on Netflix" filtering.
@@ -37,6 +40,7 @@ public actor StreamingResolver {
 
     /// Forgets every cached answer for a show, in all regions.
     public func invalidate(showID: Int) {
+        invalidations[showID, default: 0] += 1
         cache = cache.filter { $0.key.showID != showID }
     }
 
@@ -44,7 +48,7 @@ public actor StreamingResolver {
         let missing = Set(showIDs).filter { cache[CacheKey(showID: $0, region: region)] == nil }
         guard !missing.isEmpty else { return }
 
-        // Overrides refine the answer, so a failed lookup falls back to TMDB alone.
+        let generations = invalidations
         let found = (try? await overrides.fetch(showIDs: Array(missing))) ?? [:]
         let tmdb = tmdb
         let resolved = await withTaskGroup(of: (Int, ProviderResolution?).self) { group in
@@ -58,7 +62,9 @@ public actor StreamingResolver {
             }
             return results
         }
-        for (id, resolution) in resolved { cache[CacheKey(showID: id, region: region)] = resolution }
+        for (id, resolution) in resolved where invalidations[id, default: 0] == generations[id, default: 0] {
+            cache[CacheKey(showID: id, region: region)] = resolution
+        }
     }
 
     private static func resolution(

@@ -26,9 +26,10 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
     }
 
     public func upsert(_ rating: SeasonRating) async throws -> SeasonRating {
-        try await SupabaseRows.row(
+        let payload = try SupabaseRows.payload(of: rating, nullable: DataSchema.seasonRatingNullableColumns)
+        return try await SupabaseRows.row(
             client.from(DataSchema.Table.seasonRatings)
-                .upsert(SupabaseRows.payload(of: rating), onConflict: DataSchema.Conflict.userSeason)
+                .upsert(payload, onConflict: DataSchema.Conflict.userSeason)
                 .select()
         )
     }

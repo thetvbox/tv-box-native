@@ -8,6 +8,7 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     public var membership: Set<UUID> = []
     public var failure: (any Error)?
     public var created: ShowList?
+    public var yieldsBeforeSaving = false
 
     public private(set) var addedShows: [ShowListItem] = []
     public private(set) var removedShows: [Int] = []
@@ -49,12 +50,14 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     }
 
     public func addShow(_ item: ShowListItem) async throws -> ShowListItem {
+        if yieldsBeforeSaving { await Task.yield() }
         if let failure { throw failure }
         addedShows.append(item)
         return item
     }
 
     public func removeShow(listID: UUID, showID: Int) async throws {
+        if yieldsBeforeSaving { await Task.yield() }
         if let failure { throw failure }
         removedShows.append(showID)
     }

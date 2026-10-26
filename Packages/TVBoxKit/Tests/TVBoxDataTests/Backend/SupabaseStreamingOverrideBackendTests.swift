@@ -70,4 +70,14 @@ struct SupabaseStreamingOverrideBackendTests {
         #expect(request.method == "DELETE")
         #expect(request.query.contains("show_id=eq.3"))
     }
+
+    @Test func settingAProviderWithoutAnIDOrLogoClearsTheOldOnes() async throws {
+        let (backend, server) = makeBackend { _ in .json(self.overrideJSON(show: 3, provider: "Local TV")) }
+
+        _ = try await backend.set(showID: 3, provider: ProviderChoice(id: nil, name: "Local TV", logoPath: nil), updatedBy: userID)
+
+        let body = try #require(server.requests.first?.body)
+        #expect(body.contains(#""provider_id":null"#))
+        #expect(body.contains(#""provider_logo_path":null"#))
+    }
 }

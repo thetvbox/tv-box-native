@@ -8,6 +8,13 @@ public nonisolated enum DataError: LocalizedError, Equatable {
     case invalidResponse
     case unreadableResponse
 
+    /// A message safe to show for any failure, including ones thrown by the network and the database client.
+    public static func message(for error: any Error) -> String {
+        if let dataError = error as? DataError, let description = dataError.errorDescription { return description }
+        if error is URLError { return String(localized: "You appear to be offline. Try again.", bundle: .module) }
+        return String(localized: "Something went wrong. Try again.", bundle: .module)
+    }
+
     public var errorDescription: String? {
         switch self {
         case .notConfigured: String(localized: "This feature isn't set up yet.", bundle: .module)

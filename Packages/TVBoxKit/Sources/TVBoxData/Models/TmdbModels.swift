@@ -54,16 +54,16 @@ public nonisolated struct TmdbExternalIDs: Decodable, Equatable, Sendable {
 public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Sendable {
     public let id: Int
     public let name: String
-    public let overview: String
+    public let overview: String?
     public let posterPath: String?
     public let backdropPath: String?
     public let firstAirDate: String?
     public let genres: [TmdbGenre]
     public let numberOfSeasons: Int
-    public let numberOfEpisodes: Int
-    public let status: String
+    public let numberOfEpisodes: Int?
+    public let status: String?
     public let originCountry: [String]
-    public let originalLanguage: String
+    public let originalLanguage: String?
     public let seasons: [TmdbSeasonSummary]
     public let externalIDs: TmdbExternalIDs?
 
@@ -89,7 +89,7 @@ public nonisolated struct TmdbEpisode: Decodable, Identifiable, Equatable, Senda
     public let episodeNumber: Int
     public let seasonNumber: Int
     public let name: String
-    public let overview: String
+    public let overview: String?
     public let stillPath: String?
     public let airDate: String?
     public let runtime: Int?

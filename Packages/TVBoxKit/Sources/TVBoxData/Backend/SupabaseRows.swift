@@ -37,10 +37,12 @@ nonisolated enum SupabaseRows {
         }
     }
 
-    /// The columns of a row that the client writes, without the server-managed ones.
-    static func payload(of row: some Encodable) throws -> [String: AnyJSON] {
+    /// The columns of a row that the client writes, without the server-managed ones; `nullable` columns are sent as null when empty.
+    static func payload(of row: some Encodable, nullable: [String] = []) throws -> [String: AnyJSON] {
         let data = try PostgrestClient.Configuration.jsonEncoder.encode(row)
-        let columns = try JSONDecoder().decode([String: AnyJSON].self, from: data)
-        return columns.filter { !DataSchema.serverManagedColumns.contains($0.key) }
+        var columns = try JSONDecoder().decode([String: AnyJSON].self, from: data)
+        for column in DataSchema.serverManagedColumns { columns[column] = nil }
+        for column in nullable where columns[column] == nil { columns[column] = .null }
+        return columns
     }
 }

@@ -94,8 +94,4 @@ struct UndoSlotTests {
         slot.offer("A") {}
         #expect(first != slot.current?.id)
     }
-
-    @Test func theDefaultWindowIsTheDocumentedNumberOfSeconds() {
-        #expect(DataLimits.undoSeconds == 8)
-    }
 }

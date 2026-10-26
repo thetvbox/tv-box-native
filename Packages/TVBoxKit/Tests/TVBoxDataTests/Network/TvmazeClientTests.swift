@@ -60,4 +60,11 @@ struct TvmazeClientTests {
     @Test func theDefaultInitialiserTargetsTheRealService() {
         _ = TvmazeClient(http: CachedHTTPClient(cache: TestCache().cache))
     }
+
+    @Test func aShowTvmazeDoesNotKnowIsNotLookedUpAgain() async {
+        let (client, server) = makeClient { _ in .json("{}", status: 404) }
+        _ = await client.correctedAirDates(imdbID: "tt1")
+        _ = await client.correctedAirDates(imdbID: "tt1")
+        #expect(server.requests.count == 1)
+    }
 }

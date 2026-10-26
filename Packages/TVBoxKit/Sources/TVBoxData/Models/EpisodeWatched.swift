@@ -49,6 +49,9 @@ public nonisolated struct EpisodeWatched: Codable, Identifiable, Equatable, Send
         EpisodeKey(season: seasonNumber, episode: episodeNumber)
     }
 
+    /// Stored as `watched_at` when the real date is not known.
+    public static let unknownDate = Date(timeIntervalSince1970: 0)
+
     public static func draft(
         userID: UUID,
         show: ShowRef,
@@ -67,7 +70,7 @@ public nonisolated struct EpisodeWatched: Codable, Identifiable, Equatable, Send
             seasonNumber: episode.key.season,
             episodeNumber: episode.key.episode,
             episodeName: episode.name,
-            watchedAt: date,
+            watchedAt: dateUnknown ? unknownDate : date,
             watchedAtUnknown: dateUnknown,
             runtimeMinutes: episode.runtimeMinutes,
             createdAt: date

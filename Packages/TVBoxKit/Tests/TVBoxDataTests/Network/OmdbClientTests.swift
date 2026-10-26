@@ -64,7 +64,12 @@ struct OmdbClientTests {
         #expect(server.requests.isEmpty)
     }
 
-    @Test func theDefaultInitialiserTargetsTheRealService() {
-        _ = OmdbClient(http: CachedHTTPClient(cache: TestCache().cache), apiKey: "secret")
+    @Test func theDefaultInitialiserSendsTheKeyWithEachRequest() async {
+        let server = StubServer(host: "www.omdbapi.com") { _ in .json(#"{"Response":"False"}"#) }
+        let client = OmdbClient(http: TestCache().client(session: server.session), apiKey: "secret")
+
+        _ = await client.externalRatings(imdbID: "tt1")
+
+        #expect(server.requests.first?.query.contains("apikey=secret") == true)
     }
 }

@@ -119,4 +119,18 @@ struct SupabaseWatchedBackendTests {
         let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
         await #expect(throws: (any Error).self) { try await backend.fetch(userID: userID, showID: 1) }
     }
+
+    @Test func upsertedRowsSendEmptyOptionalsAsNullAndLeaveOutServerColumns() async throws {
+        let (backend, server) = makeBackend { _ in .json("[\(self.episodeJSON())]") }
+        let draft = DataFixtures.episode(show: 1, episode: 1, runtime: nil, total: nil)
+
+        _ = try await backend.upsert([draft])
+
+        let request = try #require(server.requests.first)
+        #expect(request.decodedQuery.contains("columns="))
+        #expect(request.body.contains(#""runtime_minutes":null"#))
+        #expect(request.body.contains(#""show_total_episodes":null"#))
+        #expect(!request.body.contains(#""id":"#))
+        #expect(!request.body.contains(#""created_at":"#))
+    }
 }

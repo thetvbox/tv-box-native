@@ -4,6 +4,7 @@ import Foundation
 public nonisolated struct ShowStarted: TrackedShowRow {
     public static let tableName = DataSchema.Table.showStarted
     public static let timestampColumn = DataSchema.Column.startedAt
+    public static let nullableColumns = [DataSchema.Column.showPosterPath, DataSchema.Column.showTotalEpisodes]
 
     public let id: UUID
     public let userID: UUID

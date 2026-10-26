@@ -10,12 +10,16 @@ public final class ListsStore {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var errorMessage: String?
 
+    public let undo: UndoSlot
+
     private let backend: any ListsBackend
     private let userID: UUID
+    private var pendingToggles: Set<UUID> = []
 
-    public init(backend: any ListsBackend, userID: UUID) {
+    public init(backend: any ListsBackend, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
         self.userID = userID
+        self.undo = undo
     }
 
     public func load() async {
@@ -25,7 +29,7 @@ public final class ListsStore {
             lists = try await backend.fetchLists(userID: userID)
             phase = .loaded
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             phase = .failed
         }
     }
@@ -35,7 +39,7 @@ public final class ListsStore {
         do {
             membership = try await backend.fetchMembership(userID: userID, showID: showID)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
         }
     }
 
@@ -47,48 +51,55 @@ public final class ListsStore {
             lists.insert(ShowListSummary(list: list, itemCount: 0), at: 0)
             return list
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             return nil
         }
     }
 
     @discardableResult
     public func delete(id: UUID) async -> Bool {
-        let before = lists
+        guard let index = lists.firstIndex(where: { $0.list.id == id }) else { return true }
+        let removed = lists[index]
         errorMessage = nil
-        lists = lists.filter { $0.list.id != id }
+        lists.remove(at: index)
         do {
             try await backend.deleteList(id: id)
             return true
         } catch {
-            lists = before
-            errorMessage = error.localizedDescription
+            lists.reinsert(removed, at: index)
+            errorMessage = DataError.message(for: error)
             return false
         }
     }
 
-    /// Adds the show to a list or takes it off, whichever it is not already.
+    /// Adds the show to a list or takes it off; `undoMessage` offers to reverse a removal.
     @discardableResult
-    public func toggle(show: ShowRef, onList listID: UUID, at date: Date) async -> Bool {
+    public func toggle(show: ShowRef, onList listID: UUID, at date: Date, undoMessage: String? = nil) async -> Bool {
+        guard pendingToggles.insert(listID).inserted else { return false }
+        defer { pendingToggles.remove(listID) }
         let wasMember = membership.contains(listID)
-        let beforeLists = lists
-        let beforeMembership = membership
         errorMessage = nil
-        if wasMember { membership.remove(listID) } else { membership.insert(listID) }
-        adjustCount(of: listID, by: wasMember ? -1 : 1)
+        setMembership(!wasMember, ofList: listID)
         do {
             if wasMember {
                 try await backend.removeShow(listID: listID, showID: show.id)
+                if let undoMessage {
+                    undo.offer(undoMessage) { [weak self] in await self?.toggle(show: show, onList: listID, at: date) }
+                }
             } else {
                 _ = try await backend.addShow(ShowListItem.draft(listID: listID, show: show, at: date))
             }
             return true
         } catch {
-            lists = beforeLists
-            membership = beforeMembership
-            errorMessage = error.localizedDescription
+            setMembership(wasMember, ofList: listID)
+            errorMessage = DataError.message(for: error)
             return false
         }
+    }
+
+    private func setMembership(_ isMember: Bool, ofList listID: UUID) {
+        if isMember { membership.insert(listID) } else { membership.remove(listID) }
+        adjustCount(of: listID, by: isMember ? 1 : -1)
     }
 
     private func adjustCount(of listID: UUID, by delta: Int) {

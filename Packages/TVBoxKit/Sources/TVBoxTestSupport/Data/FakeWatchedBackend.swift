@@ -6,6 +6,8 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     public var episodes: [EpisodeWatched]
     public var failure: (any Error)?
     public var deleteFailure: (any Error)?
+    public var failingEpisodes: Set<EpisodeKey> = []
+    public var yieldsBeforeSaving = false
 
     public private(set) var upserted: [[EpisodeWatched]] = []
     public private(set) var deleted: [[EpisodeKey]] = []
@@ -30,8 +32,12 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     }
 
     public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
+        if yieldsBeforeSaving { await Task.yield() }
         if let failure { throw failure }
+        if rows.contains(where: { failingEpisodes.contains($0.key) }) { throw FakeBackendError.rejected }
         upserted.append(rows)
+        let keys = Set(rows.map(\.key))
+        episodes = rows + episodes.filter { !(keys.contains($0.key) && $0.showID == rows.first?.showID) }
         return rows
     }
 
@@ -39,6 +45,8 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
         if let failure { throw failure }
         if let deleteFailure { throw deleteFailure }
         deleted.append(episodes)
+        let keys = Set(episodes)
+        self.episodes.removeAll { $0.showID == showID && keys.contains($0.key) }
     }
 
     public func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {

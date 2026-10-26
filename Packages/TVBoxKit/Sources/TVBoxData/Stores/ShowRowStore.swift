@@ -35,7 +35,7 @@ public final class ShowRowStore<Row: TrackedShowRow> {
             rows = try await backend.fetch(userID: userID)
             phase = .loaded
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             phase = .failed
         }
     }
@@ -43,18 +43,18 @@ public final class ShowRowStore<Row: TrackedShowRow> {
     /// Adds or replaces the row for its show; `undoMessage` offers to reverse the change.
     @discardableResult
     public func save(_ row: Row, undoMessage: String? = nil) async -> Bool {
-        let before = rows
         let previous = self.row(forShow: row.showID)
         errorMessage = nil
         rows = [row] + rows.filter { $0.showID != row.showID }
         do {
             let stored = try await backend.upsert(row)
-            replace(row.showID, with: stored)
+            rows = [stored] + rows.filter { $0.showID != row.showID }
             if let undoMessage { offerUndoOfSave(message: undoMessage, previous: previous, showID: row.showID) }
             return true
         } catch {
-            rows = before
-            errorMessage = error.localizedDescription
+            rows = rows.filter { $0.showID != row.showID }
+            if let previous { rows.append(previous) }
+            errorMessage = DataError.message(for: error)
             return false
         }
     }
@@ -62,8 +62,8 @@ public final class ShowRowStore<Row: TrackedShowRow> {
     /// Removes the row for a show; `undoMessage` offers to bring it back.
     @discardableResult
     public func remove(showID: Int, undoMessage: String? = nil) async -> Bool {
-        guard let removed = row(forShow: showID) else { return true }
-        let before = rows
+        guard let index = rows.firstIndex(where: { $0.showID == showID }) else { return true }
+        let removed = rows[index]
         errorMessage = nil
         rows = rows.filter { $0.showID != showID }
         do {
@@ -73,14 +73,10 @@ public final class ShowRowStore<Row: TrackedShowRow> {
             }
             return true
         } catch {
-            rows = before
-            errorMessage = error.localizedDescription
+            rows.reinsert(removed, at: index)
+            errorMessage = DataError.message(for: error)
             return false
         }
-    }
-
-    private func replace(_ showID: Int, with stored: Row) {
-        rows = rows.map { $0.showID == showID ? stored : $0 }
     }
 
     private func offerUndoOfSave(message: String, previous: Row?, showID: Int) {

@@ -47,9 +47,10 @@ public nonisolated final class SupabaseWatchedBackend: WatchedBackend {
 
     public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
         guard !rows.isEmpty else { return [] }
+        let payloads = try rows.map { try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns) }
         return try await SupabaseRows.rows(
             client.from(DataSchema.Table.episodeWatched)
-                .upsert(rows.map { try SupabaseRows.payload(of: $0) }, onConflict: DataSchema.Conflict.userEpisode)
+                .upsert(payloads, onConflict: DataSchema.Conflict.userEpisode)
                 .select()
         )
     }

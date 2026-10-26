@@ -8,8 +8,9 @@ public final class StubServer: Sendable {
     public let session: URLSession
     private let log = RequestLog()
 
-    public init(handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse) {
-        let host = "\(UUID().uuidString.lowercased())\(StubConstants.hostSuffix)"
+    /// With `host` the server answers for that real hostname, so a client built with its default URL can be tested.
+    public init(host: String? = nil, handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse) {
+        let host = host ?? "\(UUID().uuidString.lowercased())\(StubConstants.hostSuffix)"
         guard let url = URL(string: "https://\(host)") else { preconditionFailure("Invalid stub URL for \(host)") }
         self.url = url
 

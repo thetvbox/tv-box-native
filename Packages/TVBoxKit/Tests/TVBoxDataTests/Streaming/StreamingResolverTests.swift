@@ -27,9 +27,8 @@ struct StreamingResolverTests {
         return Setup(resolver: StreamingResolver(tmdb: tmdb, overrides: backend), tmdb: tmdb, backend: backend)
     }
 
-    /// The badge for a show, or nil when the show is missing or has none.
-    private func badge(_ platforms: [Int: ResolvedProvider?], _ showID: Int) -> ResolvedProvider? {
-        platforms[showID] ?? nil
+    private func badge(_ platforms: [Int: ResolvedProvider], _ showID: Int) -> ResolvedProvider? {
+        platforms[showID]
     }
 
     @Test func picksTheBestProviderForEachShow() async {
@@ -50,8 +49,7 @@ struct StreamingResolverTests {
 
         let platforms = await setup.resolver.platforms(for: [1], region: "US")
 
-        #expect(platforms.keys.contains(1))
-        #expect(badge(platforms, 1) == nil)
+        #expect(platforms.isEmpty)
     }
 
     @Test func aManualOverrideWinsForBothTheBadgeAndTheNames() async {
@@ -85,7 +83,7 @@ struct StreamingResolverTests {
 
         let other = await setup.resolver.platforms(for: [1], region: "GB")
         #expect(setup.tmdb.watchProviderCalls == [1, 1])
-        #expect(other.keys.contains(1))
+        #expect(other.isEmpty)
         #expect(badge(other, 1) == nil)
     }
 
@@ -144,5 +142,18 @@ struct StreamingResolverTests {
 
         #expect(platforms.count == 1)
         #expect(setup.tmdb.watchProviderCalls == [1])
+    }
+
+    @Test func anAnswerThatArrivesAfterAnInvalidationIsNotRemembered() async {
+        let setup = makeSetup(providers: netflix())
+        let resolver = setup.resolver
+        setup.backend.onFetch = { await resolver.invalidate(showID: 1) }
+
+        _ = await resolver.platforms(for: [1], region: "US")
+        setup.backend.onFetch = nil
+        let later = await resolver.platforms(for: [1], region: "US")
+
+        #expect(setup.tmdb.watchProviderCalls == [1, 1])
+        #expect(badge(later, 1)?.name == "Netflix")
     }
 }

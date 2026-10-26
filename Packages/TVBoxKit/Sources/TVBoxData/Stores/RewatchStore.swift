@@ -31,7 +31,7 @@ public final class RewatchStore {
             rewatches = try await backend.fetchRecent(userID: userID)
             phase = .loaded
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DataError.message(for: error)
             phase = .failed
         }
     }
@@ -40,35 +40,44 @@ public final class RewatchStore {
     @discardableResult
     public func add(show: ShowRef, at date: Date, undoMessage: String? = nil) async -> Bool {
         let draft = ShowRewatch.draft(userID: userID, show: show, at: date)
-        let before = rewatches
         errorMessage = nil
         rewatches.insert(draft, at: 0)
         do {
             let stored = try await backend.insert(draft)
-            rewatches = rewatches.map { $0.id == draft.id ? stored : $0 }
+            rewatches = [stored] + rewatches.filter { $0.id != draft.id }
             if let undoMessage {
                 undo.offer(undoMessage) { [weak self] in await self?.remove(id: stored.id) }
             }
             return true
         } catch {
-            rewatches = before
-            errorMessage = error.localizedDescription
+            rewatches = rewatches.filter { $0.id != draft.id }
+            errorMessage = DataError.message(for: error)
             return false
         }
     }
 
+    /// Removes a logged rewatch; `undoMessage` offers to log it again.
     @discardableResult
-    public func remove(id: UUID) async -> Bool {
-        let before = rewatches
+    public func remove(id: UUID, undoMessage: String? = nil) async -> Bool {
+        guard let index = rewatches.firstIndex(where: { $0.id == id }) else { return true }
+        let removed = rewatches[index]
         errorMessage = nil
-        rewatches = rewatches.filter { $0.id != id }
+        rewatches.remove(at: index)
         do {
             try await backend.delete(id: id)
+            if let undoMessage {
+                undo.offer(undoMessage) { [weak self] in await self?.restore(removed) }
+            }
             return true
         } catch {
-            rewatches = before
-            errorMessage = error.localizedDescription
+            rewatches.reinsert(removed, at: index)
+            errorMessage = DataError.message(for: error)
             return false
         }
+    }
+
+    private func restore(_ rewatch: ShowRewatch) async {
+        let show = ShowRef(id: rewatch.showID, name: rewatch.showName, posterPath: rewatch.showPosterPath)
+        await add(show: show, at: rewatch.rewatchedAt)
     }
 }

@@ -10,6 +10,7 @@ public nonisolated protocol TvmazeService: Sendable {
 public nonisolated final class TvmazeClient: TvmazeService {
     private let http: CachedHTTPClient
     private let baseURL: URL
+    private let unknownShows = OSAllocatedUnfairLock(initialState: Set<String>())
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.networkCategory)
 
     public convenience init(http: CachedHTTPClient) {
@@ -22,12 +23,13 @@ public nonisolated final class TvmazeClient: TvmazeService {
     }
 
     public func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
-        guard let imdbID, !imdbID.isEmpty else { return [:] }
+        guard let imdbID, !imdbID.isEmpty, !unknownShows.withLock({ $0.contains(imdbID) }) else { return [:] }
         do {
             let show = try await http.decoded(TvmazeShow.self, for: lookupRequest(imdbID: imdbID))
             let episodes = try await http.decoded([TvmazeEpisode].self, for: episodesRequest(showID: show.id))
             return Dictionary(episodes.compactMap(\.datedKey), uniquingKeysWith: { first, _ in first })
         } catch DataError.notFound {
+            unknownShows.withLock { _ = $0.insert(imdbID) }
             return [:]
         } catch {
             logger.error("TVmaze lookup failed: \(error.localizedDescription, privacy: .public)")

@@ -49,7 +49,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
     public func upsert(_ row: Row) async throws -> Row {
         try await SupabaseRows.row(
             client.from(Row.tableName)
-                .upsert(SupabaseRows.payload(of: row), onConflict: DataSchema.Conflict.userShow)
+                .upsert(SupabaseRows.payload(of: row, nullable: Row.nullableColumns), onConflict: DataSchema.Conflict.userShow)
                 .select()
         )
     }

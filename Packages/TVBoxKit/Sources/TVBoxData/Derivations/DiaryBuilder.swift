@@ -2,8 +2,6 @@ import Foundation
 
 /// Merges one user's watched episodes, rewatches, and ratings into a reverse-chronological diary.
 public nonisolated enum DiaryBuilder {
-    private static let scatteredLimit = 4
-
     public static func entries(
         ratings: [ShowRating],
         watched: [EpisodeWatched],
@@ -90,7 +88,7 @@ public nonisolated enum DiaryBuilder {
         let first = numbers.reduce(rows[0].episodeNumber, min)
         let last = numbers.reduce(rows[0].episodeNumber, max)
         if last - first + 1 == numbers.count { return .range(season: season, first: first, last: last) }
-        return numbers.count <= scatteredLimit ? .scattered(season: season, episodes: numbers) : seasonsSpan([season])
+        return numbers.count <= DataLimits.scatteredEpisodeListing ? .scattered(season: season, episodes: numbers) : seasonsSpan([season])
     }
 
     private static func seasonsSpan(_ seasons: [Int]) -> DiaryEpisodes {

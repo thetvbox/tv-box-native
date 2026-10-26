@@ -5,6 +5,7 @@ import TVBoxData
 public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unchecked Sendable {
     public var overrides: [Int: StreamingOverride]
     public var failure: (any Error)?
+    public var onFetch: (@Sendable () async -> Void)?
 
     public private(set) var fetchedBatches: [[Int]] = []
 
@@ -19,6 +20,7 @@ public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unch
 
     public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
         fetchedBatches.append(showIDs)
+        await onFetch?()
         if let failure { throw failure }
         return overrides.filter { showIDs.contains($0.key) }
     }

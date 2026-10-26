@@ -38,6 +38,11 @@ nonisolated enum DataSchema {
         static let showName = "show_name"
         static let showPosterPath = "show_poster_path"
         static let showTotalEpisodes = "show_total_episodes"
+        static let episodeName = "episode_name"
+        static let runtimeMinutes = "runtime_minutes"
+        static let seasonName = "season_name"
+        static let providerID = "provider_id"
+        static let providerLogoPath = "provider_logo_path"
         static let users = "users"
         static let username = "username"
     }
@@ -57,6 +62,11 @@ nonisolated enum DataSchema {
         static let listShow = "list_id,show_id"
         static let show = "show_id"
     }
+
+    static let episodeNullableColumns = [Column.showPosterPath, Column.showTotalEpisodes, Column.episodeName, Column.runtimeMinutes]
+    static let seasonRatingNullableColumns = [Column.showPosterPath, Column.seasonName]
+    static let showRowNullableColumns = [Column.showPosterPath]
+    static let listItemNullableColumns = [Column.showPosterPath]
 
     static let serverManagedColumns: Set<String> = [Column.id, Column.createdAt]
 }
