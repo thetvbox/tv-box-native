@@ -31,7 +31,7 @@ struct UnconfiguredAuthBackendTests {
 
     @Test func everyAccountActionIsRejected() async {
         await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.isUsernameAvailable("abc") }
-        await #expect(throws: AuthBackendError.notConfigured) { try await backend.createAccount(username: "abc") }
+        await #expect(throws: AuthBackendError.notConfigured) { try await backend.createAccount(username: "abc", inviteCode: "x") }
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.sendLinkCode(email: "a@b.co") }
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.linkExistingAccount(email: "a@b.co", code: "1") }
     }

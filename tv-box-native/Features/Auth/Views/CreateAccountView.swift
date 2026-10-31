@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// Username entry with live availability, then account creation.
+/// Username with live availability and the invite code, then account creation.
 struct CreateAccountView: View {
     @Bindable var model: AccountSetupModel
     let onBack: () -> Void
@@ -21,6 +21,13 @@ struct CreateAccountView: View {
                 .task(id: model.username) { await model.checkAvailability() }
 
             UsernameAvailabilityLabel(availability: model.availability)
+
+            TextField("Invite code", text: $model.inviteCode)
+                .textContentType(.oneTimeCode)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .glassField()
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.inviteField)
 
             GlassActionButton(title: model.isBusy ? "Creating…" : "Create account", style: .prominent) {
                 Task { await model.createAccount() }

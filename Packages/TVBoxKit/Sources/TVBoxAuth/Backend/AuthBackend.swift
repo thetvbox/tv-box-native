@@ -19,7 +19,7 @@ public protocol SignInBackend: Sendable {
 /// Creates a new account, or links the signed-in identity to an existing one.
 public protocol AccountBackend: Sendable {
     func isUsernameAvailable(_ username: String) async throws -> Bool
-    func createAccount(username: String) async throws
+    func createAccount(username: String, inviteCode: String) async throws
     func sendLinkCode(email: String) async throws
     func linkExistingAccount(email: String, code: String) async throws
 }

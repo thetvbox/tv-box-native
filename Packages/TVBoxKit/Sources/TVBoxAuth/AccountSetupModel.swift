@@ -6,6 +6,7 @@ import Observation
 @Observable
 public final class AccountSetupModel {
     public var username = ""
+    public var inviteCode = ""
     public private(set) var availability: UsernameAvailability = .idle
     public private(set) var errorMessage: String?
     public private(set) var isBusy = false
@@ -25,7 +26,11 @@ public final class AccountSetupModel {
     }
 
     public var canCreate: Bool {
-        availability == .available && !isBusy
+        availability == .available && !trimmedInviteCode.isEmpty && !isBusy
+    }
+
+    private var trimmedInviteCode: String {
+        inviteCode.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Checks username availability after a debounce.
@@ -55,7 +60,7 @@ public final class AccountSetupModel {
         guard canCreate else { return }
         let created = await perform {
             do {
-                try await backend.createAccount(username: username)
+                try await backend.createAccount(username: username, inviteCode: trimmedInviteCode)
                 return true
             } catch AuthBackendError.usernameTaken {
                 availability = .taken

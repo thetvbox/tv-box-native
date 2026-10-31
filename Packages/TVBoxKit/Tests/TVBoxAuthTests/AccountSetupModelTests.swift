@@ -67,13 +67,42 @@ struct AccountSetupModelTests {
         let model = makeModel(backend: backend, counter: counter)
 
         model.username = "tarun"
+        model.inviteCode = " invite "
         await model.createAccount()
         #expect(backend.createdUsernames.isEmpty, "createAccount must not run before availability is confirmed")
 
         await model.checkAvailability()
         await model.createAccount()
         #expect(backend.createdUsernames == ["tarun"])
+        #expect(backend.redeemedInviteCodes == ["invite"])
         #expect(counter.calls == 1)
+    }
+
+    @Test func anAccountNeedsAnInviteCode() async {
+        let backend = FakeAuthBackend()
+        let model = makeModel(backend: backend)
+        model.username = "tarun"
+        await model.checkAvailability()
+        model.inviteCode = "   "
+
+        #expect(!model.canCreate)
+        await model.createAccount()
+        #expect(backend.createdUsernames.isEmpty)
+    }
+
+    @Test func aWrongInviteCodeShowsWhy() async {
+        let backend = FakeAuthBackend()
+        backend.createAccountError = AuthBackendError.invalidInvite
+        let counter = CompletionCounter()
+        let model = makeModel(backend: backend, counter: counter)
+        model.username = "tarun"
+        model.inviteCode = "nope"
+        await model.checkAvailability()
+
+        await model.createAccount()
+
+        #expect(model.errorMessage == AuthBackendError.invalidInvite.errorDescription)
+        #expect(counter.calls == 0)
     }
 
     @Test func usernameTakenRaceMarksTakenAndDoesNotComplete() async {
@@ -82,6 +111,7 @@ struct AccountSetupModelTests {
         let counter = CompletionCounter()
         let model = makeModel(backend: backend, counter: counter)
         model.username = "tarun"
+        model.inviteCode = "invite"
         await model.checkAvailability()
 
         await model.createAccount()
@@ -96,6 +126,7 @@ struct AccountSetupModelTests {
         let counter = CompletionCounter()
         let model = makeModel(backend: backend, counter: counter)
         model.username = "tarun"
+        model.inviteCode = "invite"
         await model.checkAvailability()
 
         await model.createAccount()

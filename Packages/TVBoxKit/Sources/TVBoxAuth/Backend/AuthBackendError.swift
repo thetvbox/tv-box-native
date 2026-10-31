@@ -7,6 +7,7 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
     case invalidUsername
     case missingEmail
     case invalidCode
+    case invalidInvite
 
     var errorDescription: String? {
         switch self {
@@ -25,6 +26,8 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
             String(localized: "Your sign-in didn't include an email address.", bundle: .module)
         case .invalidCode:
             String(localized: "That code didn't work. Check it and try again.", bundle: .module)
+        case .invalidInvite:
+            String(localized: "That invite code isn't right.", bundle: .module)
         }
     }
 }
