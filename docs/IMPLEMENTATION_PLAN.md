@@ -47,21 +47,27 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.13 Swift 6 language mode; accessibility identifiers shared with the UI tests; Reduce Motion and Dynamic Type fixes; one shared `AppEnvironment`; birthday must be picked; digits-only code entry; privacy manifest
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
 - [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
-  - Audit UI tests exist (`AccessibilityAuditUITests`); contrast, tap-target and Close-button fixes are in. The last full run before the pause was still going; re-run `build` then `ui`, and read any remaining issues with the `failures` step (screenshots via `attachments`)
-  - Next after A.11: re-review the Phase 1 review fixes with a strongest-model agent, then push when asked
+  - Audit UI tests exist (`AccessibilityAuditUITests`); contrast, tap-target and Close-button fixes are in, and the palette now lives in an asset catalog with Increased Contrast variants. Native builds and UI tests now run on GitHub's macOS runners through a draft PR from a work branch; read failures from the CI logs
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
 - [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
-- [ ] A.17 Web sign-in with a real Supabase session, so the web Shortcuts panel can manage tokens again after A.16 (it currently relies on anonymous access to `personal_access_tokens`)
-- [ ] A.18 Lock down the other open tables (`expo_push_tokens`, push subscriptions, follows and the rest) the same way, once the web app has real sign-in
+- [ ] A.17 Web sign-in with a real Supabase session. Built in the web repo, not yet deployed: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
+- [ ] A.18 Members-only data. Built, dry-run on production (rolled back), not yet applied:
+  - `20261031000050_invites_and_push_registration.sql` (additive): `current_app_user_id()`, server-checked invites (Vault secret `invite_code`, 5 tries an hour), push registration RPCs that move a shared device to its current owner, `notifications.pushed_at`
+  - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
+  - `20261031000200_limit_passkey_login_challenges.sql`: per-caller cap on open passkey sign-in challenges
+  - `20261031000300_push_trigger_from_vault.sql`: push trigger reads its URL from Vault secret `send_push_url` and sends only the notification id
+  - Rollout, one step at a time with approval: set `invite_code` → apply 000050 and 000200 → deploy the web functions and `passkey-login-options` → publish the web app and wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → merge native
+  - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
 - [ ] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
-  - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it
-  - Rate-limit `passkey-login-options`
+  - [x] Legacy RLS lockdown, built as A.18
+  - [x] Rate-limit `passkey-login-options` (`20261031000200` and `_shared/native.ts`)
   - [x] Add `Localizable.xcstrings` to the app target
-  - Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, DB triggers on avatars, Edge Function `userHandle` mismatch and register-verify failures
+  - [x] Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, Edge Function `userHandle` mismatch and register-verify failures
   - [x] Cap name lengths; treat an empty display name as missing
-  - `DeclaredAgeRange` evaluation
-  - Use unique avatar policy names; the baseline `send_push_on_notification` hardcodes the production URL
+  - [ ] `DeclaredAgeRange` evaluation: needed only for a public App Store release (Texas, Utah and Louisiana age-assurance laws); waiting on the release decision
+  - [x] The push trigger no longer hardcodes the production URL (`20261031000300`)
+  - Dropped: renaming the avatar storage policies, because `storage.objects` belongs to `supabase_storage_admin` and migrations can't alter its policies; DB-trigger tests on avatars, because `storage.protect_delete()` blocks direct deletes (upload and replace are tested)
 
 ### Phase 1 — Data layer (`TVBoxData`) ✅
 - [x] TMDB, OMDb, TVmaze clients behind protocols, `URLSession` + on-disk cache with expiry
