@@ -7,6 +7,7 @@ public nonisolated enum DataLimits {
     public static let groupActivityFetch = 500
     public static let groupWatchedFetch = 1_500
     public static let undoSeconds = 8
+    public static let episodesPerDeleteRequest = 50
     public static let scatteredEpisodeListing = 4
     public static let firstValidDatePart = 1
 }

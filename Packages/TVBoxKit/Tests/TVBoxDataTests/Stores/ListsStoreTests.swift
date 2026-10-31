@@ -201,4 +201,20 @@ struct ListsStoreTests {
         #expect(await store.delete(id: UUID()))
         #expect(backend.deletedLists.isEmpty)
     }
+
+    @Test func undoingARemovalDoesNothingWhenTheShowIsAlreadyBack() async {
+        let (store, backend) = makeStore(count: 2)
+        backend.membership = [list.id]
+        await store.load()
+        await store.loadMembership(showID: 1)
+        let date = Date(timeIntervalSince1970: 0)
+
+        await store.toggle(show: show, onList: list.id, at: date, undoMessage: "Removed")
+        await store.toggle(show: show, onList: list.id, at: date)
+        await store.undo.perform()
+
+        #expect(store.membership == [list.id])
+        #expect(backend.removedShows == [1])
+        #expect(backend.addedShows.count == 1)
+    }
 }

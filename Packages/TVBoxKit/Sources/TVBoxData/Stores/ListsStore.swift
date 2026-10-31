@@ -84,7 +84,7 @@ public final class ListsStore {
             if wasMember {
                 try await backend.removeShow(listID: listID, showID: show.id)
                 if let undoMessage {
-                    undo.offer(undoMessage) { [weak self] in await self?.toggle(show: show, onList: listID, at: date) }
+                    undo.offer(undoMessage) { [weak self] in await self?.putBack(show: show, onList: listID, at: date) }
                 }
             } else {
                 _ = try await backend.addShow(ShowListItem.draft(listID: listID, show: show, at: date))
@@ -95,6 +95,12 @@ public final class ListsStore {
             errorMessage = DataError.message(for: error)
             return false
         }
+    }
+
+    /// Adds the show back to a list it was removed from, unless it is already back.
+    private func putBack(show: ShowRef, onList listID: UUID, at date: Date) async {
+        guard !membership.contains(listID) else { return }
+        await toggle(show: show, onList: listID, at: date)
     }
 
     private func setMembership(_ isMember: Bool, ofList listID: UUID) {
