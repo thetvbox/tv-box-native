@@ -27,7 +27,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 
 ### Phase 0 — Foundation ✅
 - [x] Modular package, hostless tests, lint clean, CI workflow
-- Note: CI runner image with the iOS 27 SDK is still unverified
+- CI runs the macOS job on the `xcode-27` runner image, because `macos-latest` tops out at Xcode 26.6 and crashes in the package tests
 
 ### Phase A — Standards alignment (in progress)
 - [x] Comments reduced to one line; constants extracted for symbols, glass IDs, bullet glyph, UI-test timeouts
