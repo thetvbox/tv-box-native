@@ -11,8 +11,13 @@ public enum StubJSON {
     private static let timestamp = "2026-01-01T00:00:00Z"
 
     public static var accessToken: String {
+        accessToken(subject: userID)
+    }
+
+    /// A signed-looking token for another login, so tests can tell two sessions apart.
+    public static func accessToken(subject: UUID) -> String {
         let header = Data(#"{"alg":"HS256","typ":"JWT"}"#.utf8).base64URLEncodedString
-        let payload = Data(#"{"sub":"\#(userID.uuidString)","exp":\#(tokenExpiry)}"#.utf8).base64URLEncodedString
+        let payload = Data(#"{"sub":"\#(subject.uuidString)","exp":\#(tokenExpiry)}"#.utf8).base64URLEncodedString
         return "\(header).\(payload).signature"
     }
 
@@ -22,7 +27,11 @@ public enum StubJSON {
             + #""app_metadata":{},"user_metadata":\#(metadata),"created_at":"\#(timestamp)","updated_at":"\#(timestamp)"}"#
     }
 
-    public static func session(email: String? = StubJSON.email, metadata: String = "{}") -> String {
+    public static func session(
+        email: String? = StubJSON.email,
+        metadata: String = "{}",
+        accessToken: String = StubJSON.accessToken
+    ) -> String {
         #"{"access_token":"\#(accessToken)","token_type":"bearer","expires_in":\#(sessionLifetime),"expires_at":\#(tokenExpiry),"#
             + #""refresh_token":"refresh","user":\#(user(email: email, metadata: metadata))}"#
     }
