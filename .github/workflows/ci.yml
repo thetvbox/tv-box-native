@@ -36,6 +36,19 @@ jobs:
       - name: Lint, test, coverage, build, UI tests, and dead-code scan
         run: ./scripts/verify.sh all
 
+      - name: Export UI test screenshots
+        if: failure()
+        run: ./scripts/verify.sh attachments || true
+
+      - name: Upload UI test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-attachments
+          path: .verify/attachments
+          if-no-files-found: ignore
+          retention-days: 7
+
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 30

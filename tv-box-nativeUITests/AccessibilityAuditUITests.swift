@@ -10,6 +10,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
     /// Disabled controls are exempt from the contrast minimum.
+    @MainActor
     private static func isExempt(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         issue.auditType == .contrast && issue.element?.isEnabled == false
     }
