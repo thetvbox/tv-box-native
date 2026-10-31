@@ -8,6 +8,9 @@ public nonisolated enum Palette {
     /// Neutral fill behind primary-colour labels on secondary buttons.
     public static let secondaryFill = Color("SecondaryFill", bundle: .module)
 
+    /// Label on `secondaryFill`: a fixed colour, because hierarchical styles like `.primary` turn vibrant on glass and lose contrast.
+    public static let secondaryFillLabel = Color("SecondaryFillLabel", bundle: .module)
+
     /// Tint for text and controls on the plain background.
     public static let accent = Color("Accent", bundle: .module)
 
