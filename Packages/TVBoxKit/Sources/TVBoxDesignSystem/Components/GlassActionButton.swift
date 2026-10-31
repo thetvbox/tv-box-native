@@ -24,8 +24,8 @@ public struct GlassActionButton: View {
         case .prominent:
             Button(action: action) { label }.buttonStyle(.glassProminent).tint(Palette.prominentFill)
         case .regular:
-            // Primary text keeps its contrast on glass over any background; an accent label fails the audit.
-            Button(action: action) { label.foregroundStyle(.primary) }.buttonStyle(.glass)
+            // A neutral fill keeps the label's contrast fixed; text on clear glass fails the accessibility audit.
+            Button(action: action) { label.foregroundStyle(.primary) }.buttonStyle(.glassProminent).tint(Palette.secondaryFill)
         }
     }
 

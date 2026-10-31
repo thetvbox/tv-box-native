@@ -5,6 +5,9 @@ public nonisolated enum Palette {
     /// Fill behind white labels on prominent buttons.
     public static let prominentFill = Color("ProminentFill", bundle: .module)
 
+    /// Neutral fill behind primary-colour labels on secondary buttons.
+    public static let secondaryFill = Color("SecondaryFill", bundle: .module)
+
     /// Tint for text and controls on the plain background.
     public static let accent = Color("Accent", bundle: .module)
 
