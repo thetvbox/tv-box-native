@@ -3,7 +3,7 @@
 Scope source of truth: `/Users/ravipati/Documents/GitHub/tv-box/mobile/ios-native-NEW/FEATURE_PARITY_SPEC.md`.
 Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
-**How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, review gate passed).
+**How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, and any review the owner asked for done).
 
 ## Decisions
 
@@ -56,7 +56,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
   - `20261031000200_limit_passkey_login_challenges.sql`: per-caller cap on open passkey sign-in challenges
   - `20261031000300_push_trigger_from_vault.sql`: push trigger reads its URL from Vault secret `send_push_url` and sends only the notification id
-  - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 → deploy the web functions and `passkey-login-options` → publish the web app and wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → merge native
+  - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 (done 2026-10-31) → deploy the web functions and `passkey-login-options` → publish the web app and wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → merge native
   - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
 - [ ] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
@@ -113,11 +113,11 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [ ] Accessibility audits on every screen
 - [ ] Instruments and hitch-metric pass for scrolling and animation
 - [ ] Full UI suite green in CI; coverage report reviewed
-- [ ] Review gate at the strongest model; fixes applied
+- [ ] Strongest-model review when the owner asks for it; fixes applied
 - [ ] TestFlight build
 
 ## Every phase includes
-Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, review gate passed.
+Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
 - `swift-crypto` 5.x is available (resolved 4.5.2); bump together with the next Supabase update.

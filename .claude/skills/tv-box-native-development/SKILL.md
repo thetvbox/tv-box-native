@@ -1,6 +1,6 @@
 ---
 name: tv-box-native-development
-description: Mandatory engineering standards for all work in tv-box-native — role, iOS 27/Liquid Glass/Siri adoption, design bar, architecture and clean code, comments, constants, directory layout, testing, dependencies, performance and theming, the pre-push review gate, and the full feature scope. Read before writing or reviewing any code in this repo.
+description: Mandatory engineering standards for all work in tv-box-native — role, iOS 27/Liquid Glass/Siri adoption, design bar, architecture and clean code, comments, constants, directory layout, testing, dependencies, performance and theming, the on-request code review, and the full feature scope. Read before writing or reviewing any code in this repo.
 ---
 
 # TV Box Native — Development Standards
@@ -77,8 +77,8 @@ One line only, directly tied to the code below it, saying what is being implemen
 - When behavior changes, change the test that would have caught the old behavior in the same commit; never weaken or delete a test to get green.
 - New package tests use Swift Testing; XCTest is for UI and performance tests only.
 
-### 11. Pre-push review gate
-Before any push, run the `engineering:code-review` skill on the diff using the strongest available model (a review sub-agent on Claude Fable 5.1 at the time of writing, falling back to Opus). Review scope: functionality, UI/UX, backend, tests, performance, accessibility, and adherence to every rule here. Fix every finding, rerun `scripts/verify.sh`, and note `Reviewed: <model>` in the commit body. Commit locally in small commits; push only when the user asks.
+### 11. Code review on request
+Run a code review only when the user explicitly asks for one; never start one on your own, and never hold a push for one. When asked, run the `engineering:code-review` skill on the diff the user names using the strongest available model (a review sub-agent on Claude Fable 5.1 at the time of writing, falling back to Opus). Review scope: functionality, UI/UX, backend, tests, performance, accessibility, and adherence to every rule here. Fix every finding, rerun `scripts/verify.sh`, and note `Reviewed: <model>` in the commit body. Commit locally in small commits; push only when the user asks.
 
 ## Additional standards
 
@@ -95,7 +95,7 @@ Before any push, run the `engineering:code-review` skill on the diff using the s
 
 ## Definition of done
 
-A task is done only when all of these hold: it follows rules 1–11, `scripts/verify.sh` is green, new code has success and failure tests, no new lint or compiler warnings, light/dark/system and accessibility checked, the review gate passed, and the plan is updated.
+A task is done only when all of these hold: it follows rules 1–11, `scripts/verify.sh` is green, new code has success and failure tests, no new lint or compiler warnings, light/dark/system and accessibility checked, any review the user asked for is done with its findings fixed, and the plan is updated.
 
 ## Feature scope (full parity with the web app)
 
