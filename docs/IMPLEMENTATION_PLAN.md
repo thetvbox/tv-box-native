@@ -56,7 +56,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
   - `20261031000200_limit_passkey_login_challenges.sql`: per-caller cap on open passkey sign-in challenges
   - `20261031000300_push_trigger_from_vault.sql`: push trigger reads its URL from Vault secret `send_push_url` and sends only the notification id
-  - Rollout, one step at a time with approval: set `invite_code` → apply 000050 and 000200 → deploy the web functions and `passkey-login-options` → publish the web app and wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → merge native
+  - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 → deploy the web functions and `passkey-login-options` → publish the web app and wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → merge native
   - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
 - [ ] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
@@ -65,7 +65,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - [x] Add `Localizable.xcstrings` to the app target
   - [x] Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, Edge Function `userHandle` mismatch and register-verify failures
   - [x] Cap name lengths; treat an empty display name as missing
-  - [ ] `DeclaredAgeRange` evaluation: needed only for a public App Store release (Texas, Utah and Louisiana age-assurance laws); waiting on the release decision
+  - [x] `DeclaredAgeRange` evaluation: not needed while the app is TestFlight-only (decided 2026-10-31); Texas, Utah and Louisiana require age assurance for a public App Store release, so revisit before one
   - [x] The push trigger no longer hardcodes the production URL (`20261031000300`)
   - Dropped: renaming the avatar storage policies, because `storage.objects` belongs to `supabase_storage_admin` and migrations can't alter its policies; DB-trigger tests on avatars, because `storage.protect_delete()` blocks direct deletes (upload and replace are tested)
 
