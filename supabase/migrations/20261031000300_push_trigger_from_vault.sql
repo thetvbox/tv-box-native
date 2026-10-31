@@ -1,5 +1,7 @@
 -- Pushes carry only the notification id, go to the URL in the Vault (send_push_url), and are sent at most once.
 
+create extension if not exists pg_net with schema extensions;
+
 -- Sends the new notification's id to send-push, which loads and claims the row itself.
 create or replace function public.send_push_on_notification()
 returns trigger
