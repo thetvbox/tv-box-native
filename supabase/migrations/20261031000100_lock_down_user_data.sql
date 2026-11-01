@@ -91,7 +91,7 @@ drop policy if exists "Users can update their own row" on public.users;
 drop policy if exists "Members read users" on public.users;
 drop policy if exists "Invited logins create their own account" on public.users;
 create policy "Members read users" on public.users for select to authenticated
-  using (auth_user_id = auth.uid() or (select public.current_app_user_id()) is not null);
+  using (auth_user_id = (select auth.uid()) or (select public.current_app_user_id()) is not null);
 create policy "Invited logins create their own account" on public.users for insert to authenticated
-  with check (auth_user_id = auth.uid());
+  with check (auth_user_id = (select auth.uid()));
 revoke all on public.users from anon;
