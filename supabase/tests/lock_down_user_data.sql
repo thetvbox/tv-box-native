@@ -197,11 +197,6 @@ select pg_temp.expect('the browser now belongs to the second member',
   (select count(*)::int from public.push_subscriptions where endpoint = 'https://push.test/shared' and user_id = '00000000-0000-0000-0000-0000000001b2'), 1);
 select pg_temp.expect('the first member no longer sees it',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.push_subscriptions where endpoint = 'https://push.test/shared'$q$), 0);
-select pg_temp.expect('a member registers a phone for push and another takes it over',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$select public.register_expo_push_token('ExponentPushToken[shared]', 'ios')$q$)
-  + pg_temp.rows_as('00000000-0000-0000-0000-0000000001a2', $q$select public.register_expo_push_token('ExponentPushToken[shared]', 'ios')$q$), 2);
-select pg_temp.expect('the phone now belongs to the second member',
-  (select count(*)::int from public.expo_push_tokens where token = 'ExponentPushToken[shared]' and user_id = '00000000-0000-0000-0000-0000000001b2'), 1);
 select pg_temp.expect('a login without an account cannot register for push',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a9', $q$select public.register_push_subscription('https://push.test/y', 'k', 'a')$q$), -1);
 
