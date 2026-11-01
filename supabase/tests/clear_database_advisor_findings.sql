@@ -57,7 +57,11 @@ begin
   if public.username_available('wrapper') then
     raise exception 'FAIL the username_available wrapper missed a taken name';
   end if;
-  select count(*) into visible from public.invite_redemptions;
+  begin
+    select count(*) into visible from public.invite_redemptions;
+  exception when insufficient_privilege then
+    visible := 0;
+  end;
   if visible <> 0 then
     raise exception 'FAIL a member can see invite redemptions';
   end if;
