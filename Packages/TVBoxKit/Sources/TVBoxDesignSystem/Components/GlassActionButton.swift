@@ -39,6 +39,8 @@ public struct GlassActionButton: View {
                 Text(title)
             }
         }
+        // Semibold like system buttons; thin glyph strokes anti-alias to grey and fail the contrast audit.
+        .fontWeight(.semibold)
         .frame(maxWidth: .infinity)
         .frame(minHeight: Metrics.controlHeight)
     }
