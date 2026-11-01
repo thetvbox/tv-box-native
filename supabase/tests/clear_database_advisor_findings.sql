@@ -3,13 +3,14 @@
 begin;
 
 do $$
+declare
+  exposed text;
 begin
-  if exists (
-    select 1 from pg_proc
-    where pronamespace = 'public'::regnamespace and prosecdef
-      and (has_function_privilege('anon', oid, 'execute') or has_function_privilege('authenticated', oid, 'execute'))
-  ) then
-    raise exception 'FAIL a security-definer function in public is still callable through the API';
+  select string_agg(proname, ', ') into exposed from pg_proc
+  where pronamespace = 'public'::regnamespace and prosecdef
+    and (has_function_privilege('anon', oid, 'execute') or has_function_privilege('authenticated', oid, 'execute'));
+  if exposed is not null then
+    raise exception 'FAIL security-definer functions in public are still callable through the API: %', exposed;
   end if;
   if exists (
     select 1 from pg_proc

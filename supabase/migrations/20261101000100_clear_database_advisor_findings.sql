@@ -18,7 +18,25 @@ alter function public.has_redeemed_invite() set schema private;
 alter function public.redeem_invite(text) set schema private;
 alter function public.register_push_subscription(text, text, text) set schema private;
 alter function public.username_available(text) set schema private;
-revoke execute on function private.has_redeemed_invite() from anon;
+revoke all on function private.current_app_user_id() from public, anon;
+revoke all on function private.claim_account_by_email() from public, anon;
+revoke all on function private.has_redeemed_invite() from public, anon;
+revoke all on function private.redeem_invite(text) from public, anon;
+revoke all on function private.register_push_subscription(text, text, text) from public, anon;
+revoke all on function private.username_available(text) from public;
+grant execute on function private.current_app_user_id() to authenticated, service_role;
+grant execute on function private.claim_account_by_email() to authenticated, service_role;
+grant execute on function private.has_redeemed_invite() to authenticated, service_role;
+grant execute on function private.redeem_invite(text) to authenticated, service_role;
+grant execute on function private.register_push_subscription(text, text, text) to authenticated, service_role;
+grant execute on function private.username_available(text) to anon, authenticated, service_role;
+
+-- Trigger functions run as their owner and are never called through the API.
+revoke all on function public.notify_on_follow() from public, anon, authenticated;
+revoke all on function public.notify_on_show_rating() from public, anon, authenticated;
+revoke all on function public.notify_on_show_finished() from public, anon, authenticated;
+revoke all on function public.send_push_on_notification() from public, anon, authenticated;
+revoke all on function public.sync_user_auth_link() from public, anon, authenticated;
 
 create or replace function public.require_invite_for_new_account()
 returns trigger
