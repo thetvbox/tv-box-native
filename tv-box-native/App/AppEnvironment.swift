@@ -2,11 +2,14 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxCore
 import TVBoxOnboarding
+import TVBoxShell
 
 /// The app's long-lived services for the launch mode: real Supabase backends, or offline stubs for UI tests.
 struct AppEnvironment {
     let authModel: AuthModel
     let profileBackend: ProfileBackend
+    let appLock: AppLock
+    let appearance: AppearanceStore
 
     init(mode: LaunchMode = .detect()) {
         switch mode {
@@ -17,14 +20,23 @@ struct AppEnvironment {
         }
     }
 
-    private init(authModel: AuthModel, profileBackend: ProfileBackend) {
+    private init(authModel: AuthModel, profileBackend: ProfileBackend, appLock: AppLock, appearance: AppearanceStore) {
         self.authModel = authModel
         self.profileBackend = profileBackend
+        self.appLock = appLock
+        self.appearance = appearance
     }
 
     private static func offline(scenario: UITestScenario) -> AppEnvironment {
         let backend = OfflineBackend(scenario: scenario)
-        return AppEnvironment(authModel: AuthModel(backend: backend), profileBackend: backend)
+        let defaults = UserDefaults(suiteName: ShellConstants.uiTestDefaultsSuite) ?? .standard
+        defaults.removePersistentDomain(forName: ShellConstants.uiTestDefaultsSuite)
+        return AppEnvironment(
+            authModel: AuthModel(backend: backend),
+            profileBackend: backend,
+            appLock: AppLock(authenticator: OfflineDeviceAuthenticator(confirms: scenario != .locked)),
+            appearance: AppearanceStore(defaults: defaults)
+        )
     }
 
     private static func live() -> AppEnvironment {
@@ -35,6 +47,11 @@ struct AppEnvironment {
             signIn: SupabaseSignInBackend(client: client),
             account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient())
         )
-        return AppEnvironment(authModel: authModel, profileBackend: SupabaseProfileBackend(client: client))
+        return AppEnvironment(
+            authModel: authModel,
+            profileBackend: SupabaseProfileBackend(client: client),
+            appLock: AppLock(authenticator: LocalDeviceAuthenticator()),
+            appearance: AppearanceStore()
+        )
     }
 }

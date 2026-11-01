@@ -43,7 +43,7 @@ final class AccountSetupUITests: XCTestCase {
     @MainActor
     func testLinkingAnExistingAccountSignsIn() {
         linkExistingAccount(code: UILaunch.validCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
+        app.waitForHome()
     }
 
     @MainActor

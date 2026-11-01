@@ -21,4 +21,10 @@ public enum AuthPhase: Equatable {
 
     /// Signed in and fully set up.
     case ready(AppUser)
+
+    /// True once the person is signed in and fully set up.
+    public var isReady: Bool {
+        if case .ready = self { return true }
+        return false
+    }
 }

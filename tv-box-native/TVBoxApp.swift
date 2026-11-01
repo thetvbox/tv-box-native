@@ -6,7 +6,7 @@ struct TVBoxApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(authModel: environment.authModel, profileBackend: environment.profileBackend)
+            RootView(environment: environment)
         }
     }
 }

@@ -58,8 +58,7 @@ final class OnboardingUITests: XCTestCase {
         completeTheBirthdayStep()
 
         app.buttons[AccessibilityID.Onboarding.skip].tapWhenReady()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
-        XCTAssertEqual(app.staticTexts[AccessibilityID.Home.welcome].label, "Welcome, Ada")
+        app.waitForHome(of: "Ada")
     }
 
     @MainActor
@@ -70,7 +69,6 @@ final class OnboardingUITests: XCTestCase {
 
         app.textFields[AccessibilityID.Onboarding.displayName].tapAndType(displayName)
         advance.tap()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
-        XCTAssertEqual(app.staticTexts[AccessibilityID.Home.welcome].label, "Welcome, \(displayName)")
+        app.waitForHome(of: displayName)
     }
 }

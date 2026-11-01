@@ -109,7 +109,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     @MainActor
     func testSignedInHomePassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
+        app.waitForHome()
         try audit(app)
     }
 
@@ -119,7 +119,50 @@ final class AccessibilityAuditUITests: XCTestCase {
             scenario: UILaunch.Scenario.ready,
             extraArguments: UILaunch.darkModeArguments + UILaunch.largestTextArguments
         )
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
+        app.waitForHome()
+        try audit(app)
+    }
+
+    @MainActor
+    func testProfilePassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openTab("Profile")
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.signOut].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testProfilePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        app.waitForHome()
+        app.openTab("Profile")
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.signOut].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testSearchPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openTab("Search")
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testTheLockScreenPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked)
+        XCTAssertTrue(app.buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
+        try audit(app)
+    }
+
+    @MainActor
+    func testTheLockScreenPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked, extraArguments: arguments)
+        XCTAssertTrue(app.buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
         try audit(app)
     }
 }

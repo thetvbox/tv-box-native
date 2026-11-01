@@ -11,7 +11,10 @@ enum UILaunch {
         static let needsAccount = "needsAccount"
         static let onboarding = "onboarding"
         static let ready = "ready"
+        static let locked = "locked"
     }
+
+    static let sampleName = "Tarun"
 
     static let offlineArgument = "-uitest"
     static let scenarioArgument = "-uitest-scenario"
@@ -32,6 +35,27 @@ enum UILaunch {
         app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + appArguments
         app.launch()
         return app
+    }
+}
+
+extension XCUIApplication {
+    /// The Home tab's title for a signed-in person.
+    @MainActor
+    func homeTitle(for name: String = UILaunch.sampleName) -> XCUIElement {
+        navigationBars["Welcome, \(name)"]
+    }
+
+    /// Waits until Home is showing for the person and the app lock is out of the way.
+    @MainActor
+    func waitForHome(of name: String = UILaunch.sampleName) {
+        XCTAssertTrue(homeTitle(for: name).waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].waitForNonExistence(timeout: UITimeout.element))
+    }
+
+    /// Opens one of the tab bar's sections.
+    @MainActor
+    func openTab(_ title: String) {
+        tabBars.buttons[title].tapWhenReady()
     }
 }
 

@@ -227,4 +227,11 @@ private enum FakeBackendFactory {
     @MainActor static func signedOut() -> FakeAuthBackend {
         FakeAuthBackend()
     }
+
+    @Test func onlyTheReadyPhaseCountsAsReady() {
+        #expect(AuthPhase.ready(.sample()).isReady)
+        #expect(!AuthPhase.loading.isReady)
+        #expect(!AuthPhase.signedOut.isReady)
+        #expect(!AuthPhase.linkOrCreate.isReady)
+    }
 }

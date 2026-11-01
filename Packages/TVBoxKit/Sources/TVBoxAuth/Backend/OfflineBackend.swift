@@ -68,7 +68,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         case .signedOut: .signedOut
         case .needsAccount: .needsAccount
         case .onboarding: .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
-        case .ready: .account(.sample())
+        case .ready, .locked: .account(.sample())
         }
     }
 
