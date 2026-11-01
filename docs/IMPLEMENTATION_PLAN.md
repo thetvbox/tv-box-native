@@ -1,6 +1,6 @@
 # TV Box Native — Implementation Plan
 
-Scope source of truth: `/Users/ravipati/Documents/GitHub/tv-box/mobile/ios-native-NEW/FEATURE_PARITY_SPEC.md`.
+Scope source of truth: `docs/FEATURE_PARITY_SPEC.md`.
 Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 **How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, and any review the owner asked for done).

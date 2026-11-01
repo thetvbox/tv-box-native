@@ -7,7 +7,7 @@ description: Mandatory engineering standards for all work in tv-box-native — r
 
 These rules apply to every task in this repo, not just the ones that mention them. When a request conflicts with a rule here, follow the rule unless the user explicitly overrides it for that task.
 
-**What we are building:** a native SwiftUI iOS 27 app with full feature parity with the TV Box web app (`/Users/ravipati/Documents/GitHub/tv-box`), on the same Supabase backend, using Liquid Glass, App Intents/Siri, and other iOS 27 capabilities. Scope source of truth: `/Users/ravipati/Documents/GitHub/tv-box/mobile/ios-native-NEW/FEATURE_PARITY_SPEC.md`. Roadmap: `docs/IMPLEMENTATION_PLAN.md`.
+**What we are building:** a native SwiftUI iOS 27 app with full feature parity with the TV Box web app (`/Users/ravipati/Documents/GitHub/tv-box`), on the same Supabase backend, using Liquid Glass, App Intents/Siri, and other iOS 27 capabilities. Scope source of truth: `docs/FEATURE_PARITY_SPEC.md`. Roadmap: `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Start of every session
 
