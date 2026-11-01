@@ -27,7 +27,12 @@ public enum TmdbFixtures {
         ])
     }
 
-    public static func seasonDetail(season: Int = 1, episodes: [TmdbEpisode]) -> TmdbSeasonDetail {
+    public static func seasonDetail(
+        season: Int = 1,
+        episodes: [TmdbEpisode],
+        id: Int? = nil,
+        airDate: String? = nil
+    ) -> TmdbSeasonDetail {
         let rows: [[String: Any]] = episodes.map { episode in
             [
                 "id": episode.id, "episode_number": episode.episodeNumber, "season_number": episode.seasonNumber, "name": episode.name,
@@ -36,14 +41,21 @@ public enum TmdbFixtures {
             ]
         }
         return decode(TmdbSeasonDetail.self, [
-            "id": season, "season_number": season, "name": "Season \(season)", "air_date": NSNull(), "episodes": rows
+            "id": id ?? season, "season_number": season, "name": "Season \(season)",
+            "air_date": airDate as Any? ?? NSNull(), "episodes": rows
         ])
     }
 
-    public static func seasonSummary(number: Int, episodes: Int) -> TmdbSeasonSummary {
+    public static func seasonSummary(
+        number: Int,
+        episodes: Int,
+        id: Int? = nil,
+        name: String? = nil,
+        airDate: String? = nil
+    ) -> TmdbSeasonSummary {
         decode(TmdbSeasonSummary.self, [
-            "id": number, "season_number": number, "name": "Season \(number)", "episode_count": episodes,
-            "poster_path": NSNull(), "air_date": NSNull()
+            "id": id ?? number, "season_number": number, "name": name ?? "Season \(number)", "episode_count": episodes,
+            "poster_path": NSNull(), "air_date": airDate as Any? ?? NSNull()
         ])
     }
 
@@ -57,7 +69,7 @@ public enum TmdbFixtures {
         let seasonRows: [[String: Any]] = seasons.map { season in
             [
                 "id": season.id, "season_number": season.seasonNumber, "name": season.name, "episode_count": season.episodeCount,
-                "poster_path": NSNull(), "air_date": NSNull()
+                "poster_path": NSNull(), "air_date": season.airDate as Any? ?? NSNull()
             ]
         }
         return decode(TmdbShowDetail.self, [

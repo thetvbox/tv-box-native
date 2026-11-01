@@ -4,25 +4,30 @@ import Foundation
 nonisolated struct MemberRows {
     var username: String?
     var ratings: [ShowRating] = []
-    var watched: [EpisodeWatched] = []
+    var summaries: [ShowWatchSummary] = []
     var started: [ShowStarted] = []
     var dismissed: [ShowDismissed] = []
     var dropped: [ShowDropped] = []
 
     var activities: [ShowActivity] {
-        ShowActivitySummary.summarize(ratings: ratings, watched: watched, started: started, dismissed: dismissed, dropped: dropped)
+        ShowActivitySummary.summarize(ratings: ratings, summaries: summaries, started: started, dismissed: dismissed, dropped: dropped)
     }
 }
 
-/// Groups group-wide rows by member, keeping the order members were first seen.
+/// Groups group-wide rows by member, keeping the order members were first seen and naming them from the rows or the members list.
 nonisolated struct MemberRowsIndex {
+    private let usernames: [UUID: String]
     private(set) var order: [UUID] = []
     private(set) var members: [UUID: MemberRows] = [:]
+
+    init(usernames: [UUID: String] = [:]) {
+        self.usernames = usernames
+    }
 
     private mutating func update(_ userID: UUID, username: String?, _ change: (inout MemberRows) -> Void) {
         if members[userID] == nil { order.append(userID) }
         var member = members[userID] ?? MemberRows()
-        member.username = username ?? member.username
+        member.username = username ?? member.username ?? usernames[userID]
         change(&member)
         members[userID] = member
     }
@@ -31,8 +36,8 @@ nonisolated struct MemberRowsIndex {
         update(rating.row.userID, username: rating.username) { $0.ratings.append(rating.row) }
     }
 
-    mutating func add(_ watched: WithUser<EpisodeWatched>) {
-        update(watched.row.userID, username: watched.username) { $0.watched.append(watched.row) }
+    mutating func add(_ summary: ShowWatchSummary) {
+        update(summary.userID, username: nil) { $0.summaries.append(summary) }
     }
 
     mutating func add(_ started: WithUser<ShowStarted>) {

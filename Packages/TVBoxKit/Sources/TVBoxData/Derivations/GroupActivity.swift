@@ -58,36 +58,38 @@ public nonisolated enum ActivityFeedItem: Identifiable, Equatable, Sendable {
 
 /// Builds the group-wide feeds from every member's rows.
 public nonisolated enum GroupActivity {
-    /// Who finished or rated what, newest first.
+    /// Who finished or rated what, newest first, from every member's per-show watch totals.
     public static func events(
         ratings: [WithUser<ShowRating>],
-        watched: [WithUser<EpisodeWatched>],
-        seasonRatings: [WithUser<SeasonRating>] = []
+        summaries: [ShowWatchSummary],
+        seasonRatings: [WithUser<SeasonRating>] = [],
+        usernames: [UUID: String] = [:]
     ) -> [GroupActivityEvent] {
-        var index = MemberRowsIndex()
+        var index = MemberRowsIndex(usernames: usernames)
         ratings.forEach { index.add($0) }
-        watched.forEach { index.add($0) }
+        summaries.forEach { index.add($0) }
 
         let showEvents = index.ordered.flatMap { member in
             ShowActivityFilters.watchHistory(member.rows.activities).compactMap {
                 showEvent($0, userID: member.id, username: member.rows.username)
             }
         }
-        let seasonEvents = seasonRatings.map(seasonEvent)
+        let seasonEvents = seasonRatings.map { seasonEvent($0, usernames: usernames) }
         return (showEvents + seasonEvents).sorted { $0.at > $1.at }
     }
 
     /// Each member's in-progress shows, most recently active first.
     public static func friendsWatching(
         ratings: [WithUser<ShowRating>],
-        watched: [WithUser<EpisodeWatched>],
+        summaries: [ShowWatchSummary],
         started: [WithUser<ShowStarted>],
         dismissed: [WithUser<ShowDismissed>],
-        dropped: [WithUser<ShowDropped>]
+        dropped: [WithUser<ShowDropped>],
+        usernames: [UUID: String] = [:]
     ) -> [FriendWatchingEntry] {
-        var index = MemberRowsIndex()
+        var index = MemberRowsIndex(usernames: usernames)
         ratings.forEach { index.add($0) }
-        watched.forEach { index.add($0) }
+        summaries.forEach { index.add($0) }
         started.forEach { index.add($0) }
         dismissed.forEach { index.add($0) }
         dropped.forEach { index.add($0) }
@@ -142,12 +144,12 @@ public nonisolated enum GroupActivity {
         }
     }
 
-    private static func seasonEvent(_ item: WithUser<SeasonRating>) -> GroupActivityEvent {
+    private static func seasonEvent(_ item: WithUser<SeasonRating>, usernames: [UUID: String]) -> GroupActivityEvent {
         let rating = item.row
         return GroupActivityEvent(
             id: "\(rating.userID.uuidString)-\(rating.showID)-season-\(rating.seasonNumber)",
             userID: rating.userID,
-            username: item.username,
+            username: item.username ?? usernames[rating.userID],
             showID: rating.showID,
             showName: rating.showName,
             showPosterPath: rating.showPosterPath,

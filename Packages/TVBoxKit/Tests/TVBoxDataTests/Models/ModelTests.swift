@@ -126,6 +126,6 @@ struct ModelTests {
 
     @Test func limitsMatchPostgrestsCap() {
         #expect(DataLimits.postgrestMaxRowsPerRequest == 1_000)
-        #expect(DataLimits.activityFetch > DataLimits.groupWatchedFetch)
+        #expect(DataLimits.activityFetch > DataLimits.groupActivityFetch)
     }
 }

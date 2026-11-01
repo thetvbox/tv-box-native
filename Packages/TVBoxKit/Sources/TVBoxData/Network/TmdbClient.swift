@@ -62,6 +62,34 @@ public nonisolated final class TmdbClient: TmdbService {
         return page.results.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
 
+    /// The most popular shows streaming free on any of the providers in the region and in any of the genres, one entry per show.
+    public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
+        var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
+        if !providerIDs.isEmpty {
+            params[TmdbAPI.Param.withWatchProviders] = TmdbAPI.anyOf(providerIDs)
+            params[TmdbAPI.Param.watchRegion] = region
+            params[TmdbAPI.Param.withMonetizationTypes] = TmdbAPI.freeToWatch
+        }
+        if !genreIDs.isEmpty { params[TmdbAPI.Param.withGenres] = TmdbAPI.anyOf(genreIDs) }
+        let filters = params
+        let shows = try await withThrowingTaskGroup(of: (Int, [TmdbShowSummary]).self) { group in
+            for page in 1 ... DataLimits.discoverPageCount {
+                let pageParams = filters.merging([TmdbAPI.Param.page: String(page)]) { _, new in new }
+                group.addTask {
+                    let results: ResultsPage<TmdbShowSummary> = try await self.fetch(
+                        TmdbAPI.Path.discover, params: pageParams, timeToLive: NetworkConstants.TimeToLive.discover
+                    )
+                    return (page, results.results)
+                }
+            }
+            var collected: [(Int, [TmdbShowSummary])] = []
+            for try await page in group { collected.append(page) }
+            return collected.sorted { $0.0 < $1.0 }.flatMap(\.1)
+        }
+        var seen = Set<Int>()
+        return shows.filter { seen.insert($0.id).inserted }
+    }
+
     private func fetch<Value: Decodable & Sendable>(
         _ path: String,
         params: [String: String] = [:],

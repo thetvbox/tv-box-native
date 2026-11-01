@@ -5,9 +5,12 @@ public nonisolated enum DataLimits {
     public static let postgrestMaxRowsPerRequest = 1_000
     public static let activityFetch = 20_000
     public static let groupActivityFetch = 500
-    public static let groupWatchedFetch = 1_500
     public static let undoSeconds = 8
     public static let episodesPerDeleteRequest = 50
     public static let scatteredEpisodeListing = 4
     public static let firstValidDatePart = 1
+    public static let seasonSplitMinimumParts = 2
+    public static let seasonSplitIDMultiplier = 100
+    public static let seasonSplitCacheSeconds: TimeInterval = 300
+    public static let discoverPageCount = 2
 }

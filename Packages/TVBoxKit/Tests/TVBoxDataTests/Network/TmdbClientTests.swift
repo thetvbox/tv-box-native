@@ -131,13 +131,48 @@ struct TmdbClientTests {
         await #expect(throws: DataError.requestFailed(status: 500)) { try await client.showDetail(id: 1) }
     }
 
-    @Test func detailsForManyShowsLeaveOutTheOnesThatFail() async {
-        let (client, _) = makeClient { request in
-            request.path == "/tv/1" ? .json(Self.detail) : .json("{}", status: 404)
+    @Test func discoverReadsTwoPagesOfPopularShowsOnTheProvidersAndGenres() async throws {
+        let other = Self.show.replacingOccurrences(of: #""id":1"#, with: #""id":2"#)
+        let (client, server) = makeClient { request in
+            request.query.contains("page=1") ? .json(#"{"results":[\#(Self.show)]}"#) : .json(#"{"results":[\#(Self.show),\#(other)]}"#)
         }
-        let details = await client.showDetails(ids: [1, 2, 1])
+        let shows = try await client.discoverShows(providerIDs: [337, 8, 8], genreIDs: [18], region: "GB")
 
-        #expect(details.keys.sorted() == [1])
+        #expect(shows.map(\.id) == [1, 2])
+        let queries = server.requests.map(\.decodedQuery)
+        #expect(server.requests.map(\.path) == ["/discover/tv", "/discover/tv"])
+        #expect(queries.allSatisfy { $0.contains("with_watch_providers=8|337") })
+        #expect(queries.allSatisfy { $0.contains("watch_region=GB") })
+        #expect(queries.allSatisfy { $0.contains("with_watch_monetization_types=flatrate|free|ads") })
+        #expect(queries.allSatisfy { $0.contains("with_genres=18") })
+        #expect(queries.allSatisfy { $0.contains("sort_by=popularity.desc") })
+        #expect(queries.contains { $0.contains("page=1") } && queries.contains { $0.contains("page=2") })
+    }
+
+    @Test func discoverByGenreAloneSendsNoProviderOrRegion() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[]}"#) }
+        _ = try await client.discoverShows(providerIDs: [], genreIDs: [35], region: "US")
+
+        let query = try #require(server.requests.first?.decodedQuery)
+        #expect(!query.contains("with_watch_providers"))
+        #expect(!query.contains("watch_region"))
+        #expect(query.contains("with_genres=35"))
+    }
+
+    @Test func discoverIsCachedForTheSameChoice() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[]}"#) }
+        _ = try await client.discoverShows(providerIDs: [8, 337], genreIDs: [], region: "US")
+        _ = try await client.discoverShows(providerIDs: [337, 8], genreIDs: [], region: "US")
+        #expect(server.requests.count == 2)
+    }
+
+    @Test func aFailedDiscoverPageSurfaces() async {
+        let (client, _) = makeClient { request in
+            request.query.contains("page=2") ? .json("{}", status: 500) : .json(#"{"results":[]}"#)
+        }
+        await #expect(throws: DataError.requestFailed(status: 500)) {
+            try await client.discoverShows(providerIDs: [8], genreIDs: [], region: "US")
+        }
     }
 
     @Test func theDefaultInitialiserSendsRequestsToTheTmdbApiPath() async throws {

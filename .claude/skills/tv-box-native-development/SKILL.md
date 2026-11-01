@@ -123,8 +123,8 @@ Every feature below is built to the standards above, with its own module, tests,
 ### Cross-cutting
 
 - ⏳ Notifications bell, list, and unseen badge (`setBadgeCount`); ask-once push onboarding; APNs device tokens — `TVBoxNotifications`.
-- ⏳ TMDB, OMDb, and TVmaze clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides — `TVBoxData`.
-- ⏳ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
+- ✅ TMDB, OMDb, and TVmaze clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
+- ✅ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
 - ⏳ Shared Liquid Glass design system (buttons, fields, cards, capsules, metrics, symbols, theme) — `TVBoxDesignSystem`.
 - ✅ Hostless test support (fakes, fixtures) — `TVBoxTestSupport`; ✅ offline `-uitest` launch mode.
 

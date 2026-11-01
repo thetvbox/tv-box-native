@@ -117,6 +117,23 @@ struct ShowActivitySummaryTests {
         #expect(try !activity(1, in: list).finished)
     }
 
+    @Test func summariesAlsoTakeStartedDismissedAndDroppedRows() throws {
+        let list = ShowActivitySummary.summarize(
+            ratings: [],
+            summaries: [DataFixtures.showSummary(show: 1, watched: 2, total: nil), DataFixtures.showSummary(show: 2, watched: 1, total: 5)],
+            started: [DataFixtures.started(show: 1, total: 8), DataFixtures.started(show: 3, total: 4)],
+            dismissed: [DataFixtures.dismissed(show: 2)],
+            dropped: [DataFixtures.dropped(show: 3, at: "2026-05-05T00:00:00Z")]
+        )
+
+        let started = try activity(1, in: list)
+        #expect(started.started)
+        #expect(started.totalEpisodes == 8)
+        #expect(!started.finished)
+        #expect(try activity(2, in: list).dismissed)
+        #expect(try activity(3, in: list).droppedAt == DataFixtures.date("2026-05-05T00:00:00Z"))
+    }
+
     @Test func addingNoWatchedRowsChangesNothing() {
         var builder = ShowActivityBuilder()
         builder.addWatched([])

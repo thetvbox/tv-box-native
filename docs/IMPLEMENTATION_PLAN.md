@@ -21,7 +21,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories and optimistic stores with undo) is built and tested, but no screen uses it yet. Everything past the placeholder home screen is unbuilt.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested, but no screen uses it yet. The shared database is members-only, with owner-only writes. Everything past the placeholder home screen is unbuilt.
 
 ## Phases
 
@@ -29,7 +29,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] Modular package, hostless tests, lint clean, CI workflow
 - CI runs the macOS job on the `xcode-27` runner image, because `macos-latest` tops out at Xcode 26.6 and crashes in the package tests
 
-### Phase A — Standards alignment (in progress)
+### Phase A — Standards alignment ✅
 - [x] Comments reduced to one line; constants extracted for symbols, glass IDs, bullet glyph, UI-test timeouts
 - [x] `MyApp` renamed `TVBoxApp`; `xcuserdata` untracked; Dependabot added; `scripts/verify.sh` added
 - [x] XcodeGen: `project.yml` is the source of truth and `tv-box-native.xcodeproj` is generated and gitignored
@@ -50,7 +50,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - Green in CI on the `xcode-27` runner (2026-11-01). Secondary buttons use a dark-on-light / light-on-dark neutral fill, because the audit compares a button's fill with the page; the sign-in Apple and passkey buttons sit outside the morphing glass container. Audit failures attach screenshots, which CI prints into its log. Open question: the dark-mode audit screenshots came out light, so XCUIDevice appearance may not apply on the CI simulator
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
 - [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
-- [ ] A.17 Web sign-in with a real Supabase session. Built in the web repo, not yet deployed: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
+- [x] A.17 Web sign-in with a real Supabase session, live on 2026-10-31: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
 - [x] A.18 Members-only data. Applied to production on 2026-11-01:
   - `20261031000050_invites_and_push_registration.sql` (additive): `current_app_user_id()`, server-checked invites (Vault secret `invite_code`, 5 tries an hour), push registration RPCs that move a shared device to its current owner, `notifications.pushed_at`
   - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
@@ -60,7 +60,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - `20261101000200_split_list_item_owner_policy.sql`: list owners' write rule no longer also covers reads, so list items are read through one policy. Applied on 2026-11-01
   - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 (done 2026-10-31) → deploy `send-push`, `webauthn-authentication-verify` and `passkey-login-options` (done 2026-10-31) → publish the web app, then deploy the owner-only `webauthn-registration-*` pair, because the old web app added a new account's passkey without a session (done 2026-10-31) → wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → apply 20261101000100 → deploy the web repo's Expo-free `send-push`, then run its `schema.sql` → apply 20261101000200 (all done 2026-11-01) → merge native
   - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
-- [ ] A.15 Review follow-ups:
+- [x] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
   - [x] Legacy RLS lockdown, built as A.18
   - [x] Rate-limit `passkey-login-options` (`20261031000200` and `_shared/native.ts`)
@@ -77,6 +77,9 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] Streaming-provider resolver (deny-list, overrides) and now-watching/activity derivations ported from `showActivity.ts`
 - [x] Repositories for ratings, watched, watchlist, lists, dropped, started, rewatches with optimistic update + undo
 - [x] Success and failure tests for every path
+- [x] Season splits, matching the web app (2026-11-01): `ShowCatalog` returns shows and seasons in the streamer's numbering (Lupin has four seasons, not TMDB's three), checks TVmaze's season sizes and records new splits through `record_season_splits`; `NextEpisodeResolver` reads seasons through it. Screens read TMDB shows through `ShowCatalog`, never `TmdbService` directly
+- [x] Group feeds from every member's per-show watch totals (`episode_watched_show_summary`) instead of individual episode rows, so older finished shows don't look unfinished; started, dismissed and dropped rows are read in full
+- [x] `TmdbService.discoverShows` for browsing the most popular shows on a platform or genre
 
 ### Phase 2 — App shell and system integration
 - [ ] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab
@@ -122,5 +125,6 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
-- `swift-crypto` 5.x is available (resolved 4.5.2); bump together with the next Supabase update.
+- `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
+- The CI dead-code scanner (Periphery) is deprecated in Homebrew, which disables the formula on 2027-08-12; replace or reinstall it another way before then.
 - `AppleCredential(ASAuthorization)` is the one line of package code that cannot run without a real Apple credential, so the gate sits just under 100%.

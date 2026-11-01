@@ -4,10 +4,10 @@ import Foundation
 public nonisolated protocol WatchedBackend: Sendable {
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched]
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched]
-    func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>]
     func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched]
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary]
+    func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary]
     func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary]
 }
 
@@ -20,7 +20,7 @@ public extension WatchedBackend {
         try await fetchRecent(userID: userID, datedOnly: datedOnly, limit: DataLimits.activityFetch)
     }
 
-    func fetchRecentAllUsers() async throws -> [WithUser<EpisodeWatched>] {
-        try await fetchRecentAllUsers(limit: DataLimits.groupWatchedFetch)
+    func fetchShowSummariesAllUsers() async throws -> [ShowWatchSummary] {
+        try await fetchShowSummariesAllUsers(limit: DataLimits.activityFetch)
     }
 }

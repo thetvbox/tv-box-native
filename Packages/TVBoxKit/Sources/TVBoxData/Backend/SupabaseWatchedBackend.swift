@@ -35,16 +35,6 @@ public nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         }
     }
 
-    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>] {
-        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
-            client.from(DataSchema.Table.episodeWatched)
-                .select(DataSchema.Select.withUsername, count: .exact)
-                .order(DataSchema.Column.watchedAt, ascending: false)
-                .order(DataSchema.Column.id)
-                .range(from: from, to: to)
-        }
-    }
-
     public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
         guard !rows.isEmpty else { return [] }
         let payloads = try rows.map { try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns) }
@@ -75,6 +65,17 @@ public nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         try await SupabaseRows.rows(
             client.from(DataSchema.Table.watchSummary).select().eq(DataSchema.Column.userID, value: userID)
         )
+    }
+
+    /// Every member's per-show totals, one row per member and show, for the group feeds.
+    public func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.watchSummary)
+                .select(DataSchema.Select.all, count: .exact)
+                .order(DataSchema.Column.userID)
+                .order(DataSchema.Column.showID)
+                .range(from: from, to: to)
+        }
     }
 
     public func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {

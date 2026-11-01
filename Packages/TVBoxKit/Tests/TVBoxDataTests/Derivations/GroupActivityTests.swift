@@ -17,19 +17,23 @@ struct GroupActivityTests {
         WithUser(row: DataFixtures.showRating(user: user, show: show, rating: rating, at: at), username: name)
     }
 
+    private var usernames: [UUID: String] {
+        [ada: "ada", grace: "grace"]
+    }
+
     private func watched(
         _ user: UUID,
         show: Int,
-        episode: Int = 1,
+        count: Int = 1,
         total: Int = 1,
         at: String = "2026-03-01T00:00:00Z",
-        name: String = "grace"
-    ) -> WithUser<EpisodeWatched> {
-        WithUser(row: DataFixtures.episode(user: user, show: show, episode: episode, at: at, total: total), username: name)
+        unknown: Bool = false
+    ) -> ShowWatchSummary {
+        DataFixtures.showSummary(user: user, show: show, watched: count, total: total, lastWatchedAt: at, unknown: unknown)
     }
 
     @Test func aFinishedShowIsAnEventWithItsEpisodeCount() throws {
-        let events = GroupActivity.events(ratings: [], watched: [watched(grace, show: 1, total: 1)])
+        let events = GroupActivity.events(ratings: [], summaries: [watched(grace, show: 1, total: 1)], usernames: usernames)
 
         let event = try #require(events.first)
         #expect(event.finished)
@@ -43,7 +47,7 @@ struct GroupActivityTests {
     }
 
     @Test func aRatedShowWithNoTrackingIsAnEvent() throws {
-        let events = GroupActivity.events(ratings: [rating(grace, show: 1, rating: 5)], watched: [])
+        let events = GroupActivity.events(ratings: [rating(grace, show: 1, rating: 5)], summaries: [])
 
         let event = try #require(events.first)
         #expect(!event.finished)
@@ -52,20 +56,19 @@ struct GroupActivityTests {
     }
 
     @Test func aShowStillInProgressIsNotAnEvent() {
-        let events = GroupActivity.events(ratings: [rating(grace, show: 1)], watched: [watched(grace, show: 1, total: 5)])
+        let events = GroupActivity.events(ratings: [rating(grace, show: 1)], summaries: [watched(grace, show: 1, total: 5)])
         #expect(events.isEmpty)
     }
 
     @Test func finishingWithAnUnknownDateIsFlagged() throws {
-        let row = WithUser(row: DataFixtures.episode(user: grace, show: 1, unknown: true, total: 1), username: "grace")
-        let events = GroupActivity.events(ratings: [], watched: [row])
+        let events = GroupActivity.events(ratings: [], summaries: [watched(grace, show: 1, unknown: true)])
         #expect(try #require(events.first).atUnknown)
     }
 
     @Test func eventsAreKeptPerMemberAndSortedNewestFirst() {
         let events = GroupActivity.events(
             ratings: [rating(ada, show: 1, at: "2026-01-01T00:00:00Z", name: "ada"), rating(grace, show: 1, at: "2026-02-01T00:00:00Z")],
-            watched: []
+            summaries: []
         )
         #expect(events.map(\.username) == ["grace", "ada"])
     }
@@ -74,7 +77,7 @@ struct GroupActivityTests {
         let seasonRow = DataFixtures.seasonRating(user: ada, show: 7, season: 2, rating: 3.5, at: "2026-05-01T00:00:00Z")
         let season = WithUser(row: seasonRow, username: "ada")
         let ratings = [rating(grace, show: 1, at: "2026-03-01T00:00:00Z")]
-        let events = GroupActivity.events(ratings: ratings, watched: [], seasonRatings: [season])
+        let events = GroupActivity.events(ratings: ratings, summaries: [], seasonRatings: [season])
 
         #expect(events.map(\.showID) == [7, 1])
         let seasonEvent = try #require(events.first)
@@ -87,14 +90,15 @@ struct GroupActivityTests {
     @Test func friendsWatchingListsInProgressShowsNewestFirst() {
         let entries = GroupActivity.friendsWatching(
             ratings: [rating(ada, show: 1, rating: 5, name: "ada")],
-            watched: [
-                watched(ada, show: 1, total: 5, at: "2026-01-01T00:00:00Z", name: "ada"),
+            summaries: [
+                watched(ada, show: 1, total: 5, at: "2026-01-01T00:00:00Z"),
                 watched(grace, show: 2, total: 5, at: "2026-02-01T00:00:00Z"),
                 watched(grace, show: 3, total: 1, at: "2026-03-01T00:00:00Z")
             ],
             started: [WithUser(row: DataFixtures.started(user: ada, show: 4, at: "2026-01-15T00:00:00Z"), username: "ada")],
             dismissed: [],
-            dropped: []
+            dropped: [],
+            usernames: usernames
         )
 
         #expect(entries.map(\.activity.showID) == [2, 4, 1])
@@ -105,7 +109,7 @@ struct GroupActivityTests {
     @Test func dismissedAndDroppedShowsAreLeftOut() {
         let entries = GroupActivity.friendsWatching(
             ratings: [],
-            watched: [watched(grace, show: 1, total: 5), watched(grace, show: 2, total: 5)],
+            summaries: [watched(grace, show: 1, total: 5), watched(grace, show: 2, total: 5)],
             started: [],
             dismissed: [WithUser(row: DataFixtures.dismissed(user: grace, show: 1), username: "grace")],
             dropped: [WithUser(row: DataFixtures.dropped(user: grace, show: 2), username: "grace")]
@@ -113,18 +117,43 @@ struct GroupActivityTests {
         #expect(entries.isEmpty)
     }
 
-    @Test func aMembersNameSticksOnceKnown() {
+    @Test func aMemberIsNamedFromTheMembersListWhenNoRowCarriesAName() {
         let entries = GroupActivity.friendsWatching(
             ratings: [],
-            watched: [
-                watched(grace, show: 1, episode: 1, total: 5, name: "grace"),
-                WithUser(row: DataFixtures.episode(user: grace, show: 1, episode: 2, total: 5), username: nil)
-            ],
+            summaries: [watched(grace, show: 1, total: 5)],
             started: [],
+            dismissed: [],
+            dropped: [],
+            usernames: usernames
+        )
+        #expect(entries.first?.username == "grace")
+    }
+
+    @Test func aNameJoinedToARowWinsOverTheMembersList() {
+        let events = GroupActivity.events(
+            ratings: [rating(grace, show: 1, name: "gracie")],
+            summaries: [watched(grace, show: 1, total: 1)],
+            usernames: usernames
+        )
+        #expect(events.first?.username == "gracie")
+    }
+
+    @Test func aSeasonRatingWithoutAJoinedNameUsesTheMembersList() {
+        let season = WithUser(row: DataFixtures.seasonRating(user: ada, show: 7, season: 2), username: nil)
+        let events = GroupActivity.events(ratings: [], summaries: [], seasonRatings: [season], usernames: usernames)
+        #expect(events.first?.username == "ada")
+    }
+
+    @Test func aStartedShowKeepsTheLargerEpisodeTotalSoItIsNotFinishedEarly() {
+        let entries = GroupActivity.friendsWatching(
+            ratings: [],
+            summaries: [watched(grace, show: 1, count: 3, total: 3)],
+            started: [WithUser(row: DataFixtures.started(user: grace, show: 1, total: 10), username: "grace")],
             dismissed: [],
             dropped: []
         )
-        #expect(entries.first?.username == "grace")
+        #expect(entries.first?.activity.totalEpisodes == 10)
+        #expect(entries.first?.activity.finished == false)
     }
 
     @Test func followEventsNeedBothUsernames() {
@@ -144,7 +173,7 @@ struct GroupActivityTests {
     }
 
     @Test func theFeedMergesBothKindsNewestFirst() {
-        let showEvents = GroupActivity.events(ratings: [rating(grace, show: 1, at: "2026-03-01T00:00:00Z")], watched: [])
+        let showEvents = GroupActivity.events(ratings: [rating(grace, show: 1, at: "2026-03-01T00:00:00Z")], summaries: [])
         let followEvents = GroupActivity.followEvents(
             [DataFixtures.follow(follower: ada, followed: grace, at: "2026-04-01T00:00:00Z")],
             usernames: [ada: "ada", grace: "grace"]
