@@ -6,6 +6,7 @@ public struct RecordedRequest: Sendable {
     public let path: String
     public let query: String
     public let body: String
+    public let authorization: String
 
     /// The query string with percent-escapes removed, for readable assertions.
     public var decodedQuery: String {
@@ -17,6 +18,7 @@ public struct RecordedRequest: Sendable {
         path = request.url?.path ?? ""
         query = request.url?.query ?? ""
         body = String(bytes: Self.bodyData(of: request), encoding: .utf8) ?? ""
+        authorization = request.value(forHTTPHeaderField: StubConstants.authorizationHeader) ?? ""
     }
 
     private static func bodyData(of request: URLRequest) -> Data {

@@ -21,11 +21,17 @@ public final class SupabaseAccountBackend: AccountBackend {
             .value
     }
 
-    public func createAccount(username: String) async throws {
+    public func createAccount(username: String, inviteCode: String) async throws {
         guard AuthConstants.isValidUsername(username) else { throw AuthBackendError.invalidUsername }
 
         let user = try await client.auth.session.user
         guard let email = user.email?.lowercased() else { throw AuthBackendError.missingEmail }
+
+        let accepted: Bool = try await client
+            .rpc(SupabaseSchema.RPC.redeemInvite, params: [SupabaseSchema.Column.code: inviteCode.trimmingCharacters(in: .whitespaces)])
+            .execute()
+            .value
+        guard accepted else { throw AuthBackendError.invalidInvite }
 
         let firstName = user.userMetadata[SupabaseSchema.Column.firstName]?.stringValue
         let lastName = user.userMetadata[SupabaseSchema.Column.lastName]?.stringValue

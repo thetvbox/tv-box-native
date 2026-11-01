@@ -1,9 +1,9 @@
 # TV Box Native — Implementation Plan
 
-Scope source of truth: `/Users/ravipati/Documents/GitHub/tv-box/mobile/ios-native-NEW/FEATURE_PARITY_SPEC.md`.
+Scope source of truth: `docs/FEATURE_PARITY_SPEC.md`.
 Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
-**How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, review gate passed).
+**How to use this file:** read it at the start of every session, work the first unchecked phase, and tick its boxes only when its exit criteria are met (`scripts/verify.sh` green, and any review the owner asked for done).
 
 ## Decisions
 
@@ -27,7 +27,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 
 ### Phase 0 — Foundation ✅
 - [x] Modular package, hostless tests, lint clean, CI workflow
-- Note: CI runner image with the iOS 27 SDK is still unverified
+- CI runs the macOS job on the `xcode-27` runner image, because `macos-latest` tops out at Xcode 26.6 and crashes in the package tests
 
 ### Phase A — Standards alignment (in progress)
 - [x] Comments reduced to one line; constants extracted for symbols, glass IDs, bullet glyph, UI-test timeouts
@@ -46,22 +46,30 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.10 Periphery dead-code scan (`verify.sh deadcode`) runs in `all` and CI
 - [x] A.13 Swift 6 language mode; accessibility identifiers shared with the UI tests; Reduce Motion and Dynamic Type fixes; one shared `AppEnvironment`; birthday must be picked; digits-only code entry; privacy manifest
 - [x] A.14 Backend hardening migration `20261025000100_harden_account_identity.sql`: `users.email` and `auth_user_id` locked for API roles, case-insensitive unique email, stricter `claim_account_by_email`; passkey sign-in mints only for a login already linked to the account; `link-account` checks conflicts before writing; `verify_jwt = false` declared for the two pre-auth functions; local `enable_confirmations = true`
-- [ ] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
-  - Audit UI tests exist (`AccessibilityAuditUITests`); contrast, tap-target and Close-button fixes are in. The last full run before the pause was still going; re-run `build` then `ui`, and read any remaining issues with the `failures` step (screenshots via `attachments`)
-  - Next after A.11: re-review the Phase 1 review fixes with a strongest-model agent, then push when asked
+- [x] A.11 Accessibility audits and Dynamic Type, Reduce Motion, and dark-mode UI checks per screen
+  - Green in CI on the `xcode-27` runner (2026-11-01). Secondary buttons use a dark-on-light / light-on-dark neutral fill, because the audit compares a button's fill with the page; the sign-in Apple and passkey buttons sit outside the morphing glass container. Audit failures attach screenshots, which CI prints into its log. Open question: the dark-mode audit screenshots came out light, so XCUIDevice appearance may not apply on the CI simulator
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
 - [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
-- [ ] A.17 Web sign-in with a real Supabase session, so the web Shortcuts panel can manage tokens again after A.16 (it currently relies on anonymous access to `personal_access_tokens`)
-- [ ] A.18 Lock down the other open tables (`expo_push_tokens`, push subscriptions, follows and the rest) the same way, once the web app has real sign-in
+- [ ] A.17 Web sign-in with a real Supabase session. Built in the web repo, not yet deployed: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
+- [x] A.18 Members-only data. Applied to production on 2026-11-01:
+  - `20261031000050_invites_and_push_registration.sql` (additive): `current_app_user_id()`, server-checked invites (Vault secret `invite_code`, 5 tries an hour), push registration RPCs that move a shared device to its current owner, `notifications.pushed_at`
+  - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
+  - `20261031000200_limit_passkey_login_challenges.sql`: per-caller cap on open passkey sign-in challenges
+  - `20261031000300_push_trigger_from_vault.sql`: push trigger reads its URL from Vault secret `send_push_url` and sends only the notification id
+  - `20261101000100_clear_database_advisor_findings.sql`: security-definer RPCs move to a `private` schema the API doesn't serve, behind plain public wrappers with the same names; `pg_net` moves to `extensions`; the retired Expo RPC goes; server-only tables get explicit deny-all policies; `invite_attempts` gets a primary key; owner policies evaluate the caller once per query. Applied on 2026-11-01
+  - `20261101000200_split_list_item_owner_policy.sql`: list owners' write rule no longer also covers reads, so list items are read through one policy. Applied on 2026-11-01
+  - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 (done 2026-10-31) → deploy `send-push`, `webauthn-authentication-verify` and `passkey-login-options` (done 2026-10-31) → publish the web app, then deploy the owner-only `webauthn-registration-*` pair, because the old web app added a new account's passkey without a session (done 2026-10-31) → wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → apply 20261101000100 → deploy the web repo's Expo-free `send-push`, then run its `schema.sql` → apply 20261101000200 (all done 2026-11-01) → merge native
+  - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
 - [ ] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
-  - Legacy RLS: the baseline lets the anon key read and write nearly every user-data table, including `personal_access_tokens`; lock it down before native data features depend on it
-  - Rate-limit `passkey-login-options`
+  - [x] Legacy RLS lockdown, built as A.18
+  - [x] Rate-limit `passkey-login-options` (`20261031000200` and `_shared/native.ts`)
   - [x] Add `Localizable.xcstrings` to the app target
-  - Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, DB triggers on avatars, Edge Function `userHandle` mismatch and register-verify failures
+  - [x] Stronger tests: session swap in the link test, passkey payload fields, installed session after sign-in, Edge Function `userHandle` mismatch and register-verify failures
   - [x] Cap name lengths; treat an empty display name as missing
-  - `DeclaredAgeRange` evaluation
-  - Use unique avatar policy names; the baseline `send_push_on_notification` hardcodes the production URL
+  - [x] `DeclaredAgeRange` evaluation: not needed while the app is TestFlight-only (decided 2026-10-31); Texas, Utah and Louisiana require age assurance for a public App Store release, so revisit before one
+  - [x] The push trigger no longer hardcodes the production URL (`20261031000300`)
+  - Dropped: renaming the avatar storage policies, because `storage.objects` belongs to `supabase_storage_admin` and migrations can't alter its policies; DB-trigger tests on avatars, because `storage.protect_delete()` blocks direct deletes (upload and replace are tested)
 
 ### Phase 1 — Data layer (`TVBoxData`) ✅
 - [x] TMDB, OMDb, TVmaze clients behind protocols, `URLSession` + on-disk cache with expiry
@@ -107,11 +115,11 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [ ] Accessibility audits on every screen
 - [ ] Instruments and hitch-metric pass for scrolling and animation
 - [ ] Full UI suite green in CI; coverage report reviewed
-- [ ] Review gate at the strongest model; fixes applied
+- [ ] Strongest-model review when the owner asks for it; fixes applied
 - [ ] TestFlight build
 
 ## Every phase includes
-Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, review gate passed.
+Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
 - `swift-crypto` 5.x is available (resolved 4.5.2); bump together with the next Supabase update.

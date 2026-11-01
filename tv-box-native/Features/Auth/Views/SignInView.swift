@@ -27,11 +27,12 @@ struct SignInView: View {
                 AuthHero()
                     .padding(.top, Metrics.spacingScreenTop)
 
-                GlassEffectContainer(spacing: Metrics.spacingMedium) {
-                    VStack(spacing: Metrics.spacingMedium) {
-                        signInWithAppleButton
-                        passkeyButton
-                        orDivider
+                VStack(spacing: Metrics.spacingMedium) {
+                    signInWithAppleButton
+                    passkeyButton
+                    orDivider
+                    // Only the email and code steps morph; inside the container the audit misread the passkey label.
+                    GlassEffectContainer(spacing: Metrics.spacingMedium) {
                         emailOrCodeStep
                     }
                     .motionSensitiveAnimation(value: step)
@@ -78,7 +79,6 @@ struct SignInView: View {
         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
         .frame(height: Metrics.controlHeight)
         .clipShape(Capsule())
-        .glassEffectID(AuthViewConstants.GlassID.apple, in: glassNamespace)
     }
 
     private var passkeyButton: some View {
@@ -89,7 +89,6 @@ struct SignInView: View {
                 }
             }
         }
-        .glassEffectID(AuthViewConstants.GlassID.passkey, in: glassNamespace)
         .accessibilityIdentifier(AccessibilityID.SignIn.passkey)
     }
 

@@ -151,7 +151,8 @@ struct ListsStoreTests {
         async let second = store.toggle(show: show, onList: list.id, at: date)
         let results = await (first, second)
 
-        #expect(results == (true, false))
+        // `async let` children start in either order, so only one of them may win.
+        #expect(results.0 != results.1)
         #expect(backend.addedShows.count == 1)
         #expect(backend.removedShows.isEmpty)
         #expect(store.membership == [list.id])
@@ -200,5 +201,21 @@ struct ListsStoreTests {
         await store.load()
         #expect(await store.delete(id: UUID()))
         #expect(backend.deletedLists.isEmpty)
+    }
+
+    @Test func undoingARemovalDoesNothingWhenTheShowIsAlreadyBack() async {
+        let (store, backend) = makeStore(count: 2)
+        backend.membership = [list.id]
+        await store.load()
+        await store.loadMembership(showID: 1)
+        let date = Date(timeIntervalSince1970: 0)
+
+        await store.toggle(show: show, onList: list.id, at: date, undoMessage: "Removed")
+        await store.toggle(show: show, onList: list.id, at: date)
+        await store.undo.perform()
+
+        #expect(store.membership == [list.id])
+        #expect(backend.removedShows == [1])
+        #expect(backend.addedShows.count == 1)
     }
 }

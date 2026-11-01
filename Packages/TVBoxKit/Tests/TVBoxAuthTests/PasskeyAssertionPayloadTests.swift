@@ -21,5 +21,6 @@ struct PasskeyAssertionPayloadTests {
         #expect(json.contains(#""rawId":"-_8""#))
         #expect(json.contains(#""type":"public-key""#))
         #expect(json.contains(#""clientExtensionResults":{}"#))
+        #expect(json.contains(#""response":{"authenticatorData":"Ag","clientDataJSON":"AQ","signature":"Aw","userHandle":"BA"}"#))
     }
 }

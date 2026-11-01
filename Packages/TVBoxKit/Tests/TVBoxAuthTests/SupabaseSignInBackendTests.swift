@@ -35,9 +35,11 @@ struct SupabaseSignInBackendTests {
     }
 
     @Test func aCorrectCodeEstablishesASession() async throws {
-        let (backend, server) = makeBackend { _ in .json(StubJSON.session()) }
-        try await backend.verifyEmailOTP(email: StubJSON.email, code: "123456")
+        let server = StubServer { _ in .json(StubJSON.session()) }
+        let client = server.makeClient()
+        try await SupabaseSignInBackend(client: client).verifyEmailOTP(email: StubJSON.email, code: "123456")
         #expect(server.requests.first?.path == "/auth/v1/verify")
+        #expect(try await client.auth.session.accessToken == StubJSON.accessToken)
     }
 
     @Test func aWrongCodeIsRejected() async {
@@ -92,15 +94,20 @@ struct SupabaseSignInBackendTests {
 
     @Test func completingAPasskeySignInInstallsTheReturnedSession() async throws {
         let tokens = #"{"access_token":"\#(StubJSON.accessToken)","refresh_token":"refresh"}"#
-        let (backend, server) = makeBackend { request in
+        let server = StubServer { request in
             request.path == "/auth/v1/user" ? .json(StubJSON.user()) : .json(tokens)
         }
+        let client = server.makeClient()
 
-        try await backend.completePasskeySignIn(challengeID: "challenge-1", assertion: assertion)
+        try await SupabaseSignInBackend(client: client).completePasskeySignIn(challengeID: "challenge-1", assertion: assertion)
 
         let verify = try #require(server.requests(forPath: "/functions/v1/passkey-login-verify").first)
         #expect(verify.body.contains(#""challenge_id":"challenge-1""#))
         #expect(verify.body.contains(#""type":"public-key""#))
+        let session = try await client.auth.session
+        #expect(session.accessToken == StubJSON.accessToken)
+        #expect(session.refreshToken == "refresh")
+        #expect(session.user.id == StubJSON.userID)
     }
 
     @Test func aRejectedPasskeyAssertionIsThrown() async {

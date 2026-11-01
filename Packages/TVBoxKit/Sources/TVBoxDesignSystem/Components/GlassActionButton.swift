@@ -24,7 +24,10 @@ public struct GlassActionButton: View {
         case .prominent:
             Button(action: action) { label }.buttonStyle(.glassProminent).tint(Palette.prominentFill)
         case .regular:
-            Button(action: action) { label }.buttonStyle(.glass).tint(Palette.accent)
+            // The audit compares the button's fill with the page behind it, so a pale or clear fill fails even with dark text.
+            Button(action: action) { label.foregroundStyle(Palette.secondaryFillLabel) }
+                .buttonStyle(.glassProminent)
+                .tint(Palette.secondaryFill)
         }
     }
 
@@ -36,6 +39,8 @@ public struct GlassActionButton: View {
                 Text(title)
             }
         }
+        // Semibold like system buttons; thin glyph strokes anti-alias to grey and fail the contrast audit.
+        .fontWeight(.semibold)
         .frame(maxWidth: .infinity)
         .frame(minHeight: Metrics.controlHeight)
     }

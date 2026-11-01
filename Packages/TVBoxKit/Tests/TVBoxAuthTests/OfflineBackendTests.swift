@@ -67,8 +67,13 @@ struct OfflineBackendTests {
 
     @Test func creatingAnAccountLeadsToOnboarding() async throws {
         let backend = OfflineBackend(scenario: .needsAccount)
-        try await backend.createAccount(username: "new_user")
+        try await backend.createAccount(username: "new_user", inviteCode: AuthConstants.offlineInviteCode)
         #expect(try await account(of: backend).profileCompletedAt == nil)
+    }
+
+    @Test func aWrongInviteCodeCreatesNothing() async {
+        let backend = OfflineBackend(scenario: .needsAccount)
+        await #expect(throws: AuthBackendError.invalidInvite) { try await backend.createAccount(username: "new_user", inviteCode: "nope") }
     }
 
     @Test func linkingWithAValidCodeSignsIn() async throws {

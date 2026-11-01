@@ -8,6 +8,8 @@ export const RP_ORIGIN = 'https://thetvbox.github.io'
 export const RP_NAME = 'TV Box'
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000
+const MAX_OPEN_LOGIN_CHALLENGES_PER_CLIENT = 10
+const MAX_OPEN_LOGIN_CHALLENGES = 5000
 
 export type AppUserRow = { id: string; email: string; username: string; [column: string]: unknown }
 
@@ -67,15 +69,32 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
   return new Date(expiresAt).getTime() >= now
 }
 
-/** Stores a usernameless sign-in challenge and returns its id. */
-export async function storeLoginChallenge(admin: SupabaseClient, challenge: string): Promise<string | null> {
+/** A keyed hash of the caller's network address, used to count that caller's open sign-in challenges. */
+export async function clientKey(req: Request): Promise<string> {
+  const address = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  const secret = new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+  const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address))
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export type LoginChallengeResult = { id: string } | 'limited' | 'failed'
+
+/** Stores a usernameless sign-in challenge, refusing once a caller or everyone together has too many open. */
+export async function storeLoginChallenge(admin: SupabaseClient, challenge: string, client: string): Promise<LoginChallengeResult> {
   await admin.from('passkey_login_challenges').delete().lt('expires_at', new Date().toISOString())
+  const [mine, all] = await Promise.all([
+    admin.from('passkey_login_challenges').select('id', { count: 'exact', head: true }).eq('client_key', client),
+    admin.from('passkey_login_challenges').select('id', { count: 'exact', head: true }),
+  ])
+  if (mine.error || all.error) return 'failed'
+  if ((mine.count ?? 0) >= MAX_OPEN_LOGIN_CHALLENGES_PER_CLIENT || (all.count ?? 0) >= MAX_OPEN_LOGIN_CHALLENGES) return 'limited'
   const { data, error } = await admin
     .from('passkey_login_challenges')
-    .insert({ challenge, expires_at: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString() })
+    .insert({ challenge, client_key: client, expires_at: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString() })
     .select('id')
     .single()
-  return error ? null : data.id
+  return error ? 'failed' : { id: data.id }
 }
 
 /** Deleting with a returning select makes the challenge single-use even under concurrent requests. */

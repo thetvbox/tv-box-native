@@ -22,7 +22,8 @@ struct WatchedStoreTests {
         let (store, _) = makeStore(episodes: [DataFixtures.episode(show: 1, episode: 1), DataFixtures.episode(show: 1, episode: 2)])
         await store.load(showID: 1)
 
-        #expect(store.phase == .loaded)
+        #expect(store.phase(forShow: 1) == .loaded)
+        #expect(store.phase(forShow: 2) == .idle)
         #expect(store.episodes(forShow: 1).count == 2)
         #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 1), EpisodeKey(season: 1, episode: 2)])
         #expect(store.episodes(forShow: 2).isEmpty)
@@ -34,7 +35,7 @@ struct WatchedStoreTests {
 
         await store.load(showID: 1)
 
-        #expect(store.phase == .failed)
+        #expect(store.phase(forShow: 1) == .failed)
         #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
@@ -210,5 +211,15 @@ struct WatchedStoreTests {
         _ = await (marked, reloaded)
 
         #expect(store.watchedKeys(forShow: 1) == [EpisodeKey(season: 1, episode: 1)])
+    }
+
+    @Test func eachShowKeepsItsOwnLoadState() async {
+        let (store, backend) = makeStore(episodes: [DataFixtures.episode(show: 1, episode: 1)])
+        await store.load(showID: 1)
+        backend.failure = TestError()
+        await store.load(showID: 2)
+
+        #expect(store.phase(forShow: 1) == .loaded)
+        #expect(store.phase(forShow: 2) == .failed)
     }
 }

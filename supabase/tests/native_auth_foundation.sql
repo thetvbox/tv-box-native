@@ -38,22 +38,30 @@ begin
   raise notice 'PASS username_available';
 end $$;
 
--- 3. Anon (the web app): can still read and register, cannot touch the new private tables
-set local role anon;
-
-do $$
-begin
-  if (select count(*) from public.users) < 2 then raise exception 'FAIL anon cannot read users'; end if;
-  insert into public.users (email, username) values ('web@test.dev', 'webuser');
-  raise notice 'PASS anon read + register users';
-end $$;
-
+-- 3. Usernames are unique ignoring case
 do $$
 begin
   begin
     insert into public.users (email, username) values ('dupe@test.dev', 'ALICE');
     raise exception 'FAIL case-insensitive duplicate username accepted';
   exception when unique_violation then raise notice 'PASS duplicate username (case-insensitive) rejected';
+  end;
+end $$;
+
+-- 3b. Anon cannot read or create accounts, nor touch the private tables
+set local role anon;
+
+do $$
+begin
+  begin
+    perform 1 from public.users;
+    raise exception 'FAIL anon read users';
+  exception when insufficient_privilege then raise notice 'PASS anon cannot read users';
+  end;
+  begin
+    insert into public.users (email, username) values ('web@test.dev', 'webuser');
+    raise exception 'FAIL anon created an account';
+  exception when insufficient_privilege then raise notice 'PASS anon cannot create an account';
   end;
 end $$;
 
@@ -139,6 +147,7 @@ end $$;
 reset role;
 
 -- 7. Trigger links a new signed-in user's own row, and only their own
+insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a4');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 set local role authenticated;
 insert into public.users (id, email, username, auth_user_id)
@@ -217,6 +226,7 @@ begin
 end $$;
 reset role;
 
+insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a7');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}', true);
 set local role authenticated;
 insert into public.users (id, email, username, auth_user_id)
@@ -234,7 +244,6 @@ begin
 end $$;
 reset role;
 
-set local role anon;
 do $$
 begin
   begin
@@ -252,6 +261,76 @@ begin
     raise exception 'FAIL avatars bucket missing or private';
   end if;
   raise notice 'PASS avatars bucket';
+end $$;
+
+-- 9. Each member uploads and replaces avatars only inside their own folder
+insert into auth.users (id, aud, role, email) values
+  ('00000000-0000-0000-0000-0000000002a1', 'authenticated', 'authenticated', 'avatar-owner@test.dev');
+insert into public.users (id, email, username) values
+  ('00000000-0000-0000-0000-0000000002b1', 'avatar-owner@test.dev', 'avatar_owner');
+insert into public.user_auth_links (auth_user_id, user_id, provider) values
+  ('00000000-0000-0000-0000-0000000002a1', '00000000-0000-0000-0000-0000000002b1', 'email');
+insert into storage.objects (bucket_id, name) values ('avatars', 'someone-else/photo.jpg');
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000002a1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare n int;
+begin
+  insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-0000000002b1/photo.jpg');
+  raise notice 'PASS owner uploads into their own folder';
+
+  begin
+    insert into storage.objects (bucket_id, name) values ('avatars', 'someone-else/forged.jpg');
+    raise exception 'FAIL owner uploaded into another folder';
+  exception when insufficient_privilege then raise notice 'PASS owner cannot upload into another folder';
+  end;
+
+  update storage.objects set name = name where bucket_id = 'avatars' and name = 'someone-else/photo.jpg';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL owner changed another member''s avatar'; end if;
+  raise notice 'PASS owner cannot change another member''s avatar';
+
+  update storage.objects set name = name where bucket_id = 'avatars' and name = '00000000-0000-0000-0000-0000000002b1/photo.jpg';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL owner could not replace their own avatar'; end if;
+  raise notice 'PASS owner replaces their own avatar';
+end $$;
+reset role;
+
+-- 10. A notification queues a push request carrying only its id, once, and only when the Vault holds the push URL
+do $$
+declare
+  before_count bigint;
+  queued record;
+begin
+  delete from vault.secrets where name = 'send_push_url';
+  select count(*) into before_count from net.http_request_queue;
+  insert into public.notifications (user_id, actor_id, actor_username, type)
+  values ('00000000-0000-0000-0000-0000000002b1', '00000000-0000-0000-0000-0000000002b1', 'avatar_owner', 'follow');
+  if (select count(*) from net.http_request_queue) <> before_count then
+    raise exception 'FAIL a push request was queued without a configured URL';
+  end if;
+  raise notice 'PASS no push request without a configured URL';
+
+  perform vault.create_secret('https://push.test/functions/v1/send-push', 'send_push_url');
+  insert into public.notifications (id, user_id, actor_id, actor_username, type)
+  values ('00000000-0000-0000-0000-0000000002c1', '00000000-0000-0000-0000-0000000002b1', '00000000-0000-0000-0000-0000000002b1', 'avatar_owner', 'follow');
+  select * into queued from net.http_request_queue order by id desc limit 1;
+  if queued.url <> 'https://push.test/functions/v1/send-push'
+     or convert_from(queued.body, 'utf8')::jsonb <> jsonb_build_object('id', '00000000-0000-0000-0000-0000000002c1')
+     or queued.headers ? 'Authorization' then
+    raise exception 'FAIL the push request should carry only the id, to the configured URL, without a key';
+  end if;
+  raise notice 'PASS the push request carries only the notification id';
+
+  select count(*) into before_count from net.http_request_queue;
+  insert into public.notifications (user_id, actor_id, actor_username, type, pushed_at)
+  values ('00000000-0000-0000-0000-0000000002b1', '00000000-0000-0000-0000-0000000002b1', 'avatar_owner', 'follow', now());
+  if (select count(*) from net.http_request_queue) <> before_count then
+    raise exception 'FAIL a notification restored after being pushed was pushed again';
+  end if;
+  raise notice 'PASS a restored notification is not pushed twice';
 end $$;
 
 rollback;

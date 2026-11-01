@@ -19,6 +19,7 @@ enum UILaunch {
     static let darkModeMarker = "-uitest-dark-appearance"
     static let validCode = "123456"
     static let wrongCode = "000000"
+    static let inviteCode = "tvbox-invite"
 
     static let darkModeArguments = [darkModeMarker]
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

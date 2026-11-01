@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
@@ -35,6 +35,32 @@ jobs:
 
       - name: Lint, test, coverage, build, UI tests, and dead-code scan
         run: ./scripts/verify.sh all
+
+      - name: Export UI test screenshots
+        if: failure()
+        run: ./scripts/verify.sh attachments || true
+
+      - name: Print shrunken UI test screenshots into the log
+        if: failure()
+        run: |
+          mkdir -p .verify/small
+          for f in .verify/attachments/*.png .verify/attachments/*.jpeg .verify/attachments/*.jpg; do
+            [ -e "$f" ] || continue
+            sips -Z 640 "$f" --out ".verify/small/$(basename "$f")" >/dev/null
+            echo "SCREENSHOT-BEGIN $(basename "$f")"
+            base64 -i ".verify/small/$(basename "$f")" | fold -w 4000
+            echo "SCREENSHOT-END"
+          done
+          cat .verify/attachments/manifest.json 2>/dev/null || true
+
+      - name: Upload UI test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-attachments
+          path: .verify/attachments
+          if-no-files-found: ignore
+          retention-days: 7
 
   backend:
     runs-on: ubuntu-latest

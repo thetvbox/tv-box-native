@@ -55,17 +55,20 @@ public nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         )
     }
 
+    /// Deletes the episodes in batches, so a long list never makes a URL the server rejects.
     public func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
-        guard !episodes.isEmpty else { return }
-        let match = episodes
-            .map { "and(\(DataSchema.Column.seasonNumber).eq.\($0.season),\(DataSchema.Column.episodeNumber).eq.\($0.episode))" }
-            .joined(separator: ",")
-        try await client.from(DataSchema.Table.episodeWatched)
-            .delete(returning: .minimal)
-            .eq(DataSchema.Column.userID, value: userID)
-            .eq(DataSchema.Column.showID, value: showID)
-            .or(match)
-            .execute()
+        for start in stride(from: 0, to: episodes.count, by: DataLimits.episodesPerDeleteRequest) {
+            let batch = episodes[start ..< min(start + DataLimits.episodesPerDeleteRequest, episodes.count)]
+            let match = batch
+                .map { "and(\(DataSchema.Column.seasonNumber).eq.\($0.season),\(DataSchema.Column.episodeNumber).eq.\($0.episode))" }
+                .joined(separator: ",")
+            try await client.from(DataSchema.Table.episodeWatched)
+                .delete(returning: .minimal)
+                .eq(DataSchema.Column.userID, value: userID)
+                .eq(DataSchema.Column.showID, value: showID)
+                .or(match)
+                .execute()
+        }
     }
 
     public func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {

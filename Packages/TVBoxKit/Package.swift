@@ -38,7 +38,7 @@ let package = Package(
             resources: [.process("Resources")],
             swiftSettings: moduleSettings
         ),
-        .target(name: "TVBoxDesignSystem", swiftSettings: moduleSettings),
+        .target(name: "TVBoxDesignSystem", resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(
             name: "TVBoxOnboarding",
             dependencies: ["TVBoxCore", supabase],

@@ -10,8 +10,6 @@ enum AuthViewConstants {
     static let heroGlowAnimationDuration = 2.2
 
     enum GlassID {
-        static let apple = "apple"
-        static let passkey = "passkey"
         static let emailField = "email-field"
         static let emailSubmit = "email-submit"
         static let codeField = "code-field"

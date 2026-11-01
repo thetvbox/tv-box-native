@@ -133,4 +133,16 @@ struct SupabaseWatchedBackendTests {
         #expect(!request.body.contains(#""id":"#))
         #expect(!request.body.contains(#""created_at":"#))
     }
+
+    @Test func aLongListOfEpisodesIsDeletedInBatches() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        let episodes = (1 ... 120).map { EpisodeKey(season: 1, episode: $0) }
+
+        try await backend.delete(userID: userID, showID: 4, episodes: episodes)
+
+        let requests = server.requests.filter { $0.method == "DELETE" }
+        #expect(requests.count == 3)
+        #expect(requests.last?.decodedQuery.contains("and(season_number.eq.1,episode_number.eq.120)") == true)
+        #expect(requests.first?.decodedQuery.contains("episode_number.eq.51)") == false)
+    }
 }

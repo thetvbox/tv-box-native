@@ -136,10 +136,10 @@ class SoftAuthenticator {
 
 // ---- helpers ----------------------------------------------------------------------------
 
-async function callFunction(name: string, body: unknown, token = anonKey) {
+async function callFunction(name: string, body: unknown, token = anonKey, extraHeaders: Record<string, string> = {}) {
   const res = await fetch(`${url}/functions/v1/${name}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', apikey: anonKey },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', apikey: anonKey, ...extraHeaders },
     body: JSON.stringify(body),
   })
   return { status: res.status, body: await res.json().catch(() => ({})) }
@@ -198,8 +198,13 @@ async function registerPasskey(token: string, authenticator: SoftAuthenticator) 
   return verify
 }
 
+/** A made-up caller address, so each test gets its own sign-in rate limit. */
+function testClient() {
+  return { 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.1` }
+}
+
 async function login(authenticator: SoftAuthenticator, userId: string, tamper = false) {
-  const opts = await callFunction('passkey-login-options', {})
+  const opts = await callFunction('passkey-login-options', {}, anonKey, testClient())
   assertEquals(opts.status, 200)
   assertEquals(opts.body.options.allowCredentials?.length ?? 0, 0)
   const response = await authenticator.assert(opts.body.options, userId, tamper)
@@ -343,6 +348,54 @@ Deno.test('link-account rejects a bad secondary token, the same identity twice, 
   assertEquals((await callFunction('link-account', { secondary_access_token: sessionB.token }, sessionA.token)).status, 409)
   const { data: link } = await admin.from('user_auth_links').select('user_id').eq('auth_user_id', sessionA.authUserId).single()
   assertNotEquals(link?.user_id, b.id)
+})
+
+Deno.test('an assertion whose user handle names a different account is rejected', async () => {
+  const { user } = await createAccount('handle', { withAuthIdentity: true })
+  const { user: other } = await createAccount('handleother', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  const authenticator = await SoftAuthenticator.create()
+  await registerPasskey(token, authenticator)
+
+  const { challengeId, response } = await login(authenticator, other.id)
+  const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })
+  assertEquals(result.status, 401)
+  assertEquals(result.body.access_token, undefined)
+})
+
+Deno.test('passkey-register-verify rejects a response without a challenge, and a tampered one', async () => {
+  const { user } = await createAccount('regfail', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  const authenticator = await SoftAuthenticator.create()
+
+  const noChallenge = await callFunction('passkey-register-verify', { response: await authenticator.register({ challenge: 'bm9wZQ' }) }, token)
+  assertEquals(noChallenge.status, 400)
+
+  const opts = await callFunction('passkey-register-options', {}, token)
+  const registration = await authenticator.register(opts.body.options)
+  registration.response.clientDataJSON = bytesToBase64Url(new TextEncoder().encode('{"type":"webauthn.create","challenge":"wrong","origin":"https://evil.test"}'))
+  const tampered = await callFunction('passkey-register-verify', { response: registration }, token)
+  assertEquals(tampered.status, 400)
+
+  const { count } = await admin.from('webauthn_credentials').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
+  assertEquals(count, 0)
+})
+
+Deno.test('passkey-register-verify rejects a request without a user session', async () => {
+  const authenticator = await SoftAuthenticator.create()
+  const res = await callFunction('passkey-register-verify', { response: await authenticator.register({ challenge: 'bm9wZQ' }) }, anonKey)
+  assertEquals(res.status, 401)
+})
+
+Deno.test('one caller can only hold a few open sign-in challenges at a time', async () => {
+  const client = { 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250) + 1}` }
+  for (let i = 0; i < 10; i++) {
+    assertEquals((await callFunction('passkey-login-options', {}, anonKey, client)).status, 200)
+  }
+  const limited = await callFunction('passkey-login-options', {}, anonKey, client)
+  assertEquals(limited.status, 429)
+  assertEquals((await callFunction('passkey-login-options', {}, anonKey, testClient())).status, 200)
+  await admin.from('passkey_login_challenges').delete().not('id', 'is', null)
 })
 
 Deno.test('cleanup', async () => {

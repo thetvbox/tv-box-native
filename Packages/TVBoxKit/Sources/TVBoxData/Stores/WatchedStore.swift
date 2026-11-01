@@ -6,7 +6,7 @@ import Observation
 @Observable
 public final class WatchedStore {
     public private(set) var episodesByShow: [Int: [EpisodeWatched]] = [:]
-    public private(set) var phase: LoadPhase = .idle
+    public private(set) var phaseByShow: [Int: LoadPhase] = [:]
     public private(set) var errorMessage: String?
 
     public let undo: UndoSlot
@@ -24,19 +24,23 @@ public final class WatchedStore {
         episodesByShow[showID] ?? []
     }
 
+    public func phase(forShow showID: Int) -> LoadPhase {
+        phaseByShow[showID] ?? .idle
+    }
+
     public func watchedKeys(forShow showID: Int) -> Set<EpisodeKey> {
         Set(episodes(forShow: showID).map(\.key))
     }
 
     public func load(showID: Int) async {
-        phase = .loading
+        phaseByShow[showID] = .loading
         errorMessage = nil
         do {
             episodesByShow[showID] = try await backend.fetch(userID: userID, showID: showID)
-            phase = .loaded
+            phaseByShow[showID] = .loaded
         } catch {
             errorMessage = DataError.message(for: error)
-            phase = .failed
+            phaseByShow[showID] = .failed
         }
     }
 

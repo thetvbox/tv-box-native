@@ -31,7 +31,7 @@ public enum TmdbFixtures {
         let rows: [[String: Any]] = episodes.map { episode in
             [
                 "id": episode.id, "episode_number": episode.episodeNumber, "season_number": episode.seasonNumber, "name": episode.name,
-                "overview": episode.overview, "still_path": NSNull(), "air_date": episode.airDate as Any? ?? NSNull(),
+                "overview": episode.overview as Any? ?? NSNull(), "still_path": NSNull(), "air_date": episode.airDate as Any? ?? NSNull(),
                 "runtime": episode.runtime as Any? ?? NSNull()
             ]
         }
