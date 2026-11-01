@@ -25,7 +25,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
             } ?? "no element"
             XCTFail("\(issue.auditType.rawValue): \(issue.compactDescription) - \(issue.detailedDescription) [\(element)]")
-            attachScreenshots(of: issue, in: app)
+            self.attachScreenshots(of: issue, in: app)
             return true
         }
     }
