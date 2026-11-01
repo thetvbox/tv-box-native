@@ -21,9 +21,23 @@ final class AccessibilityAuditUITests: XCTestCase {
         continueAfterFailure = true
         try app.performAccessibilityAudit(for: Self.auditedTypes) { issue in
             if Self.isExempt(issue) { return true }
-            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)'" } ?? "no element"
+            let element = issue.element.map {
+                "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
+            } ?? "no element"
             XCTFail("\(issue.auditType.rawValue): \(issue.compactDescription) - \(issue.detailedDescription) [\(element)]")
+            attachScreenshots(of: issue, in: app)
             return true
+        }
+    }
+
+    /// Keeps a picture of the flagged element and the whole screen, so a CI failure shows what the audit measured.
+    @MainActor
+    private func attachScreenshots(of issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) {
+        var shots = [XCTAttachment(screenshot: app.screenshot())]
+        if let element = issue.element, element.exists { shots.append(XCTAttachment(screenshot: element.screenshot())) }
+        for shot in shots {
+            shot.lifetime = .keepAlways
+            add(shot)
         }
     }
 
