@@ -40,6 +40,19 @@ jobs:
         if: failure()
         run: ./scripts/verify.sh attachments || true
 
+      - name: Print shrunken UI test screenshots into the log
+        if: failure()
+        run: |
+          mkdir -p .verify/small
+          for f in .verify/attachments/*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 640 "$f" --out ".verify/small/$(basename "$f")" >/dev/null
+            echo "SCREENSHOT-BEGIN $(basename "$f")"
+            base64 -i ".verify/small/$(basename "$f")" | fold -w 4000
+            echo "SCREENSHOT-END"
+          done
+          cat .verify/attachments/manifest.json 2>/dev/null || true
+
       - name: Upload UI test screenshots
         if: failure()
         uses: actions/upload-artifact@v4
