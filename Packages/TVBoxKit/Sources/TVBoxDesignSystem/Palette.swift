@@ -5,7 +5,7 @@ public nonisolated enum Palette {
     /// Fill behind white labels on prominent buttons.
     public static let prominentFill = Color("ProminentFill", bundle: .module)
 
-    /// Neutral fill behind primary-colour labels on secondary buttons.
+    /// Neutral fill for secondary buttons, dark on a light screen and light on a dark one, so the button stands out from the page.
     public static let secondaryFill = Color("SecondaryFill", bundle: .module)
 
     /// Label on `secondaryFill`: a fixed colour, because hierarchical styles like `.primary` turn vibrant on glass and lose contrast.

@@ -24,7 +24,7 @@ public struct GlassActionButton: View {
         case .prominent:
             Button(action: action) { label }.buttonStyle(.glassProminent).tint(Palette.prominentFill)
         case .regular:
-            // A neutral fill and a fixed label colour keep the contrast stable on glass.
+            // The audit compares the button's fill with the page behind it, so a pale or clear fill fails even with dark text.
             Button(action: action) { label.foregroundStyle(Palette.secondaryFillLabel) }
                 .buttonStyle(.glassProminent)
                 .tint(Palette.secondaryFill)
