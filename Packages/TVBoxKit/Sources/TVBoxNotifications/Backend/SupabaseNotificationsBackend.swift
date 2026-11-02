@@ -1,0 +1,57 @@
+import Foundation
+import Supabase
+
+/// Reads `notifications`, which database triggers fill when a followed member follows, rates, or finishes something.
+public nonisolated final class SupabaseNotificationsBackend: NotificationsBackend {
+    private typealias Schema = NotificationsConstants.Schema
+    private let client: SupabaseClient
+
+    public init(client: SupabaseClient) {
+        self.client = client
+    }
+
+    public func fetchRecent(userID: UUID, limit: Int) async throws -> [AppNotification] {
+        try await client.from(Schema.table)
+            .select(Schema.all)
+            .eq(Schema.userID, value: userID)
+            .order(Schema.createdAt, ascending: false)
+            .limit(limit)
+            .execute()
+            .value
+    }
+
+    public func unseenCount(userID: UUID) async throws -> Int {
+        let response: PostgrestResponse<Void> = try await client.from(Schema.table)
+            .select(Schema.id, count: .exact)
+            .eq(Schema.userID, value: userID)
+            .filter(Schema.seenAt, operator: Schema.isOperator, value: Schema.null)
+            .limit(1)
+            .execute()
+        return response.count ?? 0
+    }
+
+    public func markAllSeen(userID: UUID, at date: Date) async throws {
+        try await client.from(Schema.table)
+            .update(SeenAt(seenAt: date), returning: .minimal)
+            .eq(Schema.userID, value: userID)
+            .filter(Schema.seenAt, operator: Schema.isOperator, value: Schema.null)
+            .execute()
+    }
+
+    public func deleteSeen(userID: UUID, before date: Date) async throws {
+        try await client.from(Schema.table)
+            .delete(returning: .minimal)
+            .eq(Schema.userID, value: userID)
+            .filter(Schema.seenAt, operator: Schema.isNotOperator, value: Schema.null)
+            .lt(Schema.seenAt, value: date.ISO8601Format())
+            .execute()
+    }
+}
+
+private nonisolated struct SeenAt: Encodable, Sendable {
+    let seenAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case seenAt = "seen_at"
+    }
+}

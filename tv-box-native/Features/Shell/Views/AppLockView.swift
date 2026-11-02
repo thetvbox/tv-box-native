@@ -2,20 +2,21 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxShell
 
-/// Covers the app until the person unlocks it with Face ID, Touch ID, or the device passcode.
+/// Covers the app until the person unlocks it with Face ID, Touch ID, Optic ID, or the passcode.
 struct AppLockView: View {
     let appLock: AppLock
 
     var body: some View {
         VStack(spacing: Metrics.spacingLarge) {
-            Image(systemName: ShellViewConstants.Symbol.locked)
+            Image(systemName: appLock.biometry.symbol)
                 .font(.system(size: ShellViewConstants.lockSymbolSize))
                 .foregroundStyle(Palette.accent)
+                .symbolEffect(.pulse, isActive: appLock.state == .unlocking)
                 .accessibilityHidden(true)
             Text("TV Box is locked")
                 .font(.title2.bold())
                 .accessibilityIdentifier(AccessibilityID.Lock.title)
-            GlassActionButton(title: "Unlock", style: .prominent) {
+            GlassActionButton(title: appLock.biometry.unlockTitle, style: .prominent) {
                 Task { await appLock.unlock() }
             }
             .disabled(appLock.state == .unlocking)

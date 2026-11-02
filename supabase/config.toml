@@ -419,3 +419,6 @@ verify_jwt = false
 
 [functions.passkey-login-verify]
 verify_jwt = false
+
+[functions.send-apns]
+verify_jwt = false

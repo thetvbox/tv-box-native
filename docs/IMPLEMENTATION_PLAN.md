@@ -12,16 +12,17 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 | Architecture | Local Swift package `Packages/TVBoxKit`, one target per module; app target holds app wiring and feature views | Logic tests run hostless with `swift test` in seconds; constants live per module |
 | Module graph | `TVBoxCore` ← `TVBoxDesignSystem`, `TVBoxData` ← feature modules; `TVBoxIntents` and widgets reuse Core, Data, and DesignSystem | No cycles; extensions can share everything they need |
 | Auth | Passkey + email OTP + Sign in with Apple on Supabase Auth; account-setup state machine from the RN app | Real sessions, JWT refresh |
-| Appearance | System (default), Light, and Dark chosen in Profile | Rule 9 requires all three modes |
+| Product direction | iOS native first, parity second (SKILL.md Rule 0) | Owner's standing instruction: the web defines what the app does, never how |
+| Appearance | System (default), Light, and Dark chosen in Settings, opened from Profile | Rule 9 requires all three modes; settings live where iOS apps keep them |
 | Siri and Shortcuts | App Intents read the app's Supabase session from a shared Keychain access group, no personal access token | One identity, nothing to copy or revoke; confirm before Phase 8 |
-| Push | Direct APNs from the `send-push` Edge Function, device tokens in a new additive table | Native tokens can't use the Expo relay |
-| App lock | Face ID/Touch ID gate after sign-in | Parity with the RN app |
+| Push | Direct APNs from a native-owned `send-apns` Edge Function, fired by its own trigger with its own once-only claim (`notifications.apns_pushed_at`); device tokens in the additive `apns_devices` table | Native tokens can't use the Expo relay, and the web's `send-push` keeps working untouched |
+| App lock | Opt-in "Require Face ID" in Settings (off by default), with an app-switcher privacy cover while it's on | How iOS apps such as Notes and WhatsApp do it; forcing a lock on a TV tracker isn't native |
 | Project files | Move targets, entitlements, and capabilities to XcodeGen (`project.yml`) so the `.xcodeproj` is generated | Adding widget and intents targets without opening Xcode; confirm before Phase A.8 |
 | Not ported | Site passcode gate, glass-transparency toggle | Native app has neither a public URL nor a need to override Reduce Transparency |
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested, but no screen uses it yet. The shared database is members-only, with owner-only writes. Everything past the placeholder home screen is unbuilt.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested, but no screen uses it yet. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
 
 ## Phases
 
@@ -81,12 +82,24 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] Group feeds from every member's per-show watch totals (`episode_watched_show_summary`) instead of individual episode rows, so older finished shows don't look unfinished; started, dismissed and dropped rows are read in full
 - [x] `TmdbService.discoverShows` for browsing the most popular shows on a platform or genre
 
-### Phase 2 — App shell and system integration
-- [ ] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab
-- [ ] Face ID/Touch ID app lock wired to scene phase
-- [ ] Notifications bell + unseen badge (`setBadgeCount`)
-- [ ] Appearance setting (System/Light/Dark) with persistence
-- [ ] Design system audited for Dynamic Type, contrast, VoiceOver
+### Phase 2 — App shell and system integration ✅
+- [x] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab; the tab bar minimizes on scroll, and each tab holds a placeholder until its phase
+- [x] Face ID/Touch ID app lock wired to scene phase (`TVBoxShell.AppLock`): when turned on in Settings, locks when the app goes to the background and on a cold launch, but not right after signing in; falls back to the device passcode
+- [x] Notifications in `TVBoxNotifications`: APNs pushes, a toolbar bell with the unseen badge, and a list that marks everything seen and clears what was seen over a day ago (see the hardening below)
+- [x] Appearance setting (System/Light/Dark) with persistence, in Settings
+- [x] Design system audited for Dynamic Type, contrast, VoiceOver: accessibility audits cover Home, Settings (light, and dark at the largest text size), Search, the lock screen, and the notifications list
+
+### Native-first hardening of Phases 0–2 (Rule 0, 2026-11-01)
+Reviewed every finished screen and service against Rule 0; what changed and what it replaced from the web:
+- [x] Notifications are APNs pushes: quiet (provisional) delivery from the first launch, an in-context card on Home to turn on banners, device tokens registered per environment, grouped by thread, the badge set by the server, and taps open the list. Replaces the web's polled bell. Server: `20261102000100_apns_push.sql` and the `send-apns` Edge Function
+- [x] The bell is a native toolbar button with a system badge, on Home and Activity; the list is a sheet with detents, day sections, unread dots, poster thumbnails, and pull to refresh. The 60-second polling is gone: the count refreshes when the app comes to the front and when a push arrives
+- [x] Settings moved out of the Profile tab into a Settings sheet behind a gear button, laid out like iOS Settings: Appearance, Require Face ID, Notifications (with a link to the system settings, and iOS Settings links back into the app), Privacy Policy, version, and Sign Out with a confirmation
+- [x] App lock is opt-in, names the device's biometry (Face ID, Touch ID, or Optic ID), and covers the app in the app switcher while it's on
+- [x] Haptics: success on unlock and sign-in, error on a failed sign-in or code, selection on appearance changes
+- [x] Sign-in leads with the real app icon instead of the web's pulsing glow badge
+- [x] A tighter public surface in `TVBoxNotifications` and `TVBoxShell`: only what the app uses is public, and tests reach the rest through `@testable`
+- Owner actions: create an APNs auth key (Certificates, Identifiers & Profiles → Keys → Apple Push Notifications service) and set the `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` secrets; enable Push Notifications on the `com.thetvbox.ios` App ID if automatic signing doesn't; set Vault secret `send_apns_url`; rebuild the app icon in Icon Composer as a layered Liquid Glass icon (light, dark, clear, tinted) from `design/` so iOS 27 can render its refraction
+- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (Phase 3), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (Phase 3)
 
 ### Phase 3 — Show Detail
 - [ ] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
@@ -111,7 +124,8 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
 - [ ] Spotlight indexing of tracked shows
 - [ ] Continue Watching widget (small, medium, Lock Screen); Control Center control; Live Activity where it fits
-- [ ] APNs: device-token table (additive migration + DB test), `send-push` direct path, ask-once permission onboarding
+- [x] APNs device tokens, `send-apns`, and permission onboarding (moved into the Phase 0–2 hardening)
+- [ ] Rich notifications: a service extension that adds the show's poster, and actions such as Follow Back
 - [ ] Share via `Transferable`; Handoff
 
 ### Phase 9 — Hardening and release

@@ -2,7 +2,6 @@
 public enum AppSymbols {
     public static let warning = "exclamationmark.triangle"
     public static let passkey = "person.badge.key.fill"
-    public static let appBadge = "tv.fill"
     public static let available = "checkmark.circle.fill"
     public static let unavailable = "xmark.circle.fill"
 }

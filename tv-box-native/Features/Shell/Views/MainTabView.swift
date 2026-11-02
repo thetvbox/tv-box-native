@@ -1,34 +1,49 @@
 import SwiftUI
-import TVBoxAuth
 import TVBoxCore
-import TVBoxShell
+import TVBoxNotifications
 
-/// The signed-in app: Home, Activity, Search, and Profile in a Liquid Glass tab bar.
+/// The signed-in app: Home, Activity, Search, and Profile in a Liquid Glass tab bar, with the sheets any screen or push can open.
 struct MainTabView: View {
     let user: AppUser
-    let authModel: AuthModel
-    let appearance: AppearanceStore
+    let environment: AppEnvironment
     @State private var selection: AppTab = .home
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        @Bindable var routes = environment.routes
         TabView(selection: $selection) {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
-                HomeView(user: user)
+                HomeView(user: user, push: environment.push, bell: bell)
             }
             Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
-                ActivityView()
+                ActivityView(bell: bell)
             }
             Tab("Profile", systemImage: ShellViewConstants.Symbol.profile, value: AppTab.profile) {
-                ProfileView(user: user, authModel: authModel, appearance: appearance)
+                ProfileView(user: user, routes: environment.routes)
             }
             Tab(value: AppTab.search, role: .search) {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .sheet(isPresented: $routes.showingNotifications) {
+            NotificationsListView(notifications: environment.notifications, userID: user.id)
+        }
+        .sheet(isPresented: $routes.showingSettings) {
+            SettingsView(user: user, environment: environment)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await environment.notifications.refreshCount(userID: user.id)
+            await environment.push.refresh()
+        }
+    }
+
+    private var bell: NotificationsBellButton {
+        NotificationsBellButton(notifications: environment.notifications, routes: environment.routes)
     }
 }
 
 #Preview {
-    MainTabView(user: AppUser.sample(), authModel: AuthModel(), appearance: AppearanceStore())
+    MainTabView(user: AppUser.sample(), environment: AppEnvironment(mode: .uiTest(.ready)))
 }

@@ -1,13 +1,13 @@
 # TV Box Native
 
-Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web app. Engineering rules live in `.claude/skills/tv-box-native-development/SKILL.md` and the roadmap in `docs/IMPLEMENTATION_PLAN.md`.
+Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web app. Engineering rules live in `.claude/skills/tv-box-native-development/SKILL.md` and the roadmap in `docs/IMPLEMENTATION_PLAN.md`. The first rule: iOS native first, parity with the web app second.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `tv-box-native/` | App target: app wiring, feature views, assets |
-| `Packages/TVBoxKit/Sources/` | Modules: `TVBoxCore`, `TVBoxDesignSystem`, `TVBoxOnboarding`, `TVBoxAuth`, `TVBoxTestSupport` |
+| `Packages/TVBoxKit/Sources/` | Modules: `TVBoxCore`, `TVBoxDesignSystem`, `TVBoxData`, `TVBoxOnboarding`, `TVBoxAuth`, `TVBoxShell`, `TVBoxNotifications`, `TVBoxTestSupport` |
 | `Packages/TVBoxKit/Tests/` | A test target for every module except `TVBoxDesignSystem`, which is exercised through previews and the UI tests |
 | `tv-box-nativeUITests/` | UI tests, one file per screen |
 | `supabase/` | Migrations, Edge Functions, and their tests |

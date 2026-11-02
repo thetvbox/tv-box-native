@@ -128,17 +128,24 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openTab("Profile")
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.signOut].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.settings].waitForExistence(timeout: UITimeout.navigation))
         try audit(app)
     }
 
     @MainActor
-    func testProfilePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+    func testSettingsPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+        try audit(app)
+    }
+
+    @MainActor
+    func testSettingsPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
         app.waitForHome()
-        app.openTab("Profile")
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.signOut].waitForExistence(timeout: UITimeout.navigation))
+        app.openSettings()
         try audit(app)
     }
 
@@ -163,6 +170,15 @@ final class AccessibilityAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.locked, extraArguments: arguments)
         XCTAssertTrue(app.buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
+        try audit(app)
+    }
+
+    @MainActor
+    func testNotificationsPassTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
         try audit(app)
     }
 }

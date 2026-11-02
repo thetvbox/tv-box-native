@@ -6,9 +6,17 @@ import TVBoxShell
 
 @MainActor
 struct AppLockTests {
-    private func lock(available: Bool = true, confirms: Bool = true) -> (AppLock, CountingAuthenticator) {
+    private func defaults(lockOn: Bool) -> UserDefaults {
+        let suite = "app-lock-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        defaults.set(lockOn, forKey: ShellConstants.appLockKey)
+        return defaults
+    }
+
+    private func lock(available: Bool = true, confirms: Bool = true, on: Bool = true) -> (AppLock, CountingAuthenticator) {
         let authenticator = CountingAuthenticator(canAuthenticate: available, confirms: confirms)
-        return (AppLock(authenticator: authenticator), authenticator)
+        return (AppLock(authenticator: authenticator, defaults: defaults(lockOn: on)), authenticator)
     }
 
     @Test func startsUnlockedBeforeAnyoneIsSignedIn() {
@@ -104,7 +112,7 @@ struct AppLockTests {
 
     @Test func aPromptAnsweredAfterSigningOutLeavesTheAppUnlocked() async {
         let gate = CountingAuthenticator(canAuthenticate: true, confirms: false, waits: true)
-        let appLock = AppLock(authenticator: gate)
+        let appLock = AppLock(authenticator: gate, defaults: defaults(lockOn: true))
         await appLock.accountChanged(ready: true, freshSignIn: false)
         async let prompt: Void = appLock.unlock()
         await gate.waitForPrompt()
@@ -112,6 +120,76 @@ struct AppLockTests {
         gate.answer()
         await prompt
         #expect(appLock.state == .unlocked)
+    }
+
+    @Test func withTheLockOffNothingEverLocksOrCovers() async {
+        let (appLock, authenticator) = lock(on: false)
+        await appLock.sceneChanged(to: .active)
+        await appLock.accountChanged(ready: true, freshSignIn: false)
+        await appLock.sceneChanged(to: .inactive)
+        #expect(!appLock.isObscured)
+        await appLock.sceneChanged(to: .background)
+        #expect(appLock.state == .unlocked)
+        #expect(authenticator.prompts == 0)
+        #expect(!appLock.isEnabled)
+    }
+
+    @Test func turningTheLockOnNeedsTheOwnerAndIsRemembered() async {
+        let store = defaults(lockOn: false)
+        let authenticator = CountingAuthenticator(canAuthenticate: true, confirms: true)
+        let appLock = AppLock(authenticator: authenticator, defaults: store)
+
+        await appLock.setEnabled(true)
+
+        #expect(appLock.isEnabled)
+        #expect(authenticator.prompts == 1)
+        #expect(AppLock(authenticator: authenticator, defaults: store).isEnabled)
+    }
+
+    @Test func aCancelledConfirmationLeavesTheLockOff() async {
+        let (appLock, authenticator) = lock(confirms: false, on: false)
+        await appLock.setEnabled(true)
+        #expect(!appLock.isEnabled)
+        #expect(authenticator.prompts == 1)
+    }
+
+    @Test func aDeviceWithNothingToCheckCannotTurnTheLockOn() async {
+        let (appLock, authenticator) = lock(available: false, on: false)
+        #expect(!appLock.isAvailable)
+        await appLock.setEnabled(true)
+        #expect(!appLock.isEnabled)
+        #expect(authenticator.prompts == 0)
+    }
+
+    @Test func turningTheLockOffNeedsNoConfirmation() async {
+        let (appLock, authenticator) = lock()
+        await appLock.setEnabled(false)
+        #expect(!appLock.isEnabled)
+        #expect(authenticator.prompts == 0)
+    }
+
+    @Test func theAppSwitcherSeesACoverWhileTheLockIsOn() async {
+        let (appLock, _) = lock()
+        await appLock.sceneChanged(to: .active)
+        await appLock.accountChanged(ready: true, freshSignIn: true)
+        #expect(!appLock.isObscured)
+
+        await appLock.sceneChanged(to: .inactive)
+        #expect(appLock.isObscured)
+        await appLock.sceneChanged(to: .active)
+        #expect(!appLock.isObscured)
+    }
+
+    @Test func signedOutTheAppIsNeverCovered() async {
+        let (appLock, _) = lock()
+        await appLock.sceneChanged(to: .inactive)
+        #expect(!appLock.isObscured)
+    }
+
+    @Test func theLockNamesTheDevicesCheck() {
+        let appLock = AppLock(authenticator: OfflineDeviceAuthenticator(biometry: .touchID, confirms: true))
+        #expect(appLock.biometry == .touchID)
+        #expect(OfflineDeviceAuthenticator(confirms: true).biometry == .faceID)
     }
 
     @Test func theOfflineAuthenticatorGivesItsFixedAnswer() async {
@@ -124,6 +202,7 @@ struct AppLockTests {
 /// Counts prompts and can hold one open until the test answers it.
 private final class CountingAuthenticator: DeviceAuthenticator {
     let canAuthenticate: Bool
+    let biometry = Biometry.faceID
     private let confirms: Bool
     private let waits: Bool
     private let state = Mutex(PromptState())

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 import Testing
-import TVBoxShell
+@testable import TVBoxShell
 
 @MainActor
 struct AppearanceStoreTests {

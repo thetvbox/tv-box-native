@@ -2,11 +2,11 @@ import SwiftUI
 
 @main
 struct TVBoxApp: App {
-    private let environment = AppEnvironment()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
         WindowGroup {
-            RootView(environment: environment)
+            RootView(environment: appDelegate.environment)
         }
     }
 }

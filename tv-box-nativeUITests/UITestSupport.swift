@@ -52,10 +52,31 @@ extension XCUIApplication {
         XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].waitForNonExistence(timeout: UITimeout.element))
     }
 
+    /// The first element whose label contains the text, however the view groups it for VoiceOver.
+    @MainActor
+    func element(containing text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// The notifications bell once its label matches, since the unseen count arrives a moment after Home appears.
+    @MainActor
+    func bell(labelled format: String, _ text: String) -> XCUIElement {
+        let matchesLabel = NSPredicate(format: format, text)
+        return buttons.matching(identifier: AccessibilityID.Notifications.bell).matching(matchesLabel).firstMatch
+    }
+
     /// Opens one of the tab bar's sections.
     @MainActor
     func openTab(_ title: String) {
         tabBars.buttons[title].tapWhenReady()
+    }
+
+    /// Opens Settings from the gear on the Profile tab.
+    @MainActor
+    func openSettings() {
+        openTab("Profile")
+        buttons[AccessibilityID.Profile.settings].tapWhenReady()
+        XCTAssertTrue(navigationBars["Settings"].waitForExistence(timeout: UITimeout.navigation))
     }
 }
 

@@ -1,57 +1,28 @@
 import SwiftUI
-import TVBoxAuth
 import TVBoxCore
-import TVBoxShell
 
-/// The Profile tab: the appearance setting and signing out; stats and lists arrive in Phase 5.
+/// The Profile tab, with Settings behind the gear; stats and lists arrive in Phase 5.
 struct ProfileView: View {
     let user: AppUser
-    let authModel: AuthModel
-    let appearance: AppearanceStore
+    let routes: AppRoutes
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Username", value: "@\(user.username)")
-                }
-                Section("Appearance") {
-                    Picker("Appearance", selection: preference) {
-                        ForEach(AppearancePreference.allCases) { choice in
-                            Text(choice.title).tag(choice)
+            ComingSoonView(message: "Your stats, diary, watchlist, lists, and followers will live here.")
+                .navigationTitle(user.nameForDisplay)
+                .accessibilityIdentifier(AccessibilityID.Profile.screen)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings", systemImage: ShellViewConstants.Symbol.settings) {
+                            routes.showingSettings = true
                         }
+                        .accessibilityIdentifier(AccessibilityID.Profile.settings)
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                    .accessibilityIdentifier(AccessibilityID.Profile.appearance)
                 }
-                Section {
-                    Button("Sign Out", role: .destructive) {
-                        Task { await authModel.signOut() }
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Profile.signOut)
-                }
-            }
-            .navigationTitle(user.nameForDisplay)
-            .accessibilityIdentifier(AccessibilityID.Profile.screen)
-        }
-    }
-
-    private var preference: Binding<AppearancePreference> {
-        Binding(get: { appearance.preference }, set: { appearance.choose($0) })
-    }
-}
-
-private extension AppearancePreference {
-    var title: LocalizedStringKey {
-        switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
         }
     }
 }
 
 #Preview {
-    ProfileView(user: AppUser.sample(), authModel: AuthModel(), appearance: AppearanceStore())
+    ProfileView(user: AppUser.sample(), routes: AppRoutes())
 }

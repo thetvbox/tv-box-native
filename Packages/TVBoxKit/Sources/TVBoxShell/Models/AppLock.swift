@@ -1,7 +1,8 @@
+import Foundation
 import Observation
 import SwiftUI
 
-/// Keeps the signed-in app behind Face ID, Touch ID, or the device passcode on launch and after every trip to the background.
+/// When turned on, keeps the signed-in app behind Face ID, Touch ID, or the passcode on launch and after every trip to the background.
 @MainActor
 @Observable
 public final class AppLock {
@@ -12,24 +13,50 @@ public final class AppLock {
     }
 
     public private(set) var state: State = .unlocked
+    public private(set) var isEnabled: Bool
+    public private(set) var isObscured = false
 
     @ObservationIgnored private let authenticator: any DeviceAuthenticator
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var accountReady = false
     @ObservationIgnored private var sceneActive = false
     @ObservationIgnored private var promptWhenActive = false
 
-    public init(authenticator: any DeviceAuthenticator) {
+    public init(authenticator: any DeviceAuthenticator, defaults: UserDefaults = .standard) {
         self.authenticator = authenticator
+        self.defaults = defaults
+        isEnabled = defaults.bool(forKey: ShellConstants.appLockKey)
     }
 
     public var isLocked: Bool {
         state != .unlocked
     }
 
+    /// False when the device has no passcode or biometrics, so the setting can't be turned on.
+    public var isAvailable: Bool {
+        authenticator.canAuthenticate
+    }
+
+    public var biometry: Biometry {
+        authenticator.biometry
+    }
+
+    /// Turns the lock on once the person confirms it's them, or turns it off.
+    public func setEnabled(_ enabled: Bool) async {
+        if enabled {
+            guard authenticator.canAuthenticate else { return }
+            let reason = String(localized: "Turn on the app lock", bundle: .module)
+            guard await authenticator.authenticate(reason: reason) else { return }
+        }
+        isEnabled = enabled
+        defaults.set(enabled, forKey: ShellConstants.appLockKey)
+    }
+
     /// Locks when an existing session opens the app; a fresh sign-in already confirmed who it is.
     public func accountChanged(ready: Bool, freshSignIn: Bool) async {
         accountReady = ready
-        guard ready, !freshSignIn, authenticator.canAuthenticate else {
+        if !ready { isObscured = false }
+        guard ready, !freshSignIn, lockApplies else {
             state = .unlocked
             promptWhenActive = false
             return
@@ -38,10 +65,11 @@ public final class AppLock {
         await promptOrWait()
     }
 
-    /// Locks when the app goes to the background and asks to unlock once it is back in front.
+    /// Covers the app in the app switcher, locks it in the background, and asks to unlock once it is back in front.
     public func sceneChanged(to phase: ScenePhase) async {
         sceneActive = phase == .active
-        if phase == .background, accountReady, authenticator.canAuthenticate {
+        isObscured = !sceneActive && accountReady && lockApplies
+        if phase == .background, accountReady, lockApplies {
             state = .locked
             promptWhenActive = true
         } else if sceneActive, promptWhenActive {
@@ -56,6 +84,10 @@ public final class AppLock {
         let confirmed = await authenticator.authenticate(reason: String(localized: "Unlock TV Box", bundle: .module))
         guard state == .unlocking else { return }
         state = confirmed ? .unlocked : .locked
+    }
+
+    private var lockApplies: Bool {
+        isEnabled && authenticator.canAuthenticate
     }
 
     private func promptOrWait() async {
