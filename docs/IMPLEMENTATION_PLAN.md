@@ -139,6 +139,7 @@ Reviewed every finished screen and service against Rule 0; what changed and what
 Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
+- CI run 41369011369 (2026-11-01, commit 6749435): lint, package tests, coverage (99.75%), the app build, and the backend job pass. These UI tests fail: the accessibility audits for Home, Search, Settings, the notifications list, and the lock screen (light, and dark at the largest text size), plus `testSettingsOffersTheAppLockAndNotifications` and `testSettingsShowsTheUsernameAndSignsOutAfterConfirming`. The dead-code scan hasn't run yet. Next: read the audit messages and screenshots in that run's log (or run `scripts/verify.sh ui` locally) and fix them
 - `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
 - The CI dead-code scanner (Periphery) is deprecated in Homebrew, which disables the formula on 2027-08-12; replace or reinstall it another way before then.
 - `AppleCredential(ASAuthorization)` is the one line of package code that cannot run without a real Apple credential, so the gate sits just under 100%.
