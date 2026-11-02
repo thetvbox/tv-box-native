@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 
 /// The Activity tab; the group feed arrives in Phase 6.
 struct ActivityView: View {
