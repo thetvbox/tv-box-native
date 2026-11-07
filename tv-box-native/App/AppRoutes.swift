@@ -1,9 +1,10 @@
 import Observation
 
-/// The sheets the signed-in app can open from anywhere, including from a tapped push or iOS Settings.
+/// Where the signed-in app is: the selected tab, which outlives the app lock, and the sheets a push or iOS Settings can open.
 @MainActor
 @Observable
 final class AppRoutes {
+    var selectedTab: AppTab = .home
     var showingNotifications = false
     var showingSettings = false
 }

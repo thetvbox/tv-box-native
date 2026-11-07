@@ -19,8 +19,6 @@ struct NotificationsListView: View {
                     }
                 }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
         .task { await notifications.open(userID: userID) }
     }
 
@@ -56,7 +54,7 @@ struct NotificationsListView: View {
                             NotificationRow(notification: notification)
                         }
                     } header: {
-                        title(for: day)
+                        SectionTitle(title(for: day))
                     }
                 }
             }

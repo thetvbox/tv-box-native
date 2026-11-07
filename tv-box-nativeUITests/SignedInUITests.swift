@@ -26,7 +26,7 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        XCTAssertTrue(app.staticTexts["@tarun"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "@tarun").waitForExistence(timeout: UITimeout.navigation))
         app.buttons[AccessibilityID.Settings.signOut].tapWhenReady()
         let confirm = app.buttons.matching(
             NSPredicate(format: "label == %@ AND identifier != %@", "Sign Out", AccessibilityID.Settings.signOut)
@@ -59,7 +59,7 @@ final class SignedInUITests: XCTestCase {
 
         XCTAssertTrue(app.switches[AccessibilityID.Settings.appLock].waitForExistence(timeout: UITimeout.navigation))
         XCTAssertEqual(app.switches[AccessibilityID.Settings.appLock].value as? String, "0")
-        XCTAssertTrue(app.staticTexts["Delivered Quietly"].exists)
+        XCTAssertTrue(app.element(containing: "Delivered Quietly").exists)
         XCTAssertTrue(app.buttons[AccessibilityID.Settings.notifications].exists)
     }
 

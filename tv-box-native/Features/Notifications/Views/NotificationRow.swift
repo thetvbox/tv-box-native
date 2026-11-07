@@ -15,7 +15,7 @@ struct NotificationRow: View {
             avatar
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
-                Text(notification.createdAt, format: .relative(presentation: .named))
+                Text(notification.createdAt.formatted(.relative(presentation: .named)))
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
             }

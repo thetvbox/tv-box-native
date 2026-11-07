@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
+import TVBoxDesignSystem
 import TVBoxNotifications
 import TVBoxShell
 import UIKit
@@ -49,7 +50,7 @@ struct SettingsView: View {
     }
 
     private var appearanceSection: some View {
-        Section("Appearance") {
+        Section {
             Picker("Appearance", selection: appearance) {
                 ForEach(AppearancePreference.allCases) { choice in
                     Text(choice.title).tag(choice)
@@ -58,6 +59,8 @@ struct SettingsView: View {
             .pickerStyle(.inline)
             .labelsHidden()
             .accessibilityIdentifier(AccessibilityID.Settings.appearance)
+        } header: {
+            SectionTitle("Appearance")
         }
     }
 
@@ -67,14 +70,15 @@ struct SettingsView: View {
                 .disabled(!environment.appLock.isAvailable)
                 .accessibilityIdentifier(AccessibilityID.Settings.appLock)
         } header: {
-            Text("Privacy")
+            SectionTitle("Privacy")
         } footer: {
             Text("TV Box asks for it each time you open the app, and hides your shows in the app switcher.")
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
     private var notificationsSection: some View {
-        Section("Notifications") {
+        Section {
             LabeledContent("Notifications") {
                 Text(notificationStatus)
             }
@@ -87,15 +91,19 @@ struct SettingsView: View {
                 Button("Notification Settings") { openURL(url) }
                     .accessibilityIdentifier(AccessibilityID.Settings.notifications)
             }
+        } header: {
+            SectionTitle("Notifications")
         }
     }
 
     private var aboutSection: some View {
-        Section("About") {
+        Section {
             NavigationLink("Privacy Policy") {
                 PrivacyPolicyView()
             }
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: SettingsViewConstants.versionKey) as? String ?? "")
+        } header: {
+            SectionTitle("About")
         }
     }
 

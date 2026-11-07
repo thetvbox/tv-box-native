@@ -15,6 +15,7 @@ struct PrivacyCoverView: View {
                     .clipShape(.rect(cornerRadius: AuthViewConstants.appMarkCornerRadius, style: .continuous))
             }
             .accessibilityHidden(true)
+            .accessibilityAddTraits(.isModal)
     }
 }
 

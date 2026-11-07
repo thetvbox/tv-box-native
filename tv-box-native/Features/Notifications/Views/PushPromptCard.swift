@@ -2,32 +2,46 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxNotifications
 
-/// The in-context invitation on Home to turn on banners, asked at a moment that explains why.
+/// The in-context invitation on Home to turn on banners, shaped like a system tip: close button in the corner, one action.
 struct PushPromptCard: View {
     let push: PushModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            Label {
-                Text("Know when friends follow you")
-                    .font(.headline)
-            } icon: {
-                Image(systemName: NotificationsViewConstants.promptSymbol)
-                    .foregroundStyle(Palette.accent)
+            HStack(alignment: .firstTextBaseline) {
+                Label {
+                    Text("Know when friends follow you")
+                        .font(.headline)
+                } icon: {
+                    Image(systemName: NotificationsViewConstants.promptSymbol)
+                        .foregroundStyle(Palette.accent)
+                }
+                Spacer(minLength: Metrics.spacingSmall)
+                Button("Not Now", systemImage: NotificationsViewConstants.dismissSymbol) { push.dismissPrompt() }
+                    .labelStyle(.iconOnly)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
+                    .frame(minWidth: Metrics.minimumTapTarget, minHeight: Metrics.minimumTapTarget)
+                    .contentShape(.rect)
+                    .accessibilityIdentifier(AccessibilityID.Notifications.notNow)
             }
             Text("Get a notification when someone follows you, or when people you follow rate or finish a show.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
-            GlassActionButton(title: "Turn On Notifications", style: .prominent) {
+            Button {
                 Task { await push.turnOn() }
+            } label: {
+                Text("Turn On Notifications")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget)
             }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(Palette.prominentFill)
             .accessibilityIdentifier(AccessibilityID.Notifications.turnOn)
-            SecondaryTextButton(title: "Not Now") { push.dismissPrompt() }
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier(AccessibilityID.Notifications.notNow)
         }
         .padding(Metrics.spacingMedium)
-        .glassEffect(.regular, in: .rect(cornerRadius: Metrics.cardCornerRadius))
+        .background(.background.secondary, in: .rect(cornerRadius: Metrics.cardCornerRadius))
     }
 }
 

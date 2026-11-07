@@ -15,7 +15,7 @@ struct HomeView: View {
                 VStack(spacing: Metrics.spacingLarge) {
                     if push.showsPrompt {
                         PushPromptCard(push: push)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.asymmetric(insertion: .identity, removal: .move(edge: .top).combined(with: .opacity)))
                     }
                     ComingSoonView(message: "Now Watching, new episodes, and your watchlist will live here.")
                 }

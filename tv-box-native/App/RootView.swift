@@ -46,13 +46,15 @@ struct RootView: View {
 
             case .ready(let user):
                 ZStack {
-                    MainTabView(user: user, environment: environment)
-                        .accessibilityHidden(appLock.isLocked || appLock.isObscured)
                     if appLock.isLocked {
                         AppLockView(appLock: appLock)
                             .transition(.opacity)
-                    } else if appLock.isObscured {
-                        PrivacyCoverView()
+                    } else {
+                        MainTabView(user: user, environment: environment)
+                            .accessibilityHidden(appLock.isObscured)
+                        if appLock.isObscured {
+                            PrivacyCoverView()
+                        }
                     }
                 }
                 .motionSensitiveAnimation(value: appLock.isLocked)
@@ -95,6 +97,7 @@ struct RootView: View {
             environment.push.accountEnded()
             environment.routes.showingNotifications = false
             environment.routes.showingSettings = false
+            environment.routes.selectedTab = .home
             await environment.notifications.reset()
         }
     }

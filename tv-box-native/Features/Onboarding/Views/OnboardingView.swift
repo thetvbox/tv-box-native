@@ -60,10 +60,9 @@ struct OnboardingView: View {
             }
         }
         .frame(minHeight: Metrics.minimumTapTarget)
-        .accessibilityRepresentation {
-            ProgressView(value: Double(model.stepIndex + 1), total: Double(model.steps.count))
-                .accessibilityLabel("Step \(model.stepIndex + 1) of \(model.steps.count)")
-        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(model.stepIndex + 1) of \(model.steps.count)")
     }
 
     @ViewBuilder

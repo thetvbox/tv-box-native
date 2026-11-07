@@ -52,6 +52,13 @@ extension XCUIApplication {
         XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].waitForNonExistence(timeout: UITimeout.element))
     }
 
+    /// Waits until the lock screen is up and has hidden Home from VoiceOver.
+    @MainActor
+    func waitForLockScreen() {
+        XCTAssertTrue(buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(homeTitle().waitForNonExistence(timeout: UITimeout.navigation))
+    }
+
     /// The first element whose label contains the text, however the view groups it for VoiceOver.
     @MainActor
     func element(containing text: String) -> XCUIElement {

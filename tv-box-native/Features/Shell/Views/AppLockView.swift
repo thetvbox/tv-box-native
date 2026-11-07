@@ -26,6 +26,7 @@ struct AppLockView: View {
         .padding(.horizontal, Metrics.spacingLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
+        .accessibilityAddTraits(.isModal)
     }
 }
 

@@ -6,12 +6,11 @@ import TVBoxNotifications
 struct MainTabView: View {
     let user: AppUser
     let environment: AppEnvironment
-    @State private var selection: AppTab = .home
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var routes = environment.routes
-        TabView(selection: $selection) {
+        TabView(selection: $routes.selectedTab) {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
                 HomeView(user: user, push: environment.push, bell: bell)
             }
