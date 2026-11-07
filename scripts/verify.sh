@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=latest}"
-SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 17}"
+DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
+SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
