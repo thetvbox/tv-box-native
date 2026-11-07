@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxNotifications
 
@@ -20,7 +21,7 @@ struct NotificationRow: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             Spacer(minLength: 0)
-            if let poster = notification.posterURL {
+            if let poster = TmdbImage.poster(notification.showPosterPath, size: .w92) {
                 AsyncImage(url: poster) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {

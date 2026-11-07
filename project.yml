@@ -41,6 +41,8 @@ targets:
         product: TVBoxShell
       - package: TVBoxKit
         product: TVBoxNotifications
+      - package: TVBoxKit
+        product: TVBoxData
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

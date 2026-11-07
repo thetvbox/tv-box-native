@@ -4,3 +4,5 @@ schemes:
 retain_codable_properties: true
 report_exclude:
   - tv-box-native/Core/Secrets.swift
+  # The data layer was built ahead of its screens; narrow this as Phases 3-7 start using each part (see the plan's open items).
+  - Packages/TVBoxKit/Sources/TVBoxData/**/*.swift

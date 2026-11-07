@@ -30,17 +30,3 @@ struct OfflineNotificationsBackendTests {
         await SilentAppBadge().setCount(3)
     }
 }
-
-struct AppNotificationTests {
-    @Test func aPosterPathBecomesASmallTmdbPoster() {
-        let withPoster = AppNotification(
-            id: UUID(), userID: UUID(), actorID: UUID(), actorUsername: "ada", kind: .showRated,
-            showPosterPath: "/abc.jpg", createdAt: .now
-        )
-        #expect(withPoster.posterURL?.absoluteString == "https://image.tmdb.org/t/p/w92/abc.jpg")
-        let withoutPoster = AppNotification(
-            id: UUID(), userID: UUID(), actorID: UUID(), actorUsername: "ada", kind: .follow, createdAt: .now
-        )
-        #expect(withoutPoster.posterURL == nil)
-    }
-}

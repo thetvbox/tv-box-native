@@ -15,7 +15,7 @@ public nonisolated struct AppNotification: Codable, Identifiable, Equatable, Sen
     public let kind: Kind
     let showID: Int?
     public let showName: String?
-    let showPosterPath: String?
+    public let showPosterPath: String?
     public let rating: Double?
     public let episodeCount: Int?
     public let createdAt: Date
@@ -47,11 +47,6 @@ public nonisolated struct AppNotification: Codable, Identifiable, Equatable, Sen
         self.episodeCount = episodeCount
         self.createdAt = createdAt
         self.seenAt = seenAt
-    }
-
-    /// A small poster of the show from TMDB's image CDN, for the list.
-    public var posterURL: URL? {
-        showPosterPath.flatMap { URL(string: NotificationsConstants.posterBase + $0) }
     }
 
     enum CodingKeys: String, CodingKey {

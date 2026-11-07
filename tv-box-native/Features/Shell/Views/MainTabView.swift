@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxCore
 import TVBoxNotifications
+import TVBoxShell
 
 /// The signed-in app: Home, Activity, Search, and Profile in a Liquid Glass tab bar, with the sheets any screen or push can open.
 struct MainTabView: View {
@@ -27,9 +28,11 @@ struct MainTabView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, userID: user.id)
+                .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(isPresented: $routes.showingSettings) {
             SettingsView(user: user, environment: environment)
+                .privacyCovered(environment.appLock.isObscured)
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

@@ -19,6 +19,18 @@ struct PrivacyCoverView: View {
     }
 }
 
+extension View {
+    /// Covers this view, and hides it from VoiceOver, while the app is in the app switcher with the lock on.
+    func privacyCovered(_ covered: Bool) -> some View {
+        accessibilityHidden(covered)
+            .overlay {
+                if covered {
+                    PrivacyCoverView()
+                }
+            }
+    }
+}
+
 #Preview {
     PrivacyCoverView()
 }

@@ -51,10 +51,7 @@ struct RootView: View {
                             .transition(.opacity)
                     } else {
                         MainTabView(user: user, environment: environment)
-                            .accessibilityHidden(appLock.isObscured)
-                        if appLock.isObscured {
-                            PrivacyCoverView()
-                        }
+                            .privacyCovered(appLock.isObscured)
                     }
                 }
                 .motionSensitiveAnimation(value: appLock.isLocked)

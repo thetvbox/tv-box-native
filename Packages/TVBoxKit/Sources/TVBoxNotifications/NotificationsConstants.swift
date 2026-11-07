@@ -7,7 +7,6 @@ nonisolated enum NotificationsConstants {
     static let promptDismissedKey = "tvbox.notifications.promptDismissed"
     static let hexByteFormat = "%02x"
     static let previousDay = -1
-    static let posterBase = "https://image.tmdb.org/t/p/w92"
 
     nonisolated enum Offline {
         static let actor = "ada"
