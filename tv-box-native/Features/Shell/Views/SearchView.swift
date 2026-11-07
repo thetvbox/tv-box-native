@@ -8,8 +8,14 @@ struct SearchView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                ComingSoonView(message: "Find any show, browse what's trending, and filter by platform or genre.")
-                    .padding(.vertical, Metrics.spacingLarge)
+                Group {
+                    if query.isEmpty {
+                        ComingSoonView(message: "Find any show, browse what's trending, and filter by platform or genre.")
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
+                .padding(.vertical, Metrics.spacingLarge)
             }
             .navigationTitle("Search")
             .accessibilityIdentifier(AccessibilityID.Search.screen)
