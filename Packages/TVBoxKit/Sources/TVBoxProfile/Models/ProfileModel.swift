@@ -1,0 +1,134 @@
+import Foundation
+import Observation
+import TVBoxData
+
+/// The member's own profile: stats, the rating spread, the diary, finished shows, the watchlist, dropped shows, lists, and follows.
+@MainActor
+@Observable
+public final class ProfileModel {
+    public private(set) var phase: LoadPhase = .idle
+    public private(set) var loadError: String?
+    public internal(set) var saveError: String?
+    public private(set) var diary: [DiaryEntry] = []
+    public private(set) var undatedDiary: [DiaryEntry] = []
+    public private(set) var providers: [Int: ResolvedProvider] = [:]
+    public private(set) var platformNames: [Int: Set<String>] = [:]
+    public private(set) var detailsPhase: LoadPhase = .idle
+    private(set) var details: [Int: TmdbShowDetail] = [:]
+
+    @ObservationIgnored let library: UserLibrary
+    @ObservationIgnored let services: ProfileServices
+
+    public init(library: UserLibrary, services: ProfileServices) {
+        self.library = library
+        self.services = services
+    }
+
+    /// The undo offer shared with every screen that changes the member's library.
+    public var undo: UndoSlot { library.undo }
+
+    public var stats: ProfileStats {
+        ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries)
+    }
+
+    public var ratings: RatingDistribution {
+        RatingDistribution(ratings: library.ratings.rows)
+    }
+
+    /// Shows the member is done with: finished, or rated without tracking episodes.
+    public var history: [ShowActivity] {
+        ShowActivityFilters.watchHistory(ShowActivitySummary.summarize(
+            ratings: library.ratings.rows,
+            summaries: library.watched.summaries,
+            started: library.started.rows
+        ))
+    }
+
+    public var watchlist: [WatchlistItem] { library.watchlist.rows }
+    public var dropped: [ShowDropped] { library.dropped.rows }
+    public var lists: [ShowListSummary] { library.lists.lists }
+    public var followingCount: Int { library.follows.following.count }
+    public var followerCount: Int { library.follows.followers.count }
+
+    /// Loads everything the profile shows the first time, or again after a failure.
+    public func load() async {
+        guard phase.needsLoad else { return }
+        phase = .loading
+        await refresh()
+    }
+
+    /// Reads the profile again; pull to refresh lands here.
+    public func refresh() async {
+        loadError = nil
+        let userID = library.userID
+        let watched = services.watched
+        async let diaryRows = Self.read { try await watched.fetchRecent(userID: userID, datedOnly: true) }
+        async let undatedRows = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
+        await withDiscardingTaskGroup { group in
+            group.addTask { await self.library.reloadStatuses() }
+            group.addTask { await self.library.watched.loadSummaries() }
+            group.addTask { await self.library.lists.load() }
+            group.addTask { await self.library.follows.load() }
+        }
+        let (dated, undated) = await (diaryRows, undatedRows)
+        if let message = baseLoadError ?? dated.error ?? undated.error {
+            loadError = message
+            if phase != .loaded { phase = .failed }
+            return
+        }
+        diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
+        undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
+        phase = .loaded
+        await loadProviders()
+    }
+
+    private var baseLoadError: String? {
+        let stores: [(LoadPhase, String?)] = [
+            (library.ratings.phase, library.ratings.errorMessage),
+            (library.watched.summariesPhase, library.watched.errorMessage),
+            (library.watchlist.phase, library.watchlist.errorMessage),
+            (library.dropped.phase, library.dropped.errorMessage),
+            (library.rewatches.phase, library.rewatches.errorMessage),
+            (library.lists.phase, library.lists.errorMessage)
+        ]
+        guard let failed = stores.first(where: { $0.0 == .failed }) else { return nil }
+        return failed.1 ?? DataError.message(for: DataError.unreadableResponse)
+    }
+
+    private nonisolated static func read<Row: Sendable>(_ fetch: @Sendable () async throws -> [Row]) async -> Fetched<Row> {
+        do {
+            return Fetched(rows: try await fetch(), error: nil)
+        } catch {
+            return Fetched(rows: [], error: DataError.message(for: error))
+        }
+    }
+
+    /// Learns where each finished show streams, for the service order and filter.
+    private func loadProviders() async {
+        let ids = history.map(\.showID).filter { platformNames[$0] == nil }
+        guard !ids.isEmpty else { return }
+        async let best = services.streaming.platforms(for: ids, region: services.region)
+        async let names = services.streaming.platformNames(for: ids, region: services.region)
+        providers.merge(await best) { _, new in new }
+        platformNames.merge(await names) { _, new in new }
+    }
+
+    /// Reads TMDB's details of the finished shows once, for the genre, decade, country, language, and status filters.
+    public func loadDetails() async {
+        guard detailsPhase.needsLoad else { return }
+        detailsPhase = .loading
+        let ids = history.map(\.showID).filter { details[$0] == nil }
+        details.merge(await services.catalog.showDetails(ids: ids)) { _, new in new }
+        detailsPhase = .loaded
+    }
+
+    public func dismissSaveError() {
+        saveError = nil
+    }
+}
+
+/// Rows read for the profile, or why they couldn't be.
+private nonisolated struct Fetched<Row: Sendable>: Sendable {
+    let rows: [Row]
+    let error: String?
+}

@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxProfile
+import TVBoxTestSupport
+
+@MainActor
+struct ProfileModelTests {
+    private let tmdb = FakeTmdbService()
+    private let watched = FakeWatchedBackend()
+    private let ratings = FakeShowRowBackend<ShowRating>()
+    private let watchlist = FakeShowRowBackend<WatchlistItem>()
+    private let dropped = FakeShowRowBackend<ShowDropped>()
+    private let lists = FakeListsBackend()
+    private let follows = FakeFollowsBackend()
+    private let userID = DataFixtures.userID
+
+    private func makeModel() -> ProfileModel {
+        let library = UserLibrary(userID: userID, backends: LibraryBackends(
+            watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
+            dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: dropped, rewatches: FakeRewatchBackend(),
+            lists: lists, follows: follows
+        ))
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
+        let services = ProfileServices(
+            watched: watched, catalog: catalog,
+            streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()), region: "US"
+        )
+        return ProfileModel(library: library, services: services)
+    }
+
+    private func seed() {
+        ratings.rows = [
+            DataFixtures.showRating(show: 1, name: "Severance", rating: 5),
+            DataFixtures.showRating(show: 2, name: "The Bear", rating: 3)
+        ]
+        watched.summaries = [DataFixtures.showSummary(show: 1, name: "Severance", watched: 9, total: 9)]
+        watched.episodes = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
+        watchlist.rows = [DataFixtures.watchlistItem(show: 7, name: "Slow Horses")]
+        dropped.rows = [DataFixtures.dropped(show: 8, name: "Andor")]
+        follows.follows = [
+            DataFixtures.follow(follower: userID, followed: DataFixtures.otherUserID),
+            DataFixtures.follow(follower: DataFixtures.otherUserID, followed: userID),
+            DataFixtures.follow(follower: UUID(), followed: userID)
+        ]
+        tmdb.configure { answers in
+            let appleTV = TmdbFixtures.provider(350, "Apple TV+")
+            answers.providers[1] = TmdbFixtures.watchProviders(showID: 1, regions: ["US": ["flatrate": [appleTV]]])
+            answers.details[1] = TmdbFixtures.showDetail(id: 1, name: "Severance")
+        }
+    }
+
+    @Test func loadingGathersStatsTheDiaryAndFollows() async {
+        seed()
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .loaded)
+        #expect(model.stats.showsRated == 2)
+        #expect(model.stats.finished == 1)
+        #expect(model.ratings.average == 4)
+        #expect(model.diary.map(\.showID).contains(1))
+        #expect(model.history.map(\.showID).sorted() == [1, 2])
+        #expect(model.watchlist.map(\.showID) == [7])
+        #expect(model.dropped.map(\.showID) == [8])
+        #expect(model.followingCount == 1)
+        #expect(model.followerCount == 2)
+        #expect(model.providers[1]?.name == "Apple TV+")
+        #expect(model.platformNames[1] == ["Apple TV+"])
+    }
+
+    @Test func aFailedLoadSaysWhyAndARetryRecovers() async {
+        seed()
+        watched.failure = TestError()
+        let model = makeModel()
+
+        await model.load()
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+
+        watched.failure = nil
+        await model.load()
+        #expect(model.phase == .loaded)
+        await model.load()
+        #expect(model.loadError == nil)
+    }
+
+    @Test func aFailedStoreFallsBackToAGeneralMessage() async {
+        lists.failure = TestError()
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+    }
+
+    @Test func historyOrdersAndGroupsByService() async {
+        seed()
+        let model = makeModel()
+        await model.load()
+
+        #expect(model.history(filteredBy: HistoryFilter(), order: .rating).map(\.showID) == [1, 2])
+        #expect(model.history(filteredBy: HistoryFilter(), order: .name).map(\.showName) == ["Severance", "The Bear"])
+        #expect(model.history(filteredBy: HistoryFilter(), order: .finished).first?.showID == 1)
+        #expect(model.history(filteredBy: HistoryFilter(), order: .recent).count == 2)
+        let groups = model.historyByService(filteredBy: HistoryFilter())
+        #expect(groups.map(\.id) == ["Apple TV+", ""])
+        #expect(groups.last?.provider == nil)
+    }
+
+    @Test func detailFiltersWaitForTheShowsDetails() async {
+        seed()
+        let model = makeModel()
+        await model.load()
+        var filter = HistoryFilter()
+        filter.statuses = ["Returning Series"]
+
+        #expect(model.history(filteredBy: filter, order: .recent).isEmpty)
+        await model.loadDetails()
+        await model.loadDetails()
+        #expect(model.detailsPhase == .loaded)
+        #expect(model.history(filteredBy: filter, order: .recent).map(\.showID) == [1])
+        #expect(model.historyFacets.statuses == ["Returning Series"])
+    }
+
+    @Test func theWatchlistAndDroppedCanBeTrimmedWithAnUndo() async {
+        seed()
+        let model = makeModel()
+        await model.load()
+
+        await model.removeFromWatchlist(showID: 7, name: "Slow Horses")
+        #expect(model.watchlist.isEmpty)
+        #expect(model.undo.current?.message == "Removed Slow Horses from Watchlist")
+
+        await model.resume(showID: 8, name: "Andor")
+        #expect(model.dropped.isEmpty)
+        #expect(model.undo.current?.message == "Picked Andor back up")
+        await model.undo.perform()
+        #expect(model.dropped.map(\.showID) == [8])
+    }
+
+    @Test func changesThatDontSaveSaySo() async {
+        seed()
+        let model = makeModel()
+        await model.load()
+        watchlist.failure = TestError()
+        dropped.failure = TestError()
+
+        await model.removeFromWatchlist(showID: 7, name: "Slow Horses")
+        #expect(model.saveError != nil)
+        model.dismissSaveError()
+        await model.resume(showID: 8, name: "Andor")
+        #expect(model.saveError != nil)
+    }
+
+    @Test func aNewListNeedsAName() async {
+        let model = makeModel()
+        await model.load()
+
+        #expect(!(await model.createList(named: "   ")))
+        #expect(await model.createList(named: " Favorites "))
+        #expect(model.lists.map(\.list.name) == ["Favorites"])
+
+        lists.failure = TestError()
+        #expect(!(await model.createList(named: "Comfort")))
+        #expect(model.saveError != nil)
+    }
+}

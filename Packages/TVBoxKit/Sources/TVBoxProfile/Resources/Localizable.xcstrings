@@ -1,0 +1,9 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Picked %@ back up" : {},
+    "Removed %@ from Watchlist" : {},
+    "That didn't save. Try again." : {}
+  },
+  "version" : "1.0"
+}
