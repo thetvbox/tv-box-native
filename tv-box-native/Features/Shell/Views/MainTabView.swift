@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxCore
+import TVBoxHome
 import TVBoxNotifications
 import TVBoxShell
 
@@ -11,9 +12,10 @@ struct MainTabView: View {
 
     var body: some View {
         @Bindable var routes = environment.routes
+        let home = environment.data.members.home(for: user.id)
         TabView(selection: $routes.selectedTab) {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
-                HomeView(user: user, bell: bell)
+                HomeView(user: user, model: home, data: environment.data, routes: environment.routes, bell: bell)
             }
             Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
                 ActivityView(bell: bell)
@@ -26,6 +28,15 @@ struct MainTabView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: home.upNext != nil) {
+            if let card = home.upNext, let episode = card.readyEpisode {
+                UpNextAccessory(card: card, episode: episode) {
+                    environment.routes.openOnHome(ShowRoute(card))
+                } onMark: {
+                    await home.markNextWatched(showID: card.id)
+                }
+            }
+        }
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, userID: user.id)
                 .privacyCovered(environment.appLock.isObscured)

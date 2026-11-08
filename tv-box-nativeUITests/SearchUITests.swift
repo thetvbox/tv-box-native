@@ -47,4 +47,55 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].exists)
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].exists)
     }
+
+    @MainActor
+    func testPickingAServiceSuggestionShowsItsPopularShows() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+
+        app.searchField().tap()
+        app.buttons["Hulu"].tapWhenReady()
+
+        let browse = app.otherElements[AccessibilityID.Search.browse]
+        XCTAssertTrue(browse.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts["Popular on Hulu"].exists)
+        XCTAssertTrue(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
+        XCTAssertFalse(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testTheFilterMenuNarrowsTheMatches() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+
+        app.searchField().tapAndType("s")
+        let results = app.otherElements[AccessibilityID.Search.results]
+        XCTAssertTrue(results.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
+
+        app.buttons[AccessibilityID.Search.filters].tapWhenReady()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "War & Politics")).firstMatch.tapWhenReady()
+
+        let severance = results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch
+        XCTAssertTrue(severance.waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testARecentSearchIsOneTapAway() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+
+        let field = app.searchField()
+        field.tapAndType("bear\n")
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        field.clearAndTypeText("")
+        app.buttons["bear"].tapWhenReady()
+
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "The Bear").exists)
+    }
 }

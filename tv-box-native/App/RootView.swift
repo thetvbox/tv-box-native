@@ -94,6 +94,10 @@ struct RootView: View {
             environment.routes.showingNotifications = false
             environment.routes.showingSettings = false
             environment.routes.selectedTab = .home
+            environment.routes.homePath = []
+            environment.routes.searchPath = []
+            environment.routes.searchQuery = ""
+            environment.routes.searchTokens = []
             await environment.notifications.reset()
         }
     }

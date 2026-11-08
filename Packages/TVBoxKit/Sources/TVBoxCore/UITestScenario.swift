@@ -4,5 +4,6 @@ public nonisolated enum UITestScenario: String, CaseIterable, Sendable {
     case needsAccount
     case onboarding
     case ready
+    case watching
     case locked
 }

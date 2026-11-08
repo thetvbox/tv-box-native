@@ -18,7 +18,11 @@ nonisolated enum OfflineRows {
 
 /// Watched episodes kept in memory for UI tests.
 nonisolated final class OfflineWatchedBackend: WatchedBackend {
-    private let rows = Mutex<[EpisodeWatched]>([])
+    private let rows: Mutex<[EpisodeWatched]>
+
+    init(rows: [EpisodeWatched] = []) {
+        self.rows = Mutex(rows)
+    }
 
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
         rows.withLock { $0.filter { $0.showID == showID } }
@@ -44,7 +48,8 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     }
 
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
-        []
+        let stored = rows.withLock { $0 }
+        return Dictionary(grouping: stored, by: \.showID).values.compactMap { ShowWatchSummary(episodes: $0) }
     }
 
     func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
@@ -56,7 +61,7 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     }
 }
 
-/// One kind of per-show row kept in memory for UI tests.
+/// One kind of per-show row kept in memory for UI tests; they all belong to whoever is signed in.
 nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBackend {
     private let rows: Mutex<[Row]>
 
@@ -65,11 +70,11 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
     }
 
     func fetch(userID: UUID, limit: Int) async throws -> [Row] {
-        rows.withLock { $0.filter { $0.userID == userID } }
+        rows.withLock { $0 }
     }
 
     func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
-        rows.withLock { $0.first { $0.userID == userID && $0.showID == showID } }
+        rows.withLock { $0.first { $0.showID == showID } }
     }
 
     func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
@@ -82,14 +87,14 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
 
     func upsert(_ row: Row) async throws -> Row {
         rows.withLock { stored in
-            stored.removeAll { $0.userID == row.userID && $0.showID == row.showID }
+            stored.removeAll { $0.showID == row.showID }
             stored.append(row)
         }
         return row
     }
 
     func delete(userID: UUID, showID: Int) async throws {
-        rows.withLock { $0.removeAll { $0.userID == userID && $0.showID == showID } }
+        rows.withLock { $0.removeAll { $0.showID == showID } }
     }
 }
 

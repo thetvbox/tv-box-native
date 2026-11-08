@@ -258,7 +258,7 @@ private extension View {
         ShowDetailView(
             route: ShowRoute(id: severanceID, name: "Severance", posterPath: nil),
             user: user,
-            library: environment.data.libraries.library(for: user.id),
+            library: environment.data.members.library(for: user.id),
             services: environment.data.showDetail
         )
     }

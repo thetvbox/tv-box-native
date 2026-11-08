@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TVBoxData
 
-/// Search: trending shows until the member types, then TMDB's matches once they pause.
+/// Search: trending shows until the member types or filters, TMDB's matches once they pause, and filters by service and genre.
 @MainActor
 @Observable
 public final class SearchModel {
@@ -14,17 +14,26 @@ public final class SearchModel {
     public private(set) var resultsPhase: LoadPhase = .idle
     public private(set) var searchedQuery = ""
     public private(set) var errorMessage: String?
+    public private(set) var genres: [TmdbGenre] = []
+    public private(set) var popularPlatforms: [String] = []
+    public private(set) var browsed: [TmdbShowSummary] = []
+    public private(set) var browsePhase: LoadPhase = .idle
+    public private(set) var platformNames: [Int: Set<String>] = [:]
+    public let recents: RecentSearches
 
-    @ObservationIgnored private let tmdb: any TmdbService
+    @ObservationIgnored private let services: SearchServices
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private let sleep: Sleeper
+    @ObservationIgnored private var providers: [TmdbProviderListItem] = []
 
     public init(
-        tmdb: any TmdbService,
+        services: SearchServices,
+        recents: RecentSearches,
         pause: Duration = SearchConstants.typingPause,
         sleep: @escaping Sleeper = { try await Task.sleep(for: $0) }
     ) {
-        self.tmdb = tmdb
+        self.services = services
+        self.recents = recents
         self.pause = pause
         self.sleep = sleep
     }
@@ -34,16 +43,90 @@ public final class SearchModel {
         !searchedQuery.isEmpty
     }
 
+    /// The shows the filters work on: the matches while searching, else trending and what the filters browse.
+    public var pool: [TmdbShowSummary] {
+        guard !isSearching else { return results }
+        var seen = Set<Int>()
+        return (trending + browsed).filter { seen.insert($0.id).inserted }
+    }
+
+    /// The shows on screen once the filters are applied.
+    public func shows(filteredBy filters: [SearchFacet]) -> [TmdbShowSummary] {
+        SearchFacets.filter(pool, by: filters, platformNames: platformNames)
+    }
+
+    /// Every service and genre among the shows on screen, each with what picking it would leave.
+    public func options(for filters: [SearchFacet]) -> FacetOptions {
+        SearchFacets.options(for: pool, filters: filters, genres: genres, platformNames: platformNames)
+    }
+
+    /// True while a service filter waits to learn where some of the shows stream.
+    public func isResolvingPlatforms(for filters: [SearchFacet]) -> Bool {
+        filters.contains { if case .platform = $0 { true } else { false } } && pool.contains { platformNames[$0.id] == nil }
+    }
+
     /// Loads this week's trending shows once.
     public func loadTrending() async {
         guard trendingPhase.needsLoad else { return }
         trendingPhase = .loading
         do {
-            trending = try await tmdb.trendingShows()
+            trending = try await services.tmdb.trendingShows()
             trendingPhase = .loaded
         } catch {
             errorMessage = DataError.message(for: error)
             trendingPhase = .failed
+        }
+    }
+
+    /// Loads TMDB's genres and the region's most popular streaming services once, for the filters and suggestions.
+    public func loadFacets() async {
+        guard genres.isEmpty || providers.isEmpty else { return }
+        async let genreList = try? services.tmdb.tvGenres()
+        async let providerList = try? services.tmdb.allTvProviders(region: services.region)
+        genres = (await genreList ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        providers = await providerList ?? []
+        let region = services.region
+        popularPlatforms = providers
+            .sorted { $0.priority(in: region) < $1.priority(in: region) }
+            .prefix(SearchConstants.popularPlatformLimit)
+            .map(\.providerName)
+    }
+
+    /// Learns where each show on screen streams, for the service filters.
+    public func resolvePlatforms() async {
+        let missing = pool.map(\.id).filter { platformNames[$0] == nil }
+        guard !missing.isEmpty else { return }
+        let found = await services.streaming.platformNames(for: missing, region: services.region)
+        platformNames.merge(found) { _, new in new }
+    }
+
+    /// Browses TMDB's most popular shows for the filters when nothing is typed, so a filter reaches the whole catalog.
+    public func browse(_ filters: [SearchFacet]) async {
+        guard !filters.isEmpty else {
+            browsed = []
+            browsePhase = .idle
+            return
+        }
+        let request = BrowseRequest(filters, providers: providers)
+        guard !request.unknownPlatform else {
+            browsed = []
+            browsePhase = .loaded
+            return
+        }
+        browsePhase = .loading
+        do {
+            let found = try await services.tmdb.discoverShows(
+                providerIDs: request.providerIDs,
+                genreIDs: request.genreIDs,
+                region: services.region
+            )
+            guard !Task.isCancelled else { return }
+            browsed = found
+            browsePhase = .loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            browsed = []
+            browsePhase = .failed
         }
     }
 
@@ -61,7 +144,7 @@ public final class SearchModel {
         resultsPhase = .loading
         errorMessage = nil
         do {
-            let found = try await tmdb.searchShows(query: query)
+            let found = try await services.tmdb.searchShows(query: query)
             guard !Task.isCancelled else { return }
             results = found
             resultsPhase = .loaded
@@ -70,5 +153,27 @@ public final class SearchModel {
             errorMessage = DataError.message(for: error)
             resultsPhase = .failed
         }
+    }
+}
+
+/// The TMDB ids for the picked services and genres; a service TMDB doesn't list means nothing can match.
+private nonisolated struct BrowseRequest {
+    let providerIDs: [Int]
+    let genreIDs: [Int]
+    let unknownPlatform: Bool
+
+    init(_ filters: [SearchFacet], providers: [TmdbProviderListItem]) {
+        var names: [String] = []
+        var genres: [Int] = []
+        for filter in filters {
+            switch filter {
+            case .platform(let name): names.append(name)
+            case .genre(let genre): genres.append(genre.id)
+            }
+        }
+        let ids = names.compactMap { name in providers.first { $0.providerName == name }?.providerID }
+        providerIDs = ids
+        genreIDs = genres
+        unknownPlatform = !names.isEmpty && ids.isEmpty
     }
 }

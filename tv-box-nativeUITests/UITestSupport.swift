@@ -12,6 +12,7 @@ enum UILaunch {
         static let needsAccount = "needsAccount"
         static let onboarding = "onboarding"
         static let ready = "ready"
+        static let watching = "watching"
         static let locked = "locked"
     }
 
@@ -40,16 +41,23 @@ enum UILaunch {
 }
 
 extension XCUIApplication {
-    /// The Home tab's title for a signed-in person.
+    /// The Home tab's title greeting a person by name for the time of day; at the largest text sizes it leaves the name out.
     @MainActor
-    func homeTitle(for name: String = UILaunch.sampleName) -> XCUIElement {
-        navigationBars["Welcome, \(name)"]
+    func homeTitle(for name: String) -> XCUIElement {
+        navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", ", \(name)")).firstMatch
     }
 
-    /// Waits until Home is showing for the person and the app lock is out of the way.
+    /// The Home tab's page, whatever its title says.
     @MainActor
-    func waitForHome(of name: String = UILaunch.sampleName) {
-        XCTAssertTrue(homeTitle(for: name).waitForExistence(timeout: UITimeout.element))
+    var homeScreen: XCUIElement {
+        scrollViews[AccessibilityID.Home.screen]
+    }
+
+    /// Waits until Home is showing, greeting the person by name when one is given, and the app lock is out of the way.
+    @MainActor
+    func waitForHome(of name: String? = nil) {
+        XCTAssertTrue(homeScreen.waitForExistence(timeout: UITimeout.element))
+        if let name { XCTAssertTrue(homeTitle(for: name).waitForExistence(timeout: UITimeout.element)) }
         XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].waitForNonExistence(timeout: UITimeout.element))
     }
 
@@ -57,7 +65,7 @@ extension XCUIApplication {
     @MainActor
     func waitForLockScreen() {
         XCTAssertTrue(buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(homeTitle().waitForNonExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(homeScreen.waitForNonExistence(timeout: UITimeout.navigation))
     }
 
     /// The first element whose label contains the text, however the view groups it for VoiceOver.

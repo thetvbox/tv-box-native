@@ -21,6 +21,7 @@ struct OfflineBackendTests {
         #expect(try await OfflineBackend(scenario: .needsAccount).resolveAccount() == .needsAccount)
         #expect(try await account(of: OfflineBackend(scenario: .onboarding)).profileCompletedAt == nil)
         #expect(try await account(of: OfflineBackend(scenario: .ready)).profileCompletedAt != nil)
+        #expect(try await account(of: OfflineBackend(scenario: .watching)).profileCompletedAt != nil)
         #expect(try await account(of: OfflineBackend(scenario: .locked)).profileCompletedAt != nil)
     }
 

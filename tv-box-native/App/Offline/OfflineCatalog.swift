@@ -5,9 +5,19 @@ import TVBoxData
 nonisolated struct OfflineCatalog: TmdbService {
     private let fixture: Fixture
 
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .main, now: Date = .now) {
         let url = bundle.url(forResource: OfflineConstants.catalogName, withExtension: OfflineConstants.catalogExtension)
-        fixture = url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Fixture.self, from: $0) } ?? Fixture()
+        let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let resolved = Self.resolvingRecentDates(in: text, now: now)
+        fixture = (try? JSONDecoder().decode(Fixture.self, from: Data(resolved.utf8))) ?? Fixture()
+    }
+
+    /// Turns each `@daysAgo:N` placeholder into the day N days before today, so the catalog can hold episodes that just aired.
+    private static func resolvingRecentDates(in text: String, now: Date) -> String {
+        text.replacing(/@daysAgo:(\d+)/) { match in
+            let day = Calendar.current.date(byAdding: .day, value: -(Int(match.1) ?? 0), to: now) ?? now
+            return day.formatted(.iso8601.year().month().day())
+        }
     }
 
     func searchShows(query: String) async throws -> [TmdbShowSummary] {

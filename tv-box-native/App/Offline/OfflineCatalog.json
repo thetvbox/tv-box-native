@@ -174,6 +174,74 @@
    "external_ids": {
     "imdb_id": "tt2788316"
    }
+  },
+  "95480": {
+   "id": 95480,
+   "name": "Slow Horses",
+   "overview": "Failed MI5 agents in a dumping ground department.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2022-04-01",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 6,
+   "status": "Returning Series",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 954801,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 6,
+     "poster_path": null,
+     "air_date": "2022-04-01"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt5875444"
+   }
+  },
+  "83867": {
+   "id": 83867,
+   "name": "Andor",
+   "overview": "The story of the burgeoning rebellion against the Empire.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2022-09-21",
+   "genres": [
+    {
+     "id": 10765,
+     "name": "Sci-Fi & Fantasy"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 4,
+   "status": "Ended",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 838671,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 4,
+     "poster_path": null,
+     "air_date": "2022-09-21"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt9253284"
+   }
   }
  },
  "seasons": {
@@ -429,7 +497,7 @@
       "name": "Dogs",
       "overview": "Episode 4 of season 1: Dogs.",
       "still_path": null,
-      "air_date": "2022-06-23",
+      "air_date": "@daysAgo:2",
       "runtime": 30
      },
      {
@@ -584,6 +652,126 @@
      }
     ]
    }
+  },
+  "95480": {
+   "1": {
+    "id": 954801,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2022-04-01",
+    "episodes": [
+     {
+      "id": 9548011,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "Failure's Contagious",
+      "overview": "Episode 1 of season 1: Failure's Contagious.",
+      "still_path": null,
+      "air_date": "2022-04-01",
+      "runtime": 50
+     },
+     {
+      "id": 9548012,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Work Drinks",
+      "overview": "Episode 2 of season 1: Work Drinks.",
+      "still_path": null,
+      "air_date": "2022-04-08",
+      "runtime": 50
+     },
+     {
+      "id": 9548013,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Bad Tradecraft",
+      "overview": "Episode 3 of season 1: Bad Tradecraft.",
+      "still_path": null,
+      "air_date": "2022-04-15",
+      "runtime": 50
+     },
+     {
+      "id": 9548014,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "Visiting Hours",
+      "overview": "Episode 4 of season 1: Visiting Hours.",
+      "still_path": null,
+      "air_date": "2022-04-22",
+      "runtime": 50
+     },
+     {
+      "id": 9548015,
+      "episode_number": 5,
+      "season_number": 1,
+      "name": "Notes",
+      "overview": "Episode 5 of season 1: Notes.",
+      "still_path": null,
+      "air_date": "2022-04-29",
+      "runtime": 50
+     },
+     {
+      "id": 9548016,
+      "episode_number": 6,
+      "season_number": 1,
+      "name": "Hello Goodbye",
+      "overview": "Episode 6 of season 1: Hello Goodbye.",
+      "still_path": null,
+      "air_date": "2022-05-06",
+      "runtime": 50
+     }
+    ]
+   }
+  },
+  "83867": {
+   "1": {
+    "id": 838671,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2022-09-21",
+    "episodes": [
+     {
+      "id": 8386711,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "Kassa",
+      "overview": "Episode 1 of season 1: Kassa.",
+      "still_path": null,
+      "air_date": "2022-09-21",
+      "runtime": 50
+     },
+     {
+      "id": 8386712,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "That Would Be Me",
+      "overview": "Episode 2 of season 1: That Would Be Me.",
+      "still_path": null,
+      "air_date": "2022-09-28",
+      "runtime": 50
+     },
+     {
+      "id": 8386713,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Reckoning",
+      "overview": "Episode 3 of season 1: Reckoning.",
+      "still_path": null,
+      "air_date": "2022-10-05",
+      "runtime": 50
+     },
+     {
+      "id": 8386714,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "Aldhani",
+      "overview": "Episode 4 of season 1: Aldhani.",
+      "still_path": null,
+      "air_date": "2022-10-12",
+      "runtime": 50
+     }
+    ]
+   }
   }
  },
  "providers": {
@@ -627,6 +815,36 @@
        "provider_name": "Hulu",
        "logo_path": null,
        "display_priority": 2
+      }
+     ]
+    }
+   }
+  },
+  "95480": {
+   "id": 95480,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
+      }
+     ]
+    }
+   }
+  },
+  "83867": {
+   "id": 83867,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 337,
+       "provider_name": "Disney Plus",
+       "logo_path": null,
+       "display_priority": 3
       }
      ]
     }

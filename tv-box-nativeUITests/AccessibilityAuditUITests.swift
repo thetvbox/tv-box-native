@@ -9,18 +9,22 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// The system keyboard's suggestion bar cell, which the audit reports as an app element.
     private static let keyboardSuggestionCell = "TUIPredictionViewCell"
 
+    /// The show the `watching` scenario has a new episode of, whose card has a mark button.
+    private static let watchingShow = 136_315
+
     /// Every audit type except element detection.
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
-    /// Exempt: disabled or tab-bar-covered text (contrast), keyboard suggestions, nav-bar Dynamic Type, and the search field (clipping).
+    /// Exempt: disabled or bottom-bar text (contrast), keyboard parts, bar text (Dynamic Type), and search field clipping.
     @MainActor
     private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         if issue.detailedDescription.contains(Self.keyboardSuggestionCell) { return true }
-        if let element = issue.element, element.exists {
-            if issue.auditType == .dynamicType, !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
+        if let element = issue.element, element.exists, issue.auditType == .dynamicType {
+            if !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
+            if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
         if issue.auditType == .contrast {
-            guard let element = issue.element else { return !bars.tab.isEmpty }
+            guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
             if !element.isEnabled { return true }
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
@@ -148,6 +152,33 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testNowWatchingPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].waitForExistence(timeout: UITimeout.element))
+        try audit(app)
+    }
+
+    @MainActor
+    func testNowWatchingPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        app.waitForHome()
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].waitForExistence(timeout: UITimeout.element))
+        try audit(app)
+    }
+
+    @MainActor
+    func testComingUpAndTheWatchlistPassTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
+        app.waitForHome()
+        let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]
+        app.scroll(toExisting: watchlist)
+        app.scroll(to: watchlist.buttons.firstMatch)
+        try audit(app)
+    }
+
+    @MainActor
     func testProfilePassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
@@ -179,6 +210,16 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSearch()
+        try audit(app)
+    }
+
+    @MainActor
+    func testSearchSuggestionsPassTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.darkModeArguments)
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tap()
+        XCTAssertTrue(app.buttons["Hulu"].waitForExistence(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -237,15 +278,19 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 }
 
-/// Where the tab bar and navigation bar sit on screen when an audit starts, or empty when one isn't showing.
+/// Where the system bars sit when an audit starts, or empty when one isn't showing; the tab bar includes the Up Next bar above it.
 private struct SystemBars {
     let tab: CGRect
     let navigation: CGRect
+    let keyboard: CGRect
 
     @MainActor
     init(_ app: XCUIApplication) {
-        tab = Self.frame(of: app.tabBars.firstMatch)
+        let tabBar = Self.frame(of: app.tabBars.firstMatch)
+        let upNext = Self.frame(of: app.buttons[AccessibilityID.Home.upNext])
+        tab = tabBar.isEmpty || upNext.isEmpty ? tabBar : tabBar.union(upNext)
         navigation = Self.frame(of: app.navigationBars.firstMatch)
+        keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
     }
 
     @MainActor

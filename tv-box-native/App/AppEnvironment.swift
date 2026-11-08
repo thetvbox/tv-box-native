@@ -69,7 +69,7 @@ struct AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
-            data: .offline(),
+            data: .offline(scenario: scenario, preferences: defaults),
             isOffline: true
         )
     }

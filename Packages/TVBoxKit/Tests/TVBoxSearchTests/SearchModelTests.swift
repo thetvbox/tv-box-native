@@ -17,7 +17,7 @@ struct SearchModelTests {
     ]
 
     private func makeModel(sleep: @escaping SearchModel.Sleeper = { _ in }) -> SearchModel {
-        SearchModel(tmdb: tmdb, pause: .zero, sleep: sleep)
+        SearchFixtures.model(tmdb: tmdb, sleep: sleep)
     }
 
     @Test func trendingLoadsOnceAndAFailureCanBeRetried() async {

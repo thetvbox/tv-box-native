@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The Search tab: this week's trending shows, then TMDB's matches as the member types; a poster zooms into Show Detail.
+/// The Search tab: trending shows, TMDB's matches as the member types, and filters by service and genre as search tokens.
 struct SearchView: View {
     let user: AppUser
     let data: DataServices
@@ -17,8 +17,11 @@ struct SearchView: View {
         self.user = user
         self.data = data
         self.routes = routes
-        _model = State(initialValue: SearchModel(tmdb: data.tmdb))
+        let recents = RecentSearches(defaults: data.preferences, userID: user.id)
+        _model = State(initialValue: SearchModel(services: data.search, recents: recents))
     }
+
+    private var filters: [SearchFacet] { routes.searchTokens }
 
     var body: some View {
         @Bindable var routes = routes
@@ -31,20 +34,41 @@ struct SearchView: View {
             .navigationTitle("Search")
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
-                ShowDetailView(route: route, user: user, library: data.libraries.library(for: user.id), services: data.showDetail)
+                ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
                     .navigationTransition(.zoom(sourceID: route.id, in: zoom))
             }
         }
-        .searchable(text: $routes.searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Shows"))
+        .searchable(
+            text: $routes.searchQuery,
+            tokens: $routes.searchTokens,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: Text("Shows")
+        ) { token in
+            Label(token.name, systemImage: token.symbol)
+        }
+        .searchSuggestions { SearchSuggestions(model: model, routes: routes) }
+        .onSubmit(of: .search) { model.recents.remember(routes.searchQuery) }
+        .onChange(of: routes.searchPath.count) { old, new in
+            guard new > old, model.isSearching else { return }
+            model.recents.remember(model.searchedQuery)
+        }
         .task { await model.loadTrending() }
+        .task { await model.loadFacets() }
         .task(id: [routes.searchQuery, String(attempt)]) { await model.search(routes.searchQuery) }
+        .task(id: BrowseKey(filters: filters, typing: !routes.searchQuery.isEmpty, attempt: attempt)) {
+            guard routes.searchQuery.isEmpty else { return }
+            await model.browse(filters)
+        }
+        .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
     }
 
     @ViewBuilder private var content: some View {
         if model.isSearching {
             results
-        } else {
+        } else if filters.isEmpty {
             trending
+        } else {
+            browsing
         }
     }
 
@@ -54,9 +78,7 @@ struct SearchView: View {
             failure { Task { await model.loadTrending() } }
         case .loaded:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                SectionTitle("Trending This Week")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
+                header(Text("Trending This Week"))
                 grid(model.trending)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(AccessibilityID.Search.trending)
@@ -73,11 +95,71 @@ struct SearchView: View {
         case .loaded where model.results.isEmpty:
             ContentUnavailableView.search(text: model.searchedQuery)
         case .loaded:
-            grid(model.results)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(AccessibilityID.Search.results)
+            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                header(Text("^[\(model.results.count) Show](inflect: true)"))
+                filtered(identifier: AccessibilityID.Search.results)
+            }
         default:
             loading
+        }
+    }
+
+    @ViewBuilder private var browsing: some View {
+        switch model.browsePhase {
+        case .failed:
+            failure { attempt += 1 }
+        case .loaded:
+            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                header(browseTitle)
+                filtered(identifier: AccessibilityID.Search.browse)
+            }
+        default:
+            loading
+        }
+    }
+
+    /// The pool narrowed by the filters, or a way out when nothing matches them.
+    @ViewBuilder private func filtered(identifier: String) -> some View {
+        let shows = model.shows(filteredBy: filters)
+        if model.isResolvingPlatforms(for: filters) {
+            loading
+        } else if shows.isEmpty {
+            ContentUnavailableView {
+                Label("No Matching Shows", systemImage: SearchViewConstants.Symbol.filter)
+            } description: {
+                Text("No shows here match those filters.")
+            } actions: {
+                Button("Clear Filters") { routes.searchTokens = [] }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.Search.clearFilters)
+            }
+        } else {
+            grid(shows)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
+    private var browseTitle: Text {
+        let services = filters.compactMap { filter -> String? in
+            if case .platform(let name) = filter { name } else { nil }
+        }
+        guard !services.isEmpty else { return Text("Popular Shows") }
+        return Text("Popular on \(services.formatted(.list(type: .and)))")
+    }
+
+    /// A section's heading, with the filter menu beside it once there is something to filter.
+    private func header(_ title: Text) -> some View {
+        @Bindable var routes = routes
+        let options = model.options(for: filters)
+        return HStack(alignment: .firstTextBaseline) {
+            SectionTitle(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !options.isEmpty || !filters.isEmpty {
+                SearchFilterMenu(options: options, filters: $routes.searchTokens)
+            }
         }
     }
 
@@ -92,8 +174,10 @@ struct SearchView: View {
                         .matchedTransitionSource(id: show.id, in: zoom)
                 }
                 .buttonStyle(.plain)
+                .transition(.opacity.combined(with: .scale(scale: SearchViewConstants.appearingScale)))
             }
         }
+        .motionSensitiveAnimation(.snappy, value: shows.map(\.id))
     }
 
     private var loading: some View {
@@ -114,6 +198,13 @@ struct SearchView: View {
                 .accessibilityIdentifier(AccessibilityID.Search.retry)
         }
     }
+}
+
+/// What a browse depends on: the filters, whether the member is typing instead, and retries.
+private struct BrowseKey: Equatable {
+    let filters: [SearchFacet]
+    let typing: Bool
+    let attempt: Int
 }
 
 #Preview {
