@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import TVBoxData
-import TVBoxSearch
+@testable import TVBoxSearch
 import TVBoxTestSupport
 
 struct SearchFacetsTests {

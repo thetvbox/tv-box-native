@@ -23,6 +23,11 @@ struct SearchView: View {
 
     private var filters: [SearchFacet] { routes.searchTokens }
 
+    /// What a browse depends on: the filters, whether the member is typing instead, and retries.
+    private var browseKey: [String] {
+        filters.map(\.id) + [routes.searchQuery.isEmpty ? "browsing" : "typing", String(attempt)]
+    }
+
     var body: some View {
         @Bindable var routes = routes
         NavigationStack(path: $routes.searchPath) {
@@ -55,7 +60,7 @@ struct SearchView: View {
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
         .task(id: [routes.searchQuery, String(attempt)]) { await model.search(routes.searchQuery) }
-        .task(id: BrowseKey(filters: filters, typing: !routes.searchQuery.isEmpty, attempt: attempt)) {
+        .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
             await model.browse(filters)
         }
@@ -198,13 +203,6 @@ struct SearchView: View {
                 .accessibilityIdentifier(AccessibilityID.Search.retry)
         }
     }
-}
-
-/// What a browse depends on: the filters, whether the member is typing instead, and retries.
-private struct BrowseKey: Equatable {
-    let filters: [SearchFacet]
-    let typing: Bool
-    let attempt: Int
 }
 
 #Preview {

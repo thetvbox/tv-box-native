@@ -61,7 +61,7 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     }
 }
 
-/// One kind of per-show row kept in memory for UI tests; they all belong to whoever is signed in.
+/// One kind of per-show row kept in memory for UI tests.
 nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBackend {
     private let rows: Mutex<[Row]>
 
@@ -70,11 +70,11 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
     }
 
     func fetch(userID: UUID, limit: Int) async throws -> [Row] {
-        rows.withLock { $0 }
+        rows.withLock { $0.filter { $0.userID == userID } }
     }
 
     func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
-        rows.withLock { $0.first { $0.showID == showID } }
+        rows.withLock { $0.first { $0.userID == userID && $0.showID == showID } }
     }
 
     func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
@@ -87,14 +87,14 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
 
     func upsert(_ row: Row) async throws -> Row {
         rows.withLock { stored in
-            stored.removeAll { $0.showID == row.showID }
+            stored.removeAll { $0.userID == row.userID && $0.showID == row.showID }
             stored.append(row)
         }
         return row
     }
 
     func delete(userID: UUID, showID: Int) async throws {
-        rows.withLock { $0.removeAll { $0.showID == showID } }
+        rows.withLock { $0.removeAll { $0.userID == userID && $0.showID == showID } }
     }
 }
 

@@ -2,9 +2,9 @@ import Foundation
 import TVBoxData
 
 /// Filters shows by streaming service and genre, and counts what each filter would leave, the way multi-select facets do.
-public nonisolated enum SearchFacets {
+nonisolated enum SearchFacets {
     /// The shows matching every kind of filter picked: any of the services, and any of the genres.
-    public static func filter(
+    static func filter(
         _ shows: [TmdbShowSummary],
         by filters: [SearchFacet],
         platformNames: [Int: Set<String>]
@@ -14,7 +14,7 @@ public nonisolated enum SearchFacets {
     }
 
     /// Every service and genre among the shows, plus any already picked, alphabetically, each counted against the other kind's picks.
-    public static func options(
+    static func options(
         for shows: [TmdbShowSummary],
         filters: [SearchFacet],
         genres: [TmdbGenre],

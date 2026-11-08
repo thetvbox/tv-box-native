@@ -34,8 +34,6 @@ enum HomeViewConstants {
     enum Symbol {
         static let markWatched = "checkmark"
         static let marking = "checkmark.circle.fill"
-        static let markOn = "calendar"
-        static let markUnknown = "questionmark.circle"
         static let openShow = "tv"
         static let hide = "eye.slash"
         static let removeFromWatchlist = "bookmark.slash"

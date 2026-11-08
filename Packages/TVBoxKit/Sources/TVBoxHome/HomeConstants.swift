@@ -1,7 +1,7 @@
 import Foundation
 
 /// Timing and greeting hours of Home.
-public nonisolated enum HomeConstants {
+nonisolated enum HomeConstants {
     static let staleAfterSeconds: TimeInterval = 600
     static let morningStartHour = 5
     static let afternoonStartHour = 12

@@ -66,8 +66,8 @@ public final class HomeModel {
     }
 
     /// Changes whenever Home has something new to read: another show in progress, or a season it hasn't read yet.
-    public var enrichmentKey: EnrichmentKey {
-        EnrichmentKey(shows: nowWatching.map(\.showID), seasons: neededSeasons)
+    public var enrichmentKey: [String] {
+        nowWatching.map { String($0.showID) } + neededSeasons.map { "\($0.showID)x\($0.season)" }.sorted()
     }
 
     /// The season each loaded show is in, by the member's progress.
@@ -176,13 +176,7 @@ public final class HomeModel {
 }
 
 /// One season of one show.
-public nonisolated struct SeasonKey: Hashable, Sendable {
+nonisolated struct SeasonKey: Hashable, Sendable {
     let showID: Int
     let season: Int
-}
-
-/// What Home has asked for so far: the shows in progress and the season each is in.
-public nonisolated struct EnrichmentKey: Equatable, Sendable {
-    let shows: [Int]
-    let seasons: Set<SeasonKey>
 }
