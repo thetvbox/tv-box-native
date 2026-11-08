@@ -129,11 +129,11 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ⏳ Activity: Following/Everyone feed, filters | `TVBoxActivity` | Glass segmented control, detent sheets |
 | ✅ Search: debounced TMDB search, trending, service and genre filters with live counts, recent searches | `TVBoxSearch` | `Tab(role: .search)`, `.searchable` with tokens and suggestions, a filter menu in the section header, zoom transition |
 | ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |
-| ⏳ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts, glass tab bar |
-| ⏳ Members directory and follow management | `TVBoxSocial` | `.searchable` |
+| ✅ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts with selection, segmented sections, filter Form sheet, swipe actions, `ShareLink` |
+| ✅ Members directory and follow management | `TVBoxSocial` | `.searchable`, A–Z section index, swipe and context-menu follow |
 | ⏳ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | `Transferable` sharing |
 | ⏳ Year in Review | `TVBoxRecap` | Swift Charts, `ImageRenderer` share card |
-| ⏳ Credits, privacy link, What's New | `TVBoxProfile` | Native list styles |
+| ✅ Credits, privacy link, What's New | `TVBoxShell` + app | Settings › About; What's New sheet once per update |
 
 ### Cross-cutting
 

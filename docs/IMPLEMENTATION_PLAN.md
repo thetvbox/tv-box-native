@@ -22,7 +22,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, Home (Phase 4), Search with filters, Show Detail, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested; Search and Show Detail (Phase 3) are the first screens on it. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, Home (Phase 4), Search with filters, Profile and Members (Phase 5), Show Detail, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested; Search and Show Detail (Phase 3) are the first screens on it. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. The Activity tab shows a placeholder until its phase builds it.
 
 ## Phases
 
@@ -163,16 +163,28 @@ Native choices (Rule 0), and what they replace from the web:
 - UI tests run a `watching` scenario: The Bear with a new episode (dated two days before the run), Shōgun just started, Severance waiting on its finale, and two shows on the watchlist
 - 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.70%), the build, the full UI suite with the Home and Search audits, and the dead-code scan (now also covering the air-date, season-progress, and streaming code, which dropped two unused progress fields and a cache key) all pass. One test failed once when a busy simulator read a one-second long press as a tap; long presses in UI tests now hold for two seconds
 
-### Phase 5 — Profile, follows, members
-- [ ] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
-- [ ] Follow/unfollow with optimistic update and undo; Members directory
+### Phase 5 — Profile, follows, members ✅
+- [x] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
+- [x] Follow/unfollow with optimistic update and undo; Members directory
 
-The iOS way (Rule 0), to build to:
-- A profile header like the App Store's account page: a large photo or monogram (the photo chosen with the system `PhotosPicker`), name, username, follower counts, and a glass Follow button that morphs to Following with a symbol effect and a haptic
-- Stats and the rating histogram in Swift Charts with selection (drag across the bars to read each count); sections as a segmented control or scrolling glass chips
-- Diary as a calendar-grouped list with poster thumbnails; Lists as a grid of poster collages; each list and show opens with a zoom transition
-- The Members directory with `.searchable` and an A–Z section index; swipe or long-press to follow
-- Share a profile with `ShareLink`; What's New as a system-style sheet of features with SF Symbols, shown once after an update
+Native choices (Rule 0), and what they replace from the web:
+- The Profile tab opens on a header like the App Store's account page: a large monogram, the member's name and username, and follower and following counts that open their lists in a sheet. The toolbar holds Members, a `ShareLink` for the profile's web link, and the Settings gear
+- Four stat tiles (shows rated, finished, episodes, hours); Finished opens History ordered by finish date with the filters cleared, and Episodes opens the Diary
+- The rating spread is a Swift Charts bar chart with selection: drag across the bars to read each count with a haptic, and the picked rating shows its shows as a poster shelf that opens each one. VoiceOver reads each bar as "4.5 stars, 3 shows"
+- The sections are a segmented control (Diary, History, Watchlist, Dropped, Lists), which turns into a menu at the largest text sizes
+- The Diary is grouped by day (Today, Yesterday, then the date) with poster rows; rows say "S1, E2" on screen and "Season 1, Episode 2" to VoiceOver. Episodes with no remembered date sit at the end
+- History orders by Recent, Top Rated, Date Finished, Name, or Service (grouped into sections per service). Its filters are a Form sheet, like Mail's, with rating, genre, decade, country, language, service, and status; the show details the filters need are read only when the sheet opens. When nothing matches, Clear Filters is offered
+- Watchlist rows swipe to Remove and Dropped rows swipe to Pick Back Up, both with Undo; Lists shows each list with its count and names a new one in a system alert. List Detail, and the poster-collage grid it enables, come with Phase 6
+- Members is a searchable A–Z list with the system section index, like Contacts. Each row shows "Follows you" and a glass Follow button that turns into Following with a symbol replace and a haptic; rows also follow or unfollow by swipe or long press. Unfollowing offers Undo, and follows are optimistic and roll back if the save fails
+- What's New is a sheet in the style of Apple's own, with a symbol for each feature and Continue; it shows once on devices that saw older notes, never on a fresh install, and stays in Settings › About beside Credits (the TMDB, TVmaze, and OMDb attribution the APIs' terms ask for) and the privacy policy
+- Rows in Profile's lists push Show Detail the standard way rather than zooming, since a show can appear in several rows at once
+- UI tests run the `watching` scenario with Severance and Andor rated (Andor without tracking episodes, so it lands in History), Slow Horses alone on the watchlist, and three other members: Ada follows you, you follow Grace, and Linus is new
+- At the largest text sizes the stat tiles go one per row, the follower counts stack, History rows put the rating under the title, and the section control becomes a menu
+- Lessons kept in code and tests: change only the layout with the text size (`AnyLayout`), never swap one view for another, or the audit loses the text as it grows and calls it clipped; a menu picker in a list row takes the whole row's taps, so History's order and Filter controls sit in a section header; Swift Charts bars on a numeric axis need explicit start and end values, since a width ratio only works on a category axis; at the default size the audit misreads list rows (as in Settings), so those runs skip Dynamic Type or clipping and the largest-text runs check them for real; the audit retries once when it runs out of time on a busy simulator
+- 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.75%), the build, the full UI suite with 11 new Profile, Members, and What's New audits (light, and dark at the largest text size), and the dead-code scan (now also covering Profile's data code) all pass; the light and dark screenshots were reviewed
+
+Open:
+- [ ] A profile photo chosen with `PhotosPicker`: the web has no photos yet, so this needs a storage bucket and policy migration that the owner approves first
 
 ### Phase 6 — Social screens
 - [ ] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
