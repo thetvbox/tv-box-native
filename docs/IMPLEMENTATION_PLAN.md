@@ -22,7 +22,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested, but no screen uses it yet. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested; Search and Show Detail (Phase 3) are the first screens on it. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
 
 ## Phases
 
@@ -100,16 +100,29 @@ Reviewed every finished screen and service against Rule 0; what changed and what
 - [x] The app icon is a layered Liquid Glass `AppIcon.icon` (background gradient, TV screen, glass play button) that iOS renders in light, dark, clear, and tinted; its layers live in `design/app-icon/`
 - [x] A tighter public surface in `TVBoxNotifications` and `TVBoxShell`: only what the app uses is public, and tests reach the rest through `@testable`
 - Production push is live (2026-11-07): the APNs key and `APNS_KEY_P8`/`APNS_KEY_ID`/`APNS_TEAM_ID` secrets are set, `20261102000100_apns_push.sql` is applied, `send-apns` is deployed, and Vault `send_apns_url` is set. Still the owner's: enable Push Notifications on the `com.thetvbox.ios` App ID if automatic signing doesn't
-- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (Phase 3), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (Phase 3)
+- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (moved to Phase 8), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (open)
 
-### Phase 3 — Show Detail
-- [ ] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
-- [ ] Seasons/episodes, mark watched (dated/undated), bulk mark with undo, rewatch log
-- [ ] Progress side effects (un-dismiss, un-drop, remove from watchlist)
+### Phase 3 — Search and Show Detail ✅
+- [x] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
+- [x] Seasons/episodes, mark watched (dated/undated), bulk mark with undo, rewatch log
+- [x] Progress side effects (un-dismiss, un-drop, remove from watchlist)
+- [x] Search: debounced TMDB search and this week's trending (facets stay in Phase 4)
+
+Native choices (Rule 0), and what they replace from the web:
+- Search is the tab bar's search tab, with the search field always showing under the large title (iOS 27 doesn't yet show it in the tab bar reliably; revisit when it does); typing pauses 350 ms before TMDB is asked, and a newer query cancels the older one so a stale answer never lands. Posters open Show Detail with the iOS zoom transition instead of a page change
+- Show Detail is one native `List`: a full-bleed backdrop that stretches when pulled down and fades into the page, the poster rising out of it beside the name, and the title appearing in the bar once the hero scrolls away; equal Liquid Glass buttons for Now Watching, Watchlist, Lists, and Drop (behind More) in a `GlassEffectContainer`, stacked as rows at accessibility text sizes
+- Opening a show records any season split TVmaze shows that the group hasn't yet, then reopens it in the streamer's numbering
+- The star rating is one control: tap or slide across in half stars, tap the same rating to clear it, and VoiceOver swipes up or down by half a star
+- Episodes use swipe actions (Watched, Up to Here) and a long-press menu (Watched On…, Date Unknown, Up to Here, Mark Unwatched) instead of the web's buttons and dialogs; dates come from a graphical calendar sheet, and Mark All, Mark Season, and Log Rewatch are menus (Today, On a Date…, Date Unknown)
+- Undo is a Liquid Glass toast shared by every change in the member's library, and VoiceOver announces it; haptics confirm watched episodes, a finished show, ratings, and status changes
+- Where to watch is a searchable sheet of the region's services, sorted by popularity there; the group's choice is marked "Set by your group"
+- Lists are a sheet with checkmarks and a New List field that starts the list with the show on it
+- Share uses `ShareLink` with the web link; the member's library (`UserLibrary`) outlives the app lock, and so does the Search navigation stack
+- Spotlight, App Entities, and Handoff for shows move to Phase 8 with the rest of the system integrations; the offline SwiftData copy of the library is still open
 
 ### Phase 4 — Home and Search
 - [ ] Home: Now Watching tiles, season progress capsules, new-episode banners, time-of-day greeting
-- [ ] Search: debounced TMDB search, trending, platform/genre facets with live counts
+- [ ] Search: platform/genre facets with live counts (debounced search and trending shipped in Phase 3)
 
 ### Phase 5 — Profile, follows, members
 - [ ] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
@@ -140,7 +153,8 @@ Reviewed every finished screen and service against Rule 0; what changed and what
 Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
-- `.periphery.yml` leaves `TVBoxData` out of the dead-code report because most of the data layer has no screen yet; as each phase starts using a part (Show Detail and Search first), narrow that exclusion so the scan covers it
+- `.periphery.yml` leaves the parts of `TVBoxData` no screen uses yet out of the dead-code report, file by file (narrowed in Phase 3, now that Show Detail and Search use the rest), plus the UI tests' offline backends; drop each file from the list as Phases 4-8 start using it
+- 2026-11-07, local run at the end of Phase 3: lint, package tests and coverage (99.75%), the app build, the full UI suite with the new Search and Show Detail tests and accessibility audits, and the dead-code scan all pass
 - 2026-11-07, local run on the owner's Mac (iPhone 18 Pro Max, iOS 27.2) at the end of Phase 2: lint, package tests, coverage, the app build, the full UI suite with accessibility audits, the dead-code scan, and the backend tests (database and Edge Functions) all pass. Phases 0, A, 1, and 2 are done
 - `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
 - The CI dead-code scanner (Periphery) is deprecated in Homebrew, which disables the formula on 2027-08-12; replace or reinstall it another way before then.

@@ -124,8 +124,8 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ✅ Settings sheet: appearance, app lock, notifications, privacy policy, version, sign out | app `Features/Settings` | iOS Settings layout, `providesAppNotificationSettings`, confirmation dialog |
 | ⏳ Home: Now Watching, season capsules, new-episode banners, greeting | `TVBoxHome` | Zoom transitions, `scrollTransition`, widget reload |
 | ⏳ Activity: Following/Everyone feed, filters | `TVBoxActivity` | Glass segmented control, detent sheets |
-| ⏳ Search: debounced TMDB search, trending, platform/genre facets | `TVBoxSearch` | `Tab(role: .search)`, `.searchable` |
-| ⏳ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Zoom transition, `sensoryFeedback`, `ShareLink`, App Entities |
+| ✅ Search: debounced TMDB search, trending (⏳ platform/genre facets in Phase 4) | `TVBoxSearch` | `Tab(role: .search)`, `.searchable`, zoom transition |
+| ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |
 | ⏳ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts, glass tab bar |
 | ⏳ Members directory and follow management | `TVBoxSocial` | `.searchable` |
 | ⏳ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | `Transferable` sharing |
