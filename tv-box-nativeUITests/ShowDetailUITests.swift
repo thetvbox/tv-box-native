@@ -46,7 +46,7 @@ final class ShowDetailUITests: XCTestCase {
     func testMarkWatchedUpToHereMarksTheEarlierEpisodesWithAnUndo() {
         let app = launchOnSeverance()
 
-        episode(app, 3).press(forDuration: 1)
+        episode(app, 3).press(forDuration: UITimeout.longPress)
         app.buttons["Mark Watched Up to Here"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").waitForExistence(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)].waitForValue("Watched"))

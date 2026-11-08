@@ -74,7 +74,7 @@ final class HomeUITests: XCTestCase {
     func testRemovingAShowFromNowWatchingCanBeUndone() {
         let app = launchWatching()
 
-        card(app, Show.bear).press(forDuration: 1)
+        card(app, Show.bear).press(forDuration: UITimeout.longPress)
         app.buttons["Remove from Now Watching"].tapWhenReady()
         XCTAssertTrue(card(app, Show.bear).waitForNonExistence(timeout: UITimeout.element))
 

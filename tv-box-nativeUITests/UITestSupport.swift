@@ -4,6 +4,8 @@ enum UITimeout {
     static let element: TimeInterval = 10
     static let navigation: TimeInterval = 5
     static let swipes = 12
+    /// Long enough for the context menu to open even when the simulator is busy, so the press never lands as a tap.
+    static let longPress: TimeInterval = 2
 }
 
 enum UILaunch {
