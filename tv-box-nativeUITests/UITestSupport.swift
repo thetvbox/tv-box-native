@@ -31,6 +31,8 @@ enum UILaunch {
 
     static let darkModeArguments = [darkModeMarker]
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    /// Launches as if the device last saw an older release's What's New.
+    static let updatedArguments = ["-tvbox.whatsNewSeen", "0.9"]
 
     @MainActor
     static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
@@ -158,6 +160,13 @@ extension XCUIElement {
     @MainActor
     func waitForValue(_ value: String, timeout: TimeInterval = UITimeout.element) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: self)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Waits until VoiceOver's label for the element contains `text`.
+    @MainActor
+    func waitForLabel(containing text: String, timeout: TimeInterval = UITimeout.element) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: self)
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 

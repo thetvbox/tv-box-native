@@ -41,10 +41,10 @@ final class HomeUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Home.markNext(Show.bear)].tap()
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(waitForLabel(of: card(app, Show.bear), containing: "Season 1, Episode 5"))
+        XCTAssertTrue(card(app, Show.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
         app.buttons[AccessibilityID.Undo.button].tap()
-        XCTAssertTrue(waitForLabel(of: card(app, Show.bear), containing: "Season 1, Episode 4"))
+        XCTAssertTrue(card(app, Show.bear).waitForLabel(containing: "Season 1, Episode 4"))
     }
 
     @MainActor
@@ -56,7 +56,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(upNext.waitForExistence(timeout: UITimeout.element))
         XCTAssertTrue(upNext.label.contains("The Bear"))
         app.buttons[AccessibilityID.Home.upNextMark].tap()
-        XCTAssertTrue(waitForLabel(of: upNext, containing: "Episode 5"))
+        XCTAssertTrue(upNext.waitForLabel(containing: "Episode 5"))
     }
 
     @MainActor
@@ -113,11 +113,5 @@ final class HomeUITests: XCTestCase {
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.trending].waitForExistence(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    private func waitForLabel(of element: XCUIElement, containing text: String) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        return XCTWaiter.wait(for: [expectation], timeout: UITimeout.element) == .completed
     }
 }

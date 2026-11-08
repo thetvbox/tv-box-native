@@ -15,7 +15,7 @@ final class SignedInUITests: XCTestCase {
         app.openTab("Search")
         XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: UITimeout.navigation))
         app.openTab("Profile")
-        XCTAssertTrue(app.navigationBars[UILaunch.sampleName].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: UITimeout.navigation))
         app.openTab("Home")
         XCTAssertTrue(app.homeTitle(for: UILaunch.sampleName).waitForExistence(timeout: UITimeout.navigation))
     }
@@ -93,5 +93,28 @@ final class SignedInUITests: XCTestCase {
 
         app.buttons["Close"].tap()
         XCTAssertTrue(app.bell(labelled: "label == %@", "Notifications").waitForExistence(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testWhatsNewShowsOnceAfterAnUpdate() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.updatedArguments)
+        app.waitForHome()
+
+        app.buttons[AccessibilityID.Settings.whatsNewContinue].tapWhenReady()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].waitForNonExistence(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testSettingsCreditsTheShowData() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+
+        let credits = app.buttons[AccessibilityID.Settings.credits]
+        app.scroll(to: credits)
+        credits.tap()
+
+        XCTAssertTrue(app.element(containing: "not endorsed or certified by TMDB").waitForExistence(timeout: UITimeout.navigation))
     }
 }
