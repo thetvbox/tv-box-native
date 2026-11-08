@@ -1,0 +1,108 @@
+import Foundation
+import TVBoxCore
+import TVBoxData
+import TVBoxShowDetail
+import TVBoxTestSupport
+
+/// A Show Detail model wired to fakes, around a show with two seasons, specials, and one episode still to air.
+@MainActor
+final class ShowDetailHarness {
+    static let showID = 7
+    static let region = "US"
+    static let today = DataFixtures.date("2026-06-01T12:00:00Z")
+
+    let tmdb = FakeTmdbService()
+    let tvmaze: FakeTvmazeService
+    let omdb: FakeOmdbService
+    let watched = FakeWatchedBackend()
+    let ratings = FakeShowRowBackend<ShowRating>()
+    let watchlist = FakeShowRowBackend<WatchlistItem>()
+    let started = FakeShowRowBackend<ShowStarted>()
+    let dismissed = FakeShowRowBackend<ShowDismissed>()
+    let dropped = FakeShowRowBackend<ShowDropped>()
+    let rewatches = FakeRewatchBackend()
+    let lists = FakeListsBackend()
+    let overrides = FakeStreamingOverrideBackend()
+    let seasonRatings = FakeSeasonRatingBackend()
+    let user = AppUser.sample()
+    lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
+        watched: watched, ratings: ratings, watchlist: watchlist, started: started,
+        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists
+    ))
+
+    init(corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil) {
+        tvmaze = FakeTvmazeService(corrections: corrections)
+        omdb = FakeOmdbService(ratings: scores)
+        tmdb.configure { answers in
+            answers.details[Self.showID] = Self.show
+            answers.seasons[Self.showID] = [1: Self.seasonOne, 2: Self.seasonTwo]
+            answers.providers[Self.showID] = Self.providers
+            answers.providerList = Self.providerList
+        }
+    }
+
+    func model(now: Date = ShowDetailHarness.today) -> ShowDetailModel {
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: FakeSeasonSplitBackend())
+        let services = ShowDetailServices(
+            catalog: catalog,
+            tmdb: tmdb,
+            omdb: omdb,
+            tvmaze: tvmaze,
+            streaming: StreamingResolver(tmdb: tmdb, overrides: overrides),
+            overrides: overrides,
+            showRatings: ratings,
+            seasonRatings: seasonRatings,
+            region: Self.region,
+            now: { now }
+        )
+        return ShowDetailModel(showID: Self.showID, user: user, library: library, services: services)
+    }
+
+    func loadedModel() async -> ShowDetailModel {
+        let model = model()
+        await model.load()
+        return model
+    }
+
+    func watch(season: Int, episode: Int) {
+        watched.episodes.append(DataFixtures.episode(user: user.id, show: Self.showID, season: season, episode: episode, total: 5))
+    }
+
+    static let show = TmdbFixtures.showDetail(
+        id: showID,
+        name: "Severance",
+        seasons: [
+            TmdbFixtures.seasonSummary(number: 0, episodes: 2, name: "Specials"),
+            TmdbFixtures.seasonSummary(number: 1, episodes: 3),
+            TmdbFixtures.seasonSummary(number: 2, episodes: 2),
+            TmdbFixtures.seasonSummary(number: 3, episodes: 0)
+        ],
+        imdbID: "tt11280740",
+        episodes: 5
+    )
+
+    static let seasonOne = TmdbFixtures.seasonDetail(season: 1, episodes: [
+        TmdbFixtures.episode(season: 1, number: 1, airDate: "2022-02-18"),
+        TmdbFixtures.episode(season: 1, number: 2, airDate: "2022-02-18"),
+        TmdbFixtures.episode(season: 1, number: 3, airDate: nil)
+    ])
+
+    static let seasonTwo = TmdbFixtures.seasonDetail(season: 2, episodes: [
+        TmdbFixtures.episode(season: 2, number: 1, airDate: "2025-01-17"),
+        TmdbFixtures.episode(season: 2, number: 2, airDate: "2027-01-24")
+    ])
+
+    static let providers = TmdbFixtures.decode(TmdbWatchProviders.self, [
+        "id": showID,
+        "results": [region: ["flatrate": [["provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png", "display_priority": 1]]]]
+    ])
+
+    static let providerList = [
+        TmdbFixtures.decode(TmdbProviderListItem.self, [
+            "provider_id": 8, "provider_name": "Netflix", "logo_path": "/netflix.png", "display_priority": 9, "display_priorities": [region: 3]
+        ]),
+        TmdbFixtures.decode(TmdbProviderListItem.self, [
+            "provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png", "display_priority": 1, "display_priorities": [String: Int]()
+        ])
+    ]
+}

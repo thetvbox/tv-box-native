@@ -1,0 +1,192 @@
+import Foundation
+import Observation
+import os
+import TVBoxCore
+import TVBoxData
+
+/// Everything Show Detail shows about one show and the member's progress with it, and every change they can make there.
+@MainActor
+@Observable
+public final class ShowDetailModel {
+    public let showID: Int
+    public internal(set) var show: TmdbShowDetail?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var loadError: String?
+    public internal(set) var selectedSeason: Int?
+    public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:]
+    public internal(set) var seasonError: String?
+    public internal(set) var externalRatings: ExternalRatings?
+    public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
+    public internal(set) var provider: ResolvedProvider?
+    public internal(set) var streamingOverride: StreamingOverride?
+    public internal(set) var providerChoices: [ProviderChoice] = []
+    public internal(set) var groupRatings: [WithUser<ShowRating>] = []
+    public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
+    public internal(set) var errorMessage: String?
+
+    @ObservationIgnored let user: AppUser
+    @ObservationIgnored let library: UserLibrary
+    @ObservationIgnored let services: ShowDetailServices
+    @ObservationIgnored let logger = Logger(subsystem: ShowDetailConstants.subsystem, category: ShowDetailConstants.logCategory)
+
+    public init(showID: Int, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
+        self.showID = showID
+        self.user = user
+        self.library = library
+        self.services = services
+    }
+
+    /// The seasons the app shows, without specials or empty seasons, in order.
+    public var realSeasons: [TmdbSeasonSummary] {
+        (show?.seasons ?? [])
+            .filter { $0.seasonNumber > ShowDetailConstants.specialsSeason && $0.episodeCount > 0 }
+            .sorted { $0.seasonNumber < $1.seasonNumber }
+    }
+
+    public var selectedSeasonDetail: TmdbSeasonDetail? {
+        selectedSeason.flatMap { seasonDetails[$0] }
+    }
+
+    public var watchedKeys: Set<EpisodeKey> {
+        library.watched.watchedKeys(forShow: showID)
+    }
+
+    public var progress: SeasonProgress? {
+        let watched = library.watched.episodes(forShow: showID)
+        return SeasonProgressCalculator.compute(seasons: realSeasons, watchedBySeason: SeasonProgressCalculator.countWatchedBySeason(watched))
+    }
+
+    public var tracking: ShowTracking {
+        ShowTracking(
+            totalEpisodes: show?.numberOfEpisodes,
+            watchedCount: watchedKeys.count { $0.season > ShowDetailConstants.specialsSeason },
+            isStarted: library.started.contains(showID: showID),
+            isDismissed: library.dismissed.contains(showID: showID),
+            isDropped: library.dropped.contains(showID: showID)
+        )
+    }
+
+    public var myRating: Double? {
+        library.ratings.row(forShow: showID)?.rating
+    }
+
+    public var groupRating: GroupRating? {
+        GroupRating.combining(groupRatings, mine: library.ratings.row(forShow: showID), userID: user.id)
+    }
+
+    public var isOnWatchlist: Bool {
+        library.watchlist.contains(showID: showID)
+    }
+
+    public var rewatches: [ShowRewatch] {
+        library.rewatches.rewatches.filter { $0.showID == showID }
+    }
+
+    public var lists: [ShowListSummary] {
+        library.lists.lists
+    }
+
+    public var undo: UndoSlot {
+        library.undo
+    }
+
+    /// The show's page in the web app, for sharing.
+    public var shareURL: URL? {
+        URL(string: ShowDetailConstants.showLinkBase + String(showID))
+    }
+
+    /// The air date the app trusts for an episode: TVmaze's correction when there is one, else TMDB's.
+    public func airDate(of episode: TmdbEpisode) -> String? {
+        AirDates.effective(for: episode, corrected: correctedAirDates)
+    }
+
+    /// True once an episode has aired, or when nobody knows when it airs.
+    public func hasAired(_ episode: TmdbEpisode) -> Bool {
+        guard let airDate = airDate(of: episode) else { return true }
+        return !AirDates.isFuture(airDate, now: services.now())
+    }
+
+    public func isOnList(_ listID: UUID) -> Bool {
+        library.lists.membership.contains(listID)
+    }
+
+    public func dismissError() {
+        errorMessage = nil
+    }
+
+    /// Loads the show, then the member's progress, the opening season, and everything around it at once.
+    public func load() async {
+        phase = .loading
+        loadError = nil
+        do {
+            show = try await services.catalog.showDetail(id: showID)
+        } catch {
+            loadError = DataError.message(for: error)
+            phase = .failed
+            return
+        }
+        if library.watched.phase(forShow: showID) != .loaded { await library.watched.load(showID: showID) }
+        phase = .loaded
+        let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
+        selectedSeason = opening
+        await withDiscardingTaskGroup { group in
+            if let opening { group.addTask { await self.loadSeason(opening) } }
+            group.addTask { await self.loadStatuses() }
+            group.addTask { await self.loadScores() }
+            group.addTask { await self.loadStreaming() }
+            group.addTask { await self.loadRatings() }
+            group.addTask { await self.loadLists() }
+        }
+    }
+
+    /// Shows a season, loading its episodes the first time.
+    public func selectSeason(_ number: Int) async {
+        selectedSeason = number
+        guard seasonDetails[number] == nil else { return }
+        await loadSeason(number)
+    }
+
+    func loadSeason(_ number: Int) async {
+        seasonError = nil
+        do {
+            seasonDetails[number] = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
+        } catch {
+            seasonError = DataError.message(for: error)
+        }
+    }
+
+    private func loadStatuses() async {
+        await library.loadStatuses()
+    }
+
+    private func loadScores() async {
+        let imdbID = show?.externalIDs?.imdbID
+        async let ratings = services.omdb.externalRatings(imdbID: imdbID)
+        async let corrected = services.tvmaze.correctedAirDates(imdbID: imdbID)
+        externalRatings = await ratings
+        correctedAirDates = await corrected
+    }
+
+    private func loadRatings() async {
+        do {
+            async let group = services.showRatings.fetchForShow(showID: showID)
+            async let seasons = services.seasonRatings.fetchForShow(showID: showID)
+            groupRatings = try await group
+            let mine = try await seasons.map(\.row).filter { $0.userID == user.id }
+            seasonRatings = Dictionary(mine.map { ($0.seasonNumber, $0) }) { first, _ in first }
+        } catch {
+            logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func loadLists() async {
+        if library.lists.phase.needsLoad { await library.lists.load() }
+        await library.lists.loadMembership(showID: showID)
+    }
+
+    /// Shows a failed change's message, if the change failed.
+    func report(_ succeeded: Bool, _ message: String?) {
+        guard !succeeded else { return }
+        errorMessage = message ?? String(localized: "That didn't save. Try again.", bundle: .module)
+    }
+}
