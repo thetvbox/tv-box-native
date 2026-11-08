@@ -4,7 +4,7 @@ import Foundation
 nonisolated enum NotificationsConstants {
     static let fetchLimit = 30
     static let staleSeenInterval: TimeInterval = 86_400
-    static let promptDismissedKey = "tvbox.notifications.promptDismissed"
+    static let alertsRequestedKey = "tvbox.notifications.alertsRequested"
     static let hexByteFormat = "%02x"
     static let previousDay = -1
 

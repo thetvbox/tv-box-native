@@ -2,12 +2,11 @@ import Foundation
 import Observation
 import os
 
-/// Push notifications for the signed-in member: quiet delivery from the start, the banner prompt, and this phone's APNs token.
+/// Push notifications for the signed-in member: the system permission prompt once the account is ready, and this phone's APNs token.
 @MainActor
 @Observable
 public final class PushModel {
     public private(set) var authorization: PushAuthorization = .notDetermined
-    private(set) var isPromptDismissed: Bool
 
     @ObservationIgnored private let permission: any NotificationPermission
     @ObservationIgnored private let devices: any PushDeviceBackend
@@ -30,20 +29,15 @@ public final class PushModel {
         self.registrar = registrar
         self.environment = environment
         self.defaults = defaults
-        isPromptDismissed = defaults.bool(forKey: NotificationsConstants.promptDismissedKey)
     }
 
-    /// True while Home should invite the member to turn on banners.
-    public var showsPrompt: Bool {
-        !isPromptDismissed && (authorization == .notDetermined || authorization == .provisional)
-    }
-
-    /// On sign-in: starts quiet delivery without a prompt, then asks iOS for this phone's token.
+    /// On sign-in: shows iOS's own notification prompt the first time (and once to anyone still on quiet delivery), then registers.
     public func accountReady() async {
         signedIn = true
         authorization = await permission.status()
-        if authorization == .notDetermined {
-            authorization = await permission.requestQuietDelivery()
+        let askedBefore = defaults.bool(forKey: NotificationsConstants.alertsRequestedKey)
+        if authorization == .notDetermined || (authorization == .provisional && !askedBefore) {
+            await requestAlerts()
         }
         registerIfAllowed()
     }
@@ -54,17 +48,15 @@ public final class PushModel {
         if signedIn { registerIfAllowed() }
     }
 
-    /// Asks for banners and sounds, from the card on Home or from Settings.
+    /// Shows iOS's notification prompt from Settings, for anyone who hasn't answered it yet.
     public func turnOn() async {
-        authorization = await permission.requestAlerts()
-        dismissPrompt()
+        await requestAlerts()
         registerIfAllowed()
     }
 
-    /// Hides the card on Home for good.
-    public func dismissPrompt() {
-        isPromptDismissed = true
-        defaults.set(true, forKey: NotificationsConstants.promptDismissedKey)
+    private func requestAlerts() async {
+        authorization = await permission.requestAlerts()
+        defaults.set(true, forKey: NotificationsConstants.alertsRequestedKey)
     }
 
     /// Saves the token APNs gave this phone for the signed-in member.

@@ -39,10 +39,11 @@ struct PushDeviceBackendTests {
 
     @Test func theOfflineServicesAnswerWithoutTheNetwork() async throws {
         let permission = OfflineNotificationPermission()
-        #expect(await permission.status() == .provisional)
-        #expect(await permission.requestQuietDelivery() == .provisional)
+        #expect(await permission.status() == .notDetermined)
         #expect(await permission.requestAlerts() == .authorized)
-        #expect(await OfflineNotificationPermission(answer: .denied).status() == .denied)
+        #expect(await permission.status() == .authorized)
+        let denied = OfflineNotificationPermission(answer: .denied)
+        #expect(await denied.requestAlerts() == .denied)
 
         let devices = OfflinePushDeviceBackend()
         try await devices.register(token: "0aff", environment: .sandbox)

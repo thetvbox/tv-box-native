@@ -30,18 +30,16 @@ struct PushModelTests {
         )
     }
 
-    @Test func aNewMemberGetsQuietDeliveryWithoutAPromptAndThePhoneRegisters() async {
+    @Test func aNewMemberSeesTheSystemPromptOnceTheAccountIsReadyAndThePhoneRegisters() async {
         let permission = FakePermission(status: .notDetermined)
         let registrar = FakeRegistrar()
         let model = makeModel(permission, registrar: registrar)
 
         await model.accountReady()
 
-        #expect(model.authorization == .provisional)
-        #expect(permission.quietRequests == 1)
-        #expect(permission.alertRequests == 0)
+        #expect(model.authorization == .authorized)
+        #expect(permission.alertRequests == 1)
         #expect(registrar.registrations == 1)
-        #expect(model.showsPrompt)
     }
 
     @Test func aMemberWhoTurnedNotificationsOffIsNotAskedOrRegistered() async {
@@ -51,30 +49,29 @@ struct PushModelTests {
 
         await model.accountReady()
 
-        #expect(permission.quietRequests == 0)
+        #expect(permission.alertRequests == 0)
         #expect(registrar.registrations == 0)
-        #expect(!model.showsPrompt)
     }
 
-    @Test func turningOnAsksForBannersAndHidesTheCardForGood() async {
+    @Test func aMemberOnQuietDeliveryIsAskedOnceAndNeverAgain() async {
         let defaults = freshDefaults()
-        let model = makeModel(FakePermission(status: .provisional), defaults: defaults)
+        let declined = FakePermission(status: .provisional, answersAlerts: .provisional)
+        await makeModel(declined, defaults: defaults).accountReady()
+        await makeModel(declined, defaults: defaults).accountReady()
+
+        #expect(declined.alertRequests == 1)
+    }
+
+    @Test func settingsCanShowThePromptToSomeoneWhoHasNotAnswered() async {
+        let permission = FakePermission(status: .provisional, answersAlerts: .provisional)
+        let defaults = freshDefaults()
+        let model = makeModel(permission, defaults: defaults)
         await model.accountReady()
+        permission.answer = .notDetermined
 
         await model.turnOn()
 
-        #expect(model.authorization == .authorized)
-        #expect(!model.showsPrompt)
-        #expect(makeModel(FakePermission(status: .provisional), defaults: defaults).isPromptDismissed)
-    }
-
-    @Test func dismissingTheCardKeepsQuietDelivery() async {
-        let model = makeModel(FakePermission(status: .provisional))
-        await model.accountReady()
-
-        model.dismissPrompt()
-
-        #expect(!model.showsPrompt)
+        #expect(permission.alertRequests == 2)
         #expect(model.authorization == .provisional)
     }
 
@@ -182,14 +179,14 @@ struct PushModelTests {
 private final class FakePermission: NotificationPermission {
     private struct State {
         var status: PushAuthorization
-        var quietRequests = 0
+        var alertAnswer: PushAuthorization
         var alertRequests = 0
     }
 
     private let state: Mutex<State>
 
-    init(status: PushAuthorization) {
-        state = Mutex(State(status: status))
+    init(status: PushAuthorization, answersAlerts: PushAuthorization = .authorized) {
+        state = Mutex(State(status: status, alertAnswer: answersAlerts))
     }
 
     var answer: PushAuthorization {
@@ -197,25 +194,16 @@ private final class FakePermission: NotificationPermission {
         set { state.withLock { $0.status = newValue } }
     }
 
-    var quietRequests: Int { state.withLock { $0.quietRequests } }
     var alertRequests: Int { state.withLock { $0.alertRequests } }
 
     func status() async -> PushAuthorization {
         answer
     }
 
-    func requestQuietDelivery() async -> PushAuthorization {
-        state.withLock { state in
-            state.quietRequests += 1
-            state.status = .provisional
-            return state.status
-        }
-    }
-
     func requestAlerts() async -> PushAuthorization {
         state.withLock { state in
             state.alertRequests += 1
-            state.status = .authorized
+            state.status = state.alertAnswer
             return state.status
         }
     }

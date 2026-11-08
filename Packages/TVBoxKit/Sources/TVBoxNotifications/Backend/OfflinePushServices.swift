@@ -1,23 +1,23 @@
 import Foundation
+import Synchronization
 
-/// A fixed permission answer for UI tests and previews.
-public nonisolated struct OfflineNotificationPermission: NotificationPermission {
-    private let answer: PushAuthorization
+/// A permission for UI tests and previews that starts unanswered and says yes when asked.
+public nonisolated final class OfflineNotificationPermission: NotificationPermission {
+    private let answer: Mutex<PushAuthorization>
 
-    public init(answer: PushAuthorization = .provisional) {
-        self.answer = answer
+    public init(answer: PushAuthorization = .notDetermined) {
+        self.answer = Mutex(answer)
     }
 
     public func status() async -> PushAuthorization {
-        answer
-    }
-
-    public func requestQuietDelivery() async -> PushAuthorization {
-        answer
+        answer.withLock { $0 }
     }
 
     public func requestAlerts() async -> PushAuthorization {
-        .authorized
+        answer.withLock { answer in
+            if answer == .notDetermined || answer == .provisional { answer = .authorized }
+            return answer
+        }
     }
 }
 
