@@ -21,15 +21,13 @@ struct SeasonProgressTests {
         let progress = try #require(SeasonProgressCalculator.compute(seasons: seasons([1: 10, 2: 8, 3: 6]), watchedBySeason: [1: 10, 2: 3]))
 
         #expect(progress.currentSeasonNumber == 2)
-        #expect(progress.currentSeasonWatched == 3)
-        #expect(progress.currentSeasonTotal == 8)
+        #expect(progress.segments[1] == SeasonSegment(seasonNumber: 2, watched: 3, total: 8))
         #expect(progress.segments.map(\.seasonNumber) == [1, 2, 3])
     }
 
     @Test func whenEverythingIsWatchedTheCurrentSeasonIsTheLast() throws {
         let progress = try #require(SeasonProgressCalculator.compute(seasons: seasons([1: 2, 2: 2]), watchedBySeason: [1: 2, 2: 2]))
         #expect(progress.currentSeasonNumber == 2)
-        #expect(progress.currentSeasonWatched == 2)
     }
 
     @Test func specialsAndEmptySeasonsAreLeftOut() throws {

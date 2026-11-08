@@ -4,7 +4,7 @@ schemes:
 retain_codable_properties: true
 report_exclude:
   - tv-box-native/Core/Secrets.swift
-  # Parts of the data layer no screen uses yet (Show Detail and Search use the rest); narrow this as Phases 4-8 use each part.
+  # Parts of the data layer no screen uses yet (Home, Show Detail, and Search use the rest); narrow this as Phases 5-8 use each part.
   - Packages/TVBoxKit/Sources/TVBoxData/Derivations/*.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Backend/ListsBackend.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Backend/Pagination.swift
@@ -31,15 +31,12 @@ report_exclude:
   - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbImage.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbService.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Network/TvmazeService.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Progress/AirDates.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Progress/NextEpisodeResolver.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Progress/SeasonProgress.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Seasons/SeasonSplits.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Seasons/ShowCatalog.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListItemsStore.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListsStore.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Stores/RewatchStore.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Streaming/ProviderRules.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Streaming/StreamingResolver.swift
   # The UI tests' offline backends implement whole data-layer protocols, including parts no screen calls yet; same open item.
   - tv-box-native/App/Offline/*.swift

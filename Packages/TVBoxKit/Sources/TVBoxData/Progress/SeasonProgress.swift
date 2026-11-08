@@ -15,8 +15,6 @@ public nonisolated struct SeasonSegment: Equatable, Sendable {
 public nonisolated struct SeasonProgress: Equatable, Sendable {
     public let segments: [SeasonSegment]
     public let currentSeasonNumber: Int
-    public let currentSeasonWatched: Int
-    public let currentSeasonTotal: Int
 }
 
 /// Works out how far through each season of a show a user is.
@@ -37,9 +35,7 @@ public nonisolated enum SeasonProgressCalculator {
         guard let current = segments.first(where: { $0.watched < $0.total }) ?? segments.last else { return nil }
         return SeasonProgress(
             segments: segments,
-            currentSeasonNumber: current.seasonNumber,
-            currentSeasonWatched: current.watched,
-            currentSeasonTotal: current.total
+            currentSeasonNumber: current.seasonNumber
         )
     }
 }

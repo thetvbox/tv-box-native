@@ -16,7 +16,8 @@ nonisolated struct ProviderResolution: Equatable, Sendable {
 public actor StreamingResolver {
     private let tmdb: any TmdbService
     private let overrides: any StreamingOverrideBackend
-    private var cache: [CacheKey: ProviderResolution] = [:]
+    /// Answers by region, then by show.
+    private var cache: [String: [Int: ProviderResolution]] = [:]
     private var invalidations: [Int: Int] = [:]
 
     public init(tmdb: any TmdbService, overrides: any StreamingOverrideBackend) {
@@ -28,24 +29,24 @@ public actor StreamingResolver {
     public func platforms(for showIDs: [Int], region: String) async -> [Int: ResolvedProvider] {
         await resolve(showIDs, region: region)
         return Dictionary(uniqueKeysWithValues: Set(showIDs).compactMap { id in
-            cache[CacheKey(showID: id, region: region)]?.best.map { (id, $0) }
+            cache[region]?[id]?.best.map { (id, $0) }
         })
     }
 
     /// Every provider each show streams on, for "is this on Netflix" filtering.
     public func platformNames(for showIDs: [Int], region: String) async -> [Int: Set<String>] {
         await resolve(showIDs, region: region)
-        return Dictionary(uniqueKeysWithValues: Set(showIDs).map { ($0, cache[CacheKey(showID: $0, region: region)]?.names ?? []) })
+        return Dictionary(uniqueKeysWithValues: Set(showIDs).map { ($0, cache[region]?[$0]?.names ?? []) })
     }
 
     /// Forgets every cached answer for a show, in all regions.
     public func invalidate(showID: Int) {
         invalidations[showID, default: 0] += 1
-        cache = cache.filter { $0.key.showID != showID }
+        for region in cache.keys { cache[region]?[showID] = nil }
     }
 
     private func resolve(_ showIDs: [Int], region: String) async {
-        let missing = Set(showIDs).filter { cache[CacheKey(showID: $0, region: region)] == nil }
+        let missing = Set(showIDs).filter { cache[region]?[$0] == nil }
         guard !missing.isEmpty else { return }
 
         let generations = invalidations
@@ -63,7 +64,7 @@ public actor StreamingResolver {
             return results
         }
         for (id, resolution) in resolved where invalidations[id, default: 0] == generations[id, default: 0] {
-            cache[CacheKey(showID: id, region: region)] = resolution
+            cache[region, default: [:]][id] = resolution
         }
     }
 
@@ -86,9 +87,4 @@ public actor StreamingResolver {
             names: ProviderRules.streamingNames(in: regionData)
         )
     }
-}
-
-private nonisolated struct CacheKey: Hashable, Sendable {
-    let showID: Int
-    let region: String
 }
