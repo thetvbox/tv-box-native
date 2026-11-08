@@ -76,24 +76,58 @@ struct SearchModelTests {
     }
 
     @Test func anAnswerThatArrivesAfterANewerQueryIsDropped() async {
-        tmdb.configure { $0.shows = shows }
+        let gate = AsyncGate()
+        tmdb.configure { answers in
+            answers.shows = shows
+            answers.searchGate = gate
+        }
         let model = makeModel()
 
         let stale = Task { await model.search("sev") }
-        stale.cancel()
+        #expect(await eventually { model.resultsPhase == .loading })
+        await model.search("bear")
+        tmdb.configure { $0.shows = [] }
+        await gate.open()
         await stale.value
 
-        #expect(model.results.isEmpty)
+        #expect(model.searchedQuery == "bear")
+        #expect(model.results.count == 2)
     }
 
     @Test func aFailureThatArrivesAfterANewerQueryIsDropped() async {
-        tmdb.configure { $0.failure = .notFound }
+        let gate = AsyncGate()
+        tmdb.configure { answers in
+            answers.shows = shows
+            answers.searchGate = gate
+        }
         let model = makeModel()
 
         let stale = Task { await model.search("sev") }
-        stale.cancel()
+        #expect(await eventually { model.resultsPhase == .loading })
+        await model.search("bear")
+        tmdb.configure { $0.failure = .notFound }
+        await gate.open()
         await stale.value
 
         #expect(model.errorMessage == nil)
+        #expect(model.resultsPhase == .loaded)
+    }
+
+    @Test func aSearchWithNothingNewerLandsEvenIfItsTaskIsCancelled() async {
+        let gate = AsyncGate()
+        tmdb.configure { answers in
+            answers.shows = shows
+            answers.searchGate = gate
+        }
+        let model = makeModel()
+
+        let search = Task { await model.search("sev") }
+        #expect(await eventually { model.resultsPhase == .loading })
+        search.cancel()
+        await gate.open()
+        await search.value
+
+        #expect(model.resultsPhase == .loaded)
+        #expect(model.results.count == 2)
     }
 }

@@ -13,6 +13,10 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
         public var failure: DataError?
+        /// Holds the next search until it opens; later searches answer at once.
+        public var searchGate: AsyncGate?
+        /// Holds the next discover request until it opens; later ones answer at once.
+        public var discoverGate: AsyncGate?
     }
 
     private let state = Mutex(Answers())
@@ -48,7 +52,12 @@ public final class FakeTmdbService: TmdbService, Sendable {
     }
 
     public func searchShows(query: String) async throws -> [TmdbShowSummary] {
-        try answer { $0.shows }
+        let gate = state.withLock { answers in
+            defer { answers.searchGate = nil }
+            return answers.searchGate
+        }
+        await gate?.wait()
+        return try answer { $0.shows }
     }
 
     public func trendingShows() async throws -> [TmdbShowSummary] {
@@ -79,6 +88,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         discoverRequests.withLock { $0.append(DiscoverRequest(providerIDs: providerIDs, genreIDs: genreIDs, region: region)) }
+        let gate = state.withLock { answers in
+            defer { answers.discoverGate = nil }
+            return answers.discoverGate
+        }
+        await gate?.wait()
         return try answer { $0.discovered }
     }
 }

@@ -95,14 +95,34 @@ struct SearchFilteringTests {
         #expect(model.browsed.isEmpty)
     }
 
-    @Test func aBrowseCancelledByNewerFiltersLeavesNothingBehind() async {
+    @Test func aBrowseReplacedByNewerFiltersIsDropped() async {
+        let gate = AsyncGate()
+        tmdb.configure { $0.discoverGate = gate }
         let model = makeModel()
+
         let stale = Task { await model.browse([.genre(drama)]) }
-        stale.cancel()
+        #expect(await eventually { model.browsePhase == .loading })
+        await model.browse([])
+        await gate.open()
         await stale.value
 
+        #expect(model.browsePhase == .idle)
         #expect(model.browsed.isEmpty)
-        #expect(model.browsePhase != .loaded)
+    }
+
+    @Test func aBrowseWithNothingNewerLandsEvenIfItsTaskIsCancelled() async {
+        let gate = AsyncGate()
+        tmdb.configure { $0.discoverGate = gate }
+        let model = makeModel()
+
+        let browse = Task { await model.browse([.genre(drama)]) }
+        #expect(await eventually { model.browsePhase == .loading })
+        browse.cancel()
+        await gate.open()
+        await browse.value
+
+        #expect(model.browsePhase == .loaded)
+        #expect(model.browsed.map(\.id) == [2, 3])
     }
 
     @Test func whileSearchingTheFiltersWorkOnTheMatches() async {

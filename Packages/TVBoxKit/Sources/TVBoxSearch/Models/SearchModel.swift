@@ -25,6 +25,9 @@ public final class SearchModel {
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private let sleep: Sleeper
     @ObservationIgnored private var providers: [TmdbProviderListItem] = []
+    @ObservationIgnored private var latestQuery = ""
+    @ObservationIgnored private var inFlight: Task<[TmdbShowSummary], any Error>?
+    @ObservationIgnored private var latestBrowse: [String] = []
 
     public init(
         services: SearchServices,
@@ -100,8 +103,10 @@ public final class SearchModel {
         platformNames.merge(found) { _, new in new }
     }
 
-    /// Browses TMDB's most popular shows for the filters when nothing is typed, so a filter reaches the whole catalog.
+    /// Browses TMDB's popular shows for the filters when nothing is typed, reaching the whole catalog; only the newest answer lands.
     public func browse(_ filters: [SearchFacet]) async {
+        let key = filters.map(\.id)
+        latestBrowse = key
         guard !filters.isEmpty else {
             browsed = []
             browsePhase = .idle
@@ -114,25 +119,27 @@ public final class SearchModel {
             return
         }
         browsePhase = .loading
-        do {
-            let found = try await services.tmdb.discoverShows(
-                providerIDs: request.providerIDs,
-                genreIDs: request.genreIDs,
-                region: services.region
-            )
-            guard !Task.isCancelled else { return }
+        let tmdb = services.tmdb
+        let region = services.region
+        let answer = await Task {
+            try await tmdb.discoverShows(providerIDs: request.providerIDs, genreIDs: request.genreIDs, region: region)
+        }.result
+        guard key == latestBrowse else { return }
+        switch answer {
+        case .success(let found):
             browsed = found
             browsePhase = .loaded
-        } catch {
-            guard !Task.isCancelled else { return }
+        case .failure:
             browsed = []
             browsePhase = .failed
         }
     }
 
-    /// Searches once typing pauses; a newer query cancels the calling task, so an older answer never lands.
+    /// Searches once typing pauses; only the newest query's answer lands, even if the view's task is cancelled while TMDB answers.
     public func search(_ text: String) async {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        latestQuery = query
+        inFlight?.cancel()
         guard !query.isEmpty else {
             searchedQuery = ""
             results = []
@@ -140,16 +147,20 @@ public final class SearchModel {
             return
         }
         do { try await sleep(pause) } catch { return }
+        guard query == latestQuery else { return }
         searchedQuery = query
         resultsPhase = .loading
         errorMessage = nil
-        do {
-            let found = try await services.tmdb.searchShows(query: query)
-            guard !Task.isCancelled else { return }
+        let tmdb = services.tmdb
+        let request = Task { try await tmdb.searchShows(query: query) }
+        inFlight = request
+        let answer = await request.result
+        guard query == latestQuery else { return }
+        switch answer {
+        case .success(let found):
             results = found
             resultsPhase = .loaded
-        } catch {
-            guard !Task.isCancelled else { return }
+        case .failure(let error):
             errorMessage = DataError.message(for: error)
             resultsPhase = .failed
         }
