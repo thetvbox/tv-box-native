@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
+import TVBoxData
 import TVBoxNotifications
 import TVBoxOnboarding
 import TVBoxShell
@@ -13,6 +14,7 @@ struct AppEnvironment {
     let appearance: AppearanceStore
     let notifications: NotificationsModel
     let push: PushModel
+    let data: DataServices
     let routes: AppRoutes
 
     init(mode: LaunchMode = .detect()) {
@@ -30,7 +32,8 @@ struct AppEnvironment {
         appLock: AppLock,
         appearance: AppearanceStore,
         notifications: NotificationsModel,
-        push: PushModel
+        push: PushModel,
+        data: DataServices
     ) {
         self.authModel = authModel
         self.profileBackend = profileBackend
@@ -38,6 +41,7 @@ struct AppEnvironment {
         self.appearance = appearance
         self.notifications = notifications
         self.push = push
+        self.data = data
         routes = AppRoutes()
     }
 
@@ -58,7 +62,8 @@ struct AppEnvironment {
                 registrar: SilentRemoteRegistrar(),
                 environment: .sandbox,
                 defaults: defaults
-            )
+            ),
+            data: .offline()
         )
     }
 
@@ -81,6 +86,13 @@ struct AppEnvironment {
                 devices: SupabasePushDeviceBackend(client: client),
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
+            ),
+            data: .live(
+                library: .supabase(client: client),
+                splits: SupabaseSeasonSplitBackend(client: client),
+                overrides: SupabaseStreamingOverrideBackend(client: client),
+                showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
+                seasonRatings: SupabaseSeasonRatingBackend(client: client)
             )
         )
     }

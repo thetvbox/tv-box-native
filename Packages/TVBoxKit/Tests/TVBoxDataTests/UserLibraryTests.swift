@@ -50,6 +50,19 @@ struct UserLibraryTests {
         #expect(library.ratings.phase == .loaded)
     }
 
+    @Test func theSupabaseLibraryReadsTheMembersWatchesFromSupabase() async throws {
+        let server = StubServer { _ in .json("[]") }
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .supabase(client: server.makeClient()))
+
+        await library.watched.load(showID: 7)
+        await library.loadStatuses()
+        await library.lists.load()
+
+        #expect(library.watched.phase(forShow: 7) == .loaded)
+        #expect(library.watchlist.phase == .loaded)
+        #expect(server.requests.contains { $0.path == "/rest/v1/episode_watched" })
+    }
+
     @Test func onlyUnreadOrFailedRowsNeedLoading() {
         #expect(LoadPhase.idle.needsLoad)
         #expect(LoadPhase.failed.needsLoad)

@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 
 /// Where a member's library is read from and saved to.
 public nonisolated struct LibraryBackends: Sendable {
@@ -76,5 +77,21 @@ public final class UserLibrary {
         if dropped.phase.needsLoad { loads.append { [dropped] in await dropped.load() } }
         if rewatches.phase.needsLoad { loads.append { [rewatches] in await rewatches.load() } }
         return loads
+    }
+}
+
+public extension LibraryBackends {
+    /// Every library backend reading and writing the member's Supabase tables.
+    static func supabase(client: SupabaseClient) -> LibraryBackends {
+        LibraryBackends(
+            watched: SupabaseWatchedBackend(client: client),
+            ratings: SupabaseShowRowBackend<ShowRating>(client: client),
+            watchlist: SupabaseShowRowBackend<WatchlistItem>(client: client),
+            started: SupabaseShowRowBackend<ShowStarted>(client: client),
+            dismissed: SupabaseShowRowBackend<ShowDismissed>(client: client),
+            dropped: SupabaseShowRowBackend<ShowDropped>(client: client),
+            rewatches: SupabaseRewatchBackend(client: client),
+            lists: SupabaseListsBackend(client: client)
+        )
     }
 }

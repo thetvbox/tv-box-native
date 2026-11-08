@@ -23,7 +23,8 @@ let package = Package(
         .library(name: "TVBoxAuth", targets: ["TVBoxAuth"]),
         .library(name: "TVBoxShell", targets: ["TVBoxShell"]),
         .library(name: "TVBoxNotifications", targets: ["TVBoxNotifications"]),
-        .library(name: "TVBoxShowDetail", targets: ["TVBoxShowDetail"])
+        .library(name: "TVBoxShowDetail", targets: ["TVBoxShowDetail"]),
+        .library(name: "TVBoxSearch", targets: ["TVBoxSearch"])
     ],
     dependencies: [
         .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.3")
@@ -56,6 +57,7 @@ let package = Package(
         ),
         .target(name: "TVBoxShell", resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxNotifications", dependencies: [supabase], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(name: "TVBoxSearch", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(
             name: "TVBoxShowDetail",
             dependencies: ["TVBoxCore", "TVBoxData"],
@@ -72,7 +74,8 @@ let package = Package(
         .testTarget(name: "TVBoxAuthTests", dependencies: ["TVBoxAuth", "TVBoxOnboarding", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxShellTests", dependencies: ["TVBoxShell"]),
         .testTarget(name: "TVBoxNotificationsTests", dependencies: ["TVBoxNotifications", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"])
+        .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxSearchTests", dependencies: ["TVBoxSearch", "TVBoxData", "TVBoxTestSupport"])
     ],
     swiftLanguageModes: [.v6]
 )

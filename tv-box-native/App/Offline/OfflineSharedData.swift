@@ -1,0 +1,86 @@
+import Foundation
+import Synchronization
+import TVBoxData
+
+/// The group's streaming corrections kept in memory for UI tests.
+nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBackend {
+    private let overrides = Mutex<[Int: StreamingOverride]>([:])
+
+    func fetch(showID: Int) async throws -> StreamingOverride? {
+        overrides.withLock { $0[showID] }
+    }
+
+    func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
+        overrides.withLock { stored in stored.filter { showIDs.contains($0.key) } }
+    }
+
+    func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride {
+        let fields: [String: Any] = [
+            "id": UUID().uuidString, "show_id": showID, "provider_id": provider.id as Any? ?? NSNull(),
+            "provider_name": provider.name, "provider_logo_path": provider.logoPath as Any? ?? NSNull(),
+            "updated_by": updatedBy.uuidString, "updated_at": OfflineRows.timestamp(.now)
+        ]
+        guard let stored = OfflineRows.decode(StreamingOverride.self, fields) else { throw DataError.unreadableResponse }
+        overrides.withLock { $0[showID] = stored }
+        return stored
+    }
+
+    func clear(showID: Int) async throws {
+        overrides.withLock { $0[showID] = nil }
+    }
+}
+
+/// Lists and their shows kept in memory for UI tests.
+nonisolated final class OfflineListsBackend: ListsBackend {
+    private struct Stored {
+        var lists: [ShowList] = []
+        var items: [ShowListItem] = []
+    }
+
+    private let state = Mutex(Stored())
+
+    func fetchLists(userID: UUID) async throws -> [ShowListSummary] {
+        state.withLock { stored in
+            stored.lists.map { list in ShowListSummary(list: list, itemCount: stored.items.count { $0.listID == list.id }) }
+        }
+    }
+
+    func fetchList(id: UUID) async throws -> ShowList? {
+        state.withLock { $0.lists.first { $0.id == id } }
+    }
+
+    func fetchItems(listID: UUID) async throws -> [ShowListItem] {
+        state.withLock { $0.items.filter { $0.listID == listID } }
+    }
+
+    func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
+        state.withLock { Set($0.items.filter { $0.showID == showID }.map(\.listID)) }
+    }
+
+    func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+        let now = OfflineRows.timestamp(.now)
+        let fields: [String: Any] = [
+            "id": UUID().uuidString, "user_id": userID.uuidString, "name": name,
+            "description": description as Any? ?? NSNull(), "created_at": now, "updated_at": now
+        ]
+        guard let list = OfflineRows.decode(ShowList.self, fields) else { throw DataError.unreadableResponse }
+        state.withLock { $0.lists.insert(list, at: 0) }
+        return list
+    }
+
+    func deleteList(id: UUID) async throws {
+        state.withLock { stored in
+            stored.lists.removeAll { $0.id == id }
+            stored.items.removeAll { $0.listID == id }
+        }
+    }
+
+    func addShow(_ item: ShowListItem) async throws -> ShowListItem {
+        state.withLock { $0.items.append(item) }
+        return item
+    }
+
+    func removeShow(listID: UUID, showID: Int) async throws {
+        state.withLock { $0.items.removeAll { $0.listID == listID && $0.showID == showID } }
+    }
+}
