@@ -84,7 +84,7 @@ struct SearchModelTests {
         let model = makeModel()
 
         let stale = Task { await model.search("sev") }
-        #expect(await eventually { model.resultsPhase == .loading })
+        #expect(await eventuallyHeld(at: gate))
         await model.search("bear")
         tmdb.configure { $0.shows = [] }
         await gate.open()
@@ -103,7 +103,7 @@ struct SearchModelTests {
         let model = makeModel()
 
         let stale = Task { await model.search("sev") }
-        #expect(await eventually { model.resultsPhase == .loading })
+        #expect(await eventuallyHeld(at: gate))
         await model.search("bear")
         tmdb.configure { $0.failure = .notFound }
         await gate.open()
@@ -122,7 +122,7 @@ struct SearchModelTests {
         let model = makeModel()
 
         let search = Task { await model.search("sev") }
-        #expect(await eventually { model.resultsPhase == .loading })
+        #expect(await eventuallyHeld(at: gate))
         search.cancel()
         await gate.open()
         await search.value

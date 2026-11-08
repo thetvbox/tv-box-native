@@ -101,7 +101,7 @@ struct SearchFilteringTests {
         let model = makeModel()
 
         let stale = Task { await model.browse([.genre(drama)]) }
-        #expect(await eventually { model.browsePhase == .loading })
+        #expect(await eventuallyHeld(at: gate))
         await model.browse([])
         await gate.open()
         await stale.value
@@ -116,7 +116,7 @@ struct SearchFilteringTests {
         let model = makeModel()
 
         let browse = Task { await model.browse([.genre(drama)]) }
-        #expect(await eventually { model.browsePhase == .loading })
+        #expect(await eventuallyHeld(at: gate))
         browse.cancel()
         await gate.open()
         await browse.value
