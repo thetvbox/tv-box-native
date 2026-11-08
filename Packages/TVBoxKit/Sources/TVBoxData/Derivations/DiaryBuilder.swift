@@ -12,7 +12,7 @@ public nonisolated enum DiaryBuilder {
         var mergeTargets: [DayKey: Int] = [:]
 
         for (key, rows) in watchedGroups(watched, calendar: calendar) {
-            entries.append(watchedEntry(rows, calendar: calendar))
+            entries.append(watchedEntry(rows, on: key))
             mergeTargets[key] = entries.count - 1
         }
         for rewatch in rewatches {
@@ -64,13 +64,13 @@ public nonisolated enum DiaryBuilder {
         return order.compactMap { key in groups[key].map { (key, $0) } }
     }
 
-    private static func watchedEntry(_ rows: [EpisodeWatched], calendar: Calendar) -> DatedEntry {
+    /// One show's episodes watched on one day, as a single entry.
+    private static func watchedEntry(_ rows: [EpisodeWatched], on key: DayKey) -> DatedEntry {
         let latest = rows.reduce(rows[0]) { $1.watchedAt > $0.watchedAt ? $1 : $0 }
-        let day = calendar.startOfDay(for: latest.watchedAt)
         return DatedEntry(
             at: latest.watchedAt,
             entry: DiaryEntry(
-                id: "watched-\(latest.showID)-\(Int(day.timeIntervalSince1970))",
+                id: "watched-\(key.showID)-\(Int(key.day.timeIntervalSince1970))",
                 kind: .watched,
                 show: ShowRef(id: latest.showID, name: latest.showName, posterPath: latest.showPosterPath),
                 at: latest.watchedAt,
@@ -129,6 +129,7 @@ private nonisolated struct DatedEntry {
     var entry: DiaryEntry
 }
 
+/// One show on one day, the unit the diary merges watches, rewatches, and ratings by.
 private nonisolated struct DayKey: Hashable, Sendable {
     let showID: Int
     let day: Date

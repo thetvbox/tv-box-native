@@ -2,14 +2,14 @@ import Foundation
 import Supabase
 
 /// Stores lists in `show_lists` and their shows in `show_list_items`.
-public nonisolated final class SupabaseListsBackend: ListsBackend {
+nonisolated final class SupabaseListsBackend: ListsBackend {
     private let client: SupabaseClient
 
-    public init(client: SupabaseClient) {
+    init(client: SupabaseClient) {
         self.client = client
     }
 
-    public func fetchLists(userID: UUID) async throws -> [ShowListSummary] {
+    func fetchLists(userID: UUID) async throws -> [ShowListSummary] {
         let rows: [ListWithCount] = try await SupabaseRows.rows(
             client.from(DataSchema.Table.showLists)
                 .select(DataSchema.Select.listsWithCount)
@@ -19,7 +19,7 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
         return rows.map { ShowListSummary(list: $0.list, itemCount: $0.itemCount) }
     }
 
-    public func fetchList(id: UUID) async throws -> ShowList? {
+    func fetchList(id: UUID) async throws -> ShowList? {
         try await client.from(DataSchema.Table.showLists)
             .select()
             .eq(DataSchema.Column.id, value: id)
@@ -28,7 +28,7 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
             .value
     }
 
-    public func fetchItems(listID: UUID) async throws -> [ShowListItem] {
+    func fetchItems(listID: UUID) async throws -> [ShowListItem] {
         try await SupabaseRows.rows(
             client.from(DataSchema.Table.showListItems)
                 .select()
@@ -37,7 +37,7 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
         )
     }
 
-    public func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
+    func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
         let rows: [MembershipRow] = try await SupabaseRows.rows(
             client.from(DataSchema.Table.showListItems)
                 .select(DataSchema.Select.listMembership)
@@ -47,7 +47,7 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
         return Set(rows.map(\.listID))
     }
 
-    public func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+    func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
         try await SupabaseRows.row(
             client.from(DataSchema.Table.showLists)
                 .insert(NewList(userID: userID, name: name, description: description))
@@ -55,14 +55,14 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
         )
     }
 
-    public func deleteList(id: UUID) async throws {
+    func deleteList(id: UUID) async throws {
         try await client.from(DataSchema.Table.showLists)
             .delete(returning: .minimal)
             .eq(DataSchema.Column.id, value: id)
             .execute()
     }
 
-    public func addShow(_ item: ShowListItem) async throws -> ShowListItem {
+    func addShow(_ item: ShowListItem) async throws -> ShowListItem {
         let payload = try SupabaseRows.payload(of: item, nullable: DataSchema.listItemNullableColumns)
         return try await SupabaseRows.row(
             client.from(DataSchema.Table.showListItems)
@@ -71,7 +71,7 @@ public nonisolated final class SupabaseListsBackend: ListsBackend {
         )
     }
 
-    public func removeShow(listID: UUID, showID: Int) async throws {
+    func removeShow(listID: UUID, showID: Int) async throws {
         try await client.from(DataSchema.Table.showListItems)
             .delete(returning: .minimal)
             .eq(DataSchema.Column.listID, value: listID)

@@ -15,4 +15,7 @@ public nonisolated enum DataLimits {
     public static let discoverPageCount = 2
     public static let specialsSeason = 0
     public static let newEpisodeWindowDays = 7
+    public static let ratingStep = 0.5
+    public static let maximumRating = 5.0
+    public static let minutesPerHour = 60
 }
