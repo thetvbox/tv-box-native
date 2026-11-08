@@ -24,14 +24,15 @@ final class ShowDetailHarness {
     let lists = FakeListsBackend()
     let overrides = FakeStreamingOverrideBackend()
     let seasonRatings = FakeSeasonRatingBackend()
+    let splits = FakeSeasonSplitBackend()
     let user = AppUser.sample()
     lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
         dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists
     ))
 
-    init(corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil) {
-        tvmaze = FakeTvmazeService(corrections: corrections)
+    init(corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, streamerSeasonSizes: [Int]? = nil) {
+        tvmaze = FakeTvmazeService(corrections: corrections, seasonSizes: streamerSeasonSizes)
         omdb = FakeOmdbService(ratings: scores)
         tmdb.configure { answers in
             answers.details[Self.showID] = Self.show
@@ -42,7 +43,7 @@ final class ShowDetailHarness {
     }
 
     func model(now: Date = ShowDetailHarness.today) -> ShowDetailModel {
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: FakeSeasonSplitBackend())
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
@@ -94,15 +95,19 @@ final class ShowDetailHarness {
 
     static let providers = TmdbFixtures.decode(TmdbWatchProviders.self, [
         "id": showID,
-        "results": [region: ["flatrate": [["provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png", "display_priority": 1]]]]
+        "results": [region: ["flatrate": [
+            ["provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png", "display_priority": 1]
+        ]]]
     ])
 
     static let providerList = [
         TmdbFixtures.decode(TmdbProviderListItem.self, [
-            "provider_id": 8, "provider_name": "Netflix", "logo_path": "/netflix.png", "display_priority": 9, "display_priorities": [region: 3]
+            "provider_id": 8, "provider_name": "Netflix", "logo_path": "/netflix.png",
+            "display_priority": 9, "display_priorities": [region: 3]
         ]),
         TmdbFixtures.decode(TmdbProviderListItem.self, [
-            "provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png", "display_priority": 1, "display_priorities": [String: Int]()
+            "provider_id": 350, "provider_name": "Apple TV+", "logo_path": "/apple.png",
+            "display_priority": 1, "display_priorities": [String: Int]()
         ])
     ]
 }

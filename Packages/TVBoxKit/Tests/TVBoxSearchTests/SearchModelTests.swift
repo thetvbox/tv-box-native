@@ -8,8 +8,12 @@ import TVBoxTestSupport
 struct SearchModelTests {
     private let tmdb = FakeTmdbService()
     private let shows = [
-        TmdbFixtures.decode(TmdbShowSummary.self, ["id": 1, "name": "Severance", "poster_path": NSNull(), "first_air_date": "2022-02-18", "vote_average": 8.4]),
-        TmdbFixtures.decode(TmdbShowSummary.self, ["id": 2, "name": "The Bear", "poster_path": "/bear.jpg", "first_air_date": NSNull(), "vote_average": 8.1])
+        TmdbFixtures.decode(TmdbShowSummary.self, [
+            "id": 1, "name": "Severance", "poster_path": NSNull(), "first_air_date": "2022-02-18", "vote_average": 8.4
+        ]),
+        TmdbFixtures.decode(TmdbShowSummary.self, [
+            "id": 2, "name": "The Bear", "poster_path": "/bear.jpg", "first_air_date": NSNull(), "vote_average": 8.1
+        ])
     ]
 
     private func makeModel(sleep: @escaping SearchModel.Sleeper = { _ in }) -> SearchModel {

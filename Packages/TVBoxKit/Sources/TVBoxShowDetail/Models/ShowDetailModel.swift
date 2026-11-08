@@ -52,8 +52,8 @@ public final class ShowDetailModel {
     }
 
     public var progress: SeasonProgress? {
-        let watched = library.watched.episodes(forShow: showID)
-        return SeasonProgressCalculator.compute(seasons: realSeasons, watchedBySeason: SeasonProgressCalculator.countWatchedBySeason(watched))
+        let watchedBySeason = SeasonProgressCalculator.countWatchedBySeason(library.watched.episodes(forShow: showID))
+        return SeasonProgressCalculator.compute(seasons: realSeasons, watchedBySeason: watchedBySeason)
     }
 
     public var tracking: ShowTracking {
@@ -84,10 +84,6 @@ public final class ShowDetailModel {
 
     public var lists: [ShowListSummary] {
         library.lists.lists
-    }
-
-    public var undo: UndoSlot {
-        library.undo
     }
 
     /// The show's page in the web app, for sharing.
@@ -136,6 +132,7 @@ public final class ShowDetailModel {
             group.addTask { await self.loadStreaming() }
             group.addTask { await self.loadRatings() }
             group.addTask { await self.loadLists() }
+            group.addTask { await self.syncSeasonSplits() }
         }
     }
 
@@ -152,6 +149,21 @@ public final class ShowDetailModel {
             seasonDetails[number] = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
         } catch {
             seasonError = DataError.message(for: error)
+        }
+    }
+
+    /// Records season splits TVmaze shows but the group hasn't yet, then reopens the show in the streamer's new numbering.
+    func syncSeasonSplits() async {
+        do {
+            guard try await services.catalog.syncSeasonSplits(showID: showID) else { return }
+            show = try await services.catalog.showDetail(id: showID)
+            seasonDetails = [:]
+            await library.watched.load(showID: showID)
+            let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
+            selectedSeason = opening
+            if let opening { await loadSeason(opening) }
+        } catch {
+            logger.error("Season splits failed to sync: \(error.localizedDescription, privacy: .public)")
         }
     }
 

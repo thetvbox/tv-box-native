@@ -1,5 +1,4 @@
 import Foundation
-import TVBoxCore
 import TVBoxData
 
 extension ShowDetailModel {

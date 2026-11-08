@@ -103,7 +103,7 @@ struct ShowDetailLoadingTests {
         #expect(!model.hasAired(finale))
     }
 
-    @Test func errorsCanBeDismissedAndTheUndoIsTheLibrarysOwn() async {
+    @Test func errorsCanBeDismissed() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()
         harness.watched.failure = TestError()
@@ -113,6 +113,26 @@ struct ShowDetailLoadingTests {
         model.dismissError()
 
         #expect(model.errorMessage == nil)
-        #expect(model.undo === harness.library.undo)
+    }
+
+    @Test func aSplitTvmazeShowsIsRecordedAndTheShowReopensInTheNewNumbering() async {
+        let harness = ShowDetailHarness(streamerSeasonSizes: [3, 1, 1])
+
+        let model = await harness.loadedModel()
+
+        #expect(harness.splits.recorded[ShowDetailHarness.showID]?.isEmpty == false)
+        #expect(model.realSeasons.map(\.seasonNumber) == [1, 2, 3])
+        #expect(model.selectedSeason == 1)
+        #expect(model.selectedSeasonDetail?.episodes.count == 3)
+    }
+
+    @Test func aSplitThatFailsToRecordLeavesTheShowAsItWas() async {
+        let harness = ShowDetailHarness(streamerSeasonSizes: [3, 1, 1])
+        harness.splits.failRecording(with: .notFound)
+
+        let model = await harness.loadedModel()
+
+        #expect(model.realSeasons.map(\.seasonNumber) == [1, 2])
+        #expect(model.phase == .loaded)
     }
 }

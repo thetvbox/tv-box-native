@@ -20,7 +20,8 @@ extension ShowDetailModel {
         guard let show else { return }
         let previous = seasonRatings[number]
         let name = realSeasons.first { $0.seasonNumber == number }?.name
-        let draft = rating.map { SeasonRating.draft(userID: user.id, show: show.ref, season: SeasonRef(number: number, name: name), rating: $0, at: services.now()) }
+        let season = SeasonRef(number: number, name: name)
+        let draft = rating.map { SeasonRating.draft(userID: user.id, show: show.ref, season: season, rating: $0, at: services.now()) }
         seasonRatings[number] = draft
         do {
             if let draft {

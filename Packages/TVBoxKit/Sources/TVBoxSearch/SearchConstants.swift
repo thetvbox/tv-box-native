@@ -2,5 +2,6 @@ import Foundation
 
 /// Timing of Search.
 public nonisolated enum SearchConstants {
-    public static let typingPause: Duration = .milliseconds(350)
+    static let typingPauseMilliseconds = 350
+    public static let typingPause: Duration = .milliseconds(typingPauseMilliseconds)
 }
