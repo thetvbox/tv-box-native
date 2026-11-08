@@ -52,7 +52,7 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
 
     public func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
         if let failure { throw failure }
-        return []
+        return summaries.filter { $0.userID == userID }
     }
 
     public func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {

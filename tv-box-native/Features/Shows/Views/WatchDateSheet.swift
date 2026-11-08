@@ -25,7 +25,7 @@ struct WatchDateSheet: View {
                         onSave(date)
                         dismiss()
                     }
-                    .accessibilityIdentifier(AccessibilityID.ShowDetail.saveDate)
+                    .accessibilityIdentifier(AccessibilityID.WatchDate.save)
                 }
             }
         }

@@ -17,7 +17,7 @@ extension ShowDetailModel {
             let started = ShowStarted.draft(userID: user.id, show: show.ref, totalEpisodes: show.numberOfEpisodes, at: services.now())
             let succeeded = await library.started.save(started)
             report(succeeded, library.started.errorMessage)
-            if succeeded { await resume() }
+            if succeeded { await library.resumeWatching(showID: showID) }
         }
     }
 
@@ -43,12 +43,5 @@ extension ShowDetailModel {
             let message = String(localized: "Dropped \(show.name)", bundle: .module)
             report(await library.dropped.save(dropped, undoMessage: message), library.dropped.errorMessage)
         }
-    }
-
-    /// New progress means the member is watching again: off the watchlist, back in Now Watching, no longer dropped.
-    func resume() async {
-        if library.watchlist.contains(showID: showID) { await library.watchlist.remove(showID: showID) }
-        if library.dismissed.contains(showID: showID) { await library.dismissed.remove(showID: showID) }
-        if library.dropped.contains(showID: showID) { await library.dropped.remove(showID: showID) }
     }
 }

@@ -11,6 +11,11 @@ public nonisolated struct EpisodeInfo: Equatable, Sendable {
         self.name = name
         self.runtimeMinutes = runtimeMinutes
     }
+
+    /// The facts TMDB gives about an episode.
+    public init(_ episode: TmdbEpisode) {
+        self.init(key: episode.key, name: episode.name, runtimeMinutes: episode.runtime)
+    }
 }
 
 /// One episode a user has watched, with the date or an "unknown date" flag.

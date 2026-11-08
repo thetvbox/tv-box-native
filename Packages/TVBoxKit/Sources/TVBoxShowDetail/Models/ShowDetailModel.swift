@@ -38,9 +38,7 @@ public final class ShowDetailModel {
 
     /// The seasons the app shows, without specials or empty seasons, in order.
     public var realSeasons: [TmdbSeasonSummary] {
-        (show?.seasons ?? [])
-            .filter { $0.seasonNumber > ShowDetailConstants.specialsSeason && $0.episodeCount > 0 }
-            .sorted { $0.seasonNumber < $1.seasonNumber }
+        show?.trackedSeasons ?? []
     }
 
     public var selectedSeasonDetail: TmdbSeasonDetail? {
@@ -59,7 +57,7 @@ public final class ShowDetailModel {
     public var tracking: ShowTracking {
         ShowTracking(
             totalEpisodes: show?.numberOfEpisodes,
-            watchedCount: watchedKeys.count { $0.season > ShowDetailConstants.specialsSeason },
+            watchedCount: watchedKeys.count { $0.season > DataLimits.specialsSeason },
             isStarted: library.started.contains(showID: showID),
             isDismissed: library.dismissed.contains(showID: showID),
             isDropped: library.dropped.contains(showID: showID)

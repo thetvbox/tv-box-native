@@ -6,11 +6,15 @@ public nonisolated enum AirDates {
 
     /// True when a `yyyy-MM-dd` date is after today on the viewer's calendar.
     public static func isFuture(_ dateString: String, now: Date = .now, calendar: Calendar = .current) -> Bool {
-        let parts = dateString.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == dateFields.count, parts.allSatisfy({ $0 >= DataLimits.firstValidDatePart }),
-              let target = calendar.date(from: components(for: parts))
-        else { return false }
+        guard let target = day(dateString, calendar: calendar) else { return false }
         return target > calendar.startOfDay(for: now)
+    }
+
+    /// The start of a `yyyy-MM-dd` day on the viewer's calendar, or nil when the text isn't a date.
+    public static func day(_ dateString: String, calendar: Calendar = .current) -> Date? {
+        let parts = dateString.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == dateFields.count, parts.allSatisfy({ $0 >= DataLimits.firstValidDatePart }) else { return nil }
+        return calendar.date(from: components(for: parts))
     }
 
     private static func components(for parts: [Int]) -> DateComponents {

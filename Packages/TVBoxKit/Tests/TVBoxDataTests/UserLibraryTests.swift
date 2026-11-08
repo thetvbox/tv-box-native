@@ -50,6 +50,39 @@ struct UserLibraryTests {
         #expect(library.ratings.phase == .loaded)
     }
 
+    @Test func reloadingReadsEveryStatusAgain() async {
+        let library = makeLibrary()
+        await library.loadStatuses()
+        watchlist.rows = [DataFixtures.watchlistItem(show: 4)]
+
+        await library.loadStatuses()
+        #expect(library.watchlist.rows.isEmpty)
+
+        await library.reloadStatuses()
+        #expect(library.watchlist.contains(showID: 4))
+    }
+
+    @Test func resumingTakesTheShowOffTheWatchlistAndOutOfHiddenAndDropped() async {
+        let started = FakeShowRowBackend<ShowStarted>()
+        let dismissed = FakeShowRowBackend<ShowDismissed>()
+        let dropped = FakeShowRowBackend<ShowDropped>()
+        watchlist.rows = [DataFixtures.watchlistItem(show: 4), DataFixtures.watchlistItem(show: 5)]
+        dismissed.rows = [DataFixtures.dismissed(show: 4)]
+        dropped.rows = [DataFixtures.dropped(show: 4)]
+        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
+            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: started,
+            dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend()
+        ))
+        await library.loadStatuses()
+
+        await library.resumeWatching(showID: 4)
+
+        #expect(library.watchlist.rows.map(\.showID) == [5])
+        #expect(!library.dismissed.contains(showID: 4))
+        #expect(!library.dropped.contains(showID: 4))
+        #expect(library.undo.current == nil)
+    }
+
     @Test func theSupabaseLibraryReadsTheMembersWatchesFromSupabase() async throws {
         let server = StubServer { _ in .json("[]") }
         let library = UserLibrary(userID: DataFixtures.userID, backends: .supabase(client: server.makeClient()))

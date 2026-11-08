@@ -1,0 +1,62 @@
+import Foundation
+
+/// Where a member stands with the next episode of a show they're watching.
+public nonisolated enum UpNextStatus: Equatable, Sendable {
+    /// Out and waiting to be watched; new when it aired in the last week.
+    case ready(TmdbEpisode, isNew: Bool)
+    /// Not out yet: it airs on the day, or on a day nobody has announced.
+    case airs(TmdbEpisode, on: Date?)
+    /// Every episode of the season is watched.
+    case caughtUp
+
+    /// The episode the status is about, if there is one.
+    public var episode: TmdbEpisode? {
+        switch self {
+        case .ready(let episode, _), .airs(let episode, _): episode
+        case .caughtUp: nil
+        }
+    }
+}
+
+/// An episode still to air, and the day it airs.
+public nonisolated struct UpcomingAiring: Equatable, Sendable {
+    public let episode: TmdbEpisode
+    public let day: Date
+}
+
+/// Works out a season's next episode to watch and its next airing, judged by the effective air dates.
+public nonisolated enum UpNext {
+    /// The first unwatched episode of the season and whether it's out yet.
+    public static func status(
+        in season: TmdbSeasonDetail,
+        watched: Set<EpisodeKey>,
+        corrected: [EpisodeKey: String],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> UpNextStatus {
+        let ordered = season.episodes.sorted { $0.episodeNumber < $1.episodeNumber }
+        guard let next = ordered.first(where: { !watched.contains($0.key) }) else { return .caughtUp }
+        let today = calendar.startOfDay(for: now)
+        guard let day = airDay(of: next, corrected: corrected, calendar: calendar) else { return .airs(next, on: nil) }
+        guard day <= today else { return .airs(next, on: day) }
+        let windowStart = calendar.date(byAdding: .day, value: 1 - DataLimits.newEpisodeWindowDays, to: today) ?? today
+        return .ready(next, isNew: day >= windowStart)
+    }
+
+    /// The season's first episode that hasn't aired yet, with the day it airs.
+    public static func nextAiring(
+        in season: TmdbSeasonDetail,
+        corrected: [EpisodeKey: String],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> UpcomingAiring? {
+        guard let episode = AirDates.nextUpcoming(in: season.episodes, corrected: corrected, now: now, calendar: calendar),
+              let day = airDay(of: episode, corrected: corrected, calendar: calendar)
+        else { return nil }
+        return UpcomingAiring(episode: episode, day: day)
+    }
+
+    private static func airDay(of episode: TmdbEpisode, corrected: [EpisodeKey: String], calendar: Calendar) -> Date? {
+        AirDates.effective(for: episode, corrected: corrected).flatMap { AirDates.day($0, calendar: calendar) }
+    }
+}

@@ -23,7 +23,7 @@ struct ShowProgressView: View {
                 }
             }
             if let progress = model.progress {
-                segments(progress.segments)
+                SeasonCapsules(segments: progress.segments)
             }
             Text(summary(tracking))
                 .font(.subheadline)
@@ -40,28 +40,6 @@ struct ShowProgressView: View {
             }
         }
         .sensoryFeedback(.success, trigger: tracking.isFinished) { _, finished in finished }
-    }
-
-    private func segments(_ segments: [SeasonSegment]) -> some View {
-        HStack(spacing: Metrics.progressCapsuleSpacing) {
-            ForEach(segments, id: \.seasonNumber) { segment in
-                Capsule()
-                    .fill(Palette.secondaryFill)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(Palette.accent)
-                            .scaleEffect(x: fraction(segment), y: 1, anchor: .leading)
-                    }
-                    .frame(height: Metrics.progressCapsuleHeight)
-                    .clipShape(.capsule)
-            }
-        }
-        .motionSensitiveAnimation(.snappy, value: segments)
-        .accessibilityHidden(true)
-    }
-
-    private func fraction(_ segment: SeasonSegment) -> CGFloat {
-        segment.total > 0 ? CGFloat(segment.watched) / CGFloat(segment.total) : 0
     }
 
     private func summary(_ tracking: ShowTracking) -> LocalizedStringKey {

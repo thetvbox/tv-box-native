@@ -40,6 +40,23 @@ enum AccessibilityID {
 
     enum Home {
         static let screen = "home.screen"
+        static let nowWatching = "home.now-watching"
+        static let comingUp = "home.coming-up"
+        static let watchlist = "home.watchlist"
+        static let findShow = "home.find-show"
+        static let retry = "home.retry"
+        static let upNext = "home.up-next"
+        static let upNextMark = "home.up-next.mark"
+
+        /// One show's card in Now Watching, such as `home.card.136315`.
+        static func card(_ showID: Int) -> String {
+            "home.card.\(showID)"
+        }
+
+        /// The button that marks a card's next episode watched.
+        static func markNext(_ showID: Int) -> String {
+            "home.mark.\(showID)"
+        }
     }
 
     enum Activity {
@@ -50,7 +67,11 @@ enum AccessibilityID {
         static let screen = "search.screen"
         static let trending = "search.trending"
         static let results = "search.results"
+        static let browse = "search.browse"
         static let retry = "search.retry"
+        static let filters = "search.filters"
+        static let clearFilters = "search.clear-filters"
+        static let clearRecents = "search.clear-recents"
     }
 
     enum ShowDetail {
@@ -68,7 +89,6 @@ enum AccessibilityID {
         static let seasonPicker = "show-detail.season-picker"
         static let seasonMenu = "show-detail.season-menu"
         static let seasonRating = "show-detail.season-rating"
-        static let saveDate = "show-detail.save-date"
         static let newList = "show-detail.new-list"
         static let retry = "show-detail.retry"
 
@@ -76,6 +96,10 @@ enum AccessibilityID {
         static func episode(season: Int, number: Int) -> String {
             "show-detail.episode.\(season)x\(number)"
         }
+    }
+
+    enum WatchDate {
+        static let save = "watch-date.save"
     }
 
     enum Undo {

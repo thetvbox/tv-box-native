@@ -4,6 +4,12 @@ public nonisolated struct SeasonSegment: Equatable, Sendable {
     public let seasonNumber: Int
     public let watched: Int
     public let total: Int
+
+    public init(seasonNumber: Int, watched: Int, total: Int) {
+        self.seasonNumber = seasonNumber
+        self.watched = watched
+        self.total = total
+    }
 }
 
 public nonisolated struct SeasonProgress: Equatable, Sendable {

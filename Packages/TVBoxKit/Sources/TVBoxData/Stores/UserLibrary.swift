@@ -68,14 +68,29 @@ public final class UserLibrary {
         }
     }
 
-    private func pendingStatusLoads() -> [@Sendable () async -> Void] {
+    /// Reads every per-show status again, all at once.
+    public func reloadStatuses() async {
+        let loads = pendingStatusLoads(includingLoaded: true)
+        await withDiscardingTaskGroup { group in
+            for load in loads { group.addTask { await load() } }
+        }
+    }
+
+    /// New progress means the member is watching again: off the watchlist, back in Now Watching, no longer dropped.
+    public func resumeWatching(showID: Int) async {
+        if watchlist.contains(showID: showID) { await watchlist.remove(showID: showID) }
+        if dismissed.contains(showID: showID) { await dismissed.remove(showID: showID) }
+        if dropped.contains(showID: showID) { await dropped.remove(showID: showID) }
+    }
+
+    private func pendingStatusLoads(includingLoaded: Bool = false) -> [@Sendable () async -> Void] {
         var loads: [@Sendable () async -> Void] = []
-        if ratings.phase.needsLoad { loads.append { [ratings] in await ratings.load() } }
-        if watchlist.phase.needsLoad { loads.append { [watchlist] in await watchlist.load() } }
-        if started.phase.needsLoad { loads.append { [started] in await started.load() } }
-        if dismissed.phase.needsLoad { loads.append { [dismissed] in await dismissed.load() } }
-        if dropped.phase.needsLoad { loads.append { [dropped] in await dropped.load() } }
-        if rewatches.phase.needsLoad { loads.append { [rewatches] in await rewatches.load() } }
+        if includingLoaded || ratings.phase.needsLoad { loads.append { [ratings] in await ratings.load() } }
+        if includingLoaded || watchlist.phase.needsLoad { loads.append { [watchlist] in await watchlist.load() } }
+        if includingLoaded || started.phase.needsLoad { loads.append { [started] in await started.load() } }
+        if includingLoaded || dismissed.phase.needsLoad { loads.append { [dismissed] in await dismissed.load() } }
+        if includingLoaded || dropped.phase.needsLoad { loads.append { [dropped] in await dropped.load() } }
+        if includingLoaded || rewatches.phase.needsLoad { loads.append { [rewatches] in await rewatches.load() } }
         return loads
     }
 }

@@ -8,6 +8,8 @@ public final class WatchedStore {
     public private(set) var episodesByShow: [Int: [EpisodeWatched]] = [:]
     public private(set) var phaseByShow: [Int: LoadPhase] = [:]
     public private(set) var errorMessage: String?
+    public private(set) var summariesPhase: LoadPhase = .idle
+    private var fetchedSummaries: [ShowWatchSummary] = []
 
     public let undo: UndoSlot
 
@@ -24,12 +26,35 @@ public final class WatchedStore {
         episodesByShow[showID] ?? []
     }
 
+    /// True once the show's episodes have been read, even while they're being read again.
+    public func isLoaded(showID: Int) -> Bool {
+        episodesByShow[showID] != nil
+    }
+
     public func phase(forShow showID: Int) -> LoadPhase {
         phaseByShow[showID] ?? .idle
     }
 
     public func watchedKeys(forShow showID: Int) -> Set<EpisodeKey> {
         Set(episodes(forShow: showID).map(\.key))
+    }
+
+    /// Every show's watch totals: worked out from the episodes loaded here where a show has them, else the server's rollup.
+    public var summaries: [ShowWatchSummary] {
+        let local = episodesByShow.values.compactMap { ShowWatchSummary(episodes: $0) }
+        return local + fetchedSummaries.filter { episodesByShow[$0.showID] == nil }
+    }
+
+    /// Reads the server's per-show watch totals.
+    public func loadSummaries() async {
+        summariesPhase = .loading
+        do {
+            fetchedSummaries = try await backend.fetchShowSummaries(userID: userID)
+            summariesPhase = .loaded
+        } catch {
+            errorMessage = DataError.message(for: error)
+            summariesPhase = .failed
+        }
     }
 
     public func load(showID: Int) async {

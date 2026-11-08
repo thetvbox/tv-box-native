@@ -24,7 +24,7 @@ enum ShowDetailViewConstants {
         static let starFull = "star.fill"
         static let starHalf = "star.leadinghalf.filled"
         static let starEmpty = "star"
-        static let watched = "checkmark.circle.fill"
+        static let watched = ShowsViewConstants.Symbol.watched
         static let unwatched = "circle"
         static let notAired = "clock"
         static let nowWatching = "play.circle"
@@ -37,8 +37,8 @@ enum ShowDetailViewConstants {
         static let pickUp = "arrow.uturn.backward.circle"
         static let markAll = "checkmark.circle.badge.plus"
         static let upToHere = "arrow.up.to.line"
-        static let calendar = "calendar"
-        static let unknownDate = "questionmark.circle"
+        static let calendar = ShowsViewConstants.Symbol.calendar
+        static let unknownDate = ShowsViewConstants.Symbol.unknownDate
         static let unmark = "minus.circle"
         static let rewatch = "arrow.counterclockwise"
         static let delete = "trash"

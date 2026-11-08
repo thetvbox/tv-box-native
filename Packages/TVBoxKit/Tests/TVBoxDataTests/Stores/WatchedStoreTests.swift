@@ -29,6 +29,52 @@ struct WatchedStoreTests {
         #expect(store.episodes(forShow: 2).isEmpty)
     }
 
+    @Test func summariesComeFromLoadedEpisodesBeforeTheServersRollup() async {
+        let (store, backend) = makeStore(episodes: [
+            DataFixtures.episode(show: 1, episode: 1, at: "2026-01-01T00:00:00Z", runtime: 40, total: 9),
+            DataFixtures.episode(show: 1, episode: 2, at: "2026-01-03T00:00:00Z", runtime: nil, total: 10)
+        ])
+        backend.summaries = [
+            DataFixtures.showSummary(show: 1, watched: 7),
+            DataFixtures.showSummary(show: 2, watched: 4),
+            DataFixtures.showSummary(user: UUID(), show: 3)
+        ]
+
+        await store.loadSummaries()
+        #expect(store.summariesPhase == .loaded)
+        #expect(store.summaries.map(\.watchedCount).sorted() == [4, 7])
+
+        await store.load(showID: 1)
+        let local = store.summaries.first { $0.showID == 1 }
+        #expect(local?.watchedCount == 2)
+        #expect(local?.totalEpisodes == 10)
+        #expect(local?.lastWatchedAt == DataFixtures.date("2026-01-03T00:00:00Z"))
+        #expect(local?.lastWatchedAtUnknown == false)
+        #expect(local?.runtimeMinutesSum == 40)
+        #expect(store.summaries.count == 2)
+    }
+
+    @Test func aShowWithEveryEpisodeUnmarkedHasNoSummary() async {
+        let (store, backend) = makeStore(episodes: [DataFixtures.episode(show: 1, episode: 1, unknown: true)])
+        backend.summaries = [DataFixtures.showSummary(show: 1, watched: 1)]
+        await store.loadSummaries()
+        await store.load(showID: 1)
+        #expect(store.summaries.first?.lastWatchedAtUnknown == true)
+
+        await store.unmark(showID: 1, keys: [EpisodeKey(season: 1, episode: 1)])
+        #expect(store.summaries.isEmpty)
+    }
+
+    @Test func aFailedSummaryLoadReportsTheError() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+
+        await store.loadSummaries()
+
+        #expect(store.summariesPhase == .failed)
+        #expect(store.errorMessage == DataError.message(for: TestError()))
+    }
+
     @Test func aFailedLoadReportsTheError() async {
         let (store, backend) = makeStore()
         backend.failure = TestError()

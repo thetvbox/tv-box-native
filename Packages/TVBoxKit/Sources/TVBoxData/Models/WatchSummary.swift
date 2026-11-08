@@ -25,6 +25,24 @@ public nonisolated struct ShowWatchSummary: Codable, Equatable, Sendable {
     }
 }
 
+public nonisolated extension ShowWatchSummary {
+    /// The same rollup the database view makes, worked out from one show's watched episodes; nil when there are none.
+    init?(episodes: [EpisodeWatched]) {
+        guard let latest = episodes.max(by: { $0.watchedAt < $1.watchedAt }) else { return nil }
+        self.init(
+            userID: latest.userID,
+            showID: latest.showID,
+            showName: latest.showName,
+            showPosterPath: latest.showPosterPath,
+            watchedCount: episodes.count,
+            totalEpisodes: episodes.compactMap(\.showTotalEpisodes).max(),
+            lastWatchedAt: latest.watchedAt,
+            lastWatchedAtUnknown: episodes.allSatisfy(\.watchedAtUnknown),
+            runtimeMinutesSum: episodes.compactMap(\.runtimeMinutes).reduce(0, +)
+        )
+    }
+}
+
 /// A per-show rollup of "watched a while ago" episodes that have no real date.
 public nonisolated struct UndatedShowWatchSummary: Codable, Equatable, Sendable {
     public let userID: UUID

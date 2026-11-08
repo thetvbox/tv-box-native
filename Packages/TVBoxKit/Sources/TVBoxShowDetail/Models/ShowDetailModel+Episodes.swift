@@ -72,7 +72,7 @@ extension ShowDetailModel {
             errorMessage = String(localized: "Nothing's aired yet, so there's nothing to mark watched.", bundle: .module)
             return
         }
-        let infos = episodes.map { EpisodeInfo(key: $0.key, name: $0.name, runtimeMinutes: $0.runtime) }
+        let infos = episodes.map(EpisodeInfo.init)
         let succeeded = await library.watched.mark(
             show: show.ref,
             totalEpisodes: show.numberOfEpisodes,
@@ -82,17 +82,10 @@ extension ShowDetailModel {
             undoMessage: undoMessage
         )
         report(succeeded, library.watched.errorMessage)
-        if succeeded { await resume() }
+        if succeeded { await library.resumeWatching(showID: showID) }
     }
 
     private func unmark(_ keys: [EpisodeKey], undoMessage: String?) async {
         report(await library.watched.unmark(showID: showID, keys: keys, undoMessage: undoMessage), library.watched.errorMessage)
-    }
-}
-
-private extension WatchDate {
-    func day(now: Date) -> Date {
-        if case .on(let date) = self { return date }
-        return now
     }
 }

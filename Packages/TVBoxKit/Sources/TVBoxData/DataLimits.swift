@@ -13,4 +13,6 @@ public nonisolated enum DataLimits {
     public static let seasonSplitIDMultiplier = 100
     public static let seasonSplitCacheSeconds: TimeInterval = 300
     public static let discoverPageCount = 2
+    public static let specialsSeason = 0
+    public static let newEpisodeWindowDays = 7
 }
