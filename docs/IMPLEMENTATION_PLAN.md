@@ -91,7 +91,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 
 ### Native-first hardening of Phases 0–2 (Rule 0, 2026-11-01)
 Reviewed every finished screen and service against Rule 0; what changed and what it replaced from the web:
-- [x] Notifications are APNs pushes: quiet (provisional) delivery from the first launch, an in-context card on Home to turn on banners, device tokens registered per environment, grouped by thread, the badge set by the server, and taps open the list. Replaces the web's polled bell. Server: `20261102000100_apns_push.sql` and the `send-apns` Edge Function
+- [x] Notifications are APNs pushes (the permission flow was replaced on 2026-11-07, below), device tokens registered per environment, grouped by thread, the badge set by the server, and taps open the list. Replaces the web's polled bell. Server: `20261102000100_apns_push.sql` and the `send-apns` Edge Function
 - [x] The bell is a native toolbar button with a system badge, on Home and Activity; the list is a sheet with detents, day sections, unread dots, poster thumbnails, and pull to refresh. The 60-second polling is gone: the count refreshes when the app comes to the front and when a push arrives
 - [x] Settings moved out of the Profile tab into a Settings sheet behind a gear button, laid out like iOS Settings: Appearance, Require Face ID, Notifications (with a link to the system settings, and iOS Settings links back into the app), Privacy Policy, version, and Sign Out with a confirmation
 - [x] App lock is opt-in, names the device's biometry (Face ID, Touch ID, or Optic ID), and covers the app in the app switcher while it's on
@@ -100,6 +100,18 @@ Reviewed every finished screen and service against Rule 0; what changed and what
 - [x] The app icon is a layered Liquid Glass `AppIcon.icon` (background gradient, TV screen, glass play button) that iOS renders in light, dark, clear, and tinted; its layers live in `design/app-icon/`
 - [x] A tighter public surface in `TVBoxNotifications` and `TVBoxShell`: only what the app uses is public, and tests reach the rest through `@testable`
 - Production push is live (2026-11-07): the APNs key and `APNS_KEY_P8`/`APNS_KEY_ID`/`APNS_TEAM_ID` secrets are set, `20261102000100_apns_push.sql` is applied, `send-apns` is deployed, and Vault `send_apns_url` is set. Still the owner's: enable Push Notifications on the `com.thetvbox.ios` App ID if automatic signing doesn't
+### System UI and the extraordinary bar (owner's instruction, 2026-11-07)
+The owner raised the bar: use iOS's own UI wherever it exists, Liquid Glass and light/dark everywhere and really tested, and an extraordinary, slick, modern feel. Every finished screen was revisited:
+- [x] Notifications: iOS's own permission popup appears as soon as the account is ready, asked once more of anyone left on quiet delivery from the earlier build; the Home card and its Turn On/Not Now buttons are gone. Settings shows the status, with Turn On for anyone who hasn't answered and a link to iOS Settings otherwise
+- [x] Sign-in is a welcome screen: the app icon springs in over a slowly drifting `MeshGradient` glow across the top (pastel in light mode, deep in dark, still with Reduce Motion and in UI tests), with Sign in with Apple, passkey, and Continue with Email resting at the bottom within thumb reach in one `GlassEffectContainer`, and Privacy Policy under them. A passkey already saved on the device is offered by the system passkey sheet on arrival (`preferImmediatelyAvailableCredentials`), so returning members sign in with one Face ID glance
+- [x] Email sign-in moved into a sheet: an email `Form` with Next in the toolbar and the keyboard's Continue key, then the code page pushed on top with one-time-code AutoFill, an error haptic and a cleared field on a wrong code, and Use a Different Email to go back
+- [x] Account setup is a `NavigationStack`: the welcome page offers Create an Account or I Already Have an Account, which push `Form` pages (username checked as you type with a haptic, invite code, Create in the toolbar; or the email and code pages shared with sign-in)
+- [x] Onboarding pages look like iOS's own setup: a bouncing SF Symbol per step, the question, grouped fields with focus moving on Next, Continue pinned above the keyboard, Back in the toolbar, "Step 1 of 3" in the title, and pages that slide between steps
+- [x] Settings opens with an account row (a monogram from the member's name, name, and username) and picks the appearance with Display & Brightness-style phone previews instead of a plain list
+- [x] Dark-mode UI tests really render dark: they pass `-uitest-dark-appearance`, which the offline app turns into the dark appearance (before, iOS ignored the simulator's appearance and the "dark" audits checked light screens)
+- [x] Every accessibility audit keeps a screenshot of the screen it checked, so each phase's light, dark, and largest-text review is a look through the test results; Settings, sign-in, and account setup were polished from that review (the account row and appearance previews stack at accessibility sizes, and the welcome glow stays above the larger text)
+- Lessons kept in code comments: glass buttons on one screen render in one `GlassEffectContainer`, or the contrast audit measures each against its neighbor, and symbols with thin strokes (the envelope, the link) anti-alias to grey and fail it in light mode
+- 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.76%), the build, the full UI suite with 22 audits (sign-in, account setup, and onboarding now checked in real dark mode), and the dead-code scan all pass
 - Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (moved to Phase 8), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (open)
 
 ### Phase 3 — Search and Show Detail ✅
@@ -124,15 +136,39 @@ Native choices (Rule 0), and what they replace from the web:
 - [ ] Home: Now Watching tiles, season progress capsules, new-episode banners, time-of-day greeting
 - [ ] Search: platform/genre facets with live counts (debounced search and trending shipped in Phase 3)
 
+The iOS way (Rule 0), to build to:
+- Now Watching is a paging carousel of large backdrop cards (`scrollTargetBehavior(.viewAligned)` with a `scrollTransition` scale and parallax), each with the next episode, a progress ring, and a glass "Mark S2E3 Watched" button that checks off with a symbol effect and a haptic, then rolls to the next episode with a content transition
+- Long-press a card for a context menu with a live preview (`contextMenu(menuItems:preview:)`): Mark Watched, Watched On…, Open Show, Hide from Now Watching
+- An "Up Next" bar in the tab bar's bottom accessory (`tabViewBottomAccessory`), like Music's mini player: the next episode to watch, tap to mark it watched, tap the artwork to open the show; it minimizes with the tab bar
+- New episodes are a section with an unread dot and a badge on the Home tab, not a banner; a greeting with a time-of-day SF Symbol that changes with a content transition
+- Loading shows the real layout redacted (`.redacted(reason: .placeholder)`), and the empty state invites a first show with a button straight into Search
+- Search filters are search tokens (`.searchable(text:tokens:)`) for platforms and genres, suggested as you type with live counts (`.searchSuggestions`), plus recent searches; the results grid animates as tokens change
+
 ### Phase 5 — Profile, follows, members
 - [ ] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
 - [ ] Follow/unfollow with optimistic update and undo; Members directory
 
+The iOS way (Rule 0), to build to:
+- A profile header like the App Store's account page: a large photo or monogram (the photo chosen with the system `PhotosPicker`), name, username, follower counts, and a glass Follow button that morphs to Following with a symbol effect and a haptic
+- Stats and the rating histogram in Swift Charts with selection (drag across the bars to read each count); sections as a segmented control or scrolling glass chips
+- Diary as a calendar-grouped list with poster thumbnails; Lists as a grid of poster collages; each list and show opens with a zoom transition
+- The Members directory with `.searchable` and an A–Z section index; swipe or long-press to follow
+- Share a profile with `ShareLink`; What's New as a system-style sheet of features with SF Symbols, shown once after an update
+
 ### Phase 6 — Social screens
 - [ ] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
 
+The iOS way (Rule 0), to build to:
+- Following and Everyone as a segmented control in the toolbar, filters in a toolbar menu; new activity slides in at the top as it arrives, with pull to refresh
+- Rows with poster thumbnails, the member's monogram, and a context menu (Open Show, View Profile, Follow); tapping a poster zooms into Show Detail
+- Compare two members with Swift Charts side by side (genres, ratings, overlap), and shows in common as a poster grid
+
 ### Phase 7 — Year in Review
 - [ ] Recap stats and Swift Charts visuals, year switcher, shareable card
+
+The iOS way (Rule 0), to build to:
+- A full-screen, story-style recap that pages vertically, each page with its own `MeshGradient` and charts that draw in, numbers that count up with numeric content transitions, and haptics on each reveal (still with Reduce Motion)
+- A shareable card rendered with `ImageRenderer` and shared through `ShareLink` as a `Transferable` image, ready for Instagram Stories and Messages
 
 ### Phase 8 — Native-only capabilities
 - [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
@@ -141,8 +177,12 @@ Native choices (Rule 0), and what they replace from the web:
 - [x] APNs device tokens, `send-apns`, and permission onboarding (moved into the Phase 0–2 hardening)
 - [ ] Rich notifications: a service extension that adds the show's poster, and actions such as Follow Back
 - [ ] Share via `Transferable`; Handoff
+- [ ] Interactive widgets: mark the next episode watched straight from the Home Screen or Lock Screen widget through an App Intent
+- [ ] On-device Apple Intelligence (Foundation Models) where it adds something real, such as a spoiler-free "catch me up" summary of where you left off
 
 ### Phase 9 — Hardening and release
+- [ ] Screenshot review of every screen in light, dark, and Increased Contrast, at the default and the largest text sizes, on the smallest and largest iPhones
+- [ ] A VoiceOver walkthrough of every flow
 - [ ] Accessibility audits on every screen
 - [ ] Instruments and hitch-metric pass for scrolling and animation
 - [ ] Full UI suite green in CI; coverage report reviewed
@@ -150,7 +190,7 @@ Native choices (Rule 0), and what they replace from the web:
 - [ ] TestFlight build
 
 ## Every phase includes
-Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
+Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
 - `.periphery.yml` leaves the parts of `TVBoxData` no screen uses yet out of the dead-code report, file by file (narrowed in Phase 3, now that Show Detail and Search use the rest), plus the UI tests' offline backends; drop each file from the list as Phases 4-8 start using it
