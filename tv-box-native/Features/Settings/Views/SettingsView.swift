@@ -18,7 +18,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Username", value: "@\(user.username)")
+                    AccountHeader(user: user)
                 }
                 appearanceSection
                 privacySection
@@ -45,20 +45,12 @@ struct SettingsView: View {
                     }
                 }
             }
-            .sensoryFeedback(.selection, trigger: environment.appearance.preference)
         }
     }
 
     private var appearanceSection: some View {
         Section {
-            Picker("Appearance", selection: appearance) {
-                ForEach(AppearancePreference.allCases) { choice in
-                    Text(choice.title).tag(choice)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            .accessibilityIdentifier(AccessibilityID.Settings.appearance)
+            AppearancePicker(store: environment.appearance)
         } header: {
             SectionTitle("Appearance")
         }
@@ -115,22 +107,8 @@ struct SettingsView: View {
         }
     }
 
-    private var appearance: Binding<AppearancePreference> {
-        Binding(get: { environment.appearance.preference }, set: { environment.appearance.choose($0) })
-    }
-
     private var appLockEnabled: Binding<Bool> {
         Binding(get: { environment.appLock.isEnabled }, set: { enabled in Task { await environment.appLock.setEnabled(enabled) } })
-    }
-}
-
-private extension AppearancePreference {
-    var title: LocalizedStringKey {
-        switch self {
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
-        }
     }
 }
 
