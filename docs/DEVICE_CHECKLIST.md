@@ -49,13 +49,32 @@ The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't 
 - [ ] Swipe actions and the long-press menu on episodes work; the rating control rates by half a star with a haptic
 - [ ] Share opens the system share sheet with the show's link
 
+## Profile
+- [ ] The header shows your name, @username, and follower counts; tapping Followers or Following opens the list in a sheet
+- [ ] Share opens the system share sheet with your profile's link
+- [ ] Drag across the Ratings chart: each bar reads its count with a tap of feedback, and the shows at that rating appear below; tapping one opens it
+- [ ] Finished opens History ordered by finish date; Episodes opens the Diary
+- [ ] The Diary groups by day (Today, Yesterday, then the date), and each row opens its show
+- [ ] History: every order works, Service groups the shows by where they stream, and the Filter sheet narrows them; filters with no matches offer Clear Filters
+- [ ] Swipe a watchlist show to Remove and a dropped show to Pick Back Up; Undo puts each back
+- [ ] New List asks for a name in a system alert, and the list appears with its count
+
+## Members
+- [ ] Members lists everyone A to Z; the letter index on the right jumps between sections, and search narrows by name or username
+- [ ] Follow turns into Following with a symbol change and a haptic; a swipe or long-press follows or unfollows too, and Unfollow offers Undo
+- [ ] A follow made here shows up on the web, and the other person gets the follow notification
+
+## What's New and Credits
+- [ ] After updating from a build with older notes, What's New appears once and Continue closes it; a fresh install doesn't show it
+- [ ] Settings › About opens What's New and Credits, and each credit opens its website
+
 ## Accessibility (hands-on)
-- [ ] VoiceOver: walk every screen above; every control says what it is and does, Home's cards read "Season 2, Episode 3" rather than "S2, E3", and Undo is announced
+- [ ] VoiceOver: walk every screen above; every control says what it is and does, Home's cards and the Diary read "Season 2, Episode 3" rather than "S2, E3", the Ratings chart reads "4.5 stars, 3 shows", and Undo is announced
 - [ ] Largest text size (Accessibility > Larger Text): nothing is cut off except where iOS truncates its own large titles; long-press the Up Next bar to see the Large Content Viewer
 - [ ] Increased Contrast, Reduce Transparency, and Reduce Motion each look right in light and dark mode
 
 ## Performance (with Instruments, on the Mac)
 - [ ] App Launch template: cold launch to Home in well under a second on a recent iPhone
-- [ ] Animation Hitches template: swipe the Now Watching carousel, scroll Search's grid, and scroll Show Detail; there should be no hitches at 120 Hz
+- [ ] Animation Hitches template: swipe the Now Watching carousel, scroll Search's grid, Show Detail, Profile, and Members, and drag across the Ratings chart; there should be no hitches at 120 Hz
 - [ ] Allocations: browse 50+ posters; memory settles rather than climbing
 - [ ] Network: typing a search sends one request after you pause, and a newer query cancels the older request

@@ -133,9 +133,9 @@ Native choices (Rule 0), and what they replace from the web:
 - Spotlight, App Entities, and Handoff for shows move to Phase 8 with the rest of the system integrations; the offline SwiftData copy of the library is still open
 
 ### Proof pass (noted 2026-11-08; the owner schedules it)
-Phases A–3 pass every local gate, but some things can only be proven on a real device or by hand. To do before release, at a time the owner picks, step by step in `docs/DEVICE_CHECKLIST.md`:
+Phases A–5 pass every local gate, but some things can only be proven on a real device or by hand. To do before release, at a time the owner picks, step by step in `docs/DEVICE_CHECKLIST.md`:
 - [ ] On the owner's iPhone: passkey sign-in (including the saved-passkey sheet on arrival), Sign in with Apple, the notification popup and a real APNs push with its badge and tap-through, every haptic, and the Face ID app lock with its app-switcher cover
-- [ ] Instruments: cold-launch time, scrolling and animation hitches on Search, Show Detail, and Home (hitch rate and frame pacing at 120 Hz), memory while browsing posters, and network cancellation while typing a search
+- [ ] Instruments: cold-launch time, scrolling and animation hitches on Search, Show Detail, Home, Profile, and Members (hitch rate and frame pacing at 120 Hz), memory while browsing posters, and network cancellation while typing a search
 - [ ] VoiceOver: a hands-on walkthrough of every flow, plus a check of what the audits exempt (navigation-bar text at large sizes, contrast near the tab bar, the search field's clipping)
 - [ ] A screenshot review with real TMDB artwork in light and dark mode, since the offline UI tests show gray poster placeholders
 
