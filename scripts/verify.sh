@@ -78,13 +78,20 @@ backend() {
 
 deadcode() { periphery scan --project "$PROJECT" --schemes "$SCHEME" --strict --quiet; }
 
+# Copies the app icon images actool rendered for the last build into .verify/icon, to check the Liquid Glass icon.
+icon() {
+    mkdir -p .verify/icon
+    find "$BUILD_DIR/derived/Build/Products" -path '*tv-box-native.app/AppIcon*.png' -exec cp {} .verify/icon/ \;
+    ls .verify/icon
+}
+
 run() {
     printf '\n==> %s\n' "$1"
     "$1"
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | failures | attachments | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | failures | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -93,7 +100,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|attachments|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

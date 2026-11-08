@@ -165,6 +165,30 @@ struct AuthModelTests {
         #expect(model.signInError == "Passkey not recognized.")
     }
 
+    @Test func aSavedPasskeyOfferedOnArrivalSignsIn() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+
+        await model.offerSavedPasskey { _ in Self.assertion }
+
+        #expect(model.phase == .ready(user))
+    }
+
+    @Test func noSavedPasskeyOrNoServerKeepsTheOfferQuiet() async {
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+
+        await model.offerSavedPasskey { _ in throw TestError() }
+        #expect(model.signInError == nil)
+
+        backend.signInError = TestError()
+        await model.offerSavedPasskey { _ in Self.assertion }
+        #expect(model.signInError == nil)
+        #expect(backend.completedPasskeyChallengeIDs.isEmpty)
+    }
+
     @Test func emailOTPSendSuccessReturnsTrue() async {
         let model = AuthModel(backend: FakeAuthBackend())
         let sent = await model.sendEmailOTP(email: "a@b.co")

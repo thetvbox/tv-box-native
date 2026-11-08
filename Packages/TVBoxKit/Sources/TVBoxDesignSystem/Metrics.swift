@@ -5,7 +5,6 @@ public enum Metrics {
     public static let minimumTapTarget: CGFloat = 44
     public static let controlHeight: CGFloat = 50
     public static let controlCornerRadius: CGFloat = 14
-    public static let cardCornerRadius: CGFloat = 26
 
     public static let spacingTiny: CGFloat = 4
     public static let spacingXSmall: CGFloat = 8
@@ -18,7 +17,6 @@ public enum Metrics {
     public static let spacingBullet: CGFloat = 6
 
     public static let formMaxWidth: CGFloat = 440
-    public static let dividerThickness: CGFloat = 1
     public static let progressCapsuleHeight: CGFloat = 4
     public static let progressCapsuleSpacing: CGFloat = 6
 }

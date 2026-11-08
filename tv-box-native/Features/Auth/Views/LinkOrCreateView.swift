@@ -2,16 +2,15 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// Shown when a session exists but no account matched: create one, or link an existing one by its email.
+/// Shown when a session exists but no account matched: a welcome page that pushes Create Account or Link Account forms.
 struct LinkOrCreateView: View {
     let authModel: AuthModel
     @State private var model: AccountSetupModel
-    @State private var mode: Mode = .choose
+    @State private var path: [Route] = []
     @State private var email = ""
     @State private var code = ""
 
-    private enum Mode: Equatable {
-        case choose
+    private enum Route: Hashable {
         case create
         case linkEmail
         case linkCode(email: String)
@@ -23,55 +22,57 @@ struct LinkOrCreateView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Metrics.spacingExtraLarge) {
-                AuthHero()
-                    .padding(.top, Metrics.spacingScreenTop)
-
-                GlassEffectContainer(spacing: Metrics.spacingMedium) {
-                    VStack(spacing: Metrics.spacingMedium) {
-                        content
-                    }
-                }
-                .frame(maxWidth: Metrics.formMaxWidth)
-                .padding(.horizontal, Metrics.spacingLarge)
-
-                if let message = model.errorMessage {
-                    ErrorText(message: message)
-                        .accessibilityIdentifier(AccessibilityID.Form.error)
-                        .padding(.horizontal, Metrics.spacingLarge)
-                }
-
-                SecondaryTextButton(title: "Use a different sign-in") {
-                    Task { await authModel.signOut() }
-                }
-                .padding(.bottom, Metrics.spacingLarge)
+        NavigationStack(path: $path) {
+            AccountChoiceView(
+                onCreate: { path.append(.create) },
+                onLink: { path.append(.linkEmail) },
+                onSignOut: { Task { await authModel.signOut() } }
+            )
+            .navigationDestination(for: Route.self) { route in
+                destination(route)
+                    .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .motionSensitiveAnimation(value: mode)
     }
 
     @ViewBuilder
-    private var content: some View {
-        switch mode {
-        case .choose:
-            AccountChoiceView(onCreate: { mode = .create }, onLink: { mode = .linkEmail })
+    private func destination(_ route: Route) -> some View {
+        switch route {
         case .create:
-            CreateAccountView(model: model) { mode = .choose }
+            CreateAccountView(model: model)
+                .navigationTitle("Create Account")
         case .linkEmail:
-            LinkEmailView(model: model, email: $email, onCodeSent: { mode = .linkCode(email: email) }, onBack: { mode = .choose })
-        case .linkCode(let email):
+            EmailEntryForm(
+                email: $email,
+                footer: "Enter the email on the account you already use. We'll send it a code to confirm it's yours.",
+                error: model.errorMessage,
+                isBusy: model.isBusy
+            ) {
+                Task {
+                    guard await model.sendLinkCode(email: email) else { return }
+                    code = ""
+                    path.append(.linkCode(email: email))
+                }
+            }
+            .navigationTitle("Link Account")
+        case .linkCode(let address):
             CodeEntryForm(
-                email: email,
+                email: address,
                 code: $code,
+                error: model.errorMessage,
                 isBusy: model.isBusy,
-                onComplete: { Task { await model.linkAccount(email: email, code: code) } },
+                onComplete: {
+                    Task {
+                        await model.linkAccount(email: address, code: code)
+                        if model.errorMessage != nil { code = "" }
+                    }
+                },
                 onChangeEmail: {
                     code = ""
-                    mode = .linkEmail
+                    path.removeLast()
                 }
             )
+            .navigationTitle("Check Your Email")
         }
     }
 }

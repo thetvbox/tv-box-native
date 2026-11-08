@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
+import TVBoxData
 import TVBoxNotifications
 import TVBoxOnboarding
 import TVBoxShell
@@ -13,7 +14,10 @@ struct AppEnvironment {
     let appearance: AppearanceStore
     let notifications: NotificationsModel
     let push: PushModel
+    let data: DataServices
     let routes: AppRoutes
+    /// True in UI tests: sign-in offers no saved passkey, and welcome backgrounds hold still so audits measure a steady screen.
+    let isOffline: Bool
 
     init(mode: LaunchMode = .detect()) {
         switch mode {
@@ -30,7 +34,9 @@ struct AppEnvironment {
         appLock: AppLock,
         appearance: AppearanceStore,
         notifications: NotificationsModel,
-        push: PushModel
+        push: PushModel,
+        data: DataServices,
+        isOffline: Bool
     ) {
         self.authModel = authModel
         self.profileBackend = profileBackend
@@ -38,6 +44,8 @@ struct AppEnvironment {
         self.appearance = appearance
         self.notifications = notifications
         self.push = push
+        self.data = data
+        self.isOffline = isOffline
         routes = AppRoutes()
     }
 
@@ -46,11 +54,13 @@ struct AppEnvironment {
         let defaults = UserDefaults(suiteName: ShellConstants.uiTestDefaultsSuite) ?? .standard
         defaults.removePersistentDomain(forName: ShellConstants.uiTestDefaultsSuite)
         defaults.set(scenario == .locked, forKey: ShellConstants.appLockKey)
+        let appearance = AppearanceStore(defaults: defaults)
+        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.darkAppearanceArgument) { appearance.choose(.dark) }
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
             profileBackend: backend,
             appLock: AppLock(authenticator: OfflineDeviceAuthenticator(confirms: scenario != .locked), defaults: defaults),
-            appearance: AppearanceStore(defaults: defaults),
+            appearance: appearance,
             notifications: NotificationsModel(backend: OfflineNotificationsBackend(userID: AppUser.sample().id), badge: SilentAppBadge()),
             push: PushModel(
                 permission: OfflineNotificationPermission(),
@@ -58,7 +68,9 @@ struct AppEnvironment {
                 registrar: SilentRemoteRegistrar(),
                 environment: .sandbox,
                 defaults: defaults
-            )
+            ),
+            data: .offline(),
+            isOffline: true
         )
     }
 
@@ -81,7 +93,15 @@ struct AppEnvironment {
                 devices: SupabasePushDeviceBackend(client: client),
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
-            )
+            ),
+            data: .live(
+                library: .supabase(client: client),
+                splits: SupabaseSeasonSplitBackend(client: client),
+                overrides: SupabaseStreamingOverrideBackend(client: client),
+                showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
+                seasonRatings: SupabaseSeasonRatingBackend(client: client)
+            ),
+            isOffline: false
         )
     }
 }

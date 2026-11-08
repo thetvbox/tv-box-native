@@ -3,10 +3,18 @@ import TVBoxAuth
 import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxOnboarding
+import UIKit
 
-/// One full-screen card per step, with a capsule progress row; required steps can't be skipped.
+/// One page per step like iOS's own setup: a symbol, the question, grouped fields, and Continue above the keyboard.
 struct OnboardingView: View {
     @State private var model: OnboardingModel
+    @FocusState private var field: Field?
+
+    private enum Field {
+        case first
+        case last
+        case display
+    }
 
     init(user: AppUser, missingSteps: [OnboardingStep], profileBackend: ProfileBackend, authModel: AuthModel) {
         _model = State(
@@ -17,65 +25,71 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Metrics.spacingExtraLarge) {
-                progressRow
-                    .padding(.top, Metrics.spacingTiny)
-
-                VStack(spacing: Metrics.spacingMedium) {
-                    Text(title)
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier(AccessibilityID.Onboarding.title)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.secondaryText)
-                        .multilineTextAlignment(.center)
-
-                    stepContent
-                }
-                .frame(maxWidth: Metrics.formMaxWidth)
-
-                if let message = model.errorMessage {
-                    ErrorText(message: message)
-                        .accessibilityIdentifier(AccessibilityID.Form.error)
-                }
-
-                actions
+        NavigationStack {
+            ScrollView {
+                page
+                    .id(model.stepIndex)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
                     .frame(maxWidth: Metrics.formMaxWidth)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Metrics.spacingLarge)
             }
-            .padding(.horizontal, Metrics.spacingLarge)
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .safeAreaInset(edge: .bottom) { actions }
+            .toolbar { toolbar }
+            .motionSensitiveAnimation(.snappy, value: model.stepIndex)
+            .sensoryFeedback(.selection, trigger: model.stepIndex)
+            .onAppear { focusFirstField() }
+            .onChange(of: model.stepIndex) { focusFirstField() }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .motionSensitiveAnimation(value: model.stepIndex)
     }
 
-    private var progressRow: some View {
-        HStack(spacing: Metrics.progressCapsuleSpacing) {
-            ForEach(model.steps.indices, id: \.self) { index in
-                Capsule()
-                    .fill(index <= model.stepIndex ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
-                    .frame(height: Metrics.progressCapsuleHeight)
+    private var page: some View {
+        VStack(spacing: Metrics.spacingLarge) {
+            Image(systemName: symbol)
+                .font(.system(size: OnboardingViewConstants.symbolSize))
+                .foregroundStyle(Palette.accent)
+                .symbolEffect(.bounce, value: model.stepIndex)
+                .accessibilityHidden(true)
+                .padding(.top, Metrics.spacingScreenTop)
+            VStack(spacing: Metrics.spacingXSmall) {
+                Text("Step \(model.stepIndex + 1) of \(model.steps.count)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
+                Text(title)
+                    .font(.title.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.title)
+                    .accessibilityAddTraits(.isHeader)
+                Text(subtitle)
+                    .foregroundStyle(Palette.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            stepContent
+            if let message = model.errorMessage {
+                ErrorText(message: message)
+                    .accessibilityIdentifier(AccessibilityID.Form.error)
             }
         }
-        .frame(minHeight: Metrics.minimumTapTarget)
-        .contentShape(.rect)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(model.stepIndex + 1) of \(model.steps.count)")
     }
 
     @ViewBuilder
     private var stepContent: some View {
         switch model.currentStep {
         case .name:
-            GlassEffectContainer(spacing: Metrics.spacingSmall) {
-                VStack(spacing: Metrics.spacingSmall) {
-                    field("First name", text: $model.firstName, contentType: .givenName, limit: OnboardingConstants.maxNameLength)
-                        .accessibilityIdentifier(AccessibilityID.Onboarding.firstName)
-                    field("Last name", text: $model.lastName, contentType: .familyName, limit: OnboardingConstants.maxNameLength)
-                        .accessibilityIdentifier(AccessibilityID.Onboarding.lastName)
-                }
+            FieldGroup {
+                field("First name", text: $model.firstName, contentType: .givenName, limit: OnboardingConstants.maxNameLength)
+                    .focused($field, equals: .first)
+                    .submitLabel(.next)
+                    .onSubmit { field = .last }
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.firstName)
+                Divider()
+                field("Last name", text: $model.lastName, contentType: .familyName, limit: OnboardingConstants.maxNameLength)
+                    .focused($field, equals: .last)
+                    .submitLabel(.continue)
+                    .onSubmit(advanceIfPossible)
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.lastName)
             }
         case .birthday:
             DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
@@ -83,8 +97,13 @@ struct OnboardingView: View {
                 .labelsHidden()
                 .accessibilityIdentifier(AccessibilityID.Onboarding.birthdayPicker)
         case .displayName:
-            field("Display name", text: $model.displayName, contentType: .nickname, limit: OnboardingConstants.maxDisplayNameLength)
-                .accessibilityIdentifier(AccessibilityID.Onboarding.displayName)
+            FieldGroup {
+                field("Display name", text: $model.displayName, contentType: .nickname, limit: OnboardingConstants.maxDisplayNameLength)
+                    .focused($field, equals: .display)
+                    .submitLabel(.done)
+                    .onSubmit(advanceIfPossible)
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.displayName)
+            }
         }
     }
 
@@ -97,29 +116,54 @@ struct OnboardingView: View {
             .textContentType(contentType)
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()
-            .glassField()
+            .padding(OnboardingViewConstants.fieldInset)
     }
 
     private var actions: some View {
-        VStack(spacing: Metrics.spacingSmall) {
-            GlassActionButton(title: model.isLastStep ? "Finish" : "Continue", style: .prominent) {
-                Task { await model.advance() }
-            }
-            .disabled(!model.canContinue)
-            .accessibilityIdentifier(AccessibilityID.Onboarding.advance)
-
+        VStack(spacing: Metrics.spacingXSmall) {
+            GlassActionButton(title: model.isLastStep ? "Finish" : "Continue", style: .prominent, action: advanceIfPossible)
+                .disabled(!model.canContinue)
+                .accessibilityIdentifier(AccessibilityID.Onboarding.advance)
             if !model.currentStep.isRequired {
-                GlassActionButton(title: "Skip") {
+                SecondaryTextButton(title: "Skip") {
                     Task { await model.skip() }
                 }
                 .disabled(model.isSaving)
                 .accessibilityIdentifier(AccessibilityID.Onboarding.skip)
             }
+        }
+        .frame(maxWidth: Metrics.formMaxWidth)
+        .padding(.horizontal, Metrics.spacingLarge)
+        .padding(.bottom, Metrics.spacingSmall)
+    }
 
-            if model.canGoBack {
-                SecondaryTextButton(title: "Back") { model.goBack() }
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if model.canGoBack {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Back", systemImage: OnboardingViewConstants.Symbol.back) { model.goBack() }
                     .accessibilityIdentifier(AccessibilityID.Onboarding.back)
             }
+        }
+    }
+
+    private func advanceIfPossible() {
+        guard model.canContinue else { return }
+        Task { await model.advance() }
+    }
+
+    private func focusFirstField() {
+        switch model.currentStep {
+        case .name: field = .first
+        case .birthday: field = nil
+        case .displayName: field = .display
+        }
+    }
+
+    private var symbol: String {
+        switch model.currentStep {
+        case .name: OnboardingViewConstants.Symbol.name
+        case .birthday: OnboardingViewConstants.Symbol.birthday
+        case .displayName: OnboardingViewConstants.Symbol.displayName
         }
     }
 
@@ -137,6 +181,16 @@ struct OnboardingView: View {
         case .birthday: "We use this to confirm your age. It stays private."
         case .displayName: "Optional. Shown on your profile instead of your first name."
         }
+    }
+}
+
+/// Text fields stacked in one rounded group with hairlines between them, the way iOS groups related fields.
+private struct FieldGroup<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: Metrics.controlCornerRadius))
     }
 }
 

@@ -18,16 +18,8 @@ nonisolated struct SystemNotificationPermission: NotificationPermission {
         }
     }
 
-    func requestQuietDelivery() async -> PushAuthorization {
-        await request(Self.alerts.union(.provisional))
-    }
-
     func requestAlerts() async -> PushAuthorization {
-        await request(Self.alerts)
-    }
-
-    private func request(_ options: UNAuthorizationOptions) async -> PushAuthorization {
-        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: options)
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: Self.alerts)
         return await status()
     }
 }

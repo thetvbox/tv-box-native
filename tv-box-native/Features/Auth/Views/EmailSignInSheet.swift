@@ -1,0 +1,69 @@
+import SwiftUI
+import TVBoxAuth
+import TVBoxDesignSystem
+
+/// Email sign-in in a sheet: the address, then the emailed code pushed on top, with Back to change the address.
+struct EmailSignInSheet: View {
+    let authModel: AuthModel
+    @State private var email = ""
+    @State private var code = ""
+    @State private var codeSentTo: [String] = []
+    @State private var isBusy = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack(path: $codeSentTo) {
+            EmailEntryForm(
+                email: $email,
+                footer: "We'll email you a 6-digit code. No password needed.",
+                error: codeSentTo.isEmpty ? authModel.signInError : nil,
+                isBusy: isBusy
+            ) {
+                Task { await sendCode() }
+            }
+            .navigationTitle("Continue with Email")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
+            .navigationDestination(for: String.self) { address in
+                CodeEntryForm(
+                    email: address,
+                    code: $code,
+                    error: authModel.signInError,
+                    isBusy: isBusy,
+                    onComplete: { Task { await verify(address) } },
+                    onChangeEmail: {
+                        code = ""
+                        codeSentTo.removeAll()
+                    }
+                )
+                .navigationTitle("Check Your Email")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func sendCode() async {
+        isBusy = true
+        defer { isBusy = false }
+        if await authModel.sendEmailOTP(email: email) {
+            code = ""
+            codeSentTo = [email]
+        }
+    }
+
+    private func verify(_ address: String) async {
+        isBusy = true
+        defer { isBusy = false }
+        await authModel.verifyEmailOTP(email: address, code: code)
+        if authModel.signInError != nil { code = "" }
+    }
+}
+
+#Preview {
+    EmailSignInSheet(authModel: AuthModel())
+}

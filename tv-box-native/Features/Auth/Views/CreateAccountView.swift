@@ -2,45 +2,72 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// Username with live availability and the invite code, then account creation.
+/// A form for the username, checked as you type, and the invite code, with Create in the toolbar.
 struct CreateAccountView: View {
     @Bindable var model: AccountSetupModel
-    let onBack: () -> Void
+    @FocusState private var field: Field?
+
+    private enum Field {
+        case username
+        case invite
+    }
 
     var body: some View {
-        VStack(spacing: Metrics.spacingSmall) {
-            Text("Choose a username")
-                .font(.title3.bold())
-
-            TextField("Username", text: $model.username)
-                .textContentType(.username)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .glassField()
-                .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameField)
-                .task(id: model.username) { await model.checkAvailability() }
-
-            UsernameAvailabilityLabel(availability: model.availability)
-
-            TextField("Invite code", text: $model.inviteCode)
-                .textContentType(.oneTimeCode)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .glassField()
-                .accessibilityIdentifier(AccessibilityID.AccountSetup.inviteField)
-
-            GlassActionButton(title: model.isBusy ? "Creating…" : "Create account", style: .prominent) {
-                Task { await model.createAccount() }
+        Form {
+            Section {
+                TextField("Username", text: $model.username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .focused($field, equals: .username)
+                    .onSubmit { field = .invite }
+                    .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameField)
+                    .task(id: model.username) { await model.checkAvailability() }
+            } header: {
+                SectionTitle("Username")
+            } footer: {
+                UsernameAvailabilityLabel(availability: model.availability)
             }
-            .disabled(!model.canCreate)
-            .accessibilityIdentifier(AccessibilityID.AccountSetup.createSubmit)
-
-            SecondaryTextButton(title: "Back", action: onBack)
+            Section {
+                TextField("Invite code", text: $model.inviteCode)
+                    .textContentType(.oneTimeCode)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($field, equals: .invite)
+                    .onSubmit { create() }
+                    .accessibilityIdentifier(AccessibilityID.AccountSetup.inviteField)
+            } header: {
+                SectionTitle("Invite Code")
+            } footer: {
+                FormFooter(text: "TV Box is invite-only for now. Ask a member for a code.", error: model.errorMessage)
+            }
         }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                if model.isBusy {
+                    ProgressView()
+                } else {
+                    Button("Create", action: create)
+                        .disabled(!model.canCreate)
+                        .accessibilityIdentifier(AccessibilityID.AccountSetup.createSubmit)
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: model.availability)
+        .onAppear { field = .username }
+    }
+
+    private func create() {
+        guard model.canCreate else { return }
+        Task { await model.createAccount() }
     }
 }
 
 #Preview {
-    CreateAccountView(model: AuthModel().makeAccountSetupModel(), onBack: {})
-        .padding()
+    NavigationStack {
+        CreateAccountView(model: AuthModel().makeAccountSetupModel())
+            .navigationTitle("Create Account")
+    }
 }

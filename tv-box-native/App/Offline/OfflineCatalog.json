@@ -1,0 +1,674 @@
+{
+ "trending": [
+  {
+   "id": 95396,
+   "name": "Severance",
+   "poster_path": null,
+   "first_air_date": "2022-02-18",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    10765
+   ]
+  },
+  {
+   "id": 136315,
+   "name": "The Bear",
+   "poster_path": null,
+   "first_air_date": "2022-06-23",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    35
+   ]
+  },
+  {
+   "id": 126308,
+   "name": "Shōgun",
+   "poster_path": null,
+   "first_air_date": "2024-02-27",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    10768
+   ]
+  }
+ ],
+ "genres": [
+  {
+   "id": 18,
+   "name": "Drama"
+  },
+  {
+   "id": 35,
+   "name": "Comedy"
+  },
+  {
+   "id": 10765,
+   "name": "Sci-Fi & Fantasy"
+  },
+  {
+   "id": 10768,
+   "name": "War & Politics"
+  }
+ ],
+ "shows": {
+  "95396": {
+   "id": 95396,
+   "name": "Severance",
+   "overview": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2022-02-18",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    },
+    {
+     "id": 10765,
+     "name": "Sci-Fi & Fantasy"
+    }
+   ],
+   "number_of_seasons": 2,
+   "number_of_episodes": 19,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 1,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 9,
+     "poster_path": null,
+     "air_date": "2022-02-18"
+    },
+    {
+     "id": 2,
+     "season_number": 2,
+     "name": "Season 2",
+     "episode_count": 10,
+     "poster_path": null,
+     "air_date": "2025-01-17"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt11280740"
+   }
+  },
+  "136315": {
+   "id": 136315,
+   "name": "The Bear",
+   "overview": "A young chef from the fine dining world returns to Chicago to run his family's sandwich shop.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2022-06-23",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    },
+    {
+     "id": 35,
+     "name": "Comedy"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 8,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 1,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 8,
+     "poster_path": null,
+     "air_date": "2022-06-23"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt14452776"
+   }
+  },
+  "126308": {
+   "id": 126308,
+   "name": "Shōgun",
+   "overview": "In Japan in the year 1600, Lord Yoshii Toranaga fights for his life as his enemies on the Council of Regents unite against him.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2024-02-27",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    },
+    {
+     "id": 10768,
+     "name": "War & Politics"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 10,
+   "status": "Ended",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 1,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 10,
+     "poster_path": null,
+     "air_date": "2024-02-27"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt2788316"
+   }
+  }
+ },
+ "seasons": {
+  "95396": {
+   "1": {
+    "id": 1,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2022-02-18",
+    "episodes": [
+     {
+      "id": 1001,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "Good News About Hell",
+      "overview": "Episode 1 of season 1: Good News About Hell.",
+      "still_path": null,
+      "air_date": "2022-02-18",
+      "runtime": 50
+     },
+     {
+      "id": 1002,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Half Loop",
+      "overview": "Episode 2 of season 1: Half Loop.",
+      "still_path": null,
+      "air_date": "2022-02-18",
+      "runtime": 50
+     },
+     {
+      "id": 1003,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "In Perpetuity",
+      "overview": "Episode 3 of season 1: In Perpetuity.",
+      "still_path": null,
+      "air_date": "2022-02-18",
+      "runtime": 50
+     },
+     {
+      "id": 1004,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "The You You Are",
+      "overview": "Episode 4 of season 1: The You You Are.",
+      "still_path": null,
+      "air_date": "2022-02-25",
+      "runtime": 50
+     },
+     {
+      "id": 1005,
+      "episode_number": 5,
+      "season_number": 1,
+      "name": "The Grim Barbarity of Optics and Design",
+      "overview": "Episode 5 of season 1: The Grim Barbarity of Optics and Design.",
+      "still_path": null,
+      "air_date": "2022-03-04",
+      "runtime": 50
+     },
+     {
+      "id": 1006,
+      "episode_number": 6,
+      "season_number": 1,
+      "name": "Hide and Seek",
+      "overview": "Episode 6 of season 1: Hide and Seek.",
+      "still_path": null,
+      "air_date": "2022-03-11",
+      "runtime": 50
+     },
+     {
+      "id": 1007,
+      "episode_number": 7,
+      "season_number": 1,
+      "name": "Defiant Jazz",
+      "overview": "Episode 7 of season 1: Defiant Jazz.",
+      "still_path": null,
+      "air_date": "2022-03-18",
+      "runtime": 50
+     },
+     {
+      "id": 1008,
+      "episode_number": 8,
+      "season_number": 1,
+      "name": "What's for Dinner?",
+      "overview": "Episode 8 of season 1: What's for Dinner?.",
+      "still_path": null,
+      "air_date": "2022-03-25",
+      "runtime": 50
+     },
+     {
+      "id": 1009,
+      "episode_number": 9,
+      "season_number": 1,
+      "name": "The We We Are",
+      "overview": "Episode 9 of season 1: The We We Are.",
+      "still_path": null,
+      "air_date": "2022-04-08",
+      "runtime": 50
+     }
+    ]
+   },
+   "2": {
+    "id": 2,
+    "season_number": 2,
+    "name": "Season 2",
+    "air_date": "2025-01-17",
+    "episodes": [
+     {
+      "id": 2001,
+      "episode_number": 1,
+      "season_number": 2,
+      "name": "Hello, Ms. Cobel",
+      "overview": "Episode 1 of season 2: Hello, Ms. Cobel.",
+      "still_path": null,
+      "air_date": "2025-01-17",
+      "runtime": 52
+     },
+     {
+      "id": 2002,
+      "episode_number": 2,
+      "season_number": 2,
+      "name": "Goodbye, Mrs. Selvig",
+      "overview": "Episode 2 of season 2: Goodbye, Mrs. Selvig.",
+      "still_path": null,
+      "air_date": "2025-01-24",
+      "runtime": 52
+     },
+     {
+      "id": 2003,
+      "episode_number": 3,
+      "season_number": 2,
+      "name": "Who Is Alive?",
+      "overview": "Episode 3 of season 2: Who Is Alive?.",
+      "still_path": null,
+      "air_date": "2025-01-31",
+      "runtime": 52
+     },
+     {
+      "id": 2004,
+      "episode_number": 4,
+      "season_number": 2,
+      "name": "Woe's Hollow",
+      "overview": "Episode 4 of season 2: Woe's Hollow.",
+      "still_path": null,
+      "air_date": "2025-02-07",
+      "runtime": 52
+     },
+     {
+      "id": 2005,
+      "episode_number": 5,
+      "season_number": 2,
+      "name": "Trojan's Horse",
+      "overview": "Episode 5 of season 2: Trojan's Horse.",
+      "still_path": null,
+      "air_date": "2025-02-14",
+      "runtime": 52
+     },
+     {
+      "id": 2006,
+      "episode_number": 6,
+      "season_number": 2,
+      "name": "Attila",
+      "overview": "Episode 6 of season 2: Attila.",
+      "still_path": null,
+      "air_date": "2025-02-21",
+      "runtime": 52
+     },
+     {
+      "id": 2007,
+      "episode_number": 7,
+      "season_number": 2,
+      "name": "Chikhai Bardo",
+      "overview": "Episode 7 of season 2: Chikhai Bardo.",
+      "still_path": null,
+      "air_date": "2025-02-28",
+      "runtime": 52
+     },
+     {
+      "id": 2008,
+      "episode_number": 8,
+      "season_number": 2,
+      "name": "Sweet Vitriol",
+      "overview": "Episode 8 of season 2: Sweet Vitriol.",
+      "still_path": null,
+      "air_date": "2025-03-07",
+      "runtime": 52
+     },
+     {
+      "id": 2009,
+      "episode_number": 9,
+      "season_number": 2,
+      "name": "The After Hours",
+      "overview": "Episode 9 of season 2: The After Hours.",
+      "still_path": null,
+      "air_date": "2025-03-14",
+      "runtime": 52
+     },
+     {
+      "id": 2010,
+      "episode_number": 10,
+      "season_number": 2,
+      "name": "Cold Harbor",
+      "overview": "Episode 10 of season 2: Cold Harbor.",
+      "still_path": null,
+      "air_date": "2099-03-21",
+      "runtime": 52
+     }
+    ]
+   }
+  },
+  "136315": {
+   "1": {
+    "id": 1,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2022-06-23",
+    "episodes": [
+     {
+      "id": 1001,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "System",
+      "overview": "Episode 1 of season 1: System.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1002,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Hands",
+      "overview": "Episode 2 of season 1: Hands.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1003,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Brigade",
+      "overview": "Episode 3 of season 1: Brigade.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1004,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "Dogs",
+      "overview": "Episode 4 of season 1: Dogs.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1005,
+      "episode_number": 5,
+      "season_number": 1,
+      "name": "Sheridan",
+      "overview": "Episode 5 of season 1: Sheridan.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1006,
+      "episode_number": 6,
+      "season_number": 1,
+      "name": "Ceres",
+      "overview": "Episode 6 of season 1: Ceres.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1007,
+      "episode_number": 7,
+      "season_number": 1,
+      "name": "Review",
+      "overview": "Episode 7 of season 1: Review.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     },
+     {
+      "id": 1008,
+      "episode_number": 8,
+      "season_number": 1,
+      "name": "Braciole",
+      "overview": "Episode 8 of season 1: Braciole.",
+      "still_path": null,
+      "air_date": "2022-06-23",
+      "runtime": 30
+     }
+    ]
+   }
+  },
+  "126308": {
+   "1": {
+    "id": 1,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2024-02-27",
+    "episodes": [
+     {
+      "id": 1001,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "Anjin",
+      "overview": "Episode 1 of season 1: Anjin.",
+      "still_path": null,
+      "air_date": "2024-02-27",
+      "runtime": 60
+     },
+     {
+      "id": 1002,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Servants of Two Masters",
+      "overview": "Episode 2 of season 1: Servants of Two Masters.",
+      "still_path": null,
+      "air_date": "2024-02-27",
+      "runtime": 60
+     },
+     {
+      "id": 1003,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Tomorrow Is Tomorrow",
+      "overview": "Episode 3 of season 1: Tomorrow Is Tomorrow.",
+      "still_path": null,
+      "air_date": "2024-03-05",
+      "runtime": 60
+     },
+     {
+      "id": 1004,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "The Eightfold Fence",
+      "overview": "Episode 4 of season 1: The Eightfold Fence.",
+      "still_path": null,
+      "air_date": "2024-03-12",
+      "runtime": 60
+     },
+     {
+      "id": 1005,
+      "episode_number": 5,
+      "season_number": 1,
+      "name": "Broken to the Fist",
+      "overview": "Episode 5 of season 1: Broken to the Fist.",
+      "still_path": null,
+      "air_date": "2024-03-19",
+      "runtime": 60
+     },
+     {
+      "id": 1006,
+      "episode_number": 6,
+      "season_number": 1,
+      "name": "Ladies of the Willow World",
+      "overview": "Episode 6 of season 1: Ladies of the Willow World.",
+      "still_path": null,
+      "air_date": "2024-03-26",
+      "runtime": 60
+     },
+     {
+      "id": 1007,
+      "episode_number": 7,
+      "season_number": 1,
+      "name": "A Stick of Time",
+      "overview": "Episode 7 of season 1: A Stick of Time.",
+      "still_path": null,
+      "air_date": "2024-04-02",
+      "runtime": 60
+     },
+     {
+      "id": 1008,
+      "episode_number": 8,
+      "season_number": 1,
+      "name": "The Abyss of Life",
+      "overview": "Episode 8 of season 1: The Abyss of Life.",
+      "still_path": null,
+      "air_date": "2024-04-09",
+      "runtime": 60
+     },
+     {
+      "id": 1009,
+      "episode_number": 9,
+      "season_number": 1,
+      "name": "Crimson Sky",
+      "overview": "Episode 9 of season 1: Crimson Sky.",
+      "still_path": null,
+      "air_date": "2024-04-16",
+      "runtime": 60
+     },
+     {
+      "id": 1010,
+      "episode_number": 10,
+      "season_number": 1,
+      "name": "A Dream of a Dream",
+      "overview": "Episode 10 of season 1: A Dream of a Dream.",
+      "still_path": null,
+      "air_date": "2024-04-23",
+      "runtime": 60
+     }
+    ]
+   }
+  }
+ },
+ "providers": {
+  "95396": {
+   "id": 95396,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
+      }
+     ]
+    }
+   }
+  },
+  "136315": {
+   "id": 136315,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 15,
+       "provider_name": "Hulu",
+       "logo_path": null,
+       "display_priority": 2
+      }
+     ]
+    }
+   }
+  },
+  "126308": {
+   "id": 126308,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 15,
+       "provider_name": "Hulu",
+       "logo_path": null,
+       "display_priority": 2
+      }
+     ]
+    }
+   }
+  }
+ },
+ "providerList": [
+  {
+   "provider_id": 8,
+   "provider_name": "Netflix",
+   "logo_path": null,
+   "display_priority": 1,
+   "display_priorities": {
+    "US": 1
+   }
+  },
+  {
+   "provider_id": 350,
+   "provider_name": "Apple TV+",
+   "logo_path": null,
+   "display_priority": 3,
+   "display_priorities": {
+    "US": 3
+   }
+  },
+  {
+   "provider_id": 15,
+   "provider_name": "Hulu",
+   "logo_path": null,
+   "display_priority": 2,
+   "display_priorities": {
+    "US": 2
+   }
+  },
+  {
+   "provider_id": 1899,
+   "provider_name": "Max",
+   "logo_path": null,
+   "display_priority": 4,
+   "display_priorities": {
+    "US": 4
+   }
+  }
+ ]
+}

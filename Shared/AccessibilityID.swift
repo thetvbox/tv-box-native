@@ -4,6 +4,7 @@ import Foundation
 enum AccessibilityID {
     enum SignIn {
         static let passkey = "sign-in.passkey"
+        static let email = "sign-in.email"
         static let privacyPolicy = "sign-in.privacy-policy"
     }
 
@@ -47,6 +48,39 @@ enum AccessibilityID {
 
     enum Search {
         static let screen = "search.screen"
+        static let trending = "search.trending"
+        static let results = "search.results"
+        static let retry = "search.retry"
+    }
+
+    enum ShowDetail {
+        static let screen = "show-detail.screen"
+        static let share = "show-detail.share"
+        static let rating = "show-detail.rating"
+        static let nowWatching = "show-detail.now-watching"
+        static let watchlist = "show-detail.watchlist"
+        static let lists = "show-detail.lists"
+        static let more = "show-detail.more"
+        static let progress = "show-detail.progress"
+        static let markAll = "show-detail.mark-all"
+        static let logRewatch = "show-detail.log-rewatch"
+        static let streaming = "show-detail.streaming"
+        static let seasonPicker = "show-detail.season-picker"
+        static let seasonMenu = "show-detail.season-menu"
+        static let seasonRating = "show-detail.season-rating"
+        static let saveDate = "show-detail.save-date"
+        static let newList = "show-detail.new-list"
+        static let retry = "show-detail.retry"
+
+        /// The watched checkmark of one episode, such as `show-detail.episode.1x3`.
+        static func episode(season: Int, number: Int) -> String {
+            "show-detail.episode.\(season)x\(number)"
+        }
+    }
+
+    enum Undo {
+        static let toast = "undo.toast"
+        static let button = "undo.button"
     }
 
     enum Profile {
@@ -56,7 +90,10 @@ enum AccessibilityID {
 
     enum Settings {
         static let screen = "settings.screen"
-        static let appearance = "settings.appearance"
+        /// One of the appearance choices, such as `settings.appearance.dark`.
+        static func appearance(_ choice: String) -> String {
+            "settings.appearance.\(choice)"
+        }
         static let appLock = "settings.app-lock"
         static let notifications = "settings.notifications"
         static let signOut = "settings.sign-out"
@@ -65,8 +102,6 @@ enum AccessibilityID {
     enum Notifications {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
-        static let turnOn = "notifications.turn-on"
-        static let notNow = "notifications.not-now"
     }
 
     enum Lock {

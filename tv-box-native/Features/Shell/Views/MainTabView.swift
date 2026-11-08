@@ -13,7 +13,7 @@ struct MainTabView: View {
         @Bindable var routes = environment.routes
         TabView(selection: $routes.selectedTab) {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
-                HomeView(user: user, push: environment.push, bell: bell)
+                HomeView(user: user, bell: bell)
             }
             Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
                 ActivityView(bell: bell)
@@ -22,7 +22,7 @@ struct MainTabView: View {
                 ProfileView(user: user, routes: environment.routes)
             }
             Tab(value: AppTab.search, role: .search) {
-                SearchView()
+                SearchView(user: user, data: environment.data, routes: environment.routes)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

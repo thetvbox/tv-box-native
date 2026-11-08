@@ -13,11 +13,16 @@ enum PasskeyAuthorizer {
         }
     }
 
-    static func assertion(for challenge: PasskeyChallenge, using controller: AuthorizationController) async throws -> PasskeyAssertion {
+    /// With `onlySaved`, iOS shows its passkey sheet only if this device already has a TV Box passkey, and fails quietly otherwise.
+    static func assertion(
+        for challenge: PasskeyChallenge,
+        using controller: AuthorizationController,
+        onlySaved: Bool = false
+    ) async throws -> PasskeyAssertion {
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: AuthConstants.relyingPartyID)
         let request = provider.createCredentialAssertionRequest(challenge: challenge.challenge)
 
-        let result = try await controller.performRequest(request)
+        let result = try await controller.performRequest(request, options: onlySaved ? .preferImmediatelyAvailableCredentials : [])
         guard case .passkeyAssertion(let credential) = result else { throw PasskeyError.unexpectedCredential }
 
         return PasskeyAssertion(

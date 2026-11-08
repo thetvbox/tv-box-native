@@ -19,6 +19,9 @@ This rule outranks every other rule and applies to every phase, every feature, a
 - **Look and feel:** modern, content-first, large artwork, fluid interactive motion, system typography and materials, and nothing that looks like a website in an app. If a screen would not look at home next to Apple's own apps, it is not done.
 - **Revisit finished work.** When a later phase or a new iOS release offers a more native way to do something already built, upgrade it rather than leaving the web-style version in place.
 - **Parity still holds:** every web feature must exist on iOS in some form, unless the plan records why iOS does not need it.
+- **The system's own UI wins over ours.** When iOS has a built-in prompt, sheet, picker, menu, or control for something, use it instead of drawing one: the notification permission is iOS's own popup when the account is ready (no in-app card or button asking first), passkeys come from the system passkey sheet (offered on arrival when one is saved), photos from the system picker, sharing from the share sheet, dates from the system date pickers, confirmations from confirmation dialogs, row actions from swipe actions and context menus, and settings rows from `Form`. Custom UI is only for what iOS has no component for.
+- **Liquid Glass and light/dark are mandatory, and tested.** Every screen uses the iOS 27 system materials and adopts light, dark, and Increased Contrast with semantic or asset-catalog colors; the dark-mode UI tests must really render dark (the offline app takes `-uitest-dark-appearance`), and screenshots of both appearances are checked before a phase is called done.
+- **The bar is extraordinary.** Aim past "correct" to delightful: think outside the box for each screen and ask what would make it feel slick and modern next to the best App Store apps: purposeful motion (spring entrances, matched and zoom transitions, symbol effects, content transitions), haptics that confirm meaningful moments, keyboard flow (focus, Next/Done, autofill), pinned primary actions within thumb reach, and empty, loading, and error states as carefully designed as the happy path. Record each such choice in the plan.
 
 ## Start of every session
 
@@ -116,16 +119,16 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 
 | Feature | Module | Platform capabilities to adopt |
 |---|---|---|
-| ✅ Sign-in: Apple, passkey, email one-time code | `TVBoxAuth` | Passkeys, Sign in with Apple, one-time-code AutoFill |
-| ✅ Account setup: create or link, skip for now | `TVBoxAuth` | Glass morphing transitions |
-| ✅ Onboarding: name, birthday, display name | `TVBoxOnboarding` | Birthday must be picked explicitly; `DeclaredAgeRange` evaluation is planned |
+| ✅ Sign-in: Apple, passkey, email one-time code | `TVBoxAuth` | Welcome screen over a drifting `MeshGradient`, actions pinned at the bottom, passkey sheet offered on arrival, email in a sheet, one-time-code AutoFill |
+| ✅ Account setup: create or link, skip for now | `TVBoxAuth` | `NavigationStack` of `Form` pages, focus and Next/Done keyboard flow, toolbar confirm actions |
+| ✅ Onboarding: name, birthday, display name | `TVBoxOnboarding` | Setup-style pages with symbol effects, grouped fields, pinned Continue; `DeclaredAgeRange` evaluation is planned |
 | ✅ Privacy Policy (reachable before sign-in) | app `Features/Legal` | Native markup links |
 | ✅ App lock, opt-in (Face ID / Touch ID / Optic ID) | `TVBoxShell` | `LocalAuthentication`, scene-phase lock, app-switcher privacy cover |
-| ✅ Settings sheet: appearance, app lock, notifications, privacy policy, version, sign out | app `Features/Settings` | iOS Settings layout, `providesAppNotificationSettings`, confirmation dialog |
+| ✅ Settings sheet: account, appearance, app lock, notifications, privacy policy, version, sign out | app `Features/Settings` | iOS Settings layout with an account row and monogram, Display & Brightness-style appearance previews, `providesAppNotificationSettings`, confirmation dialog |
 | ⏳ Home: Now Watching, season capsules, new-episode banners, greeting | `TVBoxHome` | Zoom transitions, `scrollTransition`, widget reload |
 | ⏳ Activity: Following/Everyone feed, filters | `TVBoxActivity` | Glass segmented control, detent sheets |
-| ⏳ Search: debounced TMDB search, trending, platform/genre facets | `TVBoxSearch` | `Tab(role: .search)`, `.searchable` |
-| ⏳ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Zoom transition, `sensoryFeedback`, `ShareLink`, App Entities |
+| ✅ Search: debounced TMDB search, trending (⏳ platform/genre facets in Phase 4) | `TVBoxSearch` | `Tab(role: .search)`, `.searchable`, zoom transition |
+| ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |
 | ⏳ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts, glass tab bar |
 | ⏳ Members directory and follow management | `TVBoxSocial` | `.searchable` |
 | ⏳ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | `Transferable` sharing |
@@ -134,7 +137,7 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 
 ### Cross-cutting
 
-- ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with quiet (provisional) delivery from the first launch, an in-context card to turn on banners, threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet. ⏳ Rich notifications with posters and actions (Phase 8).
+- ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with iOS's own permission popup once the account is ready (asked once more of anyone left on quiet delivery), threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet. ⏳ Rich notifications with posters and actions (Phase 8).
 - ✅ TMDB, OMDb, and TVmaze clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
 - ✅ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
 - ⏳ Shared Liquid Glass design system (buttons, fields, cards, capsules, metrics, symbols, theme) — `TVBoxDesignSystem`.

@@ -1,0 +1,58 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxShowDetail
+import TVBoxTestSupport
+
+@MainActor
+struct ShowDetailStreamingTests {
+    @Test func providerChoicesComeMostPopularFirstAndLoadOnce() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+
+        await model.loadProviderChoices()
+        harness.tmdb.configure { $0.providerList = [] }
+        await model.loadProviderChoices()
+
+        #expect(model.providerChoices.map(\.name) == ["Apple TV+", "Netflix"])
+    }
+
+    @Test func providerChoicesThatFailToLoadSayWhy() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.tmdb.configure { $0.failure = .notFound }
+
+        await model.loadProviderChoices()
+
+        #expect(model.providerChoices.isEmpty)
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test func choosingAProviderOverridesTheBadgeAndClearingRestoresIt() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        let netflix = ProviderChoice(id: 8, name: "Netflix", logoPath: "/netflix.png")
+
+        await model.chooseProvider(netflix)
+        #expect(model.streamingOverride?.providerName == "Netflix")
+        #expect(model.provider?.name == "Netflix")
+
+        await model.clearProvider()
+        #expect(model.streamingOverride == nil)
+        #expect(model.provider?.name == "Apple TV+")
+    }
+
+    @Test func aProviderChangeThatFailsSaysWhy() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.overrides.failure = TestError()
+
+        await model.chooseProvider(ProviderChoice(id: 8, name: "Netflix", logoPath: nil))
+        #expect(model.errorMessage != nil)
+        #expect(model.provider?.name == "Apple TV+")
+
+        model.dismissError()
+        await model.clearProvider()
+        #expect(model.errorMessage != nil)
+    }
+}

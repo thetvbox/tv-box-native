@@ -1,0 +1,40 @@
+import Foundation
+import TVBoxData
+
+/// What Show Detail reads from besides the member's own library: the catalog, scores, streaming, and the group's ratings.
+public nonisolated struct ShowDetailServices: Sendable {
+    let catalog: ShowCatalog
+    let tmdb: any TmdbService
+    let omdb: any OmdbService
+    let tvmaze: any TvmazeService
+    let streaming: StreamingResolver
+    let overrides: any StreamingOverrideBackend
+    let showRatings: any ShowRowBackend<ShowRating>
+    let seasonRatings: any SeasonRatingBackend
+    let region: String
+    let now: @Sendable () -> Date
+
+    public init(
+        catalog: ShowCatalog,
+        tmdb: any TmdbService,
+        omdb: any OmdbService,
+        tvmaze: any TvmazeService,
+        streaming: StreamingResolver,
+        overrides: any StreamingOverrideBackend,
+        showRatings: any ShowRowBackend<ShowRating>,
+        seasonRatings: any SeasonRatingBackend,
+        region: String,
+        now: @escaping @Sendable () -> Date = { .now }
+    ) {
+        self.catalog = catalog
+        self.tmdb = tmdb
+        self.omdb = omdb
+        self.tvmaze = tvmaze
+        self.streaming = streaming
+        self.overrides = overrides
+        self.showRatings = showRatings
+        self.seasonRatings = seasonRatings
+        self.region = region
+        self.now = now
+    }
+}

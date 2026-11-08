@@ -1,9 +1,8 @@
 import Foundation
 
-/// The system notification permission: the current answer, quiet delivery without a prompt, and the banner prompt.
+/// The system notification permission: the current answer, and iOS's prompt for alerts, badges, and sounds.
 public nonisolated protocol NotificationPermission: Sendable {
     func status() async -> PushAuthorization
-    func requestQuietDelivery() async -> PushAuthorization
     func requestAlerts() async -> PushAuthorization
 }
 

@@ -4,9 +4,42 @@ schemes:
 retain_codable_properties: true
 report_exclude:
   - tv-box-native/Core/Secrets.swift
-  # The data layer was built ahead of its screens; narrow this as Phases 3-7 start using each part (see the plan's open items).
-  - Packages/TVBoxKit/Sources/TVBoxData/DataError.swift
+  # Parts of the data layer no screen uses yet (Show Detail and Search use the rest); narrow this as Phases 4-8 use each part.
+  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/*.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/ListsBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/Pagination.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/RewatchBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SeasonRatingBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SeasonSplitBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/ShowRowBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseListsBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseRewatchBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseSeasonRatingBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseSeasonSplitBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseShowRowBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseWatchedBackend.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Backend/WatchedBackend.swift
   - Packages/TVBoxKit/Sources/TVBoxData/DataLimits.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/DataLog.swift
   - Packages/TVBoxKit/Sources/TVBoxData/DataSchema.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/**/*.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Models/Follow.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Models/SeasonSplit.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Models/WatchSummary.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/CachedHTTPClient.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/ExpiringDiskCache.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/NetworkConstants.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbClient.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbImage.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbService.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Network/TvmazeService.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Progress/AirDates.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Progress/NextEpisodeResolver.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Progress/SeasonProgress.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Seasons/SeasonSplits.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Seasons/ShowCatalog.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListItemsStore.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListsStore.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Stores/RewatchStore.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Streaming/ProviderRules.swift
+  - Packages/TVBoxKit/Sources/TVBoxData/Streaming/StreamingResolver.swift
+  # The UI tests' offline backends implement whole data-layer protocols, including parts no screen calls yet; same open item.
+  - tv-box-native/App/Offline/*.swift
