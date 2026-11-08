@@ -28,7 +28,7 @@ final class ShowDetailHarness {
     let user = AppUser.sample()
     lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists
+        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists, follows: FakeFollowsBackend()
     ))
 
     init(corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, streamerSeasonSizes: [Int]? = nil) {

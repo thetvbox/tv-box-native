@@ -1,0 +1,57 @@
+import Foundation
+import Supabase
+
+/// Follows in the `follows` table.
+nonisolated final class SupabaseFollowsBackend: FollowsBackend {
+    private let client: SupabaseClient
+
+    init(client: SupabaseClient) {
+        self.client = client
+    }
+
+    func fetchFollowing(userID: UUID) async throws -> [Follow] {
+        try await fetch(where: DataSchema.Column.followerID, is: userID)
+    }
+
+    func fetchFollowers(userID: UUID) async throws -> [Follow] {
+        try await fetch(where: DataSchema.Column.followedID, is: userID)
+    }
+
+    func follow(_ follow: Follow) async throws -> Follow {
+        try await SupabaseRows.row(client.from(DataSchema.Table.follows).insert(SupabaseRows.payload(of: follow)).select())
+    }
+
+    func unfollow(followerID: UUID, followedID: UUID) async throws {
+        try await client.from(DataSchema.Table.follows)
+            .delete(returning: .minimal)
+            .eq(DataSchema.Column.followerID, value: followerID)
+            .eq(DataSchema.Column.followedID, value: followedID)
+            .execute()
+    }
+
+    private func fetch(where column: String, is userID: UUID) async throws -> [Follow] {
+        try await SupabaseRows.rows(
+            client.from(DataSchema.Table.follows)
+                .select()
+                .eq(column, value: userID)
+                .order(DataSchema.Column.createdAt, ascending: false)
+        )
+    }
+}
+
+/// Members in the `users` table, without their emails.
+public nonisolated final class SupabaseMembersBackend: MembersBackend {
+    private let client: SupabaseClient
+
+    public init(client: SupabaseClient) {
+        self.client = client
+    }
+
+    public func fetchAll() async throws -> [Member] {
+        try await SupabaseRows.rows(
+            client.from(DataSchema.Table.users)
+                .select(DataSchema.Select.member)
+                .order(DataSchema.Column.username, ascending: true)
+        )
+    }
+}

@@ -11,6 +11,7 @@ public nonisolated struct LibraryBackends: Sendable {
     public let dropped: any ShowRowBackend<ShowDropped>
     public let rewatches: any RewatchBackend
     public let lists: any ListsBackend
+    public let follows: any FollowsBackend
 
     public init(
         watched: any WatchedBackend,
@@ -20,7 +21,8 @@ public nonisolated struct LibraryBackends: Sendable {
         dismissed: any ShowRowBackend<ShowDismissed>,
         dropped: any ShowRowBackend<ShowDropped>,
         rewatches: any RewatchBackend,
-        lists: any ListsBackend
+        lists: any ListsBackend,
+        follows: any FollowsBackend
     ) {
         self.watched = watched
         self.ratings = ratings
@@ -30,6 +32,7 @@ public nonisolated struct LibraryBackends: Sendable {
         self.dropped = dropped
         self.rewatches = rewatches
         self.lists = lists
+        self.follows = follows
     }
 }
 
@@ -46,6 +49,7 @@ public final class UserLibrary {
     public let dropped: ShowRowStore<ShowDropped>
     public let rewatches: RewatchStore
     public let lists: ListsStore
+    public let follows: FollowStore
 
     public init(userID: UUID, backends: LibraryBackends, undo: UndoSlot = UndoSlot()) {
         self.userID = userID
@@ -58,6 +62,7 @@ public final class UserLibrary {
         dropped = ShowRowStore(backend: backends.dropped, userID: userID, undo: undo)
         rewatches = RewatchStore(backend: backends.rewatches, userID: userID, undo: undo)
         lists = ListsStore(backend: backends.lists, userID: userID, undo: undo)
+        follows = FollowStore(backend: backends.follows, userID: userID, undo: undo)
     }
 
     /// Loads every per-show status that hasn't loaded yet, all at once.
@@ -106,7 +111,8 @@ public extension LibraryBackends {
             dismissed: SupabaseShowRowBackend<ShowDismissed>(client: client),
             dropped: SupabaseShowRowBackend<ShowDropped>(client: client),
             rewatches: SupabaseRewatchBackend(client: client),
-            lists: SupabaseListsBackend(client: client)
+            lists: SupabaseListsBackend(client: client),
+            follows: SupabaseFollowsBackend(client: client)
         )
     }
 }

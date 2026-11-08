@@ -13,4 +13,9 @@ public nonisolated struct Follow: Codable, Identifiable, Equatable, Sendable {
         case followedID = "followed_id"
         case createdAt = "created_at"
     }
+
+    /// A follow the app is about to save; the server keeps its own id and time.
+    public static func draft(follower: UUID, followed: UUID, at date: Date) -> Follow {
+        Follow(id: UUID(), followerID: follower, followedID: followed, createdAt: date)
+    }
 }

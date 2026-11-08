@@ -17,7 +17,8 @@ struct UserLibraryTests {
             dismissed: FakeShowRowBackend<ShowDismissed>(),
             dropped: FakeShowRowBackend<ShowDropped>(),
             rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend()
+            lists: FakeListsBackend(),
+            follows: FakeFollowsBackend()
         ))
     }
 
@@ -71,7 +72,8 @@ struct UserLibraryTests {
         dropped.rows = [DataFixtures.dropped(show: 4)]
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: started,
-            dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend()
+            dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
+            follows: FakeFollowsBackend()
         ))
         await library.loadStatuses()
 

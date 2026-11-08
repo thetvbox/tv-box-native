@@ -187,6 +187,13 @@ public enum DataFixtures {
         ]
     }
 
+    public static func member(id: UUID = UUID(), username: String, firstName: String? = nil, displayName: String? = nil) -> Member {
+        decode(Member.self, [
+            "id": id.uuidString, "username": username, "first_name": firstName as Any? ?? NSNull(), "last_name": NSNull(),
+            "preferred_name": displayName as Any? ?? NSNull(), "avatar_path": NSNull(), "created_at": defaultDate
+        ])
+    }
+
     public static func follow(follower: UUID, followed: UUID, at: String = defaultDate) -> Follow {
         decode(Follow.self, [
             "id": UUID().uuidString, "follower_id": follower.uuidString, "followed_id": followed.uuidString, "created_at": at

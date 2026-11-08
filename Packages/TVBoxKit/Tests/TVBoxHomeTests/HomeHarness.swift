@@ -24,7 +24,7 @@ final class HomeHarness {
     let userID = DataFixtures.userID
     lazy var library = UserLibrary(userID: userID, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend()
+        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend()
     ))
 
     init() {
