@@ -9,10 +9,13 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// Every audit type except element detection.
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
-    /// Disabled controls are exempt from the contrast minimum, and UIKit's own search field from clipping its placeholder.
+    /// Exempt: disabled controls and content scrolled under the glass tab bar from contrast, UIKit's search field from clipping.
     @MainActor
-    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
+    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, tabBar: CGRect) -> Bool {
+        if issue.auditType == .contrast, let element = issue.element {
+            if !element.isEnabled { return true }
+            if !tabBar.isEmpty, element.frame.maxY > tabBar.minY { return true }
+        }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
 
@@ -20,8 +23,10 @@ final class AccessibilityAuditUITests: XCTestCase {
     @MainActor
     private func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
         continueAfterFailure = true
+        let bar = app.tabBars.firstMatch
+        let tabBar = bar.exists && bar.isHittable ? bar.frame : .zero
         try app.performAccessibilityAudit(for: Self.auditedTypes.subtracting(skipped)) { issue in
-            if Self.isExempt(issue) { return true }
+            if Self.isExempt(issue, tabBar: tabBar) { return true }
             let element = issue.element.map {
                 "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
             } ?? "no element"
