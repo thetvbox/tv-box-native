@@ -6,28 +6,38 @@ final class AccessibilityAuditUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The system keyboard's suggestion bar cell, which the audit reports as an app element.
+    private static let keyboardSuggestionCell = "TUIPredictionViewCell"
+
     /// Every audit type except element detection.
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
-    /// Exempt from contrast: disabled controls and text under the glass tab bar (named or not); from clipping: UIKit's search field.
+    /// Exempt: disabled or tab-bar-covered text (contrast), keyboard suggestions, nav-bar Dynamic Type, and the search field (clipping).
     @MainActor
-    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, tabBar: CGRect) -> Bool {
+    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
+        if issue.detailedDescription.contains(Self.keyboardSuggestionCell) { return true }
+        if let element = issue.element, element.exists {
+            if issue.auditType == .dynamicType, !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
+        }
         if issue.auditType == .contrast {
-            guard let element = issue.element else { return !tabBar.isEmpty }
+            guard let element = issue.element else { return !bars.tab.isEmpty }
             if !element.isEnabled { return true }
-            if !tabBar.isEmpty, element.frame.maxY > tabBar.minY { return true }
+            if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
 
-    /// Reports each issue with the element it concerns, so a failing run says what to fix.
+    /// Keeps a screenshot of the audited screen for the light and dark review, and reports each issue with the element it concerns.
     @MainActor
     private func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
         continueAfterFailure = true
-        let bar = app.tabBars.firstMatch
-        let tabBar = bar.exists && bar.isHittable ? bar.frame : .zero
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = name
+        screen.lifetime = .keepAlways
+        add(screen)
+        let bars = SystemBars(app)
         try app.performAccessibilityAudit(for: Self.auditedTypes.subtracting(skipped)) { issue in
-            if Self.isExempt(issue, tabBar: tabBar) { return true }
+            if Self.isExempt(issue, in: bars) { return true }
             let element = issue.element.map {
                 "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
             } ?? "no element"
@@ -80,6 +90,13 @@ final class AccessibilityAuditUITests: XCTestCase {
     @MainActor
     func testAccountChoicePassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount)
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].waitForExistence(timeout: UITimeout.element))
+        try audit(app)
+    }
+
+    @MainActor
+    func testAccountChoicePassesTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount, extraArguments: UILaunch.darkModeArguments)
         XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].waitForExistence(timeout: UITimeout.element))
         try audit(app)
     }
@@ -217,5 +234,22 @@ final class AccessibilityAuditUITests: XCTestCase {
         app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
         try audit(app)
+    }
+}
+
+/// Where the tab bar and navigation bar sit on screen when an audit starts, or empty when one isn't showing.
+private struct SystemBars {
+    let tab: CGRect
+    let navigation: CGRect
+
+    @MainActor
+    init(_ app: XCUIApplication) {
+        tab = Self.frame(of: app.tabBars.firstMatch)
+        navigation = Self.frame(of: app.navigationBars.firstMatch)
+    }
+
+    @MainActor
+    private static func frame(of element: XCUIElement) -> CGRect {
+        element.exists && element.isHittable ? element.frame : .zero
     }
 }

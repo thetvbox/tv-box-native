@@ -33,8 +33,7 @@ enum UILaunch {
     static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.appearance = extraArguments.contains(darkModeMarker) ? .dark : .light
         let app = XCUIApplication()
-        let appArguments = extraArguments.filter { $0 != darkModeMarker }
-        app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + appArguments
+        app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + extraArguments
         app.launch()
         return app
     }
@@ -115,6 +114,17 @@ extension XCUIApplication {
             swipes += 1
         }
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
+    }
+
+    /// Swipes up until the element exists, for one that can't be tapped, such as an episode that hasn't aired.
+    @MainActor
+    func scroll(toExisting element: XCUIElement) {
+        var swipes = 0
+        while !element.exists, swipes < UITimeout.swipes {
+            swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        XCTAssertTrue(element.exists, "\(element) never appeared")
     }
 
     /// Opens Settings from the gear on the Profile tab.

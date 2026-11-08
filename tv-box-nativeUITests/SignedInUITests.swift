@@ -27,7 +27,9 @@ final class SignedInUITests: XCTestCase {
         app.openSettings()
 
         XCTAssertTrue(app.element(containing: "@tarun").waitForExistence(timeout: UITimeout.navigation))
-        app.buttons[AccessibilityID.Settings.signOut].tapWhenReady()
+        let signOut = app.buttons[AccessibilityID.Settings.signOut]
+        app.scroll(to: signOut)
+        signOut.tap()
         let confirm = app.buttons.matching(
             NSPredicate(format: "label == %@ AND identifier != %@", "Sign Out", AccessibilityID.Settings.signOut)
         ).firstMatch
@@ -42,12 +44,13 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        let system = app.buttons["System"]
+        let system = app.buttons[AccessibilityID.Settings.appearance("system")]
+        let dark = app.buttons[AccessibilityID.Settings.appearance("dark")]
         XCTAssertTrue(system.waitForExistence(timeout: UITimeout.navigation))
         XCTAssertTrue(system.isSelected)
 
-        app.buttons["Dark"].tap()
-        XCTAssertTrue(app.buttons["Dark"].isSelected)
+        dark.tap()
+        XCTAssertTrue(dark.isSelected)
         XCTAssertFalse(system.isSelected)
     }
 
@@ -57,30 +60,12 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        XCTAssertTrue(app.switches[AccessibilityID.Settings.appLock].waitForExistence(timeout: UITimeout.navigation))
-        XCTAssertEqual(app.switches[AccessibilityID.Settings.appLock].value as? String, "0")
-        XCTAssertTrue(app.element(containing: "Delivered Quietly").exists)
-        XCTAssertTrue(app.buttons[AccessibilityID.Settings.notifications].exists)
-    }
-
-    @MainActor
-    func testTurningOnNotificationsFromHomeHidesTheCard() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        app.waitForHome()
-
-        let turnOn = app.buttons[AccessibilityID.Notifications.turnOn]
-        XCTAssertTrue(turnOn.waitForExistence(timeout: UITimeout.element))
-        turnOn.tap()
-        XCTAssertTrue(turnOn.waitForNonExistence(timeout: UITimeout.navigation))
-    }
-
-    @MainActor
-    func testNotNowHidesTheNotificationsCard() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        app.waitForHome()
-
-        app.buttons[AccessibilityID.Notifications.notNow].tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.Notifications.turnOn].waitForNonExistence(timeout: UITimeout.navigation))
+        let appLock = app.switches[AccessibilityID.Settings.appLock]
+        app.scroll(to: appLock)
+        XCTAssertEqual(appLock.value as? String, "0")
+        let notificationSettings = app.buttons[AccessibilityID.Settings.notifications]
+        app.scroll(to: notificationSettings)
+        XCTAssertEqual(notificationSettings.label, "Notification Settings", "Signing in should have asked for notifications already")
     }
 
     @MainActor

@@ -77,7 +77,9 @@ final class ShowDetailUITests: XCTestCase {
         picker.tap()
         app.buttons["Season 2"].tapWhenReady()
         XCTAssertTrue(episode(app, season: 2, 1).isEnabled)
-        XCTAssertFalse(episode(app, season: 2, 10).isEnabled)
+        let finale = app.buttons[AccessibilityID.ShowDetail.episode(season: 2, number: 10)]
+        app.scroll(toExisting: finale)
+        XCTAssertFalse(finale.isEnabled)
     }
 
     @MainActor
