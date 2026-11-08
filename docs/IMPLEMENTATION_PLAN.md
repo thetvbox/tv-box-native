@@ -140,7 +140,7 @@ Platform-capability decision, success and failure tests, UI tests, light/dark/sy
 
 ## Open items
 - `.periphery.yml` leaves `TVBoxData` out of the dead-code report because most of the data layer has no screen yet; as each phase starts using a part (Show Detail and Search first), narrow that exclusion so the scan covers it
-- 2026-11-07, first local run on the owner's Mac (iPhone 18 Pro Max, iOS 27.2): lint, package tests, coverage, the app build, the full UI suite with accessibility audits, and the dead-code scan all pass. The backend job passed in CI run 41369011369
+- 2026-11-07, local run on the owner's Mac (iPhone 18 Pro Max, iOS 27.2) at the end of Phase 2: lint, package tests, coverage, the app build, the full UI suite with accessibility audits, the dead-code scan, and the backend tests (database and Edge Functions) all pass. Phases 0, A, 1, and 2 are done
 - `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
 - The CI dead-code scanner (Periphery) is deprecated in Homebrew, which disables the formula on 2027-08-12; replace or reinstall it another way before then.
 - `AppleCredential(ASAuthorization)` is the one line of package code that cannot run without a real Apple credential, so the gate sits just under 100%.
