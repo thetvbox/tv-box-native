@@ -68,6 +68,22 @@ public final class AuthModel {
         }
     }
 
+    /// Offers a passkey already saved for TV Box without being asked; stays quiet when there's none or the server can't start one.
+    public func offerSavedPasskey(authorize: (PasskeyChallenge) async throws -> PasskeyAssertion) async {
+        let challenge: PasskeyChallenge
+        let assertion: PasskeyAssertion
+        do {
+            challenge = try await signIn.beginPasskeySignIn()
+            assertion = try await authorize(challenge)
+        } catch {
+            return
+        }
+        await attemptSignIn {
+            try await signIn.completePasskeySignIn(challengeID: challenge.id, assertion: assertion)
+            return true
+        }
+    }
+
     /// Resolves the current session to an auth phase.
     public func resolveAccount() async {
         phase = .loading

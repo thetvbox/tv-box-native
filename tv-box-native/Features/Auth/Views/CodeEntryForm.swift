@@ -2,43 +2,53 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// One-time-code field that submits itself once complete, shared by sign-in and account linking.
+/// A form page for the emailed one-time code, which AutoFill can fill from Mail; it submits itself once all six digits are in.
 struct CodeEntryForm: View {
     let email: String
     @Binding var code: String
+    let error: String?
     let isBusy: Bool
-    var glassNamespace: Namespace.ID?
     let onComplete: () -> Void
     let onChangeEmail: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: Metrics.spacingSmall) {
-            Text("Enter the code sent to \(email)")
-                .font(.footnote)
-                .foregroundStyle(Palette.secondaryText)
-
-            TextField("6-digit code", text: $code)
-                .textContentType(.oneTimeCode)
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.center)
-                .font(.title3.monospacedDigit())
-                .glassField()
-                .glassID(AuthViewConstants.GlassID.codeField, in: glassNamespace)
-                .disabled(isBusy)
-                .accessibilityIdentifier(AccessibilityID.Form.codeField)
-                .onChange(of: code) { _, newValue in
-                    let sanitized = AuthConstants.sanitizedCode(newValue)
-                    if sanitized != newValue { code = sanitized }
-                    if sanitized.count == AuthConstants.otpLength { onComplete() }
-                }
-
-            SecondaryTextButton(title: "Use a different email", action: onChangeEmail)
-                .accessibilityIdentifier(AccessibilityID.Form.changeEmail)
+        Form {
+            Section {
+                TextField("6-digit code", text: $code)
+                    .textContentType(.oneTimeCode)
+                    .keyboardType(.numberPad)
+                    .font(.title2.monospacedDigit().weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .focused($focused)
+                    .disabled(isBusy)
+                    .accessibilityIdentifier(AccessibilityID.Form.codeField)
+                    .onChange(of: code) { _, newValue in
+                        let sanitized = AuthConstants.sanitizedCode(newValue)
+                        if sanitized != newValue { code = sanitized }
+                        if sanitized.count == AuthConstants.otpLength { onComplete() }
+                    }
+            } footer: {
+                FormFooter(text: "Enter the code we sent to \(email).", error: error)
+            }
+            Section {
+                Button("Use a Different Email", action: onChangeEmail)
+                    .accessibilityIdentifier(AccessibilityID.Form.changeEmail)
+            }
         }
+        .toolbar {
+            if isBusy {
+                ToolbarItem(placement: .confirmationAction) { ProgressView() }
+            }
+        }
+        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
+        .onAppear { focused = true }
     }
 }
 
 #Preview {
-    CodeEntryForm(email: "a@b.co", code: .constant(""), isBusy: false, onComplete: {}, onChangeEmail: {})
-        .padding()
+    NavigationStack {
+        CodeEntryForm(email: "a@b.co", code: .constant(""), error: nil, isBusy: false, onComplete: {}, onChangeEmail: {})
+            .navigationTitle("Check Your Email")
+    }
 }

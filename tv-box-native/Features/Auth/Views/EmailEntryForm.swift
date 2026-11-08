@@ -2,34 +2,70 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// Email field plus a submit button, shared by sign-in and account linking.
+/// A form page asking for an email, sent with Next in the toolbar or the keyboard's Continue key; used to sign in and to link.
 struct EmailEntryForm: View {
     @Binding var email: String
-    let submitTitle: LocalizedStringKey
+    let footer: LocalizedStringKey
+    let error: String?
     let isBusy: Bool
-    var glassNamespace: Namespace.ID?
     let onSubmit: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: Metrics.spacingSmall) {
-            TextField("Email", text: $email)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .glassField()
-                .glassID(AuthViewConstants.GlassID.emailField, in: glassNamespace)
-                .accessibilityIdentifier(AccessibilityID.Form.emailField)
+        Form {
+            Section {
+                TextField("Email", text: $email)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.continue)
+                    .focused($focused)
+                    .onSubmit { if canSubmit { onSubmit() } }
+                    .accessibilityIdentifier(AccessibilityID.Form.emailField)
+            } footer: {
+                FormFooter(text: footer, error: error)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                if isBusy {
+                    ProgressView()
+                } else {
+                    Button("Next", action: onSubmit)
+                        .disabled(!canSubmit)
+                        .accessibilityIdentifier(AccessibilityID.Form.emailSubmit)
+                }
+            }
+        }
+        .onAppear { focused = true }
+    }
 
-            GlassActionButton(title: submitTitle, style: .prominent, action: onSubmit)
-                .disabled(!AuthConstants.isValidEmail(email) || isBusy)
-                .glassID(AuthViewConstants.GlassID.emailSubmit, in: glassNamespace)
-                .accessibilityIdentifier(AccessibilityID.Form.emailSubmit)
+    private var canSubmit: Bool {
+        AuthConstants.isValidEmail(email) && !isBusy
+    }
+}
+
+/// A form section footer: the explanation, and the error below it when there is one.
+struct FormFooter: View {
+    let text: LocalizedStringKey
+    let error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            Text(text)
+                .foregroundStyle(Palette.secondaryText)
+            if let error {
+                ErrorText(message: error, alignment: .leading)
+                    .accessibilityIdentifier(AccessibilityID.Form.error)
+            }
         }
     }
 }
 
 #Preview {
-    EmailEntryForm(email: .constant(""), submitTitle: "Continue", isBusy: false) {}
-        .padding()
+    NavigationStack {
+        EmailEntryForm(email: .constant(""), footer: "We'll email you a code.", error: nil, isBusy: false) {}
+            .navigationTitle("Continue with Email")
+    }
 }

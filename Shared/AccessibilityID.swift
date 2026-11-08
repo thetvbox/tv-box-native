@@ -4,6 +4,7 @@ import Foundation
 enum AccessibilityID {
     enum SignIn {
         static let passkey = "sign-in.passkey"
+        static let email = "sign-in.email"
         static let privacyPolicy = "sign-in.privacy-policy"
     }
 
@@ -89,7 +90,10 @@ enum AccessibilityID {
 
     enum Settings {
         static let screen = "settings.screen"
-        static let appearance = "settings.appearance"
+        /// One of the appearance choices, such as `settings.appearance.dark`.
+        static func appearance(_ choice: String) -> String {
+            "settings.appearance.\(choice)"
+        }
         static let appLock = "settings.app-lock"
         static let notifications = "settings.notifications"
         static let signOut = "settings.sign-out"
@@ -98,8 +102,6 @@ enum AccessibilityID {
     enum Notifications {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
-        static let turnOn = "notifications.turn-on"
-        static let notNow = "notifications.not-now"
     }
 
     enum Lock {

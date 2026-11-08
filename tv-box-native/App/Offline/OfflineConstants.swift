@@ -8,4 +8,5 @@ nonisolated enum OfflineConstants {
     static let rottenTomatoesScore = 97
     static let region = "US"
     static let groupUsername = "ada"
+    static let darkAppearanceArgument = "-uitest-dark-appearance"
 }

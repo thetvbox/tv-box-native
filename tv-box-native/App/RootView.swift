@@ -34,9 +34,7 @@ struct RootView: View {
                 }
 
             case .signedOut:
-                NavigationStack {
-                    SignInView(authModel: authModel) { showingPrivacyPolicy = true }
-                }
+                SignInView(authModel: authModel, offersSavedPasskey: !environment.isOffline) { showingPrivacyPolicy = true }
 
             case .linkOrCreate:
                 LinkOrCreateView(authModel: authModel)
@@ -59,6 +57,7 @@ struct RootView: View {
             }
         }
         .tint(Palette.accent)
+        .environment(\.welcomeMotion, !environment.isOffline)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
         .task { await authModel.resolveAccount() }
