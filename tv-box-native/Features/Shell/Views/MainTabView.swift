@@ -22,7 +22,7 @@ struct MainTabView: View {
                 ProfileView(user: user, routes: environment.routes)
             }
             Tab(value: AppTab.search, role: .search) {
-                SearchView()
+                SearchView(user: user, data: environment.data, routes: environment.routes)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

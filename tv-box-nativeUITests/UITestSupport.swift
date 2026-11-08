@@ -3,6 +3,7 @@ import XCTest
 enum UITimeout {
     static let element: TimeInterval = 10
     static let navigation: TimeInterval = 5
+    static let swipes = 12
 }
 
 enum UILaunch {
@@ -15,6 +16,7 @@ enum UILaunch {
     }
 
     static let sampleName = "Tarun"
+    static let sampleShow = "Severance"
 
     static let offlineArgument = "-uitest"
     static let scenarioArgument = "-uitest-scenario"
@@ -78,6 +80,43 @@ extension XCUIApplication {
         tabBars.buttons[title].tapWhenReady()
     }
 
+    /// Opens Search and waits for this week's trending shows.
+    @MainActor
+    func openSearch() {
+        openTab("Search")
+        XCTAssertTrue(otherElements[AccessibilityID.Search.trending].waitForExistence(timeout: UITimeout.element))
+    }
+
+    /// The search field of the Search tab; tapping the selected tab again brings it up if the tab bar hasn't yet.
+    @MainActor
+    func searchField() -> XCUIElement {
+        let field = searchFields.firstMatch
+        if !field.waitForExistence(timeout: UITimeout.navigation) { tabBars.buttons["Search"].tap() }
+        XCTAssertTrue(field.waitForExistence(timeout: UITimeout.navigation), "No search field: \(debugDescription)")
+        return field
+    }
+
+    /// Opens a trending show from Search and waits for its page to load.
+    @MainActor
+    func openShow(_ name: String = UILaunch.sampleShow) {
+        openSearch()
+        element(containing: name).tapWhenReady()
+        let share = buttons[AccessibilityID.ShowDetail.share]
+        XCTAssertTrue(share.wait(for: \.isHittable, toEqual: true, timeout: UITimeout.element), "The zoom into the show never settled")
+        XCTAssertTrue(buttons[AccessibilityID.ShowDetail.lists].waitForExistence(timeout: UITimeout.element))
+    }
+
+    /// Swipes the screen up, or down to go back toward the top, until the element is on screen.
+    @MainActor
+    func scroll(to element: XCUIElement, up: Bool = true) {
+        var swipes = 0
+        while !(element.exists && element.isHittable), swipes < UITimeout.swipes {
+            if up { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
+            swipes += 1
+        }
+        XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
+    }
+
     /// Opens Settings from the gear on the Profile tab.
     @MainActor
     func openSettings() {
@@ -93,6 +132,13 @@ extension XCUIElement {
     func tapWhenReady() {
         XCTAssertTrue(waitForExistence(timeout: UITimeout.element))
         tap()
+    }
+
+    /// Waits until VoiceOver would read the element's value as `value`.
+    @MainActor
+    func waitForValue(_ value: String, timeout: TimeInterval = UITimeout.element) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: self)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 
     /// Waits for the element, then types into it.

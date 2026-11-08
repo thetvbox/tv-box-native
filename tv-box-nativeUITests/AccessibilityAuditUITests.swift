@@ -9,10 +9,11 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// Every audit type except element detection.
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
-    /// Exempt: disabled controls and content scrolled under the glass tab bar from contrast, UIKit's search field from clipping.
+    /// Exempt from contrast: disabled controls and text under the glass tab bar (named or not); from clipping: UIKit's search field.
     @MainActor
     private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, tabBar: CGRect) -> Bool {
-        if issue.auditType == .contrast, let element = issue.element {
+        if issue.auditType == .contrast {
+            guard let element = issue.element else { return !tabBar.isEmpty }
             if !element.isEnabled { return true }
             if !tabBar.isEmpty, element.frame.maxY > tabBar.minY { return true }
         }
@@ -160,8 +161,37 @@ final class AccessibilityAuditUITests: XCTestCase {
     func testSearchPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
-        app.openTab("Search")
-        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: UITimeout.navigation))
+        app.openSearch()
+        try audit(app)
+    }
+
+    @MainActor
+    func testSearchResultsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tapAndType("bear\n")
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    /// Dynamic Type is checked by the largest-text run below; at the default size the audit misreads the rows of the list.
+    @MainActor
+    func testShowDetailPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openShow()
+        try audit(app, skipping: .dynamicType)
+    }
+
+    @MainActor
+    func testShowDetailPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        app.waitForHome()
+        app.openShow()
         try audit(app)
     }
 

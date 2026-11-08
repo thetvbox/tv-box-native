@@ -1,0 +1,265 @@
+import SwiftUI
+import TVBoxCore
+import TVBoxData
+import TVBoxDesignSystem
+import TVBoxShowDetail
+
+/// One show: a stretchy hero, quick actions, ratings, progress, rewatches, where it streams, and every episode by season.
+struct ShowDetailView: View {
+    let route: ShowRoute
+    private let undo: UndoSlot
+    @State private var model: ShowDetailModel
+    @State private var prompt: DatePrompt?
+    @State private var showingProviders = false
+    @State private var showingLists = false
+    @State private var titleShown = false
+    @State private var overviewExpanded = false
+
+    init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
+        self.route = route
+        undo = library.undo
+        _model = State(initialValue: ShowDetailModel(showID: route.id, user: user, library: library, services: services))
+    }
+
+    var body: some View {
+        List {
+            ShowHeroView(route: route, show: model.show)
+                .listRowInsets(EdgeInsets())
+                .detailRow()
+            switch model.phase {
+            case .loaded:
+                loadedRows
+            case .failed:
+                failure.detailRow()
+            default:
+                ProgressView()
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Metrics.spacingLarge)
+                    .detailRow()
+            }
+        }
+        .listStyle(.plain)
+        .ignoresSafeArea(edges: .top)
+        .navigationTitle(titleShown ? model.show?.name ?? route.name : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y > ShowDetailViewConstants.titleRevealOffset
+        } action: { _, shown in
+            titleShown = shown
+        }
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
+        .task {
+            guard model.phase == .idle else { return }
+            await model.load()
+        }
+        .sheet(item: $prompt) { prompt in
+            WatchDateSheet(title: title(for: prompt)) { date in
+                Task { await record(prompt, on: date) }
+            }
+        }
+        .sheet(isPresented: $showingProviders) { ProviderPickerSheet(model: model) }
+        .sheet(isPresented: $showingLists) { ListPickerSheet(model: model) }
+        .alert("Couldn't Save", isPresented: errorShown, presenting: model.errorMessage) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+        .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
+        .undoToast(undo)
+    }
+
+    @ViewBuilder private var loadedRows: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+            ShowActionsView(model: model) { showingLists = true }
+            overview
+            ShowScoresView(model: model)
+        }
+        .padding(.top, Metrics.spacingXSmall)
+        .detailRow()
+        ShowProgressView(model: model) { prompt = .allEpisodes }
+            .detailRow()
+        if model.tracking.isFinished || !model.rewatches.isEmpty {
+            RewatchesHeader(model: model) { prompt = .rewatch }
+                .detailRow()
+            ForEach(model.rewatches) { rewatch in
+                RewatchRow(rewatch: rewatch)
+                    .swipeActions { deleteButton(rewatch) }
+                    .contextMenu { deleteButton(rewatch) }
+            }
+        }
+        StreamingRow(model: model) { showingProviders = true }
+            .detailRow()
+        if !model.realSeasons.isEmpty {
+            SeasonHeader(model: model) { prompt = .season }
+                .detailRow()
+            episodes
+        }
+    }
+
+    @ViewBuilder private var overview: some View {
+        if let overview = model.show?.overview, !overview.isEmpty {
+            let expandable = overview.count > ShowDetailViewConstants.overviewExpandableLength
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                Text(overview)
+                    .lineLimit(overviewExpanded || !expandable ? nil : ShowDetailViewConstants.overviewLineLimit)
+                if expandable {
+                    Button(overviewExpanded ? "Less" : "More") { overviewExpanded.toggle() }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.borderless)
+                }
+            }
+            .motionSensitiveAnimation(.snappy, value: overviewExpanded)
+        }
+    }
+
+    @ViewBuilder private var episodes: some View {
+        if let season = model.selectedSeasonDetail {
+            ForEach(season.episodes) { episode in
+                episodeRow(episode)
+            }
+        } else if let error = model.seasonError {
+            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                ErrorText(message: error)
+                Button("Try Again") {
+                    guard let number = model.selectedSeason else { return }
+                    Task { await model.selectSeason(number) }
+                }
+                .buttonStyle(.glass)
+            }
+            .detailRow()
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .detailRow()
+        }
+    }
+
+    private func episodeRow(_ episode: TmdbEpisode) -> some View {
+        let isWatched = model.watchedKeys.contains(episode.key)
+        let hasAired = model.hasAired(episode)
+        return EpisodeRow(episode: episode, isWatched: isWatched, hasAired: hasAired, airDate: model.airDate(of: episode)) {
+            Task { await model.toggleWatched(episode) }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if hasAired {
+                Button(
+                    isWatched ? "Unwatch" : "Watched",
+                    systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.watched
+                ) {
+                    Task { await model.toggleWatched(episode) }
+                }
+                .tint(isWatched ? Palette.secondaryText : Palette.accent)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if hasAired {
+                Button("Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
+                    Task { await model.markWatchedUpTo(episode) }
+                }
+                .tint(.indigo)
+            }
+        }
+        .contextMenu {
+            if hasAired { episodeMenu(episode, isWatched: isWatched) }
+        }
+    }
+
+    @ViewBuilder
+    private func episodeMenu(_ episode: TmdbEpisode, isWatched: Bool) -> some View {
+        if isWatched {
+            Button("Mark Unwatched", systemImage: ShowDetailViewConstants.Symbol.unmark) {
+                Task { await model.toggleWatched(episode) }
+            }
+        } else {
+            Button("Mark Watched", systemImage: ShowDetailViewConstants.Symbol.watched) {
+                Task { await model.markWatched(episode, on: .now) }
+            }
+        }
+        Button("Watched On…", systemImage: ShowDetailViewConstants.Symbol.calendar) { prompt = .episode(episode) }
+        Button("Watched, Date Unknown", systemImage: ShowDetailViewConstants.Symbol.unknownDate) {
+            Task { await model.markWatched(episode, on: .unknown) }
+        }
+        Button("Mark Watched Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
+            Task { await model.markWatchedUpTo(episode) }
+        }
+    }
+
+    private func deleteButton(_ rewatch: ShowRewatch) -> some View {
+        Button("Delete", systemImage: ShowDetailViewConstants.Symbol.delete, role: .destructive) {
+            Task { await model.deleteRewatch(rewatch.id) }
+        }
+    }
+
+    private var failure: some View {
+        ContentUnavailableView {
+            Label("Couldn't Load This Show", systemImage: AppSymbols.warning)
+        } description: {
+            model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
+        } actions: {
+            Button("Try Again") { Task { await model.load() } }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.retry)
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if let url = model.shareURL {
+            ToolbarItem(placement: .primaryAction) {
+                ShareLink(item: url, subject: Text(verbatim: route.name), preview: SharePreview(route.name)) {
+                    Label("Share", systemImage: ShowDetailViewConstants.Symbol.share)
+                }
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.share)
+            }
+        }
+    }
+
+    private var errorShown: Binding<Bool> {
+        Binding {
+            model.errorMessage != nil
+        } set: { shown in
+            if !shown { model.dismissError() }
+        }
+    }
+
+    private func title(for prompt: DatePrompt) -> LocalizedStringKey {
+        switch prompt {
+        case .episode: "Watched On"
+        case .season: "Season Watched On"
+        case .allEpisodes: "Finished On"
+        case .rewatch: "Rewatched On"
+        }
+    }
+
+    private func record(_ prompt: DatePrompt, on date: Date) async {
+        switch prompt {
+        case .episode(let episode): await model.markWatched(episode, on: .on(date))
+        case .season: await model.markSeasonWatched(on: .on(date))
+        case .allEpisodes: await model.markAllWatched(on: .on(date))
+        case .rewatch: await model.logRewatch(on: date)
+        }
+    }
+}
+
+private extension View {
+    /// A list row with no separator or background, so sections read as one page rather than table cells.
+    func detailRow() -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+}
+
+#Preview {
+    let environment = AppEnvironment(mode: .uiTest(.ready))
+    let user = AppUser.sample()
+    let severanceID = 95_396
+    NavigationStack {
+        ShowDetailView(
+            route: ShowRoute(id: severanceID, name: "Severance", posterPath: nil),
+            user: user,
+            library: environment.data.libraries.library(for: user.id),
+            services: environment.data.showDetail
+        )
+    }
+}

@@ -6,7 +6,7 @@ import TVBoxShowDetail
 struct DataServices {
     let tmdb: any TmdbService
     let showDetail: ShowDetailServices
-    let libraryBackends: LibraryBackends
+    let libraries: LibraryCache
 
     /// TMDB, OMDb, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
     static func live(
@@ -30,7 +30,7 @@ struct DataServices {
             seasonRatings: seasonRatings,
             region: RegionResolver.current()
         )
-        return DataServices(tmdb: tmdb, showDetail: services, libraryBackends: library)
+        return DataServices(tmdb: tmdb, showDetail: services, libraries: LibraryCache(backends: library))
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network.
@@ -60,6 +60,24 @@ struct DataServices {
             rewatches: OfflineRewatchBackend(),
             lists: OfflineListsBackend()
         )
-        return DataServices(tmdb: tmdb, showDetail: services, libraryBackends: library)
+        return DataServices(tmdb: tmdb, showDetail: services, libraries: LibraryCache(backends: library))
+    }
+}
+
+/// Keeps the signed-in member's library alive across the app lock, and starts a fresh one when someone else signs in.
+@MainActor
+final class LibraryCache {
+    private let backends: LibraryBackends
+    private var current: UserLibrary?
+
+    init(backends: LibraryBackends) {
+        self.backends = backends
+    }
+
+    func library(for userID: UUID) -> UserLibrary {
+        if let current, current.userID == userID { return current }
+        let library = UserLibrary(userID: userID, backends: backends)
+        current = library
+        return library
     }
 }
