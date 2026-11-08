@@ -11,11 +11,14 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var seasons: [Int: [Int: TmdbSeasonDetail]] = [:]
         public var providers: [Int: TmdbWatchProviders] = [:]
         public var providerList: [TmdbProviderListItem] = []
+        public var discovered: [TmdbShowSummary] = []
         public var failure: DataError?
     }
 
     private let state = Mutex(Answers())
     private let providerCalls = Mutex<[Int]>([])
+    private let discoverRequests = Mutex<[DiscoverRequest]>([])
+    private let seasonRequests = Mutex<[Int]>([])
 
     public init() {}
 
@@ -25,6 +28,16 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public var watchProviderCalls: [Int] {
         providerCalls.withLock { $0 }
+    }
+
+    /// Every discover request, in order.
+    public var discoverCalls: [DiscoverRequest] {
+        discoverRequests.withLock { $0 }
+    }
+
+    /// The TMDB season numbers asked for, in order.
+    public var seasonCalls: [Int] {
+        seasonRequests.withLock { $0 }
     }
 
     private func answer<Value: Sendable>(_ read: (Answers) -> Value?) throws -> Value {
@@ -51,7 +64,8 @@ public final class FakeTmdbService: TmdbService, Sendable {
     }
 
     public func seasonDetail(showID: Int, seasonNumber: Int) async throws -> TmdbSeasonDetail {
-        try answer { $0.seasons[showID]?[seasonNumber] }
+        seasonRequests.withLock { $0.append(seasonNumber) }
+        return try answer { $0.seasons[showID]?[seasonNumber] }
     }
 
     public func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
@@ -61,5 +75,23 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         try answer { $0.providerList }
+    }
+
+    public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
+        discoverRequests.withLock { $0.append(DiscoverRequest(providerIDs: providerIDs, genreIDs: genreIDs, region: region)) }
+        return try answer { $0.discovered }
+    }
+}
+
+/// The filters one discover request asked for.
+public struct DiscoverRequest: Equatable, Sendable {
+    public let providerIDs: [Int]
+    public let genreIDs: [Int]
+    public let region: String
+
+    public init(providerIDs: [Int], genreIDs: [Int], region: String) {
+        self.providerIDs = providerIDs
+        self.genreIDs = genreIDs
+        self.region = region
     }
 }

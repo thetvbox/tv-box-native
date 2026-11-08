@@ -12,16 +12,17 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 | Architecture | Local Swift package `Packages/TVBoxKit`, one target per module; app target holds app wiring and feature views | Logic tests run hostless with `swift test` in seconds; constants live per module |
 | Module graph | `TVBoxCore` ← `TVBoxDesignSystem`, `TVBoxData` ← feature modules; `TVBoxIntents` and widgets reuse Core, Data, and DesignSystem | No cycles; extensions can share everything they need |
 | Auth | Passkey + email OTP + Sign in with Apple on Supabase Auth; account-setup state machine from the RN app | Real sessions, JWT refresh |
-| Appearance | System (default), Light, and Dark chosen in Profile | Rule 9 requires all three modes |
+| Product direction | iOS native first, parity second (SKILL.md Rule 0) | Owner's standing instruction: the web defines what the app does, never how |
+| Appearance | System (default), Light, and Dark chosen in Settings, opened from Profile | Rule 9 requires all three modes; settings live where iOS apps keep them |
 | Siri and Shortcuts | App Intents read the app's Supabase session from a shared Keychain access group, no personal access token | One identity, nothing to copy or revoke; confirm before Phase 8 |
-| Push | Direct APNs from the `send-push` Edge Function, device tokens in a new additive table | Native tokens can't use the Expo relay |
-| App lock | Face ID/Touch ID gate after sign-in | Parity with the RN app |
+| Push | Direct APNs from a native-owned `send-apns` Edge Function, fired by its own trigger with its own once-only claim (`notifications.apns_pushed_at`); device tokens in the additive `apns_devices` table | Native tokens can't use the Expo relay, and the web's `send-push` keeps working untouched |
+| App lock | Opt-in "Require Face ID" in Settings (off by default), with an app-switcher privacy cover while it's on | How iOS apps such as Notes and WhatsApp do it; forcing a lock on a TV tracker isn't native |
 | Project files | Move targets, entitlements, and capabilities to XcodeGen (`project.yml`) so the `.xcodeproj` is generated | Adding widget and intents targets without opening Xcode; confirm before Phase A.8 |
 | Not ported | Site passcode gate, glass-transparency toggle | Native app has neither a public URL nor a need to override Reduce Transparency |
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories and optimistic stores with undo) is built and tested, but no screen uses it yet. Everything past the placeholder home screen is unbuilt.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested, but no screen uses it yet. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
 
 ## Phases
 
@@ -29,7 +30,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] Modular package, hostless tests, lint clean, CI workflow
 - CI runs the macOS job on the `xcode-27` runner image, because `macos-latest` tops out at Xcode 26.6 and crashes in the package tests
 
-### Phase A — Standards alignment (in progress)
+### Phase A — Standards alignment ✅
 - [x] Comments reduced to one line; constants extracted for symbols, glass IDs, bullet glyph, UI-test timeouts
 - [x] `MyApp` renamed `TVBoxApp`; `xcuserdata` untracked; Dependabot added; `scripts/verify.sh` added
 - [x] XcodeGen: `project.yml` is the source of truth and `tv-box-native.xcodeproj` is generated and gitignored
@@ -50,7 +51,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - Green in CI on the `xcode-27` runner (2026-11-01). Secondary buttons use a dark-on-light / light-on-dark neutral fill, because the audit compares a button's fill with the page; the sign-in Apple and passkey buttons sit outside the morphing glass container. Audit failures attach screenshots, which CI prints into its log. Open question: the dark-mode audit screenshots came out light, so XCUIDevice appearance may not apply on the CI simulator
 - [x] A.12 App icon (reused from the web app's `design/` sources) and `DEVELOPMENT_TEAM` for device builds
 - [x] A.16 Applied to production and verified on 2026-10-25: the four migrations, then the `passkey-*` and `link-account` functions (`verify_jwt` off for the two login functions). The Apple provider is enabled in Auth with client ID `com.thetvbox.ios`
-- [ ] A.17 Web sign-in with a real Supabase session. Built in the web repo, not yet deployed: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
+- [x] A.17 Web sign-in with a real Supabase session, live on 2026-10-31: passkey sign-in mints a session, passkey registration is owner-only, and new web sign-ups need an invite code and an emailed code
 - [x] A.18 Members-only data. Applied to production on 2026-11-01:
   - `20261031000050_invites_and_push_registration.sql` (additive): `current_app_user_id()`, server-checked invites (Vault secret `invite_code`, 5 tries an hour), push registration RPCs that move a shared device to its current owner, `notifications.pushed_at`
   - `20261031000100_lock_down_user_data.sql`: invite required for new accounts, members-only reads, owner-only writes, push tables and notifications owner-only, no anon access to `users`
@@ -60,7 +61,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
   - `20261101000200_split_list_item_owner_policy.sql`: list owners' write rule no longer also covers reads, so list items are read through one policy. Applied on 2026-11-01
   - Rollout, one step at a time with approval: set `invite_code` (done 2026-10-31) → apply 000050 and 000200 (done 2026-10-31) → deploy `send-push`, `webauthn-authentication-verify` and `passkey-login-options` (done 2026-10-31) → publish the web app, then deploy the owner-only `webauthn-registration-*` pair, because the old web app added a new account's passkey without a session (done 2026-10-31) → wait for open tabs to reload → apply 000100 → set `send_push_url` and apply 000300 → apply 20261101000100 → deploy the web repo's Expo-free `send-push`, then run its `schema.sql` → apply 20261101000200 (all done 2026-11-01) → merge native
   - Accounts with no passkey and no linked login stay as they are; their owners sign in by email in the iPhone app
-- [ ] A.15 Review follow-ups:
+- [x] A.15 Review follow-ups:
   - Done before deploying A.14: "Confirm email" is on in production, and there are no case-insensitive duplicate emails or usernames
   - [x] Legacy RLS lockdown, built as A.18
   - [x] Rate-limit `passkey-login-options` (`20261031000200` and `_shared/native.ts`)
@@ -77,13 +78,28 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] Streaming-provider resolver (deny-list, overrides) and now-watching/activity derivations ported from `showActivity.ts`
 - [x] Repositories for ratings, watched, watchlist, lists, dropped, started, rewatches with optimistic update + undo
 - [x] Success and failure tests for every path
+- [x] Season splits, matching the web app (2026-11-01): `ShowCatalog` returns shows and seasons in the streamer's numbering (Lupin has four seasons, not TMDB's three), checks TVmaze's season sizes and records new splits through `record_season_splits`; `NextEpisodeResolver` reads seasons through it. Screens read TMDB shows through `ShowCatalog`, never `TmdbService` directly
+- [x] Group feeds from every member's per-show watch totals (`episode_watched_show_summary`) instead of individual episode rows, so older finished shows don't look unfinished; started, dismissed and dropped rows are read in full
+- [x] `TmdbService.discoverShows` for browsing the most popular shows on a platform or genre
 
-### Phase 2 — App shell and system integration
-- [ ] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab
-- [ ] Face ID/Touch ID app lock wired to scene phase
-- [ ] Notifications bell + unseen badge (`setBadgeCount`)
-- [ ] Appearance setting (System/Light/Dark) with persistence
-- [ ] Design system audited for Dynamic Type, contrast, VoiceOver
+### Phase 2 — App shell and system integration ✅
+- [x] Liquid Glass `TabView` (Home, Activity, Search, Profile) with native search tab; the tab bar minimizes on scroll, and each tab holds a placeholder until its phase
+- [x] Face ID/Touch ID app lock wired to scene phase (`TVBoxShell.AppLock`): when turned on in Settings, locks when the app goes to the background and on a cold launch, but not right after signing in; falls back to the device passcode
+- [x] Notifications in `TVBoxNotifications`: APNs pushes, a toolbar bell with the unseen badge, and a list that marks everything seen and clears what was seen over a day ago (see the hardening below)
+- [x] Appearance setting (System/Light/Dark) with persistence, in Settings
+- [x] Design system audited for Dynamic Type, contrast, VoiceOver: accessibility audits cover Home, Settings (light, and dark at the largest text size), Search, the lock screen, and the notifications list
+
+### Native-first hardening of Phases 0–2 (Rule 0, 2026-11-01)
+Reviewed every finished screen and service against Rule 0; what changed and what it replaced from the web:
+- [x] Notifications are APNs pushes: quiet (provisional) delivery from the first launch, an in-context card on Home to turn on banners, device tokens registered per environment, grouped by thread, the badge set by the server, and taps open the list. Replaces the web's polled bell. Server: `20261102000100_apns_push.sql` and the `send-apns` Edge Function
+- [x] The bell is a native toolbar button with a system badge, on Home and Activity; the list is a sheet with detents, day sections, unread dots, poster thumbnails, and pull to refresh. The 60-second polling is gone: the count refreshes when the app comes to the front and when a push arrives
+- [x] Settings moved out of the Profile tab into a Settings sheet behind a gear button, laid out like iOS Settings: Appearance, Require Face ID, Notifications (with a link to the system settings, and iOS Settings links back into the app), Privacy Policy, version, and Sign Out with a confirmation
+- [x] App lock is opt-in, names the device's biometry (Face ID, Touch ID, or Optic ID), and covers the app in the app switcher while it's on
+- [x] Haptics: success on unlock and sign-in, error on a failed sign-in or code, selection on appearance changes
+- [x] Sign-in leads with the real app icon instead of the web's pulsing glow badge
+- [x] A tighter public surface in `TVBoxNotifications` and `TVBoxShell`: only what the app uses is public, and tests reach the rest through `@testable`
+- Production push is live (2026-11-07): the APNs key and `APNS_KEY_P8`/`APNS_KEY_ID`/`APNS_TEAM_ID` secrets are set, `20261102000100_apns_push.sql` is applied, `send-apns` is deployed, and Vault `send_apns_url` is set. Still the owner's: enable Push Notifications on the `com.thetvbox.ios` App ID if automatic signing doesn't, and rebuild the app icon in Icon Composer as a layered Liquid Glass icon (light, dark, clear, tinted) from `design/` so iOS 27 can render its refraction
+- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (Phase 3), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (Phase 3)
 
 ### Phase 3 — Show Detail
 - [ ] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
@@ -108,7 +124,8 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
 - [ ] Spotlight indexing of tracked shows
 - [ ] Continue Watching widget (small, medium, Lock Screen); Control Center control; Live Activity where it fits
-- [ ] APNs: device-token table (additive migration + DB test), `send-push` direct path, ask-once permission onboarding
+- [x] APNs device tokens, `send-apns`, and permission onboarding (moved into the Phase 0–2 hardening)
+- [ ] Rich notifications: a service extension that adds the show's poster, and actions such as Follow Back
 - [ ] Share via `Transferable`; Handoff
 
 ### Phase 9 — Hardening and release
@@ -122,5 +139,8 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 Platform-capability decision, success and failure tests, UI tests, light/dark/system and accessibility checks, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
-- `swift-crypto` 5.x is available (resolved 4.5.2); bump together with the next Supabase update.
+- `.periphery.yml` leaves `TVBoxData` out of the dead-code report because most of the data layer has no screen yet; as each phase starts using a part (Show Detail and Search first), narrow that exclusion so the scan covers it
+- 2026-11-07, local run on the owner's Mac (iPhone 18 Pro Max, iOS 27.2) at the end of Phase 2: lint, package tests, coverage, the app build, the full UI suite with accessibility audits, the dead-code scan, and the backend tests (database and Edge Functions) all pass. Phases 0, A, 1, and 2 are done
+- `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
+- The CI dead-code scanner (Periphery) is deprecated in Homebrew, which disables the formula on 2027-08-12; replace or reinstall it another way before then.
 - `AppleCredential(ASAuthorization)` is the one line of package code that cannot run without a real Apple credential, so the gate sits just under 100%.

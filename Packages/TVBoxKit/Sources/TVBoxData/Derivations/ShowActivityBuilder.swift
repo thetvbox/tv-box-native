@@ -41,7 +41,7 @@ nonisolated struct ShowActivityBuilder {
     mutating func add(_ summary: ShowWatchSummary) {
         let index = position(showID: summary.showID, name: summary.showName, posterPath: summary.showPosterPath)
         entries[index].watchedCount = summary.watchedCount
-        entries[index].totalEpisodes = summary.totalEpisodes
+        entries[index].totalEpisodes = [entries[index].totalEpisodes, summary.totalEpisodes].compactMap { $0 }.max()
         entries[index].lastWatchedAt = summary.lastWatchedAt
         entries[index].lastWatchedAtUnknown = summary.lastWatchedAtUnknown
         entries[index].refreshFinished()

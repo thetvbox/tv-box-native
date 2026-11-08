@@ -4,6 +4,7 @@ import TVBoxData
 /// In-memory watched-episode backend; it can be told to fail.
 public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     public var episodes: [EpisodeWatched]
+    public var summaries: [ShowWatchSummary] = []
     public var failure: (any Error)?
     public var deleteFailure: (any Error)?
     public var failingEpisodes: Set<EpisodeKey> = []
@@ -26,9 +27,9 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
         return episodes.filter { $0.userID == userID && (!datedOnly || !$0.watchedAtUnknown) }
     }
 
-    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<EpisodeWatched>] {
+    public func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
         if let failure { throw failure }
-        return episodes.map { WithUser(row: $0, username: "ada") }
+        return summaries
     }
 
     public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {

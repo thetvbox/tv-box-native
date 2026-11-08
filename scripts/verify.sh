@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=latest}"
-SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 17}"
+DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
+SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
@@ -33,11 +33,16 @@ build() { xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -de
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
+# Runs the UI tests; a .verify/only-testing file (one target/class/test per line) narrows the run to those.
 ui() {
     simulator
-    local bundle="$BUILD_DIR/ui.xcresult" status=0
+    local bundle="$BUILD_DIR/ui.xcresult" status=0 only=()
     rm -rf "$bundle"
-    xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -quiet || status=$?
+    if [[ -s .verify/only-testing ]]; then
+        while IFS= read -r test; do [[ -n "$test" ]] && only+=("-only-testing:$test"); done < .verify/only-testing
+    fi
+    xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
+        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -quiet ${only[@]+"${only[@]}"} || status=$?
     [ "$status" -eq 0 ] || failures
     return "$status"
 }

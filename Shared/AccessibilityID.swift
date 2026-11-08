@@ -38,7 +38,39 @@ enum AccessibilityID {
     }
 
     enum Home {
-        static let welcome = "home.welcome"
-        static let signOut = "home.sign-out"
+        static let screen = "home.screen"
+    }
+
+    enum Activity {
+        static let screen = "activity.screen"
+    }
+
+    enum Search {
+        static let screen = "search.screen"
+    }
+
+    enum Profile {
+        static let screen = "profile.screen"
+        static let settings = "profile.settings"
+    }
+
+    enum Settings {
+        static let screen = "settings.screen"
+        static let appearance = "settings.appearance"
+        static let appLock = "settings.app-lock"
+        static let notifications = "settings.notifications"
+        static let signOut = "settings.sign-out"
+    }
+
+    enum Notifications {
+        static let bell = "notifications.bell"
+        static let list = "notifications.list"
+        static let turnOn = "notifications.turn-on"
+        static let notNow = "notifications.not-now"
+    }
+
+    enum Lock {
+        static let title = "lock.title"
+        static let unlock = "lock.unlock"
     }
 }

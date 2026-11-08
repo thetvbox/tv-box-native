@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Season %lld" : {},
     "Something went wrong. Try again." : {},
     "That item couldn't be found." : {},
     "The response couldn't be read. Try again." : {},

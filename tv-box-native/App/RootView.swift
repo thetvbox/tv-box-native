@@ -2,18 +2,24 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxCore
 import TVBoxDesignSystem
+import TVBoxNotifications
 import TVBoxOnboarding
+import TVBoxShell
 
-/// Switches on `AuthModel.phase`; each branch is a full screen.
+/// Switches on `AuthModel.phase`; each branch is a full screen, and the signed-in app sits behind the app lock.
 struct RootView: View {
     @State private var authModel: AuthModel
     @State private var showingPrivacyPolicy = false
-    private let profileBackend: ProfileBackend
+    @State private var signedInThisLaunch = false
+    @Environment(\.scenePhase) private var scenePhase
+    private let environment: AppEnvironment
 
-    init(authModel: AuthModel, profileBackend: ProfileBackend) {
-        _authModel = State(initialValue: authModel)
-        self.profileBackend = profileBackend
+    init(environment: AppEnvironment) {
+        _authModel = State(initialValue: environment.authModel)
+        self.environment = environment
     }
+
+    private var appLock: AppLock { environment.appLock }
 
     var body: some View {
         Group {
@@ -36,15 +42,38 @@ struct RootView: View {
                 LinkOrCreateView(authModel: authModel)
 
             case .onboarding(let user, let missingSteps):
-                OnboardingView(user: user, missingSteps: missingSteps, profileBackend: profileBackend, authModel: authModel)
+                OnboardingView(user: user, missingSteps: missingSteps, profileBackend: environment.profileBackend, authModel: authModel)
 
             case .ready(let user):
-                MainPlaceholderView(user: user, authModel: authModel)
+                ZStack {
+                    if appLock.isLocked {
+                        AppLockView(appLock: appLock)
+                            .transition(.opacity)
+                    } else {
+                        MainTabView(user: user, environment: environment)
+                            .privacyCovered(appLock.isObscured)
+                    }
+                }
+                .motionSensitiveAnimation(value: appLock.isLocked)
+                .sensoryFeedback(.success, trigger: appLock.isLocked) { wasLocked, isLocked in wasLocked && !isLocked }
             }
         }
         .tint(Palette.accent)
+        .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
         .task { await authModel.resolveAccount() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            Task { await appLock.sceneChanged(to: phase) }
+        }
+        .onChange(of: authModel.phase) { old, new in
+            switch new {
+            case .signedOut, .linkOrCreate, .onboarding: signedInThisLaunch = true
+            case .loading, .accountError, .ready: break
+            }
+            guard !(old.isReady && new.isReady) else { return }
+            Task { await accountChanged(ready: new.isReady) }
+        }
+        .sensoryFeedback(.error, trigger: authModel.signInError) { _, error in error != nil }
         .sheet(isPresented: $showingPrivacyPolicy) {
             NavigationStack {
                 PrivacyPolicyView()
@@ -56,9 +85,21 @@ struct RootView: View {
             }
         }
     }
+
+    private func accountChanged(ready: Bool) async {
+        await appLock.accountChanged(ready: ready, freshSignIn: signedInThisLaunch)
+        if ready {
+            await environment.push.accountReady()
+        } else {
+            environment.push.accountEnded()
+            environment.routes.showingNotifications = false
+            environment.routes.showingSettings = false
+            environment.routes.selectedTab = .home
+            await environment.notifications.reset()
+        }
+    }
 }
 
 #Preview {
-    let backend = OfflineBackend(scenario: .signedOut)
-    RootView(authModel: AuthModel(backend: backend), profileBackend: backend)
+    RootView(environment: AppEnvironment(mode: .uiTest(.signedOut)))
 }

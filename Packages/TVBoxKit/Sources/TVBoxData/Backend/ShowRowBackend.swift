@@ -18,6 +18,6 @@ public extension ShowRowBackend {
     }
 
     func fetchAllUsers() async throws -> [WithUser<Row>] {
-        try await fetchAllUsers(limit: DataLimits.groupActivityFetch)
+        try await fetchAllUsers(limit: DataLimits.activityFetch)
     }
 }

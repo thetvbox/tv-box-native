@@ -42,12 +42,19 @@ struct SupabaseWatchedBackendTests {
         #expect(server.requests.first?.query.contains("watched_at_unknown") == false)
     }
 
-    @Test func fetchingRecentForEveryoneJoinsUsernames() async throws {
-        let (backend, server) = makeBackend { _ in .page([self.episodeJSON()], total: 1) }
-        let rows = try await backend.fetchRecentAllUsers()
+    @Test func everyMembersShowTotalsArePagedInAStableOrder() async throws {
+        let summary = DataFixtures.json([
+            "user_id": userID.uuidString, "show_id": 1, "show_name": "Show", "show_poster_path": NSNull(), "watched_count": 3,
+            "total_episodes": 10, "last_watched_at": DataFixtures.defaultDate, "last_watched_at_unknown": false, "runtime_minutes_sum": 120
+        ])
+        let (backend, server) = makeBackend { _ in .page([summary], total: 1) }
+        let summaries = try await backend.fetchShowSummariesAllUsers()
 
-        #expect(rows.count == 1)
-        #expect(server.requests.first?.query.contains("user_id=eq.") == false)
+        #expect(summaries.map(\.showID) == [1])
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/episode_watched_show_summary")
+        #expect(!request.query.contains("user_id=eq."))
+        #expect(request.decodedQuery.contains("order=user_id.asc.nullslast,show_id.asc.nullslast"))
     }
 
     @Test func upsertingEpisodesSendsTheBatchOnTheEpisodeKey() async throws {

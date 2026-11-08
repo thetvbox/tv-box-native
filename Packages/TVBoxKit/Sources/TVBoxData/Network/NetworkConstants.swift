@@ -14,6 +14,7 @@ nonisolated enum NetworkConstants {
         static let week: TimeInterval = 604_800
         static let month: TimeInterval = 2_592_000
         static let trending = sixHours
+        static let discover = sixHours
         static let season = sixHours
         static let providers = twelveHours
         static let showDetail = day
@@ -34,6 +35,9 @@ nonisolated enum TmdbAPI {
     static let notAdult = "false"
     static let firstPage = "1"
     static let externalIDs = "external_ids"
+    static let byPopularity = "popularity.desc"
+    static let freeToWatch = "flatrate|free|ads"
+    static let anyOfSeparator = "|"
 
     nonisolated enum Param {
         static let apiKey = "api_key"
@@ -43,6 +47,15 @@ nonisolated enum TmdbAPI {
         static let page = "page"
         static let appendToResponse = "append_to_response"
         static let watchRegion = "watch_region"
+        static let sortBy = "sort_by"
+        static let withWatchProviders = "with_watch_providers"
+        static let withMonetizationTypes = "with_watch_monetization_types"
+        static let withGenres = "with_genres"
+    }
+
+    /// IDs joined so TMDB matches any one of them, smallest first so the same choice always shares a cache entry.
+    static func anyOf(_ ids: [Int]) -> String {
+        Set(ids).sorted().map(String.init).joined(separator: anyOfSeparator)
     }
 
     nonisolated enum Path {
@@ -50,6 +63,7 @@ nonisolated enum TmdbAPI {
         static let trending = "/trending/tv/week"
         static let genres = "/genre/tv/list"
         static let providerList = "/watch/providers/tv"
+        static let discover = "/discover/tv"
 
         static func show(_ id: Int) -> String { "/tv/\(id)" }
         static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }

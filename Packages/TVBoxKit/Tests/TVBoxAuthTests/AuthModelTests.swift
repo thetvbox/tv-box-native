@@ -221,6 +221,13 @@ struct AuthModelTests {
         await model.makeAccountSetupModel().linkAccount(email: "a@b.co", code: "123456")
         #expect(model.phase == .ready(user))
     }
+
+    @Test func onlyTheReadyPhaseCountsAsReady() {
+        #expect(AuthPhase.ready(.sample()).isReady)
+        #expect(!AuthPhase.loading.isReady)
+        #expect(!AuthPhase.signedOut.isReady)
+        #expect(!AuthPhase.linkOrCreate.isReady)
+    }
 }
 
 private enum FakeBackendFactory {

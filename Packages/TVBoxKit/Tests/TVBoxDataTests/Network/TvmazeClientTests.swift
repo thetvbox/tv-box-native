@@ -67,4 +67,38 @@ struct TvmazeClientTests {
         _ = await client.correctedAirDates(imdbID: "tt1")
         #expect(server.requests.count == 1)
     }
+
+    @Test func countsEpisodesPerRegularSeasonInOrder() async {
+        let episodes = """
+        [{"season":0,"number":1,"airdate":"2020-12-01"},{"season":2,"number":1,"airdate":"2023-10-05"},\
+        {"season":1,"number":1,"airdate":"2021-01-08"},{"season":1,"number":2,"airdate":null},\
+        {"season":1,"number":null,"airdate":"2021-01-20"},{"season":2,"number":2,"airdate":"2023-10-05"}]
+        """
+        let (client, _) = makeClient { request in
+            request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(episodes)
+        }
+        #expect(await client.seasonSizes(imdbID: "tt1") == [2, 2])
+    }
+
+    @Test func aShowWithNoNumberedEpisodesHasNoSeasonSizes() async {
+        let (client, _) = makeClient { request in
+            request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(#"[{"season":0,"number":1,"airdate":null}]"#)
+        }
+        #expect(await client.seasonSizes(imdbID: "tt1") == nil)
+    }
+
+    @Test func seasonSizesAreNilWhenTvmazeCantHelp() async {
+        let (missing, _) = makeClient { _ in .json("{}", status: 404) }
+        #expect(await missing.seasonSizes(imdbID: "tt1") == nil)
+        #expect(await missing.seasonSizes(imdbID: nil) == nil)
+    }
+
+    @Test func airDatesAndSeasonSizesShareOneCachedEpisodeList() async {
+        let (client, server) = makeClient { request in
+            request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(Self.episodes)
+        }
+        _ = await client.correctedAirDates(imdbID: "tt1")
+        #expect(await client.seasonSizes(imdbID: "tt1") == [5])
+        #expect(server.requests.count == 2)
+    }
 }

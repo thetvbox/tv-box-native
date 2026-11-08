@@ -9,18 +9,24 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// Every audit type except element detection.
     private static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
-    /// Disabled controls are exempt from the contrast minimum.
+    /// Exempt: disabled controls and content scrolled under the glass tab bar from contrast, UIKit's search field from clipping.
     @MainActor
-    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        issue.auditType == .contrast && issue.element?.isEnabled == false
+    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, tabBar: CGRect) -> Bool {
+        if issue.auditType == .contrast, let element = issue.element {
+            if !element.isEnabled { return true }
+            if !tabBar.isEmpty, element.frame.maxY > tabBar.minY { return true }
+        }
+        return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
 
     /// Reports each issue with the element it concerns, so a failing run says what to fix.
     @MainActor
-    private func audit(_ app: XCUIApplication) throws {
+    private func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
         continueAfterFailure = true
-        try app.performAccessibilityAudit(for: Self.auditedTypes) { issue in
-            if Self.isExempt(issue) { return true }
+        let bar = app.tabBars.firstMatch
+        let tabBar = bar.exists && bar.isHittable ? bar.frame : .zero
+        try app.performAccessibilityAudit(for: Self.auditedTypes.subtracting(skipped)) { issue in
+            if Self.isExempt(issue, tabBar: tabBar) { return true }
             let element = issue.element.map {
                 "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
             } ?? "no element"
@@ -109,7 +115,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     @MainActor
     func testSignedInHomePassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
+        app.waitForHome()
         try audit(app)
     }
 
@@ -119,7 +125,67 @@ final class AccessibilityAuditUITests: XCTestCase {
             scenario: UILaunch.Scenario.ready,
             extraArguments: UILaunch.darkModeArguments + UILaunch.largestTextArguments
         )
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Home.welcome].waitForExistence(timeout: UITimeout.element))
+        app.waitForHome()
+        try audit(app)
+    }
+
+    @MainActor
+    func testProfilePassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openTab("Profile")
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.settings].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    /// Dynamic Type is checked by the largest-text run below; at the default size the audit misreads the rows of a scrolled sheet.
+    @MainActor
+    func testSettingsPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+        try audit(app, skipping: .dynamicType)
+    }
+
+    @MainActor
+    func testSettingsPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        app.waitForHome()
+        app.openSettings()
+        try audit(app)
+    }
+
+    @MainActor
+    func testSearchPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openTab("Search")
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testTheLockScreenPassesTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked)
+        app.waitForLockScreen()
+        try audit(app)
+    }
+
+    @MainActor
+    func testTheLockScreenPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked, extraArguments: arguments)
+        app.waitForLockScreen()
+        try audit(app)
+    }
+
+    @MainActor
+    func testNotificationsPassTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
         try audit(app)
     }
 }

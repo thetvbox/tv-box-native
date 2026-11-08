@@ -16,6 +16,7 @@ nonisolated enum DataSchema {
         static let showLists = "show_lists"
         static let showListItems = "show_list_items"
         static let streamingOverrides = "show_streaming_overrides"
+        static let seasonSplits = "season_splits"
     }
 
     nonisolated enum Column {
@@ -45,6 +46,7 @@ nonisolated enum DataSchema {
         static let providerLogoPath = "provider_logo_path"
         static let users = "users"
         static let username = "username"
+        static let tmdbSeason = "tmdb_season"
     }
 
     nonisolated enum Select {
@@ -53,6 +55,12 @@ nonisolated enum DataSchema {
         static let listsWithCount = "*, show_list_items(count)"
         static let listMembership = "list_id, show_lists!inner(user_id)"
         static let listOwnerFilter = "show_lists.user_id"
+        static let seasonSplit = "tmdb_season, part_sizes"
+        static let showSeasonSplit = "show_id, tmdb_season, part_sizes"
+    }
+
+    nonisolated enum RPC {
+        static let recordSeasonSplits = "record_season_splits"
     }
 
     nonisolated enum Conflict {

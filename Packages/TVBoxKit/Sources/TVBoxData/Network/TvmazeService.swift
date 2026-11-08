@@ -1,9 +1,10 @@
 import Foundation
 import os
 
-/// Reads corrected episode air dates from TVmaze.
+/// Reads corrected episode air dates and the streamer's season sizes from TVmaze.
 public nonisolated protocol TvmazeService: Sendable {
     func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String]
+    func seasonSizes(imdbID: String?) async -> [Int]?
 }
 
 /// TVmaze over HTTP; any failure means no corrections are available.
@@ -23,17 +24,30 @@ public nonisolated final class TvmazeClient: TvmazeService {
     }
 
     public func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
-        guard let imdbID, !imdbID.isEmpty, !unknownShows.withLock({ $0.contains(imdbID) }) else { return [:] }
+        guard let episodes = await episodes(imdbID: imdbID) else { return [:] }
+        return Dictionary(episodes.compactMap(\.datedKey), uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Episodes per regular season in TVmaze's numbering, which follows the streamer; nil when TVmaze has none.
+    public func seasonSizes(imdbID: String?) async -> [Int]? {
+        guard let episodes = await episodes(imdbID: imdbID) else { return nil }
+        let counts = Dictionary(grouping: episodes.filter(\.isNumberedRegularEpisode), by: \.season).mapValues(\.count)
+        guard !counts.isEmpty else { return nil }
+        return counts.keys.sorted().compactMap { counts[$0] }
+    }
+
+    /// Every TVmaze episode of a show, or nil when TVmaze doesn't know it or can't be reached.
+    private func episodes(imdbID: String?) async -> [TvmazeEpisode]? {
+        guard let imdbID, !imdbID.isEmpty, !unknownShows.withLock({ $0.contains(imdbID) }) else { return nil }
         do {
             let show = try await http.decoded(TvmazeShow.self, for: lookupRequest(imdbID: imdbID))
-            let episodes = try await http.decoded([TvmazeEpisode].self, for: episodesRequest(showID: show.id))
-            return Dictionary(episodes.compactMap(\.datedKey), uniquingKeysWith: { first, _ in first })
+            return try await http.decoded([TvmazeEpisode].self, for: episodesRequest(showID: show.id))
         } catch DataError.notFound {
             unknownShows.withLock { _ = $0.insert(imdbID) }
-            return [:]
+            return nil
         } catch {
             logger.error("TVmaze lookup failed: \(error.localizedDescription, privacy: .public)")
-            return [:]
+            return nil
         }
     }
 
@@ -64,6 +78,10 @@ private nonisolated struct TvmazeEpisode: Decodable, Sendable {
     let season: Int
     let number: Int?
     let airdate: String?
+
+    var isNumberedRegularEpisode: Bool {
+        season > 0 && number != nil
+    }
 
     var datedKey: (EpisodeKey, String)? {
         guard let number, let airdate, !airdate.isEmpty else { return nil }

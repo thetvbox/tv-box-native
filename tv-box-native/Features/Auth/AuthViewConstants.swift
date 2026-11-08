@@ -1,13 +1,12 @@
 import Foundation
 
-/// Sizing and motion values for the auth screens.
+/// Sizing values and glass IDs of the auth screens.
 enum AuthViewConstants {
-    static let heroBadgeSize: CGFloat = 84
-    static let heroBadgeIconSize: CGFloat = 34
-    static let heroGlowRadius: CGFloat = 24
-    static let heroGlowMinOpacity = 0.35
-    static let heroGlowMaxOpacity = 0.75
-    static let heroGlowAnimationDuration = 2.2
+    static let appMarkImage = "AppMark"
+    static let appMarkSize: CGFloat = 96
+    static let appMarkCornerRadius: CGFloat = 22
+    static let appMarkShadowRadius: CGFloat = 12
+    static let appMarkShadowOffset: CGFloat = 6
 
     enum GlassID {
         static let emailField = "email-field"
