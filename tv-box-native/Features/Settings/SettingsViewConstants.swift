@@ -4,7 +4,6 @@ import Foundation
 enum SettingsViewConstants {
     static let versionKey = "CFBundleShortVersionString"
     static let monogramSize: CGFloat = 60
-    static let monogramMinimumScale = 0.5
     static let thumbnailWidth: CGFloat = 64
     static let thumbnailHalfWidth: CGFloat = 32
     static let thumbnailHeight: CGFloat = 112
@@ -17,6 +16,11 @@ enum SettingsViewConstants {
     static let selectedBorder: CGFloat = 3
     static let darkLineOpacity = 0.35
     static let lightLineOpacity = 0.2
+    static let featureSymbolWidth: CGFloat = 44
+    static let tmdbURL = URL(string: "https://www.themoviedb.org/")
+    static let tvmazeURL = URL(string: "https://www.tvmaze.com/")
+    static let omdbURL = URL(string: "https://www.omdbapi.com/")
+    static let externalLink = "arrow.up.forward.square"
     static let selected = "checkmark.circle.fill"
     static let unselected = "circle"
 }

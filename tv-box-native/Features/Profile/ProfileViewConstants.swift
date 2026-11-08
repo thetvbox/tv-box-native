@@ -1,0 +1,38 @@
+import Foundation
+import TVBoxData
+
+/// Sizes and SF Symbols of Profile.
+enum ProfileViewConstants {
+    static let chartHeight: CGFloat = 120
+    /// Half a bar's width in stars, so each bar fills 72% of its half-star step.
+    static let chartBarHalfWidth = 0.18
+    static let chartCornerRadius: CGFloat = 4
+    static let chartDomainPadding = 0.25
+    static let chartMuted = 0.3
+    static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
+    static let rowPosterWidth: CGFloat = 44
+    static let shelfPosterWidth: CGFloat = 72
+    static let profileLinkBase = "https://thetvbox.github.io/#/u/"
+    static let lowestMinimumRating = 3.0
+    static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
+
+    enum Symbol {
+        static let star = "star.fill"
+        static let filter = "line.3.horizontal.decrease.circle"
+        static let filterOn = "line.3.horizontal.decrease.circle.fill"
+        static let order = "arrow.up.arrow.down"
+        static let remove = "bookmark.slash"
+        static let pickUp = "arrow.uturn.backward.circle"
+        static let newList = "plus"
+        static let diaryEmpty = "book.closed"
+        static let historyEmpty = "flag.checkered"
+        static let watchlistEmpty = "bookmark"
+        static let droppedEmpty = "xmark.bin"
+        static let listsEmpty = "list.bullet.rectangle"
+        static let shows = "tv"
+        static let finished = "flag.checkered"
+        static let episodes = "play.rectangle.on.rectangle"
+        static let hours = "clock"
+        static let share = "square.and.arrow.up"
+    }
+}

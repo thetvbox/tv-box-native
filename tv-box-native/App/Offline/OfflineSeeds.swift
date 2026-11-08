@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// The `watching` scenario's library: The Bear part watched, Shōgun just started, Severance awaiting its finale, two saved for later.
+/// The `watching` scenario's library: The Bear part watched, Shōgun started, Severance awaiting its finale, Andor rated, Slow Horses saved.
 nonisolated enum OfflineSeeds {
     private typealias Show = OfflineConstants.Watching
 
@@ -28,9 +28,17 @@ nonisolated enum OfflineSeeds {
     }
 
     static func watchlist(userID: UUID, now: Date) -> [WatchlistItem] {
-        [(Show.slowHorses, "Slow Horses"), (Show.andor, "Andor")].compactMap { show, name in
+        [(Show.slowHorses, "Slow Horses")].compactMap { show, name in
             OfflineRows.decode(WatchlistItem.self, row(userID, show: show, name: name, extra: [
                 "added_at": timestamp(daysAgo: Show.watchlistDaysAgo, now: now)
+            ]))
+        }
+    }
+
+    static func ratings(userID: UUID, now: Date) -> [ShowRating] {
+        [(Show.severance, "Severance", Show.severanceRating), (Show.andor, "Andor", Show.andorRating)].compactMap { show, name, rating in
+            OfflineRows.decode(ShowRating.self, row(userID, show: show, name: name, extra: [
+                "rating": rating, "rated_at": timestamp(daysAgo: Show.severanceDaysAgo, now: now)
             ]))
         }
     }

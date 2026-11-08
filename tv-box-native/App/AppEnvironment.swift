@@ -96,10 +96,13 @@ struct AppEnvironment {
             ),
             data: .live(
                 library: .supabase(client: client),
-                splits: SupabaseSeasonSplitBackend(client: client),
-                overrides: SupabaseStreamingOverrideBackend(client: client),
-                showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
-                seasonRatings: SupabaseSeasonRatingBackend(client: client)
+                shared: SharedBackends(
+                    splits: SupabaseSeasonSplitBackend(client: client),
+                    overrides: SupabaseStreamingOverrideBackend(client: client),
+                    showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
+                    seasonRatings: SupabaseSeasonRatingBackend(client: client),
+                    members: SupabaseMembersBackend(client: client)
+                )
             ),
             isOffline: false
         )

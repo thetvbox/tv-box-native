@@ -12,17 +12,9 @@ struct AccountHeader: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
             : AnyLayout(HStackLayout(spacing: Metrics.spacingMedium))
         layout {
-            Text(verbatim: initials)
-                .font(.title2.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(SettingsViewConstants.monogramMinimumScale)
-                .padding(Metrics.spacingXSmall)
-                .foregroundStyle(.white)
-                .frame(width: SettingsViewConstants.monogramSize, height: SettingsViewConstants.monogramSize)
-                .background(Palette.prominentFill.gradient, in: .circle)
-                .accessibilityHidden(true)
+            Monogram(name: name, size: SettingsViewConstants.monogramSize)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(fullName)
+                Text(name.full)
                     .font(.title3.weight(.semibold))
                 Text(verbatim: "@\(user.username)")
                     .foregroundStyle(Palette.secondaryText)
@@ -31,22 +23,8 @@ struct AccountHeader: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var components: PersonNameComponents {
-        var name = PersonNameComponents()
-        name.givenName = user.firstName
-        name.familyName = user.lastName
-        name.nickname = user.displayName
-        return name
-    }
-
-    private var fullName: String {
-        let formatted = components.formatted(.name(style: .medium))
-        return formatted.isEmpty ? user.nameForDisplay : formatted
-    }
-
-    private var initials: String {
-        let formatted = components.formatted(.name(style: .abbreviated))
-        return formatted.isEmpty ? String(user.username.prefix(1)).uppercased() : formatted
+    private var name: PersonName {
+        PersonName(user)
     }
 }
 

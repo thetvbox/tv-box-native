@@ -90,6 +90,14 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
+            NavigationLink("What's New") {
+                WhatsNewView()
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.whatsNew)
+            NavigationLink("Credits") {
+                CreditsView()
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.credits)
             NavigationLink("Privacy Policy") {
                 PrivacyPolicyView()
             }

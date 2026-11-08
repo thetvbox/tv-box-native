@@ -2,8 +2,10 @@ import Foundation
 import TVBoxCore
 import TVBoxData
 import TVBoxHome
+import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
+import TVBoxSocial
 
 /// The catalog, scores, streaming, and library backends every show screen reads from.
 struct DataServices {
@@ -14,18 +16,12 @@ struct DataServices {
     let preferences: UserDefaults
 
     /// TMDB, OMDb, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
-    static func live(
-        library: LibraryBackends,
-        splits: any SeasonSplitBackend,
-        overrides: any StreamingOverrideBackend,
-        showRatings: any ShowRowBackend<ShowRating>,
-        seasonRatings: any SeasonRatingBackend
-    ) -> DataServices {
+    static func live(library: LibraryBackends, shared: SharedBackends) -> DataServices {
         let http = CachedHTTPClient(cache: .standard())
         let tmdb = TmdbClient(http: http, apiKey: Secrets.tmdbAPIKey)
         let tvmaze = TvmazeClient(http: http)
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
-        let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: shared.splits)
+        let streaming = StreamingResolver(tmdb: tmdb, overrides: shared.overrides)
         let region = RegionResolver.current()
         let services = ShowDetailServices(
             catalog: catalog,
@@ -33,16 +29,17 @@ struct DataServices {
             omdb: OmdbClient(http: http, apiKey: Secrets.omdbAPIKey),
             tvmaze: tvmaze,
             streaming: streaming,
-            overrides: overrides,
-            showRatings: showRatings,
-            seasonRatings: seasonRatings,
+            overrides: shared.overrides,
+            showRatings: shared.showRatings,
+            seasonRatings: shared.seasonRatings,
             region: region
         )
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
+        let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, region: region),
-            members: MemberCache(backends: library, home: home),
+            members: MemberCache(backends: library, services: MemberServices(home: home, profile: profile, members: shared.members)),
             preferences: .standard
         )
     }
@@ -52,7 +49,9 @@ struct DataServices {
         let tmdb = OfflineCatalog()
         let scores = OfflineScores()
         let overrides = OfflineStreamingOverrideBackend()
-        let ratings = OfflineShowRowBackend<ShowRating>()
+        let seeded = scenario == .watching
+        let now = Date.now
+        let ratings = OfflineShowRowBackend<ShowRating>(rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) : [])
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
         let services = ShowDetailServices(
@@ -67,18 +66,19 @@ struct DataServices {
             region: OfflineConstants.region
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
-        let library = offlineLibrary(ratings: ratings, seeded: scenario == .watching)
+        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now)
+        let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
+        let members = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [])
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, region: OfflineConstants.region),
-            members: MemberCache(backends: library, home: home),
+            members: MemberCache(backends: library, services: MemberServices(home: home, profile: profile, members: members)),
             preferences: preferences
         )
     }
 
-    private static func offlineLibrary(ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool) -> LibraryBackends {
+    private static func offlineLibrary(ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date) -> LibraryBackends {
         let userID = AppUser.sample().id
-        let now = Date.now
         return LibraryBackends(
             watched: OfflineWatchedBackend(rows: seeded ? OfflineSeeds.watched(userID: userID, now: now) : []),
             ratings: ratings,
@@ -87,22 +87,41 @@ struct DataServices {
             dismissed: OfflineShowRowBackend<ShowDismissed>(),
             dropped: OfflineShowRowBackend<ShowDropped>(),
             rewatches: OfflineRewatchBackend(),
-            lists: OfflineListsBackend()
+            lists: OfflineListsBackend(),
+            follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [])
         )
     }
 }
 
-/// Keeps the signed-in member's library and Home alive across the app lock, and starts fresh ones when someone else signs in.
+/// The group's shared rows that show screens read beside the member's own library.
+struct SharedBackends {
+    let splits: any SeasonSplitBackend
+    let overrides: any StreamingOverrideBackend
+    let showRatings: any ShowRowBackend<ShowRating>
+    let seasonRatings: any SeasonRatingBackend
+    let members: any MembersBackend
+}
+
+/// What the per-member screens read from besides the member's library.
+struct MemberServices {
+    let home: HomeServices
+    let profile: ProfileServices
+    let members: any MembersBackend
+}
+
+/// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
 @MainActor
 final class MemberCache {
     private let backends: LibraryBackends
-    private let homeServices: HomeServices
+    private let services: MemberServices
     private var currentLibrary: UserLibrary?
     private var currentHome: HomeModel?
+    private var currentProfile: ProfileModel?
+    private var currentDirectory: MembersModel?
 
-    init(backends: LibraryBackends, home: HomeServices) {
+    init(backends: LibraryBackends, services: MemberServices) {
         self.backends = backends
-        homeServices = home
+        self.services = services
     }
 
     func library(for userID: UUID) -> UserLibrary {
@@ -110,14 +129,33 @@ final class MemberCache {
         let library = UserLibrary(userID: userID, backends: backends)
         currentLibrary = library
         currentHome = nil
+        currentProfile = nil
+        currentDirectory = nil
         return library
     }
 
     func home(for userID: UUID) -> HomeModel {
         let library = library(for: userID)
         if let currentHome { return currentHome }
-        let home = HomeModel(library: library, services: homeServices)
+        let home = HomeModel(library: library, services: services.home)
         currentHome = home
         return home
+    }
+
+    func profile(for userID: UUID) -> ProfileModel {
+        let library = library(for: userID)
+        if let currentProfile { return currentProfile }
+        let profile = ProfileModel(library: library, services: services.profile)
+        currentProfile = profile
+        return profile
+    }
+
+    /// Everyone in the group, with the member's follows.
+    func directory(for userID: UUID) -> MembersModel {
+        let library = library(for: userID)
+        if let currentDirectory { return currentDirectory }
+        let directory = MembersModel(backend: services.members, follows: library.follows, userID: userID)
+        currentDirectory = directory
+        return directory
     }
 }

@@ -110,6 +110,24 @@ enum AccessibilityID {
     enum Profile {
         static let screen = "profile.screen"
         static let settings = "profile.settings"
+        static let members = "profile.members"
+        static let followers = "profile.followers"
+        static let following = "profile.following"
+        static let sections = "profile.sections"
+        static let ratings = "profile.ratings"
+        static let newList = "profile.new-list"
+        static let historyOrder = "profile.history-order"
+        static let historyFilter = "profile.history-filter"
+        static let retry = "profile.retry"
+    }
+
+    enum Members {
+        static let screen = "members.screen"
+
+        /// The Follow button of one member's row, such as `members.follow.ada`.
+        static func follow(_ username: String) -> String {
+            "members.follow.\(username)"
+        }
     }
 
     enum Settings {
@@ -121,6 +139,9 @@ enum AccessibilityID {
         static let appLock = "settings.app-lock"
         static let notifications = "settings.notifications"
         static let signOut = "settings.sign-out"
+        static let whatsNew = "settings.whats-new"
+        static let whatsNewContinue = "settings.whats-new.continue"
+        static let credits = "settings.credits"
     }
 
     enum Notifications {

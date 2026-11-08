@@ -49,6 +49,10 @@ targets:
         product: TVBoxShowDetail
       - package: TVBoxKit
         product: TVBoxHome
+      - package: TVBoxKit
+        product: TVBoxProfile
+      - package: TVBoxKit
+        product: TVBoxSocial
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

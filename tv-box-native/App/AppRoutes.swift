@@ -8,6 +8,7 @@ final class AppRoutes {
     var selectedTab: AppTab = .home
     var homePath: [ShowRoute] = []
     var searchPath: [ShowRoute] = []
+    var profilePath: [ProfileRoute] = []
     var searchQuery = ""
     var searchTokens: [SearchFacet] = []
     var showingNotifications = false

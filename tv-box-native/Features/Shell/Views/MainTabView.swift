@@ -8,7 +8,14 @@ import TVBoxShell
 struct MainTabView: View {
     let user: AppUser
     let environment: AppEnvironment
+    @State private var whatsNew: WhatsNewStore
     @Environment(\.scenePhase) private var scenePhase
+
+    init(user: AppUser, environment: AppEnvironment) {
+        self.user = user
+        self.environment = environment
+        _whatsNew = State(initialValue: WhatsNewStore(notesVersion: WhatsNewNotes.version, defaults: environment.data.preferences))
+    }
 
     var body: some View {
         @Bindable var routes = environment.routes
@@ -21,7 +28,13 @@ struct MainTabView: View {
                 ActivityView(bell: bell)
             }
             Tab("Profile", systemImage: ShellViewConstants.Symbol.profile, value: AppTab.profile) {
-                ProfileView(user: user, routes: environment.routes)
+                ProfileView(
+                    user: user,
+                    model: environment.data.members.profile(for: user.id),
+                    members: environment.data.members.directory(for: user.id),
+                    data: environment.data,
+                    routes: environment.routes
+                )
             }
             Tab(value: AppTab.search, role: .search) {
                 SearchView(user: user, data: environment.data, routes: environment.routes)
@@ -45,6 +58,12 @@ struct MainTabView: View {
             SettingsView(user: user, environment: environment)
                 .privacyCovered(environment.appLock.isObscured)
         }
+        .sheet(isPresented: $whatsNew.isShowing) {
+            WhatsNewView { whatsNew.isShowing = false }
+                .interactiveDismissDisabled()
+                .privacyCovered(environment.appLock.isObscured)
+        }
+        .task { whatsNew.appeared() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await environment.notifications.refreshCount(userID: user.id)

@@ -10,7 +10,7 @@ nonisolated enum OfflineConstants {
     static let groupUsername = "ada"
     static let darkAppearanceArgument = "-uitest-dark-appearance"
 
-    /// The shows the `watching` scenario starts partway through or saving for later.
+    /// The shows the `watching` scenario starts partway through, rates, or saves for later.
     enum Watching {
         static let bear = 136_315
         static let shogun = 126_308
@@ -29,5 +29,16 @@ nonisolated enum OfflineConstants {
         static let severanceDaysAgo = 5
         static let watchlistDaysAgo = 7
         static let secondsPerDay: TimeInterval = 86_400
+        static let severanceRating = 5.0
+        static let andorRating = 4.5
+    }
+
+    /// The other members of the `watching` scenario's group.
+    enum People {
+        static let ada = UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID()
+        static let grace = UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID()
+        static let linus = UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID()
+        static let graceUsername = "grace"
+        static let linusUsername = "linus"
     }
 }
