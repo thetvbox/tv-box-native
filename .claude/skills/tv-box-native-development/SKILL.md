@@ -125,9 +125,9 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ✅ Privacy Policy (reachable before sign-in) | app `Features/Legal` | Native markup links |
 | ✅ App lock, opt-in (Face ID / Touch ID / Optic ID) | `TVBoxShell` | `LocalAuthentication`, scene-phase lock, app-switcher privacy cover |
 | ✅ Settings sheet: account, appearance, app lock, notifications, privacy policy, version, sign out | app `Features/Settings` | iOS Settings layout with an account row and monogram, Display & Brightness-style appearance previews, `providesAppNotificationSettings`, confirmation dialog |
-| ⏳ Home: Now Watching, season capsules, new-episode banners, greeting | `TVBoxHome` | Zoom transitions, `scrollTransition`, widget reload |
+| ✅ Home: Now Watching, season capsules, new episodes, Coming Up, watchlist, greeting | `TVBoxHome` | Paging artwork carousel with `scrollTransition`, check-off with symbol effect and haptic, context menu previews, Up Next `tabViewBottomAccessory`, zoom transitions (⏳ widget reload in Phase 8) |
 | ⏳ Activity: Following/Everyone feed, filters | `TVBoxActivity` | Glass segmented control, detent sheets |
-| ✅ Search: debounced TMDB search, trending (⏳ platform/genre facets in Phase 4) | `TVBoxSearch` | `Tab(role: .search)`, `.searchable`, zoom transition |
+| ✅ Search: debounced TMDB search, trending, service and genre filters with live counts, recent searches | `TVBoxSearch` | `Tab(role: .search)`, `.searchable` with tokens and suggestions, a filter menu in the section header, zoom transition |
 | ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |
 | ⏳ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts, glass tab bar |
 | ⏳ Members directory and follow management | `TVBoxSocial` | `.searchable` |

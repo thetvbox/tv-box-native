@@ -22,7 +22,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 
 ## Status
 
-Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested; Search and Show Detail (Phase 3) are the first screens on it. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
+Implemented: sign-in (Apple, passkey, email code), account setup (create or link), onboarding, privacy policy, Home (Phase 4), Search with filters, Show Detail, the `TVBoxDesignSystem` module, offline UI-test scenarios, Supabase migrations and Edge Functions for native auth. Verified from the terminal: lint clean, 93+ package tests, ~99% package line coverage, app build, UI tests. The `TVBoxData` layer (TMDB, OMDb and TVmaze clients with a disk cache, pagination, streaming resolver, derivations, Supabase repositories, optimistic stores with undo, and season splits) is built and tested; Search and Show Detail (Phase 3) are the first screens on it. The shared database is members-only, with owner-only writes. The app shell is built iOS-native first (Rule 0): the Liquid Glass tab bar, APNs push notifications with a toolbar bell and day-grouped list, a Settings sheet (appearance, opt-in Face ID lock with an app-switcher cover, notifications, sign out), and haptics. Each tab shows a placeholder until its phase builds the screen.
 
 ## Phases
 
@@ -112,7 +112,7 @@ The owner raised the bar: use iOS's own UI wherever it exists, Liquid Glass and 
 - [x] Every accessibility audit keeps a screenshot of the screen it checked, so each phase's light, dark, and largest-text review is a look through the test results; Settings, sign-in, and account setup were polished from that review (the account row and appearance previews stack at accessibility sizes, and the welcome glow stays above the larger text)
 - Lessons kept in code comments: glass buttons on one screen render in one `GlassEffectContainer`, or the contrast audit measures each against its neighbor, and symbols with thin strokes (the envelope, the link) anti-alias to grey and fail it in light mode
 - 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.76%), the build, the full UI suite with 22 audits (sign-in, account setup, and onboarding now checked in real dark mode), and the dead-code scan all pass
-- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), a Now Watching `tabViewBottomAccessory` (Phase 4), Spotlight and App Entities (moved to Phase 8), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (open)
+- Later phases pick up the rest of Rule 0 where they build the screens: a rich-notification service extension with posters and actions (Phase 8), the Up Next `tabViewBottomAccessory` (done in Phase 4), Spotlight and App Entities (moved to Phase 8), widgets, Live Activities, and background refresh for new-episode alerts (Phase 8), and an offline SwiftData copy of the member's library (open)
 
 ### Phase 3 — Search and Show Detail ✅
 - [x] Hero, rating (half-star, drag), quick actions, overall progress, streaming + override
@@ -133,23 +133,35 @@ Native choices (Rule 0), and what they replace from the web:
 - Spotlight, App Entities, and Handoff for shows move to Phase 8 with the rest of the system integrations; the offline SwiftData copy of the library is still open
 
 ### Proof pass (noted 2026-11-08; the owner schedules it)
-Phases A–3 pass every local gate, but some things can only be proven on a real device or by hand. To do before release, at a time the owner picks:
+Phases A–3 pass every local gate, but some things can only be proven on a real device or by hand. To do before release, at a time the owner picks, step by step in `docs/DEVICE_CHECKLIST.md`:
 - [ ] On the owner's iPhone: passkey sign-in (including the saved-passkey sheet on arrival), Sign in with Apple, the notification popup and a real APNs push with its badge and tap-through, every haptic, and the Face ID app lock with its app-switcher cover
 - [ ] Instruments: cold-launch time, scrolling and animation hitches on Search, Show Detail, and Home (hitch rate and frame pacing at 120 Hz), memory while browsing posters, and network cancellation while typing a search
 - [ ] VoiceOver: a hands-on walkthrough of every flow, plus a check of what the audits exempt (navigation-bar text at large sizes, contrast near the tab bar, the search field's clipping)
 - [ ] A screenshot review with real TMDB artwork in light and dark mode, since the offline UI tests show gray poster placeholders
 
-### Phase 4 — Home and Search
-- [ ] Home: Now Watching tiles, season progress capsules, new-episode banners, time-of-day greeting
-- [ ] Search: platform/genre facets with live counts (debounced search and trending shipped in Phase 3)
+### Phase 4 — Home and Search ✅
+- [x] Home: Now Watching tiles, season progress capsules, new-episode banners, time-of-day greeting
+- [x] Search: platform/genre facets with live counts (debounced search and trending shipped in Phase 3)
 
-The iOS way (Rule 0), to build to:
-- Now Watching is a paging carousel of large backdrop cards (`scrollTargetBehavior(.viewAligned)` with a `scrollTransition` scale and parallax), each with the next episode, a progress ring, and a glass "Mark S2E3 Watched" button that checks off with a symbol effect and a haptic, then rolls to the next episode with a content transition
-- Long-press a card for a context menu with a live preview (`contextMenu(menuItems:preview:)`): Mark Watched, Watched On…, Open Show, Hide from Now Watching
-- An "Up Next" bar in the tab bar's bottom accessory (`tabViewBottomAccessory`), like Music's mini player: the next episode to watch, tap to mark it watched, tap the artwork to open the show; it minimizes with the tab bar
-- New episodes are a section with an unread dot and a badge on the Home tab, not a banner; a greeting with a time-of-day SF Symbol that changes with a content transition
-- Loading shows the real layout redacted (`.redacted(reason: .placeholder)`), and the empty state invites a first show with a button straight into Search
-- Search filters are search tokens (`.searchable(text:tokens:)`) for platforms and genres, suggested as you type with live counts (`.searchSuggestions`), plus recent searches; the results grid animates as tokens change
+Native choices (Rule 0), and what they replace from the web:
+- Home greets the member by the time of day in the large title ("Good Evening, Tarun") with today's date as the navigation subtitle, like the App Store's Today; a title only takes text, so the planned time-of-day symbol was left out
+- Now Watching is a paging carousel of wide artwork cards instead of the web's poster grid: cards snap into place with the next one peeking in, neighbors shrink slightly, and the artwork drifts as a card scrolls (all still with Reduce Motion). Each card shows the next episode ("S2, E3 · Who Is Alive?"), a capsule per season, the service's logo, and a glass "New Episode" badge for an episode out this week
+- A glass checkmark on the card marks the episode watched: the symbol fills, a success haptic plays, an Undo appears, and the card rolls on to the next episode, reading the next season when one is finished. An episode still to air says when it airs ("Airs Friday") instead of offering the button
+- Long-pressing a card previews the next episode with its synopsis and offers Mark Watched, Watched On…, Watched, Date Unknown, Go to Show, and Remove from Now Watching (with Undo), instead of the web's separate controls
+- An Up Next bar sits in the tab bar's bottom accessory (`tabViewBottomAccessory`) on every tab whenever an episode is waiting, like Music's mini player: tap it to open the show on Home, check it to mark the episode watched; it shrinks to the show's name when the tab bar minimizes
+- New episodes are the cards' "New Episode" badges, as in the Apple TV app, rather than a section with a Home tab badge: Home is the first tab, so a badge would either clear the moment the app opens or nag; the system-level alert for a new episode is the Phase 8 background push
+- Coming Up replaces the web's Upcoming list: grouped rows with the day each episode airs said the way a person would (Today, Tomorrow, Friday, Mar 21)
+- The watchlist is a shelf of posters that zoom into Show Detail, with a long-press to remove one (with Undo); the web's Lists row waits for List Detail in Phase 6
+- Loading shows placeholder cards in the carousel's layout; an empty Home offers Find a Show, which opens Search; a failed load offers Try Again; pull to refresh reads everything again, and coming back to the app after ten minutes refreshes quietly
+- Home reads the member's library that Show Detail changes, so marking an episode anywhere moves Home's cards at once; Home and the library outlive the app lock
+- Search filters are search tokens instead of the web's Filters sheet. The empty search field suggests recent searches, the region's most popular services, and every genre; picking one adds it as a token and browses TMDB's most popular shows for it ("Popular on Hulu"). While searching, the toolbar's Filter menu lists every service and genre among the matches with live counts that follow the other kind's picks ("3 shows"), and its picks show as tokens. When nothing matches, Clear Filters is offered, and the grid animates as filters change
+- Recent searches are kept on the device for each member (the last 8), and Clear empties them
+- The filter menu sits beside each section's heading rather than in the navigation bar, because iOS hides the bar's items while the search field is active
+- Only the newest query's answer (and the newest filters' browse) lands, checked against what was asked last rather than by task cancellation, so a view refreshing mid-search can't leave a spinner behind; a newer query still cancels the older request
+- At the largest text sizes the greeting drops the name so the large title fits, Coming Up rows drop their posters, and the Up Next bar caps its text and offers the Large Content Viewer, like the tab bar
+- Lessons kept in code and tests: a VoiceOver label longer than its visible text makes the audit call the text clipped, so the full words ("Season 2, Episode 3") go on the card or row, not the text; small labels on clear or tinted glass turn pale, so the filter button uses a fixed label color and the empty state uses the design system's prominent button; the audits treat the Up Next bar like the tab bar it sits on
+- UI tests run a `watching` scenario: The Bear with a new episode (dated two days before the run), Shōgun just started, Severance waiting on its finale, and two shows on the watchlist
+- 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.70%), the build, the full UI suite with the Home and Search audits, and the dead-code scan (now also covering the air-date, season-progress, and streaming code, which dropped two unused progress fields and a cache key) all pass. One test failed once when a busy simulator read a one-second long press as a tap; long presses in UI tests now hold for two seconds
 
 ### Phase 5 — Profile, follows, members
 - [ ] Profile: stats, rating histogram, Diary, History, Watchlist, Dropped, Lists, Credits, What's New
