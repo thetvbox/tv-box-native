@@ -97,16 +97,8 @@ struct ProfileView: View {
     }
 
     private var failure: some View {
-        ContentUnavailableView {
-            Label("Couldn't Load Your Profile", systemImage: AppSymbols.warning)
-        } description: {
-            model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-        } actions: {
-            Button("Try Again") {
-                Task { await model.load() }
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier(AccessibilityID.Profile.retry)
+        LoadFailureView(title: "Couldn't Load Your Profile", message: model.loadError, retryID: AccessibilityID.Profile.retry) {
+            await model.load()
         }
     }
 }

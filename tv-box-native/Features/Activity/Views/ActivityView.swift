@@ -44,14 +44,8 @@ struct ActivityView: View {
         case .loaded:
             loaded
         case .failed:
-            ContentUnavailableView {
-                Label("Couldn't Load Activity", systemImage: AppSymbols.warning)
-            } description: {
-                model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await model.load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.Activity.retry)
+            LoadFailureView(title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
+                await model.load()
             }
         default:
             ActivityPlaceholder()
@@ -138,8 +132,7 @@ struct ActivityView: View {
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle()
-        .fixedSize()
+        .adaptivePickerStyle(fitsSegments: true)
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }

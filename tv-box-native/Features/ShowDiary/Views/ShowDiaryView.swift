@@ -34,14 +34,8 @@ struct ShowDiaryView: View {
         if let model, model.phase == .loaded {
             diary(model)
         } else if let model, model.phase == .failed {
-            ContentUnavailableView {
-                Label("Couldn't Load This Diary", systemImage: AppSymbols.warning)
-            } description: {
-                model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await model.load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.ShowDiary.retry)
+            LoadFailureView(title: "Couldn't Load This Diary", message: model.loadError, retryID: AccessibilityID.ShowDiary.retry) {
+                await model.load()
             }
         } else {
             ProgressView()

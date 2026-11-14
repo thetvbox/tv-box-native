@@ -26,14 +26,8 @@ struct MembersView: View {
                 list(sections)
             }
         case .failed:
-            ContentUnavailableView {
-                Label("Couldn't Load Members", systemImage: AppSymbols.warning)
-            } description: {
-                model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await model.load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.Members.retry)
+            LoadFailureView(title: "Couldn't Load Members", message: model.loadError, retryID: AccessibilityID.Members.retry) {
+                await model.load()
             }
         default:
             ProgressView()

@@ -201,15 +201,7 @@ struct SearchView: View {
     }
 
     private func failure(retry: @escaping () -> Void) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't Load Shows", systemImage: AppSymbols.warning)
-        } description: {
-            model.errorMessage.map { Text($0) } ?? Text("Check your connection and try again.")
-        } actions: {
-            Button("Try Again", action: retry)
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(AccessibilityID.Search.retry)
-        }
+        LoadFailureView(title: "Couldn't Load Shows", message: model.errorMessage, retryID: AccessibilityID.Search.retry) { retry() }
     }
 }
 

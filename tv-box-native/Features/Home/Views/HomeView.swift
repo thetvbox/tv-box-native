@@ -128,16 +128,8 @@ struct HomeView: View {
     }
 
     private var failure: some View {
-        ContentUnavailableView {
-            Label("Couldn't Load Your Shows", systemImage: AppSymbols.warning)
-        } description: {
-            model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-        } actions: {
-            Button("Try Again") {
-                Task { await model.load() }
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier(AccessibilityID.Home.retry)
+        LoadFailureView(title: "Couldn't Load Your Shows", message: model.loadError, retryID: AccessibilityID.Home.retry) {
+            await model.load()
         }
         .padding(.top, Metrics.spacingScreenTop)
     }

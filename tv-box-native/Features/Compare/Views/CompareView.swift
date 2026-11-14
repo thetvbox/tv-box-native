@@ -33,14 +33,8 @@ struct CompareView: View {
         } else if let model, let comparison = model.comparison {
             compared(comparison, model: model)
         } else if let model, model.phase == .failed {
-            ContentUnavailableView {
-                Label("Couldn't Compare", systemImage: AppSymbols.warning)
-            } description: {
-                model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await model.load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.Compare.retry)
+            LoadFailureView(title: "Couldn't Compare", message: model.loadError, retryID: AccessibilityID.Compare.retry) {
+                await model.load()
             }
         } else {
             ProgressView()

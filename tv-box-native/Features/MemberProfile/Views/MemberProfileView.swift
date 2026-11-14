@@ -57,14 +57,12 @@ struct MemberProfileView: View {
                 header(member, model: model)
             }
         } else if model?.phase == .failed || directory.phase == .failed {
-            ContentUnavailableView {
-                Label("Couldn't Load This Profile", systemImage: AppSymbols.warning)
-            } description: {
-                (model?.loadError ?? directory.loadError).map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.MemberProfile.retry)
+            LoadFailureView(
+                title: "Couldn't Load This Profile",
+                message: model?.loadError ?? directory.loadError,
+                retryID: AccessibilityID.MemberProfile.retry
+            ) {
+                await load()
             }
         } else {
             ProgressView()

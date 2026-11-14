@@ -45,14 +45,8 @@ struct ListDetailView: View {
         } else if let model, let list = model.list {
             grid(list, model: model)
         } else if let model, model.phase == .failed {
-            ContentUnavailableView {
-                Label("Couldn't Load This List", systemImage: AppSymbols.warning)
-            } description: {
-                model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-            } actions: {
-                Button("Try Again") { Task { await model.load() } }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier(AccessibilityID.ListDetail.retry)
+            LoadFailureView(title: "Couldn't Load This List", message: model.loadError, retryID: AccessibilityID.ListDetail.retry) {
+                await model.load()
             }
         } else {
             ProgressView()
