@@ -97,7 +97,7 @@ Reviewed every finished screen and service against Rule 0; what changed and what
 - [x] App lock is opt-in, names the device's biometry (Face ID, Touch ID, or Optic ID), and covers the app in the app switcher while it's on
 - [x] Haptics: success on unlock and sign-in, error on a failed sign-in or code, selection on appearance changes
 - [x] Sign-in leads with the real app icon instead of the web's pulsing glow badge
-- [x] The app icon is a layered Liquid Glass `AppIcon.icon` (background gradient, TV screen, glass play button) that iOS renders in light, dark, clear, and tinted; its layers live in `design/app-icon/`
+- [x] The app icon is a layered Liquid Glass `AppIcon.icon` (background gradient, TV screen, glass play button) that iOS renders in light, dark, clear, and tinted; its layers are the SVGs in `tv-box-native/AppIcon.icon/Assets`, adjusted in Icon Composer
 - [x] A tighter public surface in `TVBoxNotifications` and `TVBoxShell`: only what the app uses is public, and tests reach the rest through `@testable`
 - Production push is live (2026-11-07): the APNs key and `APNS_KEY_P8`/`APNS_KEY_ID`/`APNS_TEAM_ID` secrets are set, `20261102000100_apns_push.sql` is applied, `send-apns` is deployed, and Vault `send_apns_url` is set. Still the owner's: enable Push Notifications on the `com.thetvbox.ios` App ID if automatic signing doesn't
 ### System UI and the extraordinary bar (owner's instruction, 2026-11-07)
