@@ -6,6 +6,8 @@ enum UITimeout {
     static let swipes = 12
     /// Long enough for the context menu to open even when the simulator is busy, so the press never lands as a tap.
     static let longPress: TimeInterval = 2
+    /// The longest an audit waits for the screen to stop moving; a screen that animates for good is audited after it.
+    static let stillness: TimeInterval = 3
 }
 
 enum UILaunch {
@@ -40,6 +42,16 @@ enum UILaunch {
         let app = XCUIApplication()
         app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + extraArguments
         app.launch()
+        return app
+    }
+
+    /// Launches into the signed-in app and opens the Profile tab, waiting for its header.
+    @MainActor
+    static func profile(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
+        let app = app(scenario: scenario, extraArguments: extraArguments)
+        app.waitForHome()
+        app.openTab("Profile")
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForExistence(timeout: UITimeout.element))
         return app
     }
 }
@@ -161,6 +173,18 @@ extension XCUIElement {
     func waitForValue(_ value: String, timeout: TimeInterval = UITimeout.element) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: self)
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Waits until two screenshots in a row match, so a check sees the screen after its animations rather than during them.
+    @MainActor
+    func waitForStillness(timeout: TimeInterval = UITimeout.stillness) {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        var previous = screenshot().pngRepresentation
+        while Date.now < deadline {
+            let current = screenshot().pngRepresentation
+            if current == previous { return }
+            previous = current
+        }
     }
 
     /// Waits until VoiceOver's label for the element contains `text`.

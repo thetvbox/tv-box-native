@@ -99,7 +99,8 @@ schemes:
     test:
       config: Debug
       targets:
-        - tv-box-nativeUITests
+        - name: tv-box-nativeUITests
+          parallelizable: true
     profile:
       config: Release
     archive:

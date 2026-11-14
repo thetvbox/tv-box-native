@@ -11,9 +11,11 @@ BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
 COVERAGE_MIN="${COVERAGE_MIN:-$(cat scripts/coverage-threshold.txt)}"
 
 setup() {
-    for tool in swiftlint xcodegen periphery; do
+    for tool in swiftlint xcodegen periphery xcbeautify; do
         command -v "$tool" >/dev/null || brew install "$tool"
     done
+    # Without Developer Mode for this account, macOS stops the first UI test run behind a hidden password prompt.
+    DevToolsSecurity -status | grep -q enabled || echo "UI tests need Developer Mode: run sudo DevToolsSecurity -enable" >&2
 }
 
 generate() { xcodegen generate --spec project.yml; }
@@ -29,20 +31,65 @@ coverage() {
     python3 scripts/check-coverage.py "$report" "$COVERAGE_MIN"
 }
 
-build() { xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" -derivedDataPath "$BUILD_DIR/derived" -quiet; }
+# Builds the app and its tests, writing the index the dead-code scan reads.
+build() {
+    xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
+        -derivedDataPath "$BUILD_DIR/derived" -quiet COMPILER_INDEX_STORE_ENABLE=YES
+}
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
-# Runs the UI tests; a .verify/only-testing file (one target/class/test per line) narrows the run to those.
+# Simulators to run UI tests on at once: one per two performance cores and per 4 GB of memory, at most 8. UI_WORKERS overrides it.
+# More than that overloads them: Apple's accessibility loader crashes the app at launch and audits catch screens mid-scroll.
+ui_workers() {
+    if [[ -n "${UI_WORKERS:-}" ]]; then
+        echo "$UI_WORKERS"
+        return
+    fi
+    local cores memory workers
+    cores="$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)"
+    memory="$(($(sysctl -n hw.memsize) / 1073741824 / 4))"
+    workers="$((cores / 2))"
+    ((workers > memory)) && workers="$memory"
+    ((workers > 8)) && workers=8
+    ((workers < 1)) && workers=1
+    echo "$workers"
+}
+
+# Drops xcodebuild's own debugger chatter, which says nothing about the tests.
+quiet() { grep --line-buffered -v -e 'IDELaunchParametersSnapshot' -e 'IDETestOperationsObserverDebug' || true; }
+
+# Prints one line per test as it finishes (through xcbeautify when it's installed), so a long run shows its progress.
+pretty() {
+    if command -v xcbeautify >/dev/null; then
+        xcbeautify --disable-colored-output
+    else
+        cat
+    fi
+}
+
+# Runs the UI tests on several simulators at once; a .verify/only-testing file (one target/class/test per line) narrows the run.
+# Xcode gives each simulator whole test classes, so keep classes to a handful of tests; a test still running after 5 minutes fails.
 ui() {
-    simulator
-    local bundle="$BUILD_DIR/ui.xcresult" status=0 only=()
+    local bundle="$BUILD_DIR/ui.xcresult" status=0 only=() workers parallel=NO
+    workers="$(ui_workers)"
     rm -rf "$bundle"
     if [[ -s .verify/only-testing ]]; then
         while IFS= read -r test; do [[ -n "$test" ]] && only+=("-only-testing:$test"); done < .verify/only-testing
     fi
+    if ((workers > 1)); then
+        parallel=YES
+        # Xcode boots a clone of this simulator for each worker; the clones copy it, so it stays shut down.
+        xcrun simctl shutdown "$SIMULATOR_NAME" 2>/dev/null || true
+    else
+        simulator
+    fi
+    echo "Running UI tests on $workers simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
     xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
-        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -quiet ${only[@]+"${only[@]}"} || status=$?
+        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" \
+        -parallel-testing-enabled "$parallel" -parallel-testing-worker-count "$workers" \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+        ${only[@]+"${only[@]}"} 2>&1 | quiet | pretty || status=$?
     [ "$status" -eq 0 ] || failures
     return "$status"
 }
@@ -76,7 +123,11 @@ backend() {
         deno test --allow-net --allow-env supabase/functions/tests/
 }
 
-deadcode() { periphery scan --project "$PROJECT" --schemes "$SCHEME" --strict --quiet; }
+# Scans for unused code with the index the build writes, so the app is built once rather than twice.
+deadcode() {
+    build
+    periphery scan --skip-build --index-store-path "$BUILD_DIR/derived/Index.noindex/DataStore" --strict --quiet
+}
 
 # Copies the app icon images actool rendered for the last build into .verify/icon, to check the Liquid Glass icon.
 icon() {

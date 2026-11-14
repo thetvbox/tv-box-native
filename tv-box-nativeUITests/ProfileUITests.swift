@@ -7,11 +7,7 @@ final class ProfileUITests: XCTestCase {
 
     @MainActor
     private func openProfile() -> XCUIApplication {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
-        app.openTab("Profile")
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForExistence(timeout: UITimeout.element))
-        return app
+        UILaunch.profile(scenario: UILaunch.Scenario.watching)
     }
 
     @MainActor

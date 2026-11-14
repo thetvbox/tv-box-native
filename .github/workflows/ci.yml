@@ -25,7 +25,7 @@ jobs:
           xcode-version: latest-stable
 
       - name: Install tools
-        run: brew install swiftlint xcodegen periphery
+        run: brew install swiftlint xcodegen periphery xcbeautify
 
       - name: Create local secrets from the template
         run: cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift

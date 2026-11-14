@@ -20,7 +20,7 @@ enum AccessibilityAudit {
         error.domain == auditErrorDomain && error.code == auditTimeoutCode
     }
 
-    /// Exempt: disabled or bottom-bar text (contrast), keyboard and section index parts, bar text (Dynamic Type), search field clipping.
+    /// Exempt: disabled text or text under a bar or the keyboard (contrast), system parts, bar text (Dynamic Type), search field clipping.
     @MainActor
     static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         if issue.detailedDescription.contains(keyboardSuggestionCell) { return true }
@@ -33,6 +33,7 @@ enum AccessibilityAudit {
             guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
             if !element.isEnabled { return true }
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
+            if !bars.keyboard.isEmpty, element.frame.maxY > bars.keyboard.minY { return true }
         }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
@@ -43,37 +44,62 @@ extension XCTestCase {
     @MainActor
     func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
         continueAfterFailure = true
+        // A busy simulator can still be fading in glass or settling a scroll; measuring then reports contrast that isn't there.
+        app.waitForStillness()
         let screen = XCTAttachment(screenshot: app.screenshot())
         screen.name = name
         screen.lifetime = .keepAlways
         add(screen)
         let bars = SystemBars(app)
         let types = AccessibilityAudit.auditedTypes.subtracting(skipped)
+        var contrast: [AuditFinding] = []
+        try performAudit(of: app, for: types, bars: bars) { finding in
+            if finding.type == .contrast {
+                contrast.append(finding)
+            } else {
+                self.report(finding, in: app)
+            }
+        }
+        guard !contrast.isEmpty else { return }
+        // Glass can catch the light differently between captures on a busy simulator; a real contrast problem shows in both audits.
+        app.waitForStillness()
+        var confirmed: Set<String> = []
+        try performAudit(of: app, for: .contrast, bars: bars) { confirmed.insert($0.key) }
+        for finding in contrast where confirmed.contains(finding.key) {
+            report(finding, in: app)
+        }
+    }
+
+    /// Runs the audit, once more if it runs out of time, handing each issue that isn't exempt to `found`.
+    @MainActor
+    private func performAudit(
+        of app: XCUIApplication,
+        for types: XCUIAccessibilityAuditType,
+        bars: SystemBars,
+        found: @escaping (AuditFinding) -> Void
+    ) throws {
+        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+            if !AccessibilityAudit.isExempt(issue, in: bars) { found(AuditFinding(issue)) }
+            return true
+        }
         do {
-            try performAudit(of: app, for: types, bars: bars)
+            try app.performAccessibilityAudit(for: types, handler)
         } catch let error as NSError where AccessibilityAudit.timedOut(error) {
-            try performAudit(of: app, for: types, bars: bars)
+            try app.performAccessibilityAudit(for: types, handler)
         }
     }
 
     @MainActor
-    private func performAudit(of app: XCUIApplication, for types: XCUIAccessibilityAuditType, bars: SystemBars) throws {
-        try app.performAccessibilityAudit(for: types) { issue in
-            if AccessibilityAudit.isExempt(issue, in: bars) { return true }
-            let element = issue.element.map {
-                "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
-            } ?? "no element"
-            XCTFail("\(issue.auditType.rawValue): \(issue.compactDescription) - \(issue.detailedDescription) [\(element)]")
-            self.attachScreenshots(of: issue, in: app)
-            return true
-        }
+    private func report(_ finding: AuditFinding, in app: XCUIApplication) {
+        XCTFail(finding.message)
+        attachScreenshots(of: finding.element, in: app)
     }
 
     /// Keeps a picture of the flagged element and the whole screen, so a failure shows what the audit measured.
     @MainActor
-    private func attachScreenshots(of issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) {
+    private func attachScreenshots(of element: XCUIElement?, in app: XCUIApplication) {
         var shots = [XCTAttachment(screenshot: app.screenshot())]
-        if let element = issue.element, element.exists { shots.append(XCTAttachment(screenshot: element.screenshot())) }
+        if let element, element.exists { shots.append(XCTAttachment(screenshot: element.screenshot())) }
         for shot in shots {
             shot.lifetime = .keepAlways
             add(shot)
@@ -93,11 +119,37 @@ struct SystemBars {
         let upNext = Self.frame(of: app.buttons[AccessibilityID.Home.upNext])
         tab = tabBar.isEmpty || upNext.isEmpty ? tabBar : tabBar.union(upNext)
         navigation = Self.frame(of: app.navigationBars.firstMatch)
-        keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
+        let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
+        // The keyboard's glass panel starts above its keys, where the system's input view begins.
+        let input = app.otherElements[Self.inputView]
+        keyboard = keys.isEmpty || !input.exists ? keys : keys.union(input.frame)
     }
+
+    /// The system's identifier for the view that hosts the keyboard.
+    private static let inputView = "inputView"
 
     @MainActor
     private static func frame(of element: XCUIElement) -> CGRect {
         element.exists && element.isHittable ? element.frame : .zero
+    }
+}
+
+/// One audit issue, read while the audit runs: what kind it is, the element it concerns, and how to report it.
+struct AuditFinding {
+    let type: XCUIAccessibilityAuditType
+    let element: XCUIElement?
+    let message: String
+    /// The same element's same kind of issue in a second audit has the same key.
+    let key: String
+
+    @MainActor
+    init(_ issue: XCUIAccessibilityAuditIssue) {
+        type = issue.auditType
+        element = issue.element
+        let described = issue.element.map {
+            "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' frame \($0.frame)"
+        } ?? "no element"
+        message = "\(issue.auditType.rawValue): \(issue.compactDescription) - \(issue.detailedDescription) [\(described)]"
+        key = "\(issue.auditType.rawValue)|\(issue.compactDescription)|\(issue.element?.label ?? "")|\(issue.element?.identifier ?? "")"
     }
 }
