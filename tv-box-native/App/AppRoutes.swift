@@ -6,7 +6,7 @@ import TVBoxSearch
 @Observable
 final class AppRoutes {
     var selectedTab: AppTab = .home
-    var homePath: [ShowRoute] = []
+    var homePath: [PeopleRoute] = []
     var searchPath: [ShowRoute] = []
     var activityPath: [PeopleRoute] = []
     var profilePath: [PeopleRoute] = []
@@ -26,6 +26,6 @@ final class AppRoutes {
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
         selectedTab = .home
-        homePath = [route]
+        homePath = [.show(route)]
     }
 }

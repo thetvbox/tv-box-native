@@ -36,6 +36,8 @@ private struct PeopleDestination: View {
             ListDetailView(route: list, user: user, data: data)
         case .friendsWatching:
             FriendsWatchingView(model: data.members.activity(for: user.id))
+        case .watchlist:
+            WatchlistGridView(library: data.members.library(for: user.id))
         }
     }
 
@@ -46,5 +48,13 @@ private struct PeopleDestination: View {
         } else {
             page
         }
+    }
+}
+
+#Preview {
+    let environment = AppEnvironment(mode: .uiTest(.watching))
+    NavigationStack {
+        NavigationLink("Members", value: PeopleRoute.members)
+            .peopleDestinations(user: AppUser.sample(), data: environment.data)
     }
 }

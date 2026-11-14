@@ -105,6 +105,31 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testSeeAllOpensTheWholeWatchlist() {
+        let app = launchWatching()
+        let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
+        app.scroll(to: seeAll)
+        seeAll.tap()
+
+        let grid = app.descendants(matching: .any)[AccessibilityID.Watchlist.screen]
+        XCTAssertTrue(grid.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testAListOnHomeOpensItsPage() {
+        let app = launchWatching()
+        let lists = app.scrollViews[AccessibilityID.Home.lists]
+        app.scroll(toExisting: lists)
+
+        let weekend = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Weekend Binges")).firstMatch
+        app.scroll(to: weekend)
+        weekend.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].waitForExistence(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
     func testAnEmptyHomeOffersToFindAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

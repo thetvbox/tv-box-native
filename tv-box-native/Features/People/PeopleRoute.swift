@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// A page the Profile and Activity tabs can push: a show, a member and what they did, a list, Members, or what friends are watching.
+/// A page the tabs can push: a show, a member and what they did, a list, Members, what friends are watching, or your watchlist.
 enum PeopleRoute: Hashable {
     case show(ShowRoute)
     case members
@@ -10,6 +10,7 @@ enum PeopleRoute: Hashable {
     case compare(MemberRoute)
     case list(ListRoute)
     case friendsWatching
+    case watchlist
 }
 
 /// A member to open, by id, with the username to show while their profile loads or if they are gone.

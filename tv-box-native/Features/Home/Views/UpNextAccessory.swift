@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
@@ -65,4 +66,14 @@ struct UpNextAccessory: View {
             Label(card.name, systemImage: HomeViewConstants.Symbol.openShow)
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    VStack {
+        if let card = model.upNext, let episode = card.readyEpisode {
+            UpNextAccessory(card: card, episode: episode, onOpen: {}, onMark: {})
+        }
+    }
+    .task { await model.load() }
 }

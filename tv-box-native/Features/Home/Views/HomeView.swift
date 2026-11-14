@@ -12,9 +12,19 @@ struct HomeView: View {
     let routes: AppRoutes
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
+    @State private var stack: PeopleStack
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
+        self.user = user
+        self.model = model
+        self.data = data
+        self.routes = routes
+        self.bell = bell
+        _stack = State(initialValue: PeopleStack(routes: routes, path: \.homePath))
+    }
 
     var body: some View {
         @Bindable var routes = routes
@@ -31,10 +41,9 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) { bell }
             }
             .refreshable { await model.refresh() }
-            .navigationDestination(for: ShowRoute.self) { route in
-                showDetail(route)
-            }
+            .peopleDestinations(user: user, data: data, zoom: zoom)
         }
+        .environment(\.peopleStack, stack)
         .task { await model.load() }
         .task(id: model.enrichmentKey) { await model.enrich() }
         .onChange(of: scenePhase) { _, phase in
@@ -88,16 +97,10 @@ struct HomeView: View {
                     Task { await model.removeFromWatchlist(showID: showID) }
                 }
             }
-        }
-    }
-
-    /// A show zooms out of the card or poster it was opened from; one opened from Coming Up or elsewhere slides in.
-    @ViewBuilder private func showDetail(_ route: ShowRoute) -> some View {
-        let page = ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
-        if let source = route.zoomSource {
-            page.navigationTransition(.zoom(sourceID: source, in: zoom))
-        } else {
-            page
+            let lists = model.lists
+            if !lists.isEmpty {
+                ListsShelf(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
+            }
         }
     }
 
@@ -105,7 +108,7 @@ struct HomeView: View {
         UpNextActions(
             mark: { showID, date in await model.markNextWatched(showID: showID, on: date) },
             chooseDate: { card in datePrompt = card },
-            open: { card in routes.homePath.append(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))) },
+            open: { card in routes.homePath.append(.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) },
             hide: { showID in Task { await model.hide(showID: showID) } }
         )
     }

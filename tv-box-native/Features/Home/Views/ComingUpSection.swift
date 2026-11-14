@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
@@ -13,7 +14,7 @@ struct ComingUpSection: View {
             HomeSectionHeader("Coming Up")
             VStack(spacing: 0) {
                 ForEach(episodes) { upcoming in
-                    NavigationLink(value: ShowRoute(upcoming)) {
+                    NavigationLink(value: PeopleRoute.show(ShowRoute(upcoming))) {
                         row(upcoming)
                     }
                     .buttonStyle(.plain)
@@ -59,4 +60,12 @@ struct ComingUpSection: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Palette.accent)
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    NavigationStack {
+        ComingUpSection(episodes: model.upcoming)
+    }
+    .task { await model.load() }
 }

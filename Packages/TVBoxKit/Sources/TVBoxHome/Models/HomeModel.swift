@@ -61,6 +61,11 @@ public final class HomeModel {
         nowWatching.compactMap(upcomingEpisode(for:)).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
     }
 
+    /// The member's own lists, newest first, for the shelf under the watchlist.
+    public var lists: [ShowListSummary] {
+        library.lists.lists
+    }
+
     public var watchlist: [WatchlistItem] {
         library.watchlist.rows
     }
@@ -143,6 +148,7 @@ public final class HomeModel {
         await withDiscardingTaskGroup { group in
             group.addTask { await self.library.reloadStatuses() }
             group.addTask { await self.library.watched.loadSummaries() }
+            group.addTask { await self.library.lists.load() }
         }
         if let message = baseLoadError {
             loadError = message
@@ -159,9 +165,14 @@ public final class HomeModel {
     }
 
     private var baseLoadError: String? {
-        let phases = [library.ratings.phase, library.started.phase, library.dismissed.phase, library.dropped.phase]
+        let phases = [
+            library.ratings.phase, library.watchlist.phase, library.started.phase, library.dismissed.phase, library.dropped.phase
+        ]
         guard phases.contains(.failed) || library.watched.summariesPhase == .failed else { return nil }
-        return [library.watched.errorMessage, library.started.errorMessage, library.ratings.errorMessage].compactMap { $0 }.first
+        let messages = [
+            library.watched.errorMessage, library.started.errorMessage, library.ratings.errorMessage, library.watchlist.errorMessage
+        ]
+        return messages.compactMap { $0 }.first
             ?? DataError.message(for: DataError.unreadableResponse)
     }
 

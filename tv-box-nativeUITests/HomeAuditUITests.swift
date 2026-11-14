@@ -54,8 +54,42 @@ final class HomeAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testYourListsPassTheAudit() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        let lists = app.scrollViews[AccessibilityID.Home.lists]
+        app.scroll(toExisting: lists)
+        app.scroll(to: lists.buttons.firstMatch)
+        try audit(app)
+    }
+
+    @MainActor
+    func testTheWholeWatchlistPassesTheAuditInLightAndDarkMode() throws {
+        for arguments in [[], UILaunch.darkModeArguments] {
+            let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+            app.waitForHome()
+            let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
+            app.scroll(to: seeAll)
+            seeAll.tap()
+            XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].waitForExistence(timeout: UITimeout.navigation))
+            try audit(app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testNotificationsPassTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
+        try audit(app, skipping: .textClipped)
+    }
+
+    @MainActor
+    func testNotificationsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
         app.waitForHome()
         app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))

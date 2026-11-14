@@ -1,6 +1,8 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxHome
 
 /// The shows saved for later as a row of posters; each opens its show, and a long press takes it off the list.
 struct WatchlistShelf: View {
@@ -10,14 +12,20 @@ struct WatchlistShelf: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            HomeSectionHeader("Watchlist")
+            HomeSectionHeader(
+                "Watchlist",
+                seeAll: .watchlist,
+                seeAllIdentifier: AccessibilityID.Home.watchlistSeeAll
+            )
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
                     ForEach(items) { item in
-                        NavigationLink(value: ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))) {
+                        let route = ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))
+                        NavigationLink(value: PeopleRoute.show(route)) {
                             poster(item)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier(AccessibilityID.Home.watchlistShow(item.showID))
                         .contextMenu {
                             Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
                                 onRemove(item.showID)
@@ -42,9 +50,18 @@ struct WatchlistShelf: View {
                 .matchedTransitionSource(id: HomeViewConstants.watchlistZoom(item.showID), in: zoom)
             Text(item.showName)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(HomeViewConstants.nameLineLimit, reservesSpace: true)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: HomeViewConstants.shelfPosterWidth)
         .accessibilityElement(children: .combine)
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    @Previewable @Namespace var zoom
+    NavigationStack {
+        WatchlistShelf(items: model.watchlist, zoom: zoom) { _ in }
+    }
+    .task { await model.load() }
 }

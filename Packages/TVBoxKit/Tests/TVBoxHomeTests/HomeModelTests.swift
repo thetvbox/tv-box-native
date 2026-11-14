@@ -232,3 +232,24 @@ struct HomeModelTests {
         #expect(Greeting.current(now: HomeHarness.today, calendar: HomeHarness.calendar) == .afternoon)
     }
 }
+
+/// Home's lists shelf and the statuses a load needs.
+extension HomeModelTests {
+    @Test func homeReadsTheMembersListsForItsShelf() async {
+        harness.lists.lists = [ShowListSummary(list: DataFixtures.list(name: "Comfort"), itemCount: 3)]
+
+        let model = await harness.loadedModel()
+
+        #expect(model.lists.map(\.list.name) == ["Comfort"])
+    }
+
+    @Test func aWatchlistThatFailsToLoadFailsTheFirstLoad() async {
+        harness.watchlist.failure = TestError()
+        let model = harness.model()
+
+        await model.load()
+
+        #expect(model.phase == .failed)
+        #expect(model.loadError == DataError.message(for: TestError()))
+    }
+}

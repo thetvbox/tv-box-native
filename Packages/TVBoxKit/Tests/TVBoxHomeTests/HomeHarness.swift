@@ -17,6 +17,7 @@ final class HomeHarness {
     let watched = FakeWatchedBackend()
     let ratings = FakeShowRowBackend<ShowRating>()
     let watchlist = FakeShowRowBackend<WatchlistItem>()
+    let lists = FakeListsBackend()
     let started = FakeShowRowBackend<ShowStarted>()
     let dismissed = FakeShowRowBackend<ShowDismissed>()
     let dropped = FakeShowRowBackend<ShowDropped>()
@@ -24,7 +25,7 @@ final class HomeHarness {
     let userID = DataFixtures.userID
     lazy var library = UserLibrary(userID: userID, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend()
+        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: lists, follows: FakeFollowsBackend()
     ))
 
     init() {

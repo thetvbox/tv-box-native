@@ -4,6 +4,7 @@ import SwiftUI
 enum HomeViewConstants {
     static let cardZoomPrefix = "home.card."
     static let watchlistZoomPrefix = "home.watchlist."
+    static let watchlistGridZoomPrefix = "watchlist.grid."
 
     /// The zoom source of a show's Now Watching card, kept apart from its watchlist poster's.
     static func cardZoom(_ showID: Int) -> String {
@@ -12,6 +13,10 @@ enum HomeViewConstants {
 
     static func watchlistZoom(_ showID: Int) -> String {
         watchlistZoomPrefix + String(showID)
+    }
+
+    static func watchlistGridZoom(_ showID: Int) -> String {
+        watchlistGridZoomPrefix + String(showID)
     }
     static let cardWidthUnits: CGFloat = 16
     static let cardHeightUnits: CGFloat = 10
@@ -35,6 +40,7 @@ enum HomeViewConstants {
     static let previewOverviewLines = 4
     static let nameLineLimit = 2
     static let shelfPosterWidth: CGFloat = 116
+    static let listTileWidth: CGFloat = 150
     static let rowPosterWidth: CGFloat = 48
     static let accessoryPosterWidth: CGFloat = 26
     static let accessoryLargestType = DynamicTypeSize.xxLarge
