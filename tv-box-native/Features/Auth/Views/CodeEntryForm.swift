@@ -13,13 +13,13 @@ struct CodeEntryForm: View {
     let onChangeEmail: () -> Void
     @FocusState private var focused: Bool
 
-    /// The code last handed to `onComplete`, so cleaning a pasted code, which changes it twice, submits it once.
+    /// The code last handed to `onComplete`, so the same six digits are never submitted twice.
     @State private var submitted: String?
 
     var body: some View {
         Form {
             Section {
-                TextField("6-digit code", text: $code)
+                TextField("6-digit code", text: digits)
                     .textContentType(.oneTimeCode)
                     .keyboardType(.numberPad)
                     .font(.title2.monospacedDigit().weight(.semibold))
@@ -27,16 +27,12 @@ struct CodeEntryForm: View {
                     .focused($focused)
                     .disabled(isBusy)
                     .accessibilityIdentifier(AccessibilityID.Form.codeField)
-                    .onChange(of: code) { _, newValue in
-                        let sanitized = AuthConstants.sanitizedCode(newValue)
-                        if sanitized != newValue { code = sanitized }
-                        submitIfComplete(sanitized)
-                    }
+                    .onChange(of: code) { _, newValue in submitIfComplete(newValue) }
                     // Digits typed while the email sends go in once it's sent; a wrong code puts the cursor back.
                     .onChange(of: isBusy) { _, busy in
                         guard !busy else { return }
                         focused = true
-                        submitIfComplete(AuthConstants.sanitizedCode(code))
+                        submitIfComplete(code)
                     }
             } footer: {
                 FormFooter(text: "Enter the code we sent to \(email).", error: error)
@@ -57,7 +53,12 @@ struct CodeEntryForm: View {
         .onAppear { focused = true }
     }
 
-    /// Submits six clean digits the first time a change shows them, even when the field still shows the uncleaned text.
+    /// The code as typed or pasted, cleaned as it arrives, so "123 456" from Mail goes in as six digits.
+    private var digits: Binding<String> {
+        Binding(get: { code }, set: { code = AuthConstants.sanitizedCode($0) })
+    }
+
+    /// Submits six digits the first time a change shows them.
     private func submitIfComplete(_ digits: String) {
         guard digits.count == AuthConstants.otpLength else {
             submitted = nil
