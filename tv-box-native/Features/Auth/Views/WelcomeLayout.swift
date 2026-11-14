@@ -35,3 +35,11 @@ struct WelcomeLayout<Hero: View, Actions: View>: View {
         }
     }
 }
+
+#Preview {
+    WelcomeLayout {
+        AuthHero()
+    } actions: {
+        GlassActionButton(title: "Continue", style: .prominent) {}
+    }
+}

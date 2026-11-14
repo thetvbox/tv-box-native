@@ -41,6 +41,7 @@ struct ShowDiaryView: View {
             } actions: {
                 Button("Try Again") { Task { await model.load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.ShowDiary.retry)
             }
         } else {
             ProgressView()

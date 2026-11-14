@@ -79,7 +79,7 @@ One line only, directly tied to the code below it, saying what is being implemen
 
 ### 9. Performance, theming, accessibility
 - Buttery-smooth 120 Hz: prefer implicit animations, `withAnimation`, `PhaseAnimator`, `matchedGeometryEffect`, zoom navigation transitions, and `scrollTransition` over manual timers; verify with Instruments and hitch metrics instead of assuming.
-- Lists and grids are lazy with stable identity, images are downsampled and cached, and no network or heavy work happens in `body`.
+- Lists and grids are lazy with stable identity, images go through `ImagePipeline` (`RemoteImage`) so they are downsampled and cached, and no network or heavy work happens in `body`.
 - Light, Dark, and System appearance are all supported and verified on every screen (the user can choose between them in Settings); no hardcoded colors.
 - Every screen works under Dynamic Type, Reduce Motion, Reduce Transparency (this replaces the web's glass-transparency toggle), Increased Contrast, and VoiceOver; every interactive element has an accessibility label and a UI-test identifier.
 - Every SwiftUI view ships a `#Preview`.
@@ -124,8 +124,8 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ✅ Onboarding: name, birthday, display name | `TVBoxOnboarding` | Setup-style pages with symbol effects, grouped fields, pinned Continue; `DeclaredAgeRange` evaluation is planned |
 | ✅ Privacy Policy (reachable before sign-in) | app `Features/Legal` | Native markup links |
 | ✅ App lock, opt-in (Face ID / Touch ID / Optic ID) | `TVBoxShell` | `LocalAuthentication`, scene-phase lock, app-switcher privacy cover |
-| ✅ Settings sheet: account, appearance, app lock, notifications, privacy policy, version, sign out | app `Features/Settings` | iOS Settings layout with an account row and monogram, Display & Brightness-style appearance previews, `providesAppNotificationSettings`, confirmation dialog |
-| ✅ Home: Now Watching, season capsules, new episodes, Coming Up, watchlist, greeting | `TVBoxHome` | Paging artwork carousel with `scrollTransition`, check-off with symbol effect and haptic, context menu previews, Up Next `tabViewBottomAccessory`, zoom transitions (⏳ widget reload in Phase 8) |
+| ✅ Settings sheet: account, passkey, appearance, app lock, notifications, privacy policy, version, sign out, delete account | app `Features/Settings` | iOS Settings layout with an account row and monogram, the system passkey sheet, Display & Brightness-style appearance previews, `providesAppNotificationSettings`, confirmation dialogs |
+| ✅ Home: Now Watching, season capsules, new episodes, Coming Up, watchlist, lists, greeting | `TVBoxHome` | Paging artwork carousel with `scrollTransition`, check-off with symbol effect and haptic, context menu previews, Up Next `tabViewBottomAccessory`, zoom transitions, See All grids (⏳ widget reload in Phase 8) |
 | ✅ Activity: Following/Everyone feed, filters | `TVBoxActivity` | Segments in the navigation bar, a filter menu that stays open, Watching Now shelf and grid, day-grouped rows with monograms and zooming posters, context menus, tab badge and unseen dots |
 | ✅ Search: debounced TMDB search, trending, service and genre filters with live counts, recent searches | `TVBoxSearch` | `Tab(role: .search)`, `.searchable` with tokens and suggestions, a filter menu in the section header, zoom transition |
 | ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |

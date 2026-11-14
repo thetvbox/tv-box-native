@@ -56,6 +56,7 @@ struct ListDetailView: View {
             } actions: {
                 Button("Try Again") { Task { await model.load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.ListDetail.retry)
             }
         } else {
             ProgressView()
@@ -96,6 +97,7 @@ struct ListDetailView: View {
         }
         .buttonStyle(.plain)
         .zoomSource(source)
+        .accessibilityIdentifier(AccessibilityID.ListDetail.show(item.showID))
         .contextMenu {
             if model.isOwner {
                 Button("Remove from List", systemImage: ListDetailViewConstants.Symbol.remove, role: .destructive) {

@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -124,4 +125,17 @@ private struct ListRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    NavigationStack {
+        List {
+            WatchlistSection(model: model, owner: owner)
+            DroppedSection(model: model, owner: owner)
+            ListsSection(model: model, owner: owner) {}
+        }
+    }
+    .task { await model.load() }
 }

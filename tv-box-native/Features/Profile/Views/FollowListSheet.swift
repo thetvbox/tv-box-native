@@ -59,3 +59,11 @@ struct FollowListSheet: View {
 private final class SheetPath {
     var routes: [PeopleRoute] = []
 }
+
+#Preview {
+    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let user = AppUser.sample()
+    let members = environment.data.members.directory(for: user.id)
+    FollowListSheet(list: .followers, people: members.members, members: members, user: user, data: environment.data)
+        .task { await members.load() }
+}

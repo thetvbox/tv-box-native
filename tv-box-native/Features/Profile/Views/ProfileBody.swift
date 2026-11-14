@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -105,4 +106,15 @@ struct ProfileBody<Header: View>: View {
             if await model.createList(named: name) { section = .lists }
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    NavigationStack {
+        ProfileBody(model: model, owner: owner) {
+            Text(verbatim: "@\(owner.member.username)")
+        }
+    }
+    .task { await model.load() }
 }

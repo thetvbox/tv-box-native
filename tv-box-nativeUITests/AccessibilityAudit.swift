@@ -29,13 +29,18 @@ enum AccessibilityAudit {
             if !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
-        if issue.auditType == .contrast {
-            guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
-            if !element.isEnabled { return true }
-            if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
-            if !bars.keyboard.isEmpty, element.frame.maxY > bars.keyboard.minY { return true }
-        }
+        if issue.auditType == .contrast { return isContrastExempt(issue, in: bars) }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
+    }
+
+    /// Exempt from contrast: disabled text, and text under a bar or the keyboard, which the system draws over whatever scrolls beneath.
+    @MainActor
+    private static func isContrastExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
+        guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
+        if !element.isEnabled { return true }
+        if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
+        if !bars.keyboard.isEmpty, element.frame.maxY > bars.keyboard.minY { return true }
+        return !bars.navigation.isEmpty && element.frame.minY < bars.navigation.maxY
     }
 }
 

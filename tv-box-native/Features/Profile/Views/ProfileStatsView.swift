@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -85,4 +86,11 @@ private struct StatLabelStyle: LabelStyle {
             configuration.title
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    ProfileStatsView(stats: model.stats) { _ in }
+        .padding()
+        .task { await model.load() }
 }

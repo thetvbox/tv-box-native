@@ -46,6 +46,18 @@ enum AccessibilityID {
         static let nowWatching = "home.now-watching"
         static let comingUp = "home.coming-up"
         static let watchlist = "home.watchlist"
+        static let watchlistSeeAll = "home.watchlist.see-all"
+        static let lists = "home.lists"
+
+        /// One list's tile on Home's shelf, by the list's ID.
+        static func list(_ id: UUID) -> String {
+            "home.list.\(id.uuidString)"
+        }
+
+        /// One show's poster on Home's watchlist shelf, by TMDB ID.
+        static func watchlistShow(_ showID: Int) -> String {
+            "home.watchlist.\(showID)"
+        }
         static let findShow = "home.find-show"
         static let retry = "home.retry"
         static let upNext = "home.up-next"
@@ -94,17 +106,25 @@ enum AccessibilityID {
     enum ShowDiary {
         static let screen = "show-diary.screen"
         static let openShow = "show-diary.open-show"
+        static let retry = "show-diary.retry"
     }
 
     enum Compare {
         static let screen = "compare.screen"
         static let match = "compare.match"
+        static let retry = "compare.retry"
     }
 
     enum ListDetail {
         static let screen = "list-detail.screen"
         static let more = "list-detail.more"
         static let share = "list-detail.share"
+        static let retry = "list-detail.retry"
+
+        /// One show's poster on a list, by TMDB ID.
+        static func show(_ showID: Int) -> String {
+            "list-detail.show.\(showID)"
+        }
     }
 
     enum Search {
@@ -128,6 +148,7 @@ enum AccessibilityID {
         static let more = "show-detail.more"
         static let progress = "show-detail.progress"
         static let markAll = "show-detail.mark-all"
+        static let nextUp = "show-detail.next-up"
         static let logRewatch = "show-detail.log-rewatch"
         static let streaming = "show-detail.streaming"
         static let seasonPicker = "show-detail.season-picker"
@@ -137,6 +158,8 @@ enum AccessibilityID {
         static let retry = "show-detail.retry"
         static let retryParts = "show-detail.retry-parts"
         static let retrySeason = "show-detail.retry-season"
+        static let retryLists = "show-detail.retry-lists"
+        static let retryProviders = "show-detail.retry-providers"
 
         /// The watched checkmark of one episode, such as `show-detail.episode.1x3`.
         static func episode(season: Int, number: Int) -> String {
@@ -169,6 +192,7 @@ enum AccessibilityID {
 
     enum Members {
         static let screen = "members.screen"
+        static let retry = "members.retry"
 
         /// The Follow button of one member's row, such as `members.follow.ada`.
         static func follow(_ username: String) -> String {
@@ -203,9 +227,19 @@ enum AccessibilityID {
         static let credits = "settings.credits"
     }
 
+    enum Watchlist {
+        static let screen = "watchlist.screen"
+
+        /// One show's poster in the watchlist grid, by TMDB ID.
+        static func show(_ showID: Int) -> String {
+            "watchlist.show.\(showID)"
+        }
+    }
+
     enum Notifications {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
+        static let retry = "notifications.retry"
 
         /// One notification in the list, by its ID.
         static func row(_ id: UUID) -> String {

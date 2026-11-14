@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxActivity
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -51,4 +52,15 @@ struct ActivityFilterMenu: View {
     private func picked(_ genre: ActivityGenre) -> Binding<Bool> {
         Binding(get: { model.selectedGenres.contains(genre.id) }, set: { _ in model.toggle(genre: genre.id) })
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    NavigationStack {
+        Text("Activity")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { ActivityFilterMenu(model: model) }
+            }
+    }
+    .task { await model.load() }
 }

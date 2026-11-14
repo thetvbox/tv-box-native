@@ -32,3 +32,7 @@ struct WatchDateSheet: View {
         .presentationDetents([.large])
     }
 }
+
+#Preview {
+    WatchDateSheet(title: "Watched On") { _ in }
+}

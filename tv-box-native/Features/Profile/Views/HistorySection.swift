@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -113,4 +114,15 @@ struct HistorySection: View {
         if let finished = show.finishedAt { return Text("Finished \(finished, format: .dateTime.month(.abbreviated).day().year())") }
         return Text("Rated")
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    @Previewable @State var order = HistoryOrder.recent
+    @Previewable @State var filter = HistoryFilter()
+    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    NavigationStack {
+        List { HistorySection(model: model, owner: owner, order: $order, filter: $filter) {} }
+    }
+    .task { await model.load() }
 }

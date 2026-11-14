@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -217,4 +218,19 @@ private struct GenreBar: Identifiable {
     let share: Double
 
     var id: String { "\(genre)-\(person)" }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members
+        .comparison(of: AppUser.sample().id, with: OfflineConstants.People.ada)
+    ScrollView {
+        if let comparison = model.comparison {
+            RatingsSideBySideChart(comparison: comparison, them: "ada")
+            OverlapChart(comparison: comparison, them: "ada")
+        }
+        List { GenreSection(model: model, them: "ada") }
+            .frame(height: CompareViewConstants.chartHeight)
+    }
+    .padding()
+    .task { await model.load() }
 }

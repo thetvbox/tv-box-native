@@ -3,28 +3,35 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxNotifications
 
-/// One notification: who, what, when, an unread dot, and the show's poster.
+/// One notification: who, what, when, an unread dot, and the show's poster; at the largest text sizes the words get the full width.
 struct NotificationRow: View {
     let notification: AppNotification
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Metrics.spacingSmall) {
-            Circle()
-                .fill(Palette.accent)
-                .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
-                .opacity(isNew ? 1 : 0)
-            Monogram(
-                name: PersonName(username: notification.actorUsername),
-                size: NotificationsViewConstants.avatarSize,
-                textStyle: .headline
-            )
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
+            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
+        layout {
+            HStack(spacing: Metrics.spacingSmall) {
+                Circle()
+                    .fill(Palette.accent)
+                    .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
+                    .opacity(isNew ? 1 : 0)
+                Monogram(
+                    name: PersonName(username: notification.actorUsername),
+                    size: NotificationsViewConstants.avatarSize,
+                    textStyle: .headline
+                )
+            }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(notification.createdAt.formatted(.relative(presentation: .named)))
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if notification.showID != nil {
                 PosterImage(path: notification.showPosterPath, size: .w92, compact: true)
                     .frame(width: NotificationsViewConstants.posterWidth)

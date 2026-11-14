@@ -15,3 +15,9 @@ struct WatchDateMenuItems: View {
         }
     }
 }
+
+#Preview {
+    Menu("Mark Watched") {
+        WatchDateMenuItems(onPick: { _ in }, onChooseDate: {})
+    }
+}

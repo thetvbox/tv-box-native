@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxActivity
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -174,4 +175,29 @@ struct PersonActions: View {
             }
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    NavigationStack {
+        List {
+            ForEach(model.days.flatMap(\.items)) { item in
+                ActivityRow(item: item, model: model)
+            }
+        }
+    }
+    .task { await model.load() }
+}
+
+#Preview("Long-press menus") {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    VStack {
+        if let item = model.days.first?.items.first {
+            Menu("Row Menu") { ActivityPersonMenu(item: item, model: model) }
+        }
+        if let member = model.people.first?.member {
+            Menu("Person Menu") { PersonActions(member: member, model: model) }
+        }
+    }
+    .task { await model.load() }
 }

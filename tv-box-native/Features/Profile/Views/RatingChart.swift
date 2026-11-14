@@ -1,7 +1,9 @@
 import Charts
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxProfile
 
 /// How the member's ratings spread across half stars; dragging across the bars reads each one, and the shows behind it appear below.
 struct RatingChart: View {
@@ -123,4 +125,14 @@ struct RatingChart: View {
     private func isHighlighted(_ bucket: RatingBucket) -> Bool {
         selected.map { $0.rating == bucket.rating } ?? true
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    NavigationStack {
+        RatingChart(distribution: model.ratings, owner: owner)
+            .padding()
+    }
+    .task { await model.load() }
 }

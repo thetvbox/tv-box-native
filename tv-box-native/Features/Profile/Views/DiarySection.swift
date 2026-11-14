@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -107,4 +108,13 @@ struct DiaryLine {
             Text("Watched ^[\(entry.episodeCount ?? 0) episode](inflect: true)")
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    NavigationStack {
+        List { DiarySection(model: model, owner: owner) }
+    }
+    .task { await model.load() }
 }

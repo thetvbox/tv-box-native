@@ -53,6 +53,7 @@ struct NotificationsListView: View {
                     Task { await notifications.open(userID: userID) }
                 }
                 .fixedSize()
+                .accessibilityIdentifier(AccessibilityID.Notifications.retry)
             }
         } else if notifications.items.isEmpty {
             if notifications.isLoading {

@@ -69,3 +69,13 @@ struct FormFooter: View {
             .navigationTitle("Continue with Email")
     }
 }
+
+#Preview("Footer with an error") {
+    Form {
+        Section {
+            Text(verbatim: "a@b.co")
+        } footer: {
+            FormFooter(text: "We'll email you a 6-digit code.", error: "That code didn't work. Check it and try again.")
+        }
+    }
+}

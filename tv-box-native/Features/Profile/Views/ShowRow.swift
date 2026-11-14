@@ -48,3 +48,10 @@ struct ShowRow: View {
         return Text("\(line), \(rating, format: .number) stars")
     }
 }
+
+#Preview {
+    List {
+        ShowRow(name: "Severance", posterPath: nil, detail: Text("Finished 2 days ago"), rating: 4.5)
+        ShowRow(name: "The Bear", posterPath: nil, detail: Text("Added Mar 2, 2026"))
+    }
+}

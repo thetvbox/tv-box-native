@@ -40,6 +40,7 @@ struct CompareView: View {
             } actions: {
                 Button("Try Again") { Task { await model.load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.Compare.retry)
             }
         } else {
             ProgressView()

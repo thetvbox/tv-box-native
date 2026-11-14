@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -80,4 +81,12 @@ struct MemberRow: View {
             }
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.directory(for: AppUser.sample().id)
+    List {
+        ForEach(model.members) { MemberRow(member: $0, model: model) }
+    }
+    .task { await model.load() }
 }

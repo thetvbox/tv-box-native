@@ -202,6 +202,22 @@ Native choices (Rule 0), and what they replace from the web:
 - UI tests run the `watching` scenario's group: Ada finished Andor (3★), is watching Shōgun, rated Severance (4★) and its second season, follows you, and keeps a Space and Spies list; Grace is watching The Bear, started Severance, rated Slow Horses, and follows Linus; your Weekend Binges list holds four shows. The offline backends now keep each member's rows apart and name them
 - Lessons kept in code and tests: links in a context menu don't navigate, so menus push through the tab's stack; a link inside a list row or section header turns the whole row into a disclosure link, so Compare and Watching Now push with `navigationDestination(isPresented:)`; a row whose button sits inside a link needs its own identifier, or the link takes the button's; Swift Charts bars on a star axis use explicit start and end values side by side
 
+### Highest-standard pass over Phases A–6 (owner's request, 2026-11-14)
+A review of every finished phase against Rule 0, with these changes:
+- Activity updates live: Supabase Realtime streams changes to the seven activity tables (each still behind its row-level security), and the feed reads the group again a moment after the last change, so new activity arrives without pulling to refresh
+- Settings › Sign-In adds a passkey with iOS's own passkey sheet (saved to iCloud Keychain), and Delete Account (after a confirmation dialog) deletes the account, everything in it, and every login tied to it, on the web too, through the `delete-account` function; Sign Out shows a spinner and gives up on the network after five seconds
+- Notifications open what they're about: a push or a row opens the show or person inside the notifications sheet; a failed reload keeps the list, and rows use the app's poster and monogram
+- A saved session stays covered until the app lock decides, so shows never flash before the lock; What's New counts as read only once it's closed
+- Sign-in speaks plainly (expired code, offline, too many tries, no invite yet), the code page has Resend Code and puts the cursor back after a wrong code, the passkey button shows it's working, the saved-passkey sheet appears once per launch, onboarding and the account-error screen offer Sign Out, and the privacy policy matches the app
+- Home gains Your Lists (Music-style collages that open each list) and See All on the watchlist, which opens the whole watchlist as a searchable poster grid; Home's stack is now the shared people stack, so lists, members, and shows push from it
+- Show Detail: Up Next jumps to the next episode to watch with a haptic; long episode summaries expand in place; a part of the page that fails (your progress, the group's ratings, a hand-picked service) says so with Try Again while the rest shows; the list and service sheets show their own errors; bulk marks leave out undated episodes after the last one that aired; sliding over the stars no longer fights the page's scrolling
+- Search: long-pressing a poster saves it to the watchlist or takes it off, and shares it; the filter menu stays open while picking
+- Artwork goes through one image pipeline: images are decoded at the size they're drawn, kept in memory and on disk, and shared between views asking at once, so scrolling never decodes a full-size poster
+- Undo puts rows back where they were, undoing a mark also restores the watchlist and dropped rows it cleared, and undo offers stay up longer while VoiceOver is on
+- Server: new accounts must use their own login's email; linking finds older web accounts saved in mixed case; the sign-in rate limit keys on Cloudflare's `cf-connecting-ip`, which a caller can't forge
+- Every Try Again and every tile in Home's shelves, the watchlist grid, and List Detail has a UI-test identifier, and every view has a preview
+- 2026-11-14, local run on the owner's Mac: lint, package tests and coverage (99.37%), the build, the dead-code scan, the database and Edge Function tests (all pass; the backend step now finds Homebrew's `psql`), and the UI tests for these changes all pass
+
 ### Phase 7 — Year in Review
 - [ ] Recap stats and Swift Charts visuals, year switcher, shareable card
 

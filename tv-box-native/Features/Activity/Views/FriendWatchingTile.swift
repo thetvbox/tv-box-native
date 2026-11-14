@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxActivity
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -57,4 +58,17 @@ struct FriendWatchingTile: View {
         guard entry.activity.watchedCount > 0, let total = entry.activity.totalEpisodes else { return handle }
         return String(localized: "\(handle) · \(entry.activity.watchedCount) of \(total) episodes")
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    NavigationStack {
+        HStack(alignment: .top) {
+            ForEach(model.watching) { entry in
+                FriendWatchingTile(entry: entry, model: model)
+                    .frame(width: ActivityViewConstants.tileWidth)
+            }
+        }
+    }
+    .task { await model.load() }
 }

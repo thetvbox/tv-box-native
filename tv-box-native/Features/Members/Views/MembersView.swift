@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -33,6 +34,7 @@ struct MembersView: View {
             } actions: {
                 Button("Try Again") { Task { await model.load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.Members.retry)
             }
         default:
             ProgressView()
@@ -61,5 +63,11 @@ struct MembersView: View {
         }
         .listSectionIndexVisibility(.visible)
         .refreshable { await model.refresh() }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        MembersView(model: AppEnvironment(mode: .uiTest(.watching)).data.members.directory(for: AppUser.sample().id))
     }
 }

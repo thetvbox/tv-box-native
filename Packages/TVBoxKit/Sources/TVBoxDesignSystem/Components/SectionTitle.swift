@@ -16,3 +16,13 @@ public struct SectionTitle: View {
         text.foregroundStyle(Palette.secondaryText)
     }
 }
+
+#Preview {
+    List {
+        Section {
+            Text(verbatim: "Severance")
+        } header: {
+            SectionTitle("Watching Now")
+        }
+    }
+}
