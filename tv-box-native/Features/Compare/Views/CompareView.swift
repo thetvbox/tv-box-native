@@ -98,7 +98,6 @@ private struct CompareHeader: View {
                 .frame(width: CompareViewConstants.monogramSize, height: CompareViewConstants.monogramSize)
                 .overlay { Circle().stroke(Palette.companion, lineWidth: CompareViewConstants.ringWidth) }
             }
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Text("You & @\(username)")
                 .font(.title3.weight(.semibold))
         }

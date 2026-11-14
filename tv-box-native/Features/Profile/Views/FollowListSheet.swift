@@ -11,11 +11,12 @@ struct FollowListSheet: View {
     let members: MembersModel
     let user: AppUser
     let data: DataServices
-    @State private var path: [PeopleRoute] = []
+    @State private var path = SheetPath()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var sheet = path
+        NavigationStack(path: $sheet.routes) {
             content
                 .navigationTitle(list == .followers ? "Followers" : "Following")
                 .navigationBarTitleDisplayMode(.inline)
@@ -28,14 +29,8 @@ struct FollowListSheet: View {
                 .task { await members.load() }
                 .undoToast(data.members.library(for: user.id).undo)
         }
-        .environment(\.peopleStack, PeopleStack(push: pushOntoSheet))
+        .environment(\.peopleStack, PeopleStack { [path] in path.routes.append($0) })
         .presentationDetents([.medium, .large])
-    }
-
-    /// Pushes a page onto the sheet's own stack.
-    private var pushOntoSheet: (PeopleRoute) -> Void {
-        let path = $path
-        return { path.wrappedValue.append($0) }
     }
 
     @ViewBuilder private var content: some View {
@@ -56,4 +51,10 @@ struct FollowListSheet: View {
             }
         }
     }
+}
+
+/// The pages pushed inside the sheet, which its own buttons push onto.
+@Observable
+private final class SheetPath {
+    var routes: [PeopleRoute] = []
 }

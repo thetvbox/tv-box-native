@@ -7,6 +7,7 @@ import TVBoxDesignSystem
 struct FriendWatchingTile: View {
     let entry: FriendWatchingEntry
     let model: ActivityModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(route)) {
@@ -40,8 +41,9 @@ struct FriendWatchingTile: View {
         ShowRoute(id: entry.activity.showID, name: entry.activity.showName, posterPath: entry.activity.showPosterPath, zoomSource: zoomID)
     }
 
+    /// The friend's monogram on the poster's corner; at the largest text sizes their handle beneath says who it is instead.
     @ViewBuilder private var badge: some View {
-        if let member = model.member(entry.userID) {
+        if !typeSize.isAccessibilitySize, let member = model.member(entry.userID) {
             Monogram(name: PersonName(member), size: ActivityViewConstants.tileMonogramSize, textStyle: .caption)
                 .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
                 .offset(x: ActivityViewConstants.tileBadgeOffset, y: ActivityViewConstants.tileBadgeOffset)

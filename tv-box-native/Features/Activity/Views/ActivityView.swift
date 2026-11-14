@@ -153,13 +153,14 @@ struct ActivityView: View {
 /// What friends are watching now as a row of posters, each with the friend's monogram on its corner.
 private struct WatchingShelf: View {
     let model: ActivityModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
                 ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
                     FriendWatchingTile(entry: entry, model: model)
-                        .frame(width: ActivityViewConstants.tileWidth)
+                        .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
                 }
             }
             .scrollTargetLayout()

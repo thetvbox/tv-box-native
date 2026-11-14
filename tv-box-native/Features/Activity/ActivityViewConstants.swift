@@ -6,6 +6,8 @@ enum ActivityViewConstants {
     static let rowPosterWidth: CGFloat = 40
     static let newDotSize: CGFloat = 9
     static let tileWidth: CGFloat = 112
+    /// Wide enough at the largest text sizes for a show's name to wrap between words.
+    static let largeTileWidth: CGFloat = 240
     static let tileMonogramSize: CGFloat = 30
     static let tileBadgeOffset: CGFloat = 6
     static let badgeRing: CGFloat = 2
