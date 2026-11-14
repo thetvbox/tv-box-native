@@ -111,13 +111,25 @@ struct StreamingResolverTests {
         #expect(setup.tmdb.watchProviderCalls.filter { $0 == 1 }.count == 2)
     }
 
-    @Test func aFailedOverrideLookupFallsBackToTmdb() async {
+    @Test func aFailedOverrideLookupFallsBackToTmdbWithoutKeepingTheAnswer() async {
         let setup = makeSetup(providers: netflix())
         setup.backend.failure = TestError()
 
         let platforms = await setup.resolver.platforms(for: [1], region: "US")
+        setup.backend.failure = nil
+        _ = await setup.resolver.platforms(for: [1], region: "US")
 
         #expect(badge(platforms, 1)?.name == "Netflix")
+        #expect(setup.backend.fetchedBatches.count == 2)
+        #expect(setup.tmdb.watchProviderCalls == [1, 1])
+    }
+
+    @Test func aShowWithoutAnAnswerIsLeftOutOfTheNames() async {
+        let setup = makeSetup()
+
+        let names = await setup.resolver.platformNames(for: [1], region: "US")
+
+        #expect(names[1] == nil)
     }
 
     @Test func aShowTmdbCannotAnswerForGetsNoBadgeAndIsRetriedLater() async {

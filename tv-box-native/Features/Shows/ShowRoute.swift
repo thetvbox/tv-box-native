@@ -22,4 +22,11 @@ struct ShowRoute: Hashable {
     init(_ item: ShowListItem, zoomSource: String? = nil) {
         self.init(id: item.showID, name: item.showName, posterPath: item.showPosterPath, zoomSource: zoomSource)
     }
+
+    /// The same show, zooming out of one particular poster or card.
+    func zooming(from source: String) -> ShowRoute {
+        var route = self
+        route.zoomSource = source
+        return route
+    }
 }

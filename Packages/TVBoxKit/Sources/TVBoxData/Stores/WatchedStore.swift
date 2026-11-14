@@ -58,11 +58,14 @@ public final class WatchedStore {
     }
 
     public func load(showID: Int) async {
+        let before = phaseByShow[showID]
         phaseByShow[showID] = .loading
         errorMessage = nil
         do {
             episodesByShow[showID] = try await backend.fetch(userID: userID, showID: showID)
             phaseByShow[showID] = .loaded
+        } catch where DataError.isCancellation(error) {
+            phaseByShow[showID] = before
         } catch {
             errorMessage = DataError.message(for: error)
             phaseByShow[showID] = .failed

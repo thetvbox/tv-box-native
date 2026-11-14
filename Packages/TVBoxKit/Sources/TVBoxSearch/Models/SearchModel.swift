@@ -100,6 +100,7 @@ public final class SearchModel {
         let missing = pool.map(\.id).filter { platformNames[$0] == nil }
         guard !missing.isEmpty else { return }
         let found = await services.streaming.platformNames(for: missing, region: services.region)
+        guard !Task.isCancelled else { return }
         platformNames.merge(found) { _, new in new }
     }
 

@@ -152,6 +152,8 @@ public final class HomeModel {
         phase = .loaded
         refreshedAt = services.now()
         failedShows = []
+        resolvedProviders = []
+        corrections = [:]
         await reloadEpisodes(of: alreadyShown)
         await enrich(rereadingSeasons: true)
     }

@@ -19,7 +19,7 @@ struct UpNextCardView: View {
     @State private var marking = false
 
     var body: some View {
-        NavigationLink(value: ShowRoute(card)) {
+        NavigationLink(value: ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))) {
             artwork
         }
         .buttonStyle(.plain)
@@ -52,7 +52,7 @@ struct UpNextCardView: View {
         .overlay(alignment: .topLeading) { badges }
         .clipShape(.rect(cornerRadius: HomeViewConstants.cardCornerRadius, style: .continuous))
         .contentShape(.rect(cornerRadius: HomeViewConstants.cardCornerRadius, style: .continuous))
-        .matchedTransitionSource(id: card.id, in: zoom)
+        .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
     }
 
     private var details: some View {

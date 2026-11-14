@@ -32,8 +32,7 @@ struct HomeView: View {
             }
             .refreshable { await model.refresh() }
             .navigationDestination(for: ShowRoute.self) { route in
-                ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
-                    .navigationTransition(.zoom(sourceID: route.id, in: zoom))
+                showDetail(route)
             }
         }
         .task { await model.load() }
@@ -92,11 +91,21 @@ struct HomeView: View {
         }
     }
 
+    /// A show zooms out of the card or poster it was opened from; one opened from Coming Up or elsewhere slides in.
+    @ViewBuilder private func showDetail(_ route: ShowRoute) -> some View {
+        let page = ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
+        if let source = route.zoomSource {
+            page.navigationTransition(.zoom(sourceID: source, in: zoom))
+        } else {
+            page
+        }
+    }
+
     private var actions: UpNextActions {
         UpNextActions(
             mark: { showID, date in await model.markNextWatched(showID: showID, on: date) },
             chooseDate: { card in datePrompt = card },
-            open: { card in routes.homePath.append(ShowRoute(card)) },
+            open: { card in routes.homePath.append(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))) },
             hide: { showID in Task { await model.hide(showID: showID) } }
         )
     }

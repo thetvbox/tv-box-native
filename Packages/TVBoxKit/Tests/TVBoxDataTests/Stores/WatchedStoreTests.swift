@@ -85,6 +85,17 @@ struct WatchedStoreTests {
         #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
+    @Test func aCancelledLoadLeavesTheShowAsItWas() async {
+        let (store, backend) = makeStore()
+        await store.load(showID: 1)
+        backend.failure = CancellationError()
+
+        await store.load(showID: 1)
+
+        #expect(store.phase(forShow: 1) == .loaded)
+        #expect(store.errorMessage == nil)
+    }
+
     @Test func markingAddsTheEpisodesAndSavesThem() async {
         let (store, backend) = makeStore()
 

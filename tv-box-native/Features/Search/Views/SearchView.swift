@@ -65,6 +65,7 @@ struct SearchView: View {
             await model.browse(filters)
         }
         .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
+        .undoToast(data.members.library(for: user.id).undo)
     }
 
     @ViewBuilder private var content: some View {

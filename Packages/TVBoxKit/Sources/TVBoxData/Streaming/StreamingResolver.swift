@@ -27,16 +27,14 @@ public actor StreamingResolver {
 
     /// One badge-worthy provider per show.
     public func platforms(for showIDs: [Int], region: String) async -> [Int: ResolvedProvider] {
-        await resolve(showIDs, region: region)
-        return Dictionary(uniqueKeysWithValues: Set(showIDs).compactMap { id in
-            cache[region]?[id]?.best.map { (id, $0) }
-        })
+        let answers = await resolve(showIDs, region: region)
+        return answers.compactMapValues(\.best)
     }
 
-    /// Every provider each show streams on, for "is this on Netflix" filtering.
+    /// Every provider each show streams on, for "is this on Netflix" filtering; a show that couldn't be answered is left out to ask again.
     public func platformNames(for showIDs: [Int], region: String) async -> [Int: Set<String>] {
-        await resolve(showIDs, region: region)
-        return Dictionary(uniqueKeysWithValues: Set(showIDs).map { ($0, cache[region]?[$0]?.names ?? []) })
+        let answers = await resolve(showIDs, region: region)
+        return answers.mapValues(\.names)
     }
 
     /// Forgets every cached answer for a show, in all regions.
@@ -45,12 +43,17 @@ public actor StreamingResolver {
         for region in cache.keys { cache[region]?[showID] = nil }
     }
 
-    private func resolve(_ showIDs: [Int], region: String) async {
-        let missing = Set(showIDs).filter { cache[region]?[$0] == nil }
-        guard !missing.isEmpty else { return }
+    /// The answer for each show that has one, read from the cache or worked out now.
+    private func resolve(_ showIDs: [Int], region: String) async -> [Int: ProviderResolution] {
+        let wanted = Set(showIDs)
+        let missing = wanted.filter { cache[region]?[$0] == nil }
+        let cached = wanted.subtracting(missing).compactMap { id in cache[region]?[id].map { (id, $0) } }
+        var answers = Dictionary(uniqueKeysWithValues: cached)
+        guard !missing.isEmpty else { return answers }
 
         let generations = invalidations
-        let found = (try? await overrides.fetch(showIDs: Array(missing))) ?? [:]
+        let read = try? await overrides.fetch(showIDs: Array(missing))
+        let found = read ?? [:]
         let tmdb = tmdb
         let resolved = await withTaskGroup(of: (Int, ProviderResolution?).self) { group in
             for id in missing {
@@ -63,9 +66,13 @@ public actor StreamingResolver {
             }
             return results
         }
+        answers.merge(resolved) { _, new in new }
+        // Without the group's overrides the answer may be wrong, so it is shown but not kept.
+        guard read != nil else { return answers }
         for (id, resolution) in resolved where invalidations[id, default: 0] == generations[id, default: 0] {
             cache[region, default: [:]][id] = resolution
         }
+        return answers
     }
 
     private static func resolution(

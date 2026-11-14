@@ -15,6 +15,11 @@ public nonisolated enum DataError: LocalizedError, Equatable {
         return String(localized: "Something went wrong. Try again.", bundle: .module)
     }
 
+    /// True when the work was called off, by a task's cancellation or a cancelled request, rather than failing.
+    public static func isCancellation(_ error: any Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
     public var errorDescription: String? {
         switch self {
         case .notConfigured: String(localized: "This feature isn't set up yet.", bundle: .module)

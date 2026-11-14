@@ -14,7 +14,7 @@ struct WatchlistShelf: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
                     ForEach(items) { item in
-                        NavigationLink(value: ShowRoute(item)) {
+                        NavigationLink(value: ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))) {
                             poster(item)
                         }
                         .buttonStyle(.plain)
@@ -39,7 +39,7 @@ struct WatchlistShelf: View {
     private func poster(_ item: WatchlistItem) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             PosterImage(path: item.showPosterPath)
-                .matchedTransitionSource(id: item.showID, in: zoom)
+                .matchedTransitionSource(id: HomeViewConstants.watchlistZoom(item.showID), in: zoom)
             Text(item.showName)
                 .font(.footnote.weight(.semibold))
                 .lineLimit(HomeViewConstants.nameLineLimit, reservesSpace: true)

@@ -25,4 +25,11 @@ struct DataErrorTests {
         #expect(DataError.message(for: URLError(.notConnectedToInternet)) != DataError.message(for: TestError()))
         #expect(!DataError.message(for: TestError()).isEmpty)
     }
+
+    @Test func cancelledWorkIsToldApartFromFailures() {
+        #expect(DataError.isCancellation(CancellationError()))
+        #expect(DataError.isCancellation(URLError(.cancelled)))
+        #expect(!DataError.isCancellation(URLError(.timedOut)))
+        #expect(!DataError.isCancellation(TestError()))
+    }
 }

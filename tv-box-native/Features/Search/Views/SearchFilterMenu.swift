@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The filter menu in the section header: every service and genre among the shows on screen, with how many shows each would leave.
+/// The section header's filter menu, open while picking: each service and genre on screen, with how many shows each would leave.
 struct SearchFilterMenu: View {
     let options: FacetOptions
     @Binding var filters: [SearchFacet]
@@ -15,6 +15,7 @@ struct SearchFilterMenu: View {
                 Button("Clear Filters", systemImage: SearchViewConstants.Symbol.clear, role: .destructive) {
                     filters = []
                 }
+                .menuActionDismissBehavior(.enabled)
             }
         } label: {
             Label {
@@ -27,6 +28,7 @@ struct SearchFilterMenu: View {
             .frame(minHeight: Metrics.minimumTapTarget)
             .contentShape(.rect)
         }
+        .menuActionDismissBehavior(.disabled)
         .buttonStyle(.borderless)
         .accessibilityLabel("Filter")
         .accessibilityValue(filters.isEmpty ? Text("Off") : Text("^[\(filters.count) filter](inflect: true) on"))

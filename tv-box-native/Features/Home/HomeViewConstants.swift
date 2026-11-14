@@ -2,6 +2,17 @@ import SwiftUI
 
 /// Sizes, opacities, and SF Symbols of Home.
 enum HomeViewConstants {
+    static let cardZoomPrefix = "home.card."
+    static let watchlistZoomPrefix = "home.watchlist."
+
+    /// The zoom source of a show's Now Watching card, kept apart from its watchlist poster's.
+    static func cardZoom(_ showID: Int) -> String {
+        cardZoomPrefix + String(showID)
+    }
+
+    static func watchlistZoom(_ showID: Int) -> String {
+        watchlistZoomPrefix + String(showID)
+    }
     static let cardWidthUnits: CGFloat = 16
     static let cardHeightUnits: CGFloat = 10
     static let cardAspectRatio = cardWidthUnits / cardHeightUnits
