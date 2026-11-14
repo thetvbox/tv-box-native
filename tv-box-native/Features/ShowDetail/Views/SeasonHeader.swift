@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -72,4 +73,15 @@ struct SeasonHeader: View {
         .disabled(model.selectedSeasonDetail == nil)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.seasonMenu)
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    List { SeasonHeader(model: model) {} }
+    .task { await model.load() }
 }

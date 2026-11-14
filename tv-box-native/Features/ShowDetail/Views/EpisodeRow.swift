@@ -1,6 +1,8 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxShowDetail
 
 /// One episode: a checkmark to mark it watched, its number and name, when it airs or aired, its length, and a summary.
 struct EpisodeRow: View {
@@ -9,6 +11,7 @@ struct EpisodeRow: View {
     let hasAired: Bool
     let airDate: String?
     let onToggle: () -> Void
+    @State private var expanded = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Metrics.spacingSmall) {
@@ -35,14 +38,27 @@ struct EpisodeRow: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
                 if let overview = episode.overview, !overview.isEmpty, hasAired {
-                    Text(overview)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(ShowDetailViewConstants.episodeOverviewLineLimit)
+                    synopsis(overview)
                 }
             }
             .padding(.vertical, Metrics.spacingSmall)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The summary in a few lines, with More to read the rest in place, like the TV app's episode descriptions.
+    @ViewBuilder private func synopsis(_ overview: String) -> some View {
+        let long = overview.count > ShowDetailViewConstants.episodeOverviewExpandableLength
+        Text(overview)
+            .font(.footnote)
+            .foregroundStyle(Palette.secondaryText)
+            .lineLimit(expanded || !long ? nil : ShowDetailViewConstants.episodeOverviewLineLimit)
+            .motionSensitiveAnimation(.snappy, value: expanded)
+        if long {
+            Button(expanded ? "Less" : "More") { expanded.toggle() }
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.borderless)
+                .accessibilityHidden(true)
         }
     }
 
@@ -66,4 +82,19 @@ struct EpisodeRow: View {
         case (nil, nil): return nil
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    List {
+        ForEach(model.selectedSeasonDetail?.episodes ?? []) { episode in
+            EpisodeRow(episode: episode, isWatched: false, hasAired: model.hasAired(episode), airDate: model.airDate(of: episode)) {}
+        }
+    }
+    .task { await model.load() }
 }

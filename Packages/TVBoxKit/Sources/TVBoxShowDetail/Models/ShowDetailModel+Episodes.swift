@@ -16,6 +16,20 @@ extension ShowDetailModel {
         await mark([episode], on: date, undoMessage: nil)
     }
 
+    /// The next episode to watch: the first aired, unwatched one of the season in progress, once that season has loaded.
+    public var nextUp: TmdbEpisode? {
+        guard !tracking.isFinished, let season = progress?.currentSeasonNumber, let detail = seasonDetails[season] else { return nil }
+        let watched = watchedKeys
+        return detail.episodes.first { !watched.contains($0.key) && hasAired($0) }
+    }
+
+    /// Shows the season holding the next episode and says which it is, so the page can scroll to it.
+    public func goToNextUp() async -> EpisodeKey? {
+        guard let episode = nextUp else { return nil }
+        if selectedSeason != episode.seasonNumber { await selectSeason(episode.seasonNumber) }
+        return episode.key
+    }
+
     /// Marks every aired, unwatched episode of the episode's season up to and including it.
     public func markWatchedUpTo(_ episode: TmdbEpisode) async {
         let earlier = (seasonDetails[episode.seasonNumber]?.episodes ?? [])
@@ -102,7 +116,8 @@ extension ShowDetailModel {
             undoMessage: undoMessage
         )
         report(succeeded, library.watched.errorMessage)
-        if succeeded { await library.resumeWatching(showID: showID) }
+        guard succeeded else { return }
+        await library.resumeWatching(showID: showID, joiningUndo: undoMessage == nil ? nil : library.undo.current?.id)
     }
 
     private func unmark(_ keys: [EpisodeKey], undoMessage: String?) async {

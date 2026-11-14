@@ -29,6 +29,27 @@ final class ShowDetailUITests: XCTestCase {
     }
 
     @MainActor
+    func testUpNextScrollsToTheNextEpisodeToWatch() {
+        let app = launchOnSeverance()
+        episode(app, 1).tap()
+        let nextUp = app.buttons.matching(
+            NSPredicate(
+                format: "identifier == %@ AND label BEGINSWITH %@",
+                AccessibilityID.ShowDetail.nextUp,
+                "Up Next, Season 1, Episode 2"
+            )
+        ).firstMatch
+        app.scroll(to: nextUp, up: false)
+        XCTAssertTrue(nextUp.waitForExistence(timeout: UITimeout.element))
+
+        nextUp.tap()
+
+        let second = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)]
+        XCTAssertTrue(second.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(second.isHittable)
+    }
+
+    @MainActor
     func testTickingAnEpisodeMarksItWatchedAndStartsTheShow() {
         let app = launchOnSeverance()
         let first = episode(app, 1)

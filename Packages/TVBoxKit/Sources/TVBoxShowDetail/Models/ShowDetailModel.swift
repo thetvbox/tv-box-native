@@ -91,7 +91,7 @@ public final class ShowDetailModel {
 
     /// The show's page in the web app, for sharing.
     public var shareURL: URL? {
-        URL(string: ShowDetailConstants.showLinkBase + String(showID))
+        ShowDetailConstants.shareURL(showID: showID)
     }
 
     /// The air date the app trusts for an episode: TVmaze's correction when there is one, else TMDB's.

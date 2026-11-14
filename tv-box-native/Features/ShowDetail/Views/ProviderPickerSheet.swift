@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -52,6 +53,7 @@ struct ProviderPickerSheet: View {
                     } actions: {
                         Button("Try Again") { Task { await model.loadProviderChoices() } }
                             .buttonStyle(.glass)
+                            .accessibilityIdentifier(AccessibilityID.ShowDetail.retryProviders)
                     }
                 } else if model.providerChoices.isEmpty {
                     ProgressView()
@@ -76,4 +78,15 @@ struct ProviderPickerSheet: View {
         guard !query.isEmpty else { return model.providerChoices }
         return model.providerChoices.filter { $0.name.localizedStandardContains(query) }
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    ProviderPickerSheet(model: model)
+    .task { await model.load() }
 }

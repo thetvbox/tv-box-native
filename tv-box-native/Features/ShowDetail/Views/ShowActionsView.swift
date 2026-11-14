@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
@@ -100,4 +101,16 @@ private struct ActionLabel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    ShowActionsView(model: model) {}
+        .padding()
+    .task { await model.load() }
 }

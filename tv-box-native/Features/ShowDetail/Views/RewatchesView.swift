@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -41,4 +42,18 @@ struct RewatchRow: View {
                 .foregroundStyle(Palette.accent)
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    List {
+        RewatchesHeader(model: model) {}
+        ForEach(model.rewatches) { RewatchRow(rewatch: $0) }
+    }
+    .task { await model.load() }
 }

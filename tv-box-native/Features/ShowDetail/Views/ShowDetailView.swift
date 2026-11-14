@@ -13,6 +13,7 @@ struct ShowDetailView: View {
     @State private var showingLists = false
     @State private var titleShown = false
     @State private var overviewExpanded = false
+    @State private var jumpedTo: EpisodeKey?
 
     init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
         self.route = route
@@ -20,13 +21,19 @@ struct ShowDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page(scrollingWith: proxy)
+        }
+    }
+
+    private func page(scrollingWith proxy: ScrollViewProxy) -> some View {
         List {
             ShowHeroView(route: route, show: model.show)
                 .listRowInsets(EdgeInsets())
                 .detailRow()
             switch model.phase {
             case .loaded:
-                loadedRows
+                loadedRows(proxy)
             case .failed:
                 failure.detailRow()
             default:
@@ -65,9 +72,10 @@ struct ShowDetailView: View {
             Text(message)
         }
         .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
+        .sensoryFeedback(.selection, trigger: jumpedTo)
     }
 
-    @ViewBuilder private var loadedRows: some View {
+    @ViewBuilder private func loadedRows(_ proxy: ScrollViewProxy) -> some View {
         if let message = model.partError {
             VStack(spacing: Metrics.spacingSmall) {
                 ErrorText(message: message)
@@ -85,8 +93,12 @@ struct ShowDetailView: View {
         }
         .padding(.top, Metrics.spacingXSmall)
         .detailRow()
-        ShowProgressView(model: model) { prompt = .allEpisodes }
-            .detailRow()
+        ShowProgressView(model: model) {
+            prompt = .allEpisodes
+        } onJumpToNextUp: {
+            jumpToNextUp(proxy)
+        }
+        .detailRow()
         if model.tracking.isFinished || !model.rewatches.isEmpty {
             RewatchesHeader(model: model) { prompt = .rewatch }
                 .detailRow()
@@ -123,8 +135,10 @@ struct ShowDetailView: View {
 
     @ViewBuilder private var episodes: some View {
         if let season = model.selectedSeasonDetail {
+            let watched = model.watchedKeys
             ForEach(season.episodes) { episode in
-                episodeRow(episode)
+                episodeRow(episode, isWatched: watched.contains(episode.key))
+                    .id(episode.key)
             }
         } else if let error = model.seasonError {
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -144,8 +158,7 @@ struct ShowDetailView: View {
         }
     }
 
-    private func episodeRow(_ episode: TmdbEpisode) -> some View {
-        let isWatched = model.watchedKeys.contains(episode.key)
+    private func episodeRow(_ episode: TmdbEpisode, isWatched: Bool) -> some View {
         let hasAired = model.hasAired(episode)
         return EpisodeRow(episode: episode, isWatched: isWatched, hasAired: hasAired, airDate: model.airDate(of: episode)) {
             Task { await model.toggleWatched(episode) }
@@ -191,6 +204,15 @@ struct ShowDetailView: View {
         }
         Button("Mark Watched Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
             Task { await model.markWatchedUpTo(episode) }
+        }
+    }
+
+    /// Opens the season in progress and scrolls its next episode into the middle of the screen.
+    private func jumpToNextUp(_ proxy: ScrollViewProxy) {
+        Task {
+            guard let key = await model.goToNextUp() else { return }
+            jumpedTo = key
+            withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
         }
     }
 

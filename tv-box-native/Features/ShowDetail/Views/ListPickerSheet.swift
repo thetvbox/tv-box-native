@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -30,6 +31,7 @@ struct ListPickerSheet: View {
                     } actions: {
                         Button("Try Again") { Task { await model.loadLists() } }
                             .buttonStyle(.glass)
+                            .accessibilityIdentifier(AccessibilityID.ShowDetail.retryLists)
                     }
                     .background(.background)
                 } else if model.lists.isEmpty {
@@ -94,4 +96,15 @@ struct ListPickerSheet: View {
                 .accessibilityHidden(true)
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    ListPickerSheet(model: model)
+    .task { await model.load() }
 }

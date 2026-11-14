@@ -21,9 +21,7 @@ extension ShowDetailModel {
         guard providerChoices.isEmpty else { return }
         providerChoicesError = nil
         do {
-            let region = services.region
-            providerChoices = try await services.tmdb.allTvProviders(region: region)
-                .sorted { $0.priority(in: region) < $1.priority(in: region) }
+            providerChoices = try await services.tmdb.allTvProviders(region: services.region)
                 .map { ProviderChoice(id: $0.providerID, name: $0.providerName, logoPath: $0.logoPath) }
         } catch {
             providerChoicesError = DataError.message(for: error)

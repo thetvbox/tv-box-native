@@ -11,6 +11,7 @@ enum ShowDetailViewConstants {
     static let overviewLineLimit = 4
     static let overviewExpandableLength = 220
     static let episodeOverviewLineLimit = 2
+    static let episodeOverviewExpandableLength = 110
     static let logoSize: CGFloat = 44
     static let logoCornerRadius: CGFloat = 10
     static let starSpacing: CGFloat = 6
@@ -21,6 +22,7 @@ enum ShowDetailViewConstants {
     static let secondsPerMinute = 60
 
     enum Symbol {
+        static let nextUp = "arrow.down.circle"
         static let starFull = "star.fill"
         static let starHalf = "star.leadinghalf.filled"
         static let starEmpty = "star"
