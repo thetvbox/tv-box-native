@@ -50,8 +50,7 @@ final class MemberProfileUITests: XCTestCase {
     @MainActor
     func testSomeoneElsesListCanBeOpenedButNotChanged() {
         let app = UILaunch.adasProfile()
-        app.scroll(to: app.buttons["Lists"])
-        app.buttons["Lists"].tap()
+        app.showSection("Lists")
 
         let list = row(app, startingWith: "Space and Spies")
         app.scroll(to: list)

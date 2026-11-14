@@ -8,5 +8,6 @@ nonisolated enum CoreConstants {
     static let base64BlockLength = 4
     static let uiTestLaunchArgument = "-uitest"
     static let uiTestScenarioArgument = "-uitest-scenario"
-    static let sampleUserID = UUID(uuidString: "5A3B1C2D-0000-4000-8000-0000000000A1") ?? UUID()
+    static let uiTestFailArgument = "-uitest-fail"
+    static let sampleUserID = UUID(uuid: (0x5A, 0x3B, 0x1C, 0x2D, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 0xA1))
 }

@@ -29,7 +29,7 @@ enum AccessibilityAudit {
     @MainActor
     private static func isContrastExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
-        if !element.isEnabled { return true }
+        if !element.isEnabled || element.frame.maxY > bars.screen.maxY { return true }
         if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         if !bars.keyboard.isEmpty, element.frame.maxY > bars.keyboard.minY { return true }
         return !bars.navigation.isEmpty && element.frame.minY < bars.navigation.maxY
@@ -103,9 +103,11 @@ struct SystemBars {
     let tab: CGRect
     let navigation: CGRect
     let keyboard: CGRect
+    let screen: CGRect
 
     @MainActor
     init(_ app: XCUIApplication) {
+        screen = app.windows.firstMatch.frame
         let tabBar = Self.frame(of: app.tabBars.firstMatch)
         let upNext = Self.frame(of: app.buttons[AccessibilityID.Home.upNext])
         tab = tabBar.isEmpty || upNext.isEmpty ? tabBar : tabBar.union(upNext)

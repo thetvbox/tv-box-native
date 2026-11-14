@@ -84,4 +84,14 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Andor").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "New, Grace Hopper rated Andor").exists)
     }
+
+    @MainActor
+    func testFollowingNobodyOffersToFindPeople() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)
+
+        app.buttons["Following"].tapWhenReady()
+        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
+
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Members.screen].appears(timeout: UITimeout.element))
+    }
 }

@@ -7,6 +7,7 @@ nonisolated enum NotificationsConstants {
     static let alertsRequestedKey = "tvbox.notifications.alertsRequested"
     static let hexByteFormat = "%02x"
     static let previousDay = -1
+    static let offlineFaultKind = "Notifications"
 
     nonisolated enum Offline {
         static let actor = "ada"

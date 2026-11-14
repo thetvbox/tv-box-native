@@ -10,34 +10,43 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = Self.resolution(for: scenario)
     }
 
-    public func resolveAccount() async throws -> AccountResolution { resolution }
+    public func resolveAccount() async throws -> AccountResolution {
+        try OfflineFaults.shared.failIfAsked()
+        return resolution
+    }
 
     public func signOut() async throws {
+        try OfflineFaults.shared.failIfAsked()
         resolution = .signedOut
     }
 
     public func signInWithApple(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws {
+        try OfflineFaults.shared.failIfAsked()
         resolution = .needsAccount
     }
 
     public func beginPasskeySignIn() async throws -> PasskeyChallenge { throw AuthBackendError.notConfigured }
 
     public func completePasskeySignIn(challengeID: String, assertion: PasskeyAssertion) async throws {
+        try OfflineFaults.shared.failIfAsked()
         throw AuthBackendError.notConfigured
     }
 
     public func sendEmailOTP(email: String) async throws {}
 
     public func verifyEmailOTP(email: String, code: String) async throws {
+        try OfflineFaults.shared.failIfAsked()
         try requireValid(code)
         resolution = .needsAccount
     }
 
     public func isUsernameAvailable(_ username: String) async throws -> Bool {
-        username != AuthConstants.offlineTakenUsername
+        try OfflineFaults.shared.failIfAsked()
+        return username != AuthConstants.offlineTakenUsername
     }
 
     public func createAccount(username: String, inviteCode: String) async throws {
+        try OfflineFaults.shared.failIfAsked()
         guard inviteCode == AuthConstants.offlineInviteCode else { throw AuthBackendError.invalidInvite }
         resolution = .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
     }
@@ -45,6 +54,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     public func sendLinkCode(email: String) async throws {}
 
     public func linkExistingAccount(email: String, code: String) async throws {
+        try OfflineFaults.shared.failIfAsked()
         try requireValid(code)
         resolution = .account(.sample())
     }
@@ -52,24 +62,29 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }
 
     public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
+        try OfflineFaults.shared.failIfAsked()
         throw AuthBackendError.notConfigured
     }
 
     public func deleteAccount() async throws {
+        try OfflineFaults.shared.failIfAsked()
         resolution = .signedOut
     }
 
     public func saveName(userID: UUID, firstName: String, lastName: String) async throws {
+        try OfflineFaults.shared.failIfAsked()
         update { $0.firstName = firstName; $0.lastName = lastName }
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {}
 
     public func saveDisplayName(userID: UUID, displayName: String?) async throws {
+        try OfflineFaults.shared.failIfAsked()
         update { $0.displayName = displayName }
     }
 
     public func completeProfile(userID: UUID) async throws {
+        try OfflineFaults.shared.failIfAsked()
         update { $0.profileCompletedAt = .now }
     }
 

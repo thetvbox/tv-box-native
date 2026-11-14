@@ -34,6 +34,61 @@
    ]
   }
  ],
+ "catalog": [
+  {
+   "id": 95396,
+   "name": "Severance",
+   "poster_path": null,
+   "first_air_date": "2022-02-18",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    10765
+   ]
+  },
+  {
+   "id": 136315,
+   "name": "The Bear",
+   "poster_path": null,
+   "first_air_date": "2022-06-23",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    35
+   ]
+  },
+  {
+   "id": 126308,
+   "name": "Shōgun",
+   "poster_path": null,
+   "first_air_date": "2024-02-27",
+   "vote_average": 8.5,
+   "genre_ids": [
+    18,
+    10768
+   ]
+  },
+  {
+   "id": 95480,
+   "name": "Slow Horses",
+   "poster_path": null,
+   "first_air_date": "2022-04-01",
+   "vote_average": 8.0,
+   "genre_ids": [
+    18
+   ]
+  },
+  {
+   "id": 83867,
+   "name": "Andor",
+   "poster_path": null,
+   "first_air_date": "2022-09-21",
+   "vote_average": 8.0,
+   "genre_ids": [
+    10765
+   ]
+  }
+ ],
  "genres": [
   {
    "id": 18,

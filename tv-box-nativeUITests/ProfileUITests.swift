@@ -16,12 +16,6 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    private func showSection(_ app: XCUIApplication, _ title: String) {
-        app.scroll(to: app.buttons[title])
-        app.buttons[title].tap()
-    }
-
-    @MainActor
     func testTheHeaderCountsFollowersAndTheStatsCountRatings() {
         let app = openProfile()
 
@@ -45,7 +39,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testHistoryFiltersCanNarrowToNothingAndBeCleared() {
         let app = openProfile()
-        showSection(app, "History")
+        app.showSection("History")
         app.scroll(to: row(app, startingWith: "Andor"))
 
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
@@ -62,7 +56,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testRemovingAShowFromTheWatchlistCanBeUndone() {
         let app = openProfile()
-        showSection(app, "Watchlist")
+        app.showSection("Watchlist")
         let slowHorses = row(app, startingWith: "Slow Horses")
         app.scroll(to: slowHorses)
 
@@ -77,7 +71,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testANewListIsNamedInAnAlert() {
         let app = openProfile()
-        showSection(app, "Lists")
+        app.showSection("Lists")
 
         app.buttons[AccessibilityID.Profile.newList].tapWhenReady()
         let alert = app.alerts["New List"]

@@ -49,8 +49,7 @@ final class SocialAuditUITests: XCTestCase {
     @MainActor
     func testAListPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.scroll(to: app.buttons["Lists"])
-        app.buttons["Lists"].tap()
+        app.showSection("Lists")
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch
         app.scroll(to: list)
         list.tap()

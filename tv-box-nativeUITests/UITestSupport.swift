@@ -4,6 +4,7 @@ enum UITimeout {
     static let element: TimeInterval = 10
     static let navigation: TimeInterval = 5
     static let swipes = 12
+    static let retries = 4
     static let longPress: TimeInterval = 2
     static let stillness: TimeInterval = 3
     static let poll: TimeInterval = 0.1
@@ -39,6 +40,7 @@ enum UILaunch {
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    static let failArgument = "-uitest-fail"
     static let validCode = "123456"
     static let wrongCode = "000000"
     static let inviteCode = "tvbox-invite"
@@ -54,6 +56,12 @@ enum UILaunch {
         app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + extraArguments
         app.launch()
         return app
+    }
+
+    @MainActor
+    static func failing(_ calls: String..., times: Int = 1) -> XCUIApplication {
+        let repeated = calls.flatMap { Array(repeating: [failArgument, $0], count: times) }
+        return app(scenario: Scenario.watching, extraArguments: repeated.flatMap(\.self))
     }
 
     @MainActor
@@ -83,6 +91,27 @@ enum UILaunch {
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].appears(timeout: UITimeout.element))
         return app
     }
+}
+
+enum Fault {
+    static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
+    static let adaID = "00000000-0000-4000-8000-00000000ADA0"
+    static let andorID = "83867"
+    static let account = "resolveAccount()"
+    static let home = "fetchShowSummaries(userID:)"
+    static let markWatched = "upsert(_:)"
+    static let activity = "fetchRecentAllUsers(limit:)"
+    static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
+    static let members = "fetchAll()"
+    static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID
+    static let showDiary = "fetchOne(userID:showID:)ShowRating"
+    static let listDetail = "fetchList(id:)"
+    static let trending = "trendingShows()"
+    static let search = "searchShows(query:)"
+    static let browse = "discoverShows(providerIDs:genreIDs:region:)"
+    static let andor = "showDetail(id:)" + andorID
+    static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
+    static let notifications = "fetchRecent(userID:limit:)Notifications"
 }
 
 extension XCUIApplication {
@@ -127,7 +156,9 @@ extension XCUIApplication {
 
     @MainActor
     func openTab(_ title: String) {
-        tabBars.buttons[title].tapWhenReady()
+        let tab = tabBars.buttons[title]
+        tab.tapWhenReady()
+        if !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation) { tab.tap() }
     }
 
     @MainActor
@@ -156,11 +187,26 @@ extension XCUIApplication {
     @MainActor
     func scroll(to element: XCUIElement, up: Bool = true) {
         var swipes = 0
-        while !(element.exists && element.isHittable), swipes < UITimeout.swipes {
+        while !isUncovered(element), swipes < UITimeout.swipes {
             if up { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
             swipes += 1
         }
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
+    }
+
+    @MainActor
+    func isUncovered(_ element: XCUIElement) -> Bool {
+        guard element.exists, element.isHittable else { return false }
+        let bars = SystemBars(self)
+        let toast = otherElements[AccessibilityID.Undo.toast]
+        let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
+        return element.frame.maxY <= (toast.exists ? min(barTop, toast.frame.minY) : barTop)
+    }
+
+    @MainActor
+    func showSection(_ title: String) {
+        scroll(to: buttons[title])
+        buttons[title].tap()
     }
 
     @MainActor
@@ -236,5 +282,21 @@ extension XCUIElement {
         tap()
         typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
         typeText(text)
+    }
+}
+
+extension XCUIApplication {
+    @MainActor
+    func retry(_ identifier: String) {
+        let button = buttons[identifier]
+        XCTAssertTrue(button.appears(timeout: UITimeout.element), "No \(identifier) button: \(debugDescription)")
+        var taps = 0
+        while button.exists, taps < UITimeout.retries {
+            button.tap()
+            taps += 1
+            _ = button.disappears(timeout: UITimeout.navigation)
+            _ = button.appears(timeout: UITimeout.stillness)
+        }
+        XCTAssertFalse(button.exists, "\(identifier) is still showing after \(taps) retries")
     }
 }

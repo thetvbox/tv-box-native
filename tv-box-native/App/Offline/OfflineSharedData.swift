@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 import Synchronization
 import TVBoxData
 
@@ -7,14 +8,17 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
     private let overrides = Mutex<[Int: StreamingOverride]>([:])
 
     func fetch(showID: Int) async throws -> StreamingOverride? {
-        overrides.withLock { $0[showID] }
+        try OfflineFaults.shared.failIfAsked()
+        return overrides.withLock { $0[showID] }
     }
 
     func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
-        overrides.withLock { stored in stored.filter { showIDs.contains($0.key) } }
+        try OfflineFaults.shared.failIfAsked()
+        return overrides.withLock { stored in stored.filter { showIDs.contains($0.key) } }
     }
 
     func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride {
+        try OfflineFaults.shared.failIfAsked()
         let fields: [String: Any] = [
             "id": UUID().uuidString, "show_id": showID, "provider_id": provider.id as Any? ?? NSNull(),
             "provider_name": provider.name, "provider_logo_path": provider.logoPath as Any? ?? NSNull(),
@@ -26,7 +30,8 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
     }
 
     func clear(showID: Int) async throws {
-        overrides.withLock { $0[showID] = nil }
+        try OfflineFaults.shared.failIfAsked()
+        return overrides.withLock { $0[showID] = nil }
     }
 }
 
@@ -44,7 +49,8 @@ nonisolated final class OfflineListsBackend: ListsBackend {
     }
 
     func fetchLists(userID: UUID) async throws -> [ShowListSummary] {
-        state.withLock { stored in
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { stored in
             stored.lists.filter { $0.userID == userID }.map { list in
                 let items = stored.items.filter { $0.listID == list.id }.sorted { $0.addedAt > $1.addedAt }
                 let covers = items.prefix(DataLimits.listCoverCount).map(\.showPosterPath)
@@ -54,21 +60,25 @@ nonisolated final class OfflineListsBackend: ListsBackend {
     }
 
     func fetchList(id: UUID) async throws -> ShowList? {
-        state.withLock { $0.lists.first { $0.id == id } }
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { $0.lists.first { $0.id == id } }
     }
 
     func fetchItems(listID: UUID) async throws -> [ShowListItem] {
-        state.withLock { $0.items.filter { $0.listID == listID }.sorted { $0.addedAt > $1.addedAt } }
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { $0.items.filter { $0.listID == listID }.sorted { $0.addedAt > $1.addedAt } }
     }
 
     func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
-        state.withLock { stored in
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { stored in
             let owned = Set(stored.lists.filter { $0.userID == userID }.map(\.id))
             return Set(stored.items.filter { $0.showID == showID && owned.contains($0.listID) }.map(\.listID))
         }
     }
 
     func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+        try OfflineFaults.shared.failIfAsked()
         let now = OfflineRows.timestamp(.now)
         let fields: [String: Any] = [
             "id": UUID().uuidString, "user_id": userID.uuidString, "name": name,
@@ -80,18 +90,21 @@ nonisolated final class OfflineListsBackend: ListsBackend {
     }
 
     func deleteList(id: UUID) async throws {
-        state.withLock { stored in
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { stored in
             stored.lists.removeAll { $0.id == id }
             stored.items.removeAll { $0.listID == id }
         }
     }
 
     func addShow(_ item: ShowListItem) async throws -> ShowListItem {
+        try OfflineFaults.shared.failIfAsked()
         state.withLock { $0.items.append(item) }
         return item
     }
 
     func removeShow(listID: UUID, showID: Int) async throws {
-        state.withLock { $0.items.removeAll { $0.listID == listID && $0.showID == showID } }
+        try OfflineFaults.shared.failIfAsked()
+        return state.withLock { $0.items.removeAll { $0.listID == listID && $0.showID == showID } }
     }
 }
