@@ -71,11 +71,10 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
 
 /**
  * The caller's address. Hosted functions sit behind Cloudflare, which sets cf-connecting-ip itself, so a caller can't forge it
- * the way they can prepend hops to x-forwarded-for; the local stack has neither, so it falls back to the first forwarded hop.
+ * the way they can prepend hops to x-forwarded-for; the local stack has no Cloudflare, so it falls back to the first forwarded hop.
  */
 export function callerAddress(req: Request): string {
-  const trusted = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip')
-  return trusted?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  return req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
 }
 
 /** A keyed hash of the caller's network address, used to count that caller's open sign-in challenges. */

@@ -106,6 +106,8 @@ failures() {
 }
 
 backend() {
+    # Homebrew keeps libpq's psql off the PATH, so use it from its own folder when it's installed that way.
+    command -v brew >/dev/null && [ -x "$(brew --prefix libpq 2>/dev/null)/bin/psql" ] && PATH="$(brew --prefix libpq)/bin:$PATH"
     for tool in docker supabase deno psql; do
         command -v "$tool" >/dev/null || { echo "Missing $tool; see the Backend tests section of the README." >&2; return 1; }
     done

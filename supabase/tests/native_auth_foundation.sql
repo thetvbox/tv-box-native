@@ -165,6 +165,7 @@ begin
 end $$;
 
 -- 7b. claim_account_by_email links a verified-email identity once, and refuses unverified ones
+select set_config('request.jwt.claims', '{}', true);
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a5', 'authenticated', 'authenticated', 'claimme@test.dev', now()),
   ('00000000-0000-0000-0000-0000000000a6', 'authenticated', 'authenticated', 'unverified@test.dev', null);
@@ -229,9 +230,23 @@ reset role;
 insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a7');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}', true);
 set local role authenticated;
+do $$
+begin
+  begin
+    insert into public.users (id, email, username, auth_user_id)
+    values ('00000000-0000-0000-0000-0000000000b7', 'victim@test.dev', 'squatter', '00000000-0000-0000-0000-0000000000a7');
+    raise exception 'FAIL an account under another person''s email was accepted';
+  exception when insufficient_privilege then raise notice 'PASS an account under another person''s email is refused';
+  end;
+end $$;
+reset role;
+
+-- An account bound to the wrong login before that rule existed, as old data may hold.
+select set_config('request.jwt.claims', '{}', true);
 insert into public.users (id, email, username, auth_user_id)
 values ('00000000-0000-0000-0000-0000000000b7', 'victim@test.dev', 'squatter', '00000000-0000-0000-0000-0000000000a7');
-reset role;
+insert into public.user_auth_links (auth_user_id, user_id, provider)
+values ('00000000-0000-0000-0000-0000000000a7', '00000000-0000-0000-0000-0000000000b7', 'legacy');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a8","role":"authenticated"}', true);
 set local role authenticated;
@@ -244,6 +259,7 @@ begin
 end $$;
 reset role;
 
+select set_config('request.jwt.claims', '{}', true);
 do $$
 begin
   begin
