@@ -23,6 +23,10 @@ struct SearchView: View {
 
     private var filters: [SearchFacet] { routes.searchTokens }
 
+    private var library: UserLibrary {
+        data.members.library(for: user.id)
+    }
+
     /// What a browse depends on: the filters, whether the member is typing instead, and retries.
     private var browseKey: [String] {
         filters.map(\.id) + [routes.searchQuery.isEmpty ? "browsing" : "typing", String(attempt)]
@@ -65,7 +69,13 @@ struct SearchView: View {
             await model.browse(filters)
         }
         .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
-        .undoToast(data.members.library(for: user.id).undo)
+        .task { await library.loadStatuses() }
+        .alert("Couldn't Save", isPresented: watchlistErrorShown, presenting: library.watchlist.errorMessage) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+        .undoToast(library.undo)
     }
 
     @ViewBuilder private var content: some View {
@@ -180,10 +190,15 @@ struct SearchView: View {
                         .matchedTransitionSource(id: show.id, in: zoom)
                 }
                 .buttonStyle(.plain)
+                .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
                 .transition(.opacity.combined(with: .scale(scale: SearchViewConstants.appearingScale)))
             }
         }
         .motionSensitiveAnimation(.snappy, value: shows.map(\.id))
+    }
+
+    private var watchlistErrorShown: Binding<Bool> {
+        Binding(get: { library.watchlist.errorMessage != nil }, set: { shown in if !shown { library.watchlist.dismissError() } })
     }
 
     private var loading: some View {

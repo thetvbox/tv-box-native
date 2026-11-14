@@ -49,6 +49,21 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
+    func testLongPressingAPosterSavesItForLaterAndTakesItOff() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+        let poster = app.otherElements[AccessibilityID.Search.trending].buttons.firstMatch
+
+        poster.press(forDuration: UITimeout.longPress)
+        app.buttons["Add to Watchlist"].tapWhenReady()
+        poster.press(forDuration: UITimeout.longPress)
+
+        XCTAssertTrue(app.buttons["Remove from Watchlist"].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons["Share"].exists)
+    }
+
+    @MainActor
     func testPickingAServiceSuggestionShowsItsPopularShows() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

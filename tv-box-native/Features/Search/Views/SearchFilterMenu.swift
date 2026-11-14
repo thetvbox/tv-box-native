@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxSearch
 
@@ -61,4 +62,17 @@ struct SearchFilterMenu: View {
             if on { filters.append(facet) } else { filters.removeAll { $0 == facet } }
         }
     }
+}
+
+#Preview {
+    @Previewable @State var filters: [SearchFacet] = []
+    @Previewable @State var model = SearchModel(
+        services: AppEnvironment(mode: .uiTest(.watching)).data.search,
+        recents: RecentSearches(userID: AppUser.sample().id)
+    )
+    SearchFilterMenu(options: model.options(for: filters), filters: $filters)
+        .task {
+            await model.loadFacets()
+            await model.loadTrending()
+        }
 }

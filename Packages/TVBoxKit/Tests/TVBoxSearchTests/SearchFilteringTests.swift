@@ -41,6 +41,20 @@ struct SearchFilteringTests {
         #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV+"])
     }
 
+    @Test func facetsThatFailToLoadAreTriedAgainNextTime() async {
+        let model = makeModel()
+        tmdb.configure { $0.failure = .notFound }
+
+        await model.loadFacets()
+        #expect(model.genres.isEmpty)
+        #expect(model.popularPlatforms.isEmpty)
+
+        tmdb.configure { $0.failure = nil }
+        await model.loadFacets()
+        #expect(model.genres.map(\.name) == ["Comedy", "Drama"])
+        #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV+"])
+    }
+
     @Test func servicesFilterOnceTheyAreKnown() async {
         let model = makeModel()
         await model.loadTrending()

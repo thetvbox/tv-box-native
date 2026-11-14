@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import TVBoxData
 
 /// Search: trending shows until the member types or filters, TMDB's matches once they pause, and filters by service and genre.
@@ -22,6 +23,7 @@ public final class SearchModel {
     public let recents: RecentSearches
 
     @ObservationIgnored private let services: SearchServices
+    @ObservationIgnored private let logger = Logger(subsystem: SearchConstants.logSubsystem, category: SearchConstants.logCategory)
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private let sleep: Sleeper
     @ObservationIgnored private var providers: [TmdbProviderListItem] = []
@@ -81,18 +83,22 @@ public final class SearchModel {
         }
     }
 
-    /// Loads TMDB's genres and the region's most popular streaming services once, for the filters and suggestions.
+    /// Loads TMDB's genres and the region's top streaming services for filters and suggestions; whatever fails is tried again next time.
     public func loadFacets() async {
         guard genres.isEmpty || providers.isEmpty else { return }
-        async let genreList = try? services.tmdb.tvGenres()
-        async let providerList = try? services.tmdb.allTvProviders(region: services.region)
-        genres = (await genreList ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        providers = await providerList ?? []
-        let region = services.region
-        popularPlatforms = providers
-            .sorted { $0.priority(in: region) < $1.priority(in: region) }
-            .prefix(SearchConstants.popularPlatformLimit)
-            .map(\.providerName)
+        async let genreList = services.tmdb.tvGenres()
+        async let providerList = services.tmdb.allTvProviders(region: services.region)
+        do {
+            genres = try await genreList.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        } catch {
+            logger.error("Genres failed to load: \(error.localizedDescription, privacy: .public)")
+        }
+        do {
+            providers = try await providerList
+            popularPlatforms = Array(providers.prefix(SearchConstants.popularPlatformLimit).map(\.providerName))
+        } catch {
+            logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Learns where each show on screen streams, for the service filters.

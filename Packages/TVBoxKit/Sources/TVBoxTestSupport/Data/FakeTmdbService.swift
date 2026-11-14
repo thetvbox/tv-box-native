@@ -82,8 +82,9 @@ public final class FakeTmdbService: TmdbService, Sendable {
         return try answer { $0.providers[showID] }
     }
 
+    /// Most popular in the region first, as TMDB's client hands them back.
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
-        try answer { $0.providerList }
+        try answer { $0.providerList }.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

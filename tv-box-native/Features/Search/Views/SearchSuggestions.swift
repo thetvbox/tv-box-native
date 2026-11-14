@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxSearch
 
 /// What the empty search field suggests: recent searches, the region's most popular services, and every genre, each one tap away.
@@ -44,4 +45,16 @@ struct SearchSuggestions: View {
             }
         }
     }
+}
+
+#Preview {
+    @Previewable @State var model = SearchModel(
+        services: AppEnvironment(mode: .uiTest(.watching)).data.search,
+        recents: RecentSearches(userID: AppUser.sample().id)
+    )
+    let environment = AppEnvironment(mode: .uiTest(.watching))
+    NavigationStack {
+        List { SearchSuggestions(model: model, routes: environment.routes) }
+    }
+    .task { await model.loadFacets() }
 }

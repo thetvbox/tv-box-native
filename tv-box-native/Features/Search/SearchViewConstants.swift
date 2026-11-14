@@ -11,5 +11,8 @@ enum SearchViewConstants {
         static let filter = "line.3.horizontal.decrease"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let clear = "xmark.circle"
+        static let addToWatchlist = "bookmark"
+        static let removeFromWatchlist = "bookmark.slash"
+        static let share = "square.and.arrow.up"
     }
 }
