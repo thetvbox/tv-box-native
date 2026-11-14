@@ -12,14 +12,10 @@ struct PosterImage: View {
         Palette.secondaryFill
             .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
             .overlay {
-                AsyncImage(url: TmdbImage.poster(path, size: size), transaction: Transaction(animation: .easeOut)) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Image(systemName: ShowsViewConstants.placeholderSymbol)
-                            .font(compact ? .caption : .title)
-                            .foregroundStyle(Palette.secondaryText)
-                    }
+                RemoteImage(url: TmdbImage.poster(path, size: size)) {
+                    Image(systemName: ShowsViewConstants.placeholderSymbol)
+                        .font(compact ? .caption : .title)
+                        .foregroundStyle(Palette.secondaryText)
                 }
             }
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))

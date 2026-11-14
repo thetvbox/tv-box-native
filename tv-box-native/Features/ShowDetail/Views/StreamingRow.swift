@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -41,16 +42,27 @@ struct ProviderLogo: View {
         Palette.secondaryFill
             .frame(width: ShowDetailViewConstants.logoSize, height: ShowDetailViewConstants.logoSize)
             .overlay {
-                AsyncImage(url: TmdbImage.providerLogo(path)) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Image(systemName: ShowDetailViewConstants.Symbol.streaming)
-                            .foregroundStyle(Palette.secondaryText)
-                    }
+                RemoteImage(url: TmdbImage.providerLogo(path)) {
+                    Image(systemName: ShowDetailViewConstants.Symbol.streaming)
+                        .foregroundStyle(Palette.secondaryText)
                 }
             }
             .clipShape(.rect(cornerRadius: ShowDetailViewConstants.logoCornerRadius, style: .continuous))
             .accessibilityHidden(true)
     }
+}
+
+#Preview {
+    @Previewable @State var model = ShowDetailModel(
+        showID: OfflineConstants.Watching.severance,
+        user: AppUser.sample(),
+        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
+        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
+    )
+    List { StreamingRow(model: model) {} }
+    .task { await model.load() }
+}
+
+#Preview("Logo placeholder") {
+    ProviderLogo(path: nil)
 }

@@ -16,6 +16,7 @@ struct AppEnvironment {
     let push: PushModel
     let data: DataServices
     let routes: AppRoutes
+    let images: ImagePipeline
     /// True in UI tests: sign-in offers no saved passkey, and welcome backgrounds hold still so audits measure a steady screen.
     let isOffline: Bool
 
@@ -47,6 +48,7 @@ struct AppEnvironment {
         self.data = data
         self.isOffline = isOffline
         routes = AppRoutes()
+        images = ImagePipeline()
     }
 
     private static func offline(scenario: UITestScenario) -> AppEnvironment {

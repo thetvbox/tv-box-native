@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
@@ -19,7 +20,7 @@ struct UpNextCardView: View {
     @State private var marking = false
 
     var body: some View {
-        NavigationLink(value: ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))) {
+        NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) {
             artwork
         }
         .buttonStyle(.plain)
@@ -181,11 +182,23 @@ private struct ProviderBadge: View {
     let provider: ResolvedProvider
 
     var body: some View {
-        AsyncImage(url: TmdbImage.providerLogo(provider.logoPath)) { phase in
-            phase.image?.resizable().scaledToFill()
-        }
-        .frame(width: HomeViewConstants.logoSize, height: HomeViewConstants.logoSize)
-        .clipShape(.rect(cornerRadius: HomeViewConstants.logoCornerRadius, style: .continuous))
-        .accessibilityLabel(Text("Streaming on \(provider.name)"))
+        RemoteImage(url: TmdbImage.providerLogo(provider.logoPath))
+            .frame(width: HomeViewConstants.logoSize, height: HomeViewConstants.logoSize)
+            .clipShape(.rect(cornerRadius: HomeViewConstants.logoCornerRadius, style: .continuous))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Streaming on \(provider.name)"))
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    @Previewable @Namespace var zoom
+    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, hide: { _ in })
+    NavigationStack {
+        if let card = model.cards.first {
+            UpNextCardView(card: card, zoom: zoom, actions: actions)
+                .padding()
+        }
+    }
+    .task { await model.load() }
 }

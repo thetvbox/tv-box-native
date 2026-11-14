@@ -60,6 +60,7 @@ struct RootView: View {
         }
         .tint(Palette.accent)
         .environment(\.welcomeMotion, !environment.isOffline)
+        .environment(\.imagePipeline, environment.images)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
         .task { await authModel.resolveAccount() }

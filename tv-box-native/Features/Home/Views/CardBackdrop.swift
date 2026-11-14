@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxHome
 
@@ -12,9 +13,7 @@ struct CardBackdrop: View {
         let drift = drifting ? HomeViewConstants.driftDistance : 0
         Color.black
             .overlay {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut)) { phase in
-                    phase.image?.resizable().scaledToFill()
-                }
+                RemoteImage(url: url)
                 .scaleEffect(drifting ? HomeViewConstants.driftScale : 1)
                 .scrollTransition(axis: .horizontal) { content, phase in
                     content.offset(x: phase.value * -drift)
@@ -47,4 +46,15 @@ struct CardBackdrop: View {
             endPoint: .bottom
         )
     }
+}
+
+#Preview {
+    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    VStack {
+        if let card = model.cards.first {
+            CardBackdrop(card: card)
+                .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
+        }
+    }
+    .task { await model.load() }
 }

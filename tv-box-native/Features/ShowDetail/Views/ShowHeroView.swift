@@ -21,9 +21,7 @@ struct ShowHeroView: View {
         let height = ShowDetailViewConstants.heroHeight
         return Palette.secondaryFill
             .overlay {
-                AsyncImage(url: backdropURL, transaction: Transaction(animation: .easeOut)) { phase in
-                    phase.image?.resizable().scaledToFill()
-                }
+                RemoteImage(url: backdropURL)
             }
             .clipped()
             .overlay { fade }
@@ -84,5 +82,11 @@ struct ShowHeroView: View {
         let seasons = String(AttributedString(localized: "^[\(show.numberOfSeasons) Season](inflect: true)").characters)
         let parts = ([year].compactMap { $0 } + genres + [seasons]).filter { !$0.isEmpty }
         return parts.joined(separator: " · ")
+    }
+}
+
+#Preview {
+    ScrollView {
+        ShowHeroView(route: ShowRoute(id: OfflineConstants.Watching.severance, name: "Severance", posterPath: nil), show: nil)
     }
 }

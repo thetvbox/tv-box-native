@@ -6,6 +6,7 @@ nonisolated enum NetworkConstants {
     static let notFoundStatus = 404
     static let cacheFileExtension = "json"
     static let cacheDirectoryName = "TVBoxData"
+    static let unreachablePath = "/dev/null"
 
     nonisolated enum TimeToLive {
         static let sixHours: TimeInterval = 21_600
@@ -24,6 +25,18 @@ nonisolated enum NetworkConstants {
         static let providerList = week
         static let tvmazeShowID = month
     }
+}
+
+/// Sizes of the image caches, and how finely requested sizes are rounded.
+public nonisolated enum ImageConstants {
+    public static let memoryCostLimit = memoryMegabytes * bytesPerMegabyte
+    static let diskCapacity = diskMegabytes * bytesPerMegabyte
+    static let diskDirectoryName = "TVBoxImages"
+    static let pixelStep = 64
+    static let keySeparator = "#"
+    private static let memoryMegabytes = 64
+    private static let diskMegabytes = 256
+    private static let bytesPerMegabyte = 1_048_576
 }
 
 nonisolated enum TmdbAPI {
@@ -93,7 +106,7 @@ nonisolated enum TvmazeAPI {
     static func episodesPath(_ showID: Int) -> String { "/shows/\(showID)/episodes" }
 }
 
-private nonisolated func makeURL(_ string: String) -> URL {
-    guard let url = URL(string: string) else { preconditionFailure("Invalid service URL \(string)") }
-    return url
+/// A service's address; a mistyped one turns into an address every request fails on, rather than a crash.
+nonisolated func makeURL(_ string: String) -> URL {
+    URL(string: string) ?? URL(filePath: NetworkConstants.unreachablePath)
 }
