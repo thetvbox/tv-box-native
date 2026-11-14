@@ -49,6 +49,16 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = .account(.sample())
     }
 
+    public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }
+
+    public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
+        throw AuthBackendError.notConfigured
+    }
+
+    public func deleteAccount() async throws {
+        resolution = .signedOut
+    }
+
     public func saveName(userID: UUID, firstName: String, lastName: String) async throws {
         update { $0.firstName = firstName; $0.lastName = lastName }
     }

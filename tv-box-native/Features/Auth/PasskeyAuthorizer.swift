@@ -33,4 +33,28 @@ enum PasskeyAuthorizer {
             userHandle: credential.userID
         )
     }
+
+    /// Has iOS make a new passkey for the signed-in member, saved to their iCloud Keychain.
+    static func registration(
+        for challenge: PasskeyRegistrationChallenge,
+        using controller: AuthorizationController
+    ) async throws -> PasskeyRegistration {
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: AuthConstants.relyingPartyID)
+        let request = provider.createCredentialRegistrationRequest(
+            challenge: challenge.challenge,
+            name: challenge.userName,
+            userID: challenge.userID
+        )
+
+        let result = try await controller.performRequest(request)
+        guard case .passkeyRegistration(let credential) = result, let attestation = credential.rawAttestationObject else {
+            throw PasskeyError.unexpectedCredential
+        }
+
+        return PasskeyRegistration(
+            credentialID: credential.credentialID,
+            clientDataJSON: credential.rawClientDataJSON,
+            attestationObject: attestation
+        )
+    }
 }

@@ -18,6 +18,9 @@ public nonisolated enum SupabaseSchema {
         public static let passkeyLoginOptions = "passkey-login-options"
         public static let passkeyLoginVerify = "passkey-login-verify"
         public static let linkAccount = "link-account"
+        public static let passkeyRegisterOptions = "passkey-register-options"
+        public static let passkeyRegisterVerify = "passkey-register-verify"
+        public static let deleteAccount = "delete-account"
     }
 
     public enum Column {

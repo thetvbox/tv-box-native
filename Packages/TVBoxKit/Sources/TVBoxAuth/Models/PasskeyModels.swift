@@ -25,3 +25,29 @@ public nonisolated struct PasskeyAssertion: Equatable, Sendable {
         self.userHandle = userHandle
     }
 }
+
+/// What iOS needs to make a new passkey for the signed-in member.
+public nonisolated struct PasskeyRegistrationChallenge: Equatable, Sendable {
+    public let challenge: Data
+    public let userID: Data
+    public let userName: String
+
+    public init(challenge: Data, userID: Data, userName: String) {
+        self.challenge = challenge
+        self.userID = userID
+        self.userName = userName
+    }
+}
+
+/// The new passkey iOS made, for the server to check and keep.
+public nonisolated struct PasskeyRegistration: Equatable, Sendable {
+    public let credentialID: Data
+    public let clientDataJSON: Data
+    public let attestationObject: Data
+
+    public init(credentialID: Data, clientDataJSON: Data, attestationObject: Data) {
+        self.credentialID = credentialID
+        self.clientDataJSON = clientDataJSON
+        self.attestationObject = attestationObject
+    }
+}

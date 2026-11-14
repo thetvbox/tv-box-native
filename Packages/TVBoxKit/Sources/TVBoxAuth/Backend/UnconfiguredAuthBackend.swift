@@ -19,4 +19,7 @@ public nonisolated struct UnconfiguredAuthBackend: AuthBackend {
     public func createAccount(username: String, inviteCode: String) async throws { throw AuthBackendError.notConfigured }
     public func sendLinkCode(email: String) async throws { throw AuthBackendError.notConfigured }
     public func linkExistingAccount(email: String, code: String) async throws { throw AuthBackendError.notConfigured }
+    public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }
+    public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws { throw AuthBackendError.notConfigured }
+    public func deleteAccount() async throws { throw AuthBackendError.notConfigured }
 }

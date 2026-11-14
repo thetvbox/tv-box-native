@@ -65,6 +65,55 @@ nonisolated struct PasskeyAssertionPayload: Encodable {
     }
 }
 
+/// Who the new passkey is for, as the registration options name them.
+nonisolated struct PasskeyUserEntity: Decodable {
+    let id: String
+    let name: String
+}
+
+nonisolated struct PasskeyRegistrationOptionsResponse: Decodable {
+    struct Options: Decodable {
+        let challenge: String
+        let user: PasskeyUserEntity
+    }
+
+    let options: Options
+}
+
+nonisolated struct PasskeyRegistrationBody: Encodable {
+    let response: PasskeyRegistrationPayload
+}
+
+/// The WebAuthn registration `PublicKeyCredential` JSON shape `@simplewebauthn/server` expects.
+nonisolated struct PasskeyRegistrationPayload: Encodable {
+    struct Response: Encodable {
+        let clientDataJSON: String
+        let attestationObject: String
+        let transports = AuthConstants.passkeyTransports
+    }
+
+    let id: String
+    let rawId: String
+    let type = AuthConstants.publicKeyCredentialType
+    let authenticatorAttachment = AuthConstants.platformAttachment
+    let response: Response
+    let clientExtensionResults: [String: String] = [:]
+
+    init(_ registration: PasskeyRegistration) {
+        id = registration.credentialID.base64URLEncodedString
+        rawId = id
+        response = Response(
+            clientDataJSON: registration.clientDataJSON.base64URLEncodedString,
+            attestationObject: registration.attestationObject.base64URLEncodedString
+        )
+    }
+}
+
+/// The word the delete-account function needs, so only a confirmed delete reaches it.
+nonisolated struct DeleteAccountBody: Encodable {
+    let confirm = AuthConstants.deleteConfirmation
+}
+
 nonisolated struct NewUserRow: Encodable {
     let email: String
     let username: String

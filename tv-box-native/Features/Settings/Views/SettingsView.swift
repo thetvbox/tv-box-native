@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
@@ -6,13 +7,23 @@ import TVBoxNotifications
 import TVBoxShell
 import UIKit
 
-/// Settings laid out like iOS Settings: account, appearance, privacy, notifications, and about, with Sign Out at the end.
+/// Settings laid out like iOS Settings: account and passkey, appearance, privacy, notifications, about, then Sign Out and Delete.
 struct SettingsView: View {
     let user: AppUser
     let environment: AppEnvironment
+    @State private var account: AccountSettingsModel
     @State private var confirmingSignOut = false
+    @State private var confirmingDelete = false
+    @State private var signingOut = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.authorizationController) private var authorizationController
+
+    init(user: AppUser, environment: AppEnvironment) {
+        self.user = user
+        self.environment = environment
+        _account = State(initialValue: environment.authModel.makeAccountSettingsModel())
+    }
 
     var body: some View {
         NavigationStack {
@@ -20,15 +31,31 @@ struct SettingsView: View {
                 Section {
                     AccountHeader(user: user)
                 }
+                passkeySection
                 appearanceSection
                 privacySection
                 notificationsSection
                 aboutSection
                 Section {
-                    Button("Sign Out", role: .destructive) { confirmingSignOut = true }
-                        .accessibilityIdentifier(AccessibilityID.Settings.signOut)
+                    Button(role: .destructive) {
+                        confirmingSignOut = true
+                    } label: {
+                        BusyLabel("Sign Out", isBusy: signingOut)
+                    }
+                    .disabled(signingOut)
+                    .accessibilityIdentifier(AccessibilityID.Settings.signOut)
+                }
+                deleteSection
+            }
+            .disabled(account.isDeleting)
+            .overlay {
+                if account.isDeleting {
+                    ProgressView("Deleting Account…")
+                        .padding(Metrics.spacingLarge)
+                        .glassEffect(in: .rect(cornerRadius: SettingsViewConstants.progressCornerRadius))
                 }
             }
+            .interactiveDismissDisabled(account.isDeleting || signingOut)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier(AccessibilityID.Settings.screen)
@@ -38,14 +65,84 @@ struct SettingsView: View {
                 }
             }
             .confirmationDialog("Sign out of TV Box?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
-                Button("Sign Out", role: .destructive) {
-                    Task {
-                        await environment.push.signOut()
-                        await environment.authModel.signOut()
+                Button("Sign Out", role: .destructive) { signOut() }
+            }
+            .confirmationDialog("Delete Your Account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete Account", role: .destructive) { deleteAccount() }
+                    .accessibilityIdentifier(AccessibilityID.Settings.confirmDelete)
+            } message: {
+                Text("Your ratings, lists, follows, and history are deleted everywhere, the website included. This can't be undone.")
+            }
+            .alert("Passkey Added", isPresented: passkeyAdded) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Next time, sign in with Face ID or Touch ID instead of a code.")
+            }
+            .alert("Something Went Wrong", isPresented: errorShown, presenting: account.errorMessage) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
+            }
+            .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
+        }
+    }
+
+    /// A passkey for this device, made by iOS's own sheet and kept in iCloud Keychain, like the passkey row in an Apple Account.
+    private var passkeySection: some View {
+        Section {
+            Button {
+                Task {
+                    await account.addPasskey { challenge in
+                        try await PasskeyAuthorizer.registration(for: challenge, using: authorizationController)
                     }
                 }
+            } label: {
+                BusyLabel("Add a Passkey", systemImage: SettingsViewConstants.passkeySymbol, isBusy: account.isAddingPasskey)
             }
+            .disabled(account.isAddingPasskey)
+            .accessibilityIdentifier(AccessibilityID.Settings.addPasskey)
+        } header: {
+            SectionTitle("Sign-In")
+        } footer: {
+            Text("Sign in with Face ID or Touch ID instead of a code. Your passkey syncs to your other devices through iCloud Keychain.")
+                .foregroundStyle(Palette.secondaryText)
         }
+    }
+
+    private var deleteSection: some View {
+        Section {
+            Button("Delete Account", role: .destructive) { confirmingDelete = true }
+                .accessibilityIdentifier(AccessibilityID.Settings.deleteAccount)
+        } footer: {
+            Text("Deletes your account and everything in it from TV Box, on the web too.")
+                .foregroundStyle(Palette.secondaryText)
+        }
+    }
+
+    /// Takes this device off push first, so nothing arrives for an account that's gone, then ends the session.
+    private func signOut() {
+        signingOut = true
+        Task {
+            await environment.push.signOut()
+            await environment.authModel.signOut()
+            signingOut = false
+        }
+    }
+
+    /// The server deletes the account and its push devices; once it has, this device stops pushing and signs out.
+    private func deleteAccount() {
+        Task {
+            await account.deleteAccount()
+            if account.errorMessage == nil { environment.push.accountEnded() }
+        }
+    }
+
+    private var passkeyAdded: Binding<Bool> {
+        Binding(get: { account.addedPasskey }, set: { shown in if !shown { account.dismissAddedPasskey() } })
+    }
+
+    private var errorShown: Binding<Bool> {
+        Binding(get: { account.errorMessage != nil }, set: { shown in if !shown { account.dismissError() } })
     }
 
     private var appearanceSection: some View {

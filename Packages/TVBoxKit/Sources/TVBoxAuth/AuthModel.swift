@@ -14,16 +14,18 @@ public final class AuthModel {
     private let session: SessionBackend
     private let signIn: SignInBackend
     private let account: AccountBackend
+    private let settings: AccountSettingsBackend
     private var appleSignIn = AppleSignInCoordinator()
 
-    public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend) {
+    public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend, settings: AccountSettingsBackend) {
         self.session = session
         self.signIn = signIn
         self.account = account
+        self.settings = settings
     }
 
     public convenience init(backend: AuthBackend = UnconfiguredAuthBackend()) {
-        self.init(session: backend, signIn: backend, account: backend)
+        self.init(session: backend, signIn: backend, account: backend, settings: backend)
     }
 
     public func prepareAppleSignInRequest(_ request: ASAuthorizationAppleIDRequest) {
@@ -105,6 +107,13 @@ public final class AuthModel {
     public func makeAccountSetupModel() -> AccountSetupModel {
         AccountSetupModel(backend: account) { [weak self] in
             await self?.resolveAccount()
+        }
+    }
+
+    /// Settings' passkey and delete-account actions; a deleted account signs out here.
+    public func makeAccountSettingsModel() -> AccountSettingsModel {
+        AccountSettingsModel(backend: settings) { [weak self] in
+            await self?.signOut()
         }
     }
 

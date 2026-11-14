@@ -398,6 +398,39 @@ Deno.test('one caller can only hold a few open sign-in challenges at a time', as
   await admin.from('passkey_login_challenges').delete().not('id', 'is', null)
 })
 
+Deno.test('delete-account refuses a call without a session or without the confirmation', async () => {
+  const { user } = await createAccount('delkeep', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+
+  assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, anonKey)).status, 401)
+  assertEquals((await callFunction('delete-account', {}, token)).status, 400)
+  const { data } = await admin.from('users').select('id').eq('id', user.id).maybeSingle()
+  assertEquals(data?.id, user.id)
+})
+
+Deno.test('delete-account removes the account, everything that belongs to it, and its logins, and nobody else', async () => {
+  const { user, authUserId } = await createAccount('delgone', { withAuthIdentity: true })
+  const { user: friend } = await createAccount('delfriend', { withAuthIdentity: true })
+  await admin.from('follows').insert([
+    { follower_id: user.id, followed_id: friend.id },
+    { follower_id: friend.id, followed_id: user.id },
+  ])
+  const { token } = await sessionToken(user.email)
+  await registerPasskey(token, await SoftAuthenticator.create())
+
+  const result = await callFunction('delete-account', { confirm: 'DELETE' }, token)
+
+  assertEquals(result.status, 200)
+  assertEquals((await admin.from('users').select('id').eq('id', user.id).maybeSingle()).data, null)
+  const { count: follows } = await admin.from('follows').select('follower_id', { count: 'exact', head: true })
+    .or(`follower_id.eq.${user.id},followed_id.eq.${user.id}`)
+  assertEquals(follows, 0)
+  const { count: passkeys } = await admin.from('webauthn_credentials').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
+  assertEquals(passkeys, 0)
+  assertEquals((await admin.auth.admin.getUserById(authUserId!)).data.user, null)
+  assertEquals((await admin.from('users').select('id').eq('id', friend.id).maybeSingle()).data?.id, friend.id)
+})
+
 Deno.test('cleanup', async () => {
   await admin.from('users').delete().in('id', created.userIds)
   for (const id of created.authIds) await admin.auth.admin.deleteUser(id)

@@ -80,7 +80,8 @@ struct AppEnvironment {
         let authModel = AuthModel(
             session: SupabaseSessionBackend(client: client),
             signIn: SupabaseSignInBackend(client: client),
-            account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient())
+            account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient()),
+            settings: SupabaseAccountSettingsBackend(client: client)
         )
         return AppEnvironment(
             authModel: authModel,

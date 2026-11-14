@@ -39,6 +39,24 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
+    func testDeletingTheAccountAfterConfirmingSignsOut() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.addPasskey].waitForExistence(timeout: UITimeout.navigation))
+        let delete = app.buttons[AccessibilityID.Settings.deleteAccount]
+        app.scroll(to: delete)
+        delete.tap()
+        let confirm = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND identifier != %@", "Delete Account", AccessibilityID.Settings.deleteAccount)
+        ).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: UITimeout.navigation))
+        confirm.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testChoosingAnAppearanceSelectsIt() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

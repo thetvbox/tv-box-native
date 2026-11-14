@@ -12,6 +12,14 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public var availabilityGate: AsyncGate?
     public var createAccountError: (any Error)?
     public var linkError: (any Error)?
+    public var registrationChallenge = PasskeyRegistrationChallenge(
+        challenge: Data("register".utf8),
+        userID: Data("user".utf8),
+        userName: "ada"
+    )
+    public var settingsError: (any Error)?
+    public private(set) var registeredPasskeys: [PasskeyRegistration] = []
+    public private(set) var deleteAccountCalls = 0
 
     public private(set) var completedPasskeyChallengeIDs: [String] = []
     public private(set) var checkedUsernames: [String] = []
@@ -73,6 +81,22 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public func linkExistingAccount(email: String, code: String) async throws {
         if let linkError { throw linkError }
         linkedAccounts.append("\(email):\(code)")
+    }
+
+    public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge {
+        if let settingsError { throw settingsError }
+        return registrationChallenge
+    }
+
+    public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
+        if let settingsError { throw settingsError }
+        registeredPasskeys.append(registration)
+    }
+
+    public func deleteAccount() async throws {
+        deleteAccountCalls += 1
+        if let settingsError { throw settingsError }
+        resolution = .signedOut
     }
 
     public func signOut() async throws {

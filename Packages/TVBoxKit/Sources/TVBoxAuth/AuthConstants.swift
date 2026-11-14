@@ -9,6 +9,9 @@ public nonisolated enum AuthConstants {
 
     public static let relyingPartyID = "thetvbox.github.io"
     static let publicKeyCredentialType = "public-key"
+    static let platformAttachment = "platform"
+    static let passkeyTransports = ["internal", "hybrid"]
+    static let deleteConfirmation = "DELETE"
     static let offlineValidCode = "123456"
     static let offlineTakenUsername = "taken"
     public static let offlineInviteCode = "tvbox-invite"

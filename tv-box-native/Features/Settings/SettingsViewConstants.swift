@@ -4,6 +4,8 @@ import Foundation
 enum SettingsViewConstants {
     static let versionKey = "CFBundleShortVersionString"
     static let monogramSize: CGFloat = 60
+    static let progressCornerRadius: CGFloat = 20
+    static let passkeySymbol = "person.badge.key"
     static let thumbnailWidth: CGFloat = 64
     static let thumbnailHalfWidth: CGFloat = 32
     static let thumbnailHeight: CGFloat = 112

@@ -24,4 +24,12 @@ public protocol AccountBackend: Sendable {
     func linkExistingAccount(email: String, code: String) async throws
 }
 
-public typealias AuthBackend = SessionBackend & SignInBackend & AccountBackend
+/// What a signed-in member changes about their account in Settings: another passkey, or deleting it for good.
+public protocol AccountSettingsBackend: Sendable {
+    func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge
+    func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws
+    /// Deletes the account everywhere, the web app included, along with every login tied to it.
+    func deleteAccount() async throws
+}
+
+public typealias AuthBackend = SessionBackend & SignInBackend & AccountBackend & AccountSettingsBackend

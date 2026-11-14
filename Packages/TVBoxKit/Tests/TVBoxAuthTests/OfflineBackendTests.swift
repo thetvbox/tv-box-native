@@ -55,6 +55,17 @@ struct OfflineBackendTests {
         }
     }
 
+    @Test func addingAPasskeyIsNotAvailableOfflineButDeletingSignsOut() async throws {
+        let backend = OfflineBackend(scenario: .ready)
+        let registration = PasskeyRegistration(credentialID: Data(), clientDataJSON: Data(), attestationObject: Data())
+        await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.beginPasskeyRegistration() }
+        await #expect(throws: AuthBackendError.notConfigured) { try await backend.completePasskeyRegistration(registration) }
+
+        try await backend.deleteAccount()
+
+        #expect(try await backend.resolveAccount() == .signedOut)
+    }
+
     @Test func signingOutReturnsToSignedOut() async throws {
         let backend = OfflineBackend(scenario: .ready)
         try await backend.signOut()
