@@ -30,9 +30,6 @@ public final class ListDetailModel {
 
     public var items: [ShowListItem] { store.items }
 
-    /// The undo offer a removal here leaves behind.
-    public var undo: UndoSlot { store.undo }
-
     /// Only the list's owner changes it.
     public var isOwner: Bool {
         list?.userID == viewerID

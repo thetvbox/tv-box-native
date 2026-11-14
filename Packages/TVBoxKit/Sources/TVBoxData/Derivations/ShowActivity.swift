@@ -18,7 +18,6 @@ public nonisolated struct ShowActivity: Equatable, Sendable {
     public internal(set) var startedAt: Date?
     public internal(set) var dismissed = false
     public internal(set) var dropped = false
-    public internal(set) var droppedAt: Date?
 
     init(showID: Int, showName: String, showPosterPath: String?) {
         self.showID = showID

@@ -8,17 +8,16 @@ nonisolated struct ActivitySnapshot: Sendable {
     var followEvents: [FollowActivityEvent] = []
     var watching: [FriendWatchingEntry] = []
 
-    /// Reads every member's rows at once and builds the feeds from them.
+    /// Reads the whole group's rows at once, the most recent season ratings and follows, and builds the feeds from them.
     static func load(from services: ActivityServices) async throws -> ActivitySnapshot {
-        let limit = DataLimits.groupActivityFetch
         async let members = services.members.fetchAll()
-        async let ratings = services.ratings.fetchAllUsers(limit: limit)
-        async let summaries = services.watched.fetchShowSummariesAllUsers(limit: limit)
-        async let seasonRatings = services.seasonRatings.fetchRecentAllUsers(limit: limit)
-        async let started = services.started.fetchAllUsers(limit: limit)
-        async let dismissed = services.dismissed.fetchAllUsers(limit: limit)
-        async let dropped = services.dropped.fetchAllUsers(limit: limit)
-        async let follows = services.follows.fetchAll(limit: limit)
+        async let ratings = services.ratings.fetchAllUsers()
+        async let summaries = services.watched.fetchShowSummariesAllUsers()
+        async let seasonRatings = services.seasonRatings.fetchRecentAllUsers()
+        async let started = services.started.fetchAllUsers()
+        async let dismissed = services.dismissed.fetchAllUsers()
+        async let dropped = services.dropped.fetchAllUsers()
+        async let follows = services.follows.fetchAll(limit: DataLimits.groupActivityFetch)
         let group = try await GroupRows(
             members: members, ratings: ratings, summaries: summaries, seasonRatings: seasonRatings,
             started: started, dismissed: dismissed, dropped: dropped, follows: follows

@@ -56,6 +56,8 @@ struct MembersModelTests {
         #expect(model.following == [ada])
         #expect(model.followers == [ben])
         #expect(!model.isMe(ada))
+        #expect(model.people([ben.id, UUID(), ada.id]) == [ben, ada])
+        #expect(model.member(ben.id) == ben)
     }
 
     @Test func followingAndUnfollowingWithAnUndo() async {

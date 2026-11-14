@@ -11,7 +11,7 @@ struct ShowActivityFiltersTests {
         dismissed: [ShowDismissed] = [],
         dropped: [ShowDropped] = []
     ) -> [ShowActivity] {
-        ShowActivitySummary.summarize(ratings: ratings, watched: watched, started: started, dismissed: dismissed, dropped: dropped)
+        ActivityFixtures.summarize(ratings: ratings, watched: watched, started: started, dismissed: dismissed, dropped: dropped)
     }
 
     @Test func nowWatchingHoldsUnfinishedShowsWithProgress() {

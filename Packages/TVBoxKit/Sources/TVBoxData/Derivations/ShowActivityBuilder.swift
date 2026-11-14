@@ -25,19 +25,6 @@ nonisolated struct ShowActivityBuilder {
         entries[index].totalEpisodes = started.showTotalEpisodes
     }
 
-    /// Adds every watched episode of one show.
-    mutating func addWatched(_ rows: [EpisodeWatched]) {
-        guard let first = rows.first else { return }
-        let index = position(showID: first.showID, name: first.showName, posterPath: first.showPosterPath)
-        entries[index].watchedCount = rows.count
-        entries[index].totalEpisodes = ([entries[index].totalEpisodes] + rows.map(\.showTotalEpisodes)).compactMap { $0 }.max()
-        for row in rows where entries[index].lastWatchedAt.map({ row.watchedAt > $0 }) ?? true {
-            entries[index].lastWatchedAt = row.watchedAt
-            entries[index].lastWatchedAtUnknown = row.watchedAtUnknown
-        }
-        entries[index].refreshFinished()
-    }
-
     mutating func add(_ summary: ShowWatchSummary) {
         let index = position(showID: summary.showID, name: summary.showName, posterPath: summary.showPosterPath)
         entries[index].watchedCount = summary.watchedCount
@@ -55,6 +42,5 @@ nonisolated struct ShowActivityBuilder {
     mutating func markDropped(_ dropped: ShowDropped) {
         guard let index = positions[dropped.showID] else { return }
         entries[index].dropped = true
-        entries[index].droppedAt = dropped.droppedAt
     }
 }

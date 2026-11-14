@@ -9,13 +9,14 @@ struct ListDetailModelTests {
     private let me = DataFixtures.userID
     private let ada = DataFixtures.otherUserID
     private let list = DataFixtures.list(user: DataFixtures.userID, name: "Weekend")
+    private let undo = UndoSlot()
 
     private func makeModel(
         backend: FakeListsBackend,
         listID: UUID? = nil,
         ownerID: UUID? = nil
     ) -> (ListDetailModel, ListsStore) {
-        let lists = ListsStore(backend: backend, userID: me)
+        let lists = ListsStore(backend: backend, userID: me, undo: undo)
         let model = ListDetailModel(listID: listID ?? list.id, ownerID: ownerID ?? me, viewerID: me, backend: backend, viewerLists: lists)
         return (model, lists)
     }
@@ -80,9 +81,9 @@ struct ListDetailModelTests {
         model.syncSummary()
 
         #expect(model.items.map(\.showName) == ["Lost"])
-        #expect(model.undo.current?.message == "Removed Andor from Weekend")
+        #expect(undo.current?.message == "Removed Andor from Weekend")
         #expect(store.lists.first?.itemCount == 1)
-        await model.undo.perform()
+        await undo.perform()
         #expect(model.items.count == 2)
     }
 

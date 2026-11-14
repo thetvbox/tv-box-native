@@ -14,6 +14,9 @@ public nonisolated enum Palette {
     /// Tint for text and controls on the plain background.
     public static let accent = Color("Accent", bundle: .module)
 
+    /// The other person's colour when two members are compared, set apart from `accent` in every appearance.
+    public static let companion = Color("Companion", bundle: .module)
+
     /// Text one step quieter than the primary label.
     public static let secondaryText = Color("SecondaryText", bundle: .module)
 

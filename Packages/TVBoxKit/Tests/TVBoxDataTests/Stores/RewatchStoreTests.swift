@@ -13,14 +13,12 @@ struct RewatchStoreTests {
         return (RewatchStore(backend: backend, userID: userID), backend)
     }
 
-    @Test func loadingReadsTheUsersRewatchesAndCountsThemPerShow() async {
+    @Test func loadingReadsTheUsersRewatches() async {
         let (store, _) = makeStore(rewatches: [DataFixtures.rewatch(show: 1), DataFixtures.rewatch(show: 1), DataFixtures.rewatch(show: 2)])
         await store.load()
 
         #expect(store.phase == .loaded)
-        #expect(store.count(forShow: 1) == 2)
-        #expect(store.count(forShow: 2) == 1)
-        #expect(store.count(forShow: 3) == 0)
+        #expect(store.rewatches.map(\.showID) == [1, 1, 2])
     }
 
     @Test func aFailedLoadReportsTheError() async {

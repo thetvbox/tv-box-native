@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import TVBoxCore
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 @MainActor

@@ -82,12 +82,23 @@ public final class MembersModel {
 
     /// The people the member follows, most recently followed first.
     public var following: [Member] {
-        resolve(follows.following.map(\.followedID))
+        people(follows.following.map(\.followedID))
     }
 
     /// The people following the member, most recently followed first.
     public var followers: [Member] {
-        resolve(follows.followers.map(\.followerID))
+        people(follows.followers.map(\.followerID))
+    }
+
+    /// The members with these ids, in the same order, skipping anyone no longer in the group.
+    public func people(_ ids: [UUID]) -> [Member] {
+        let byID = Dictionary(members.map { ($0.id, $0) }) { first, _ in first }
+        return ids.compactMap { byID[$0] }
+    }
+
+    /// The member with this id, once the directory has loaded.
+    public func member(_ id: UUID) -> Member? {
+        members.first { $0.id == id }
     }
 
     public func follow(_ member: Member) async {
@@ -108,11 +119,6 @@ public final class MembersModel {
 
     public func dismissSaveError() {
         saveError = nil
-    }
-
-    private func resolve(_ ids: [UUID]) -> [Member] {
-        let byID = Dictionary(members.map { ($0.id, $0) }) { first, _ in first }
-        return ids.compactMap { byID[$0] }
     }
 
     private static func letter(for member: Member) -> String {

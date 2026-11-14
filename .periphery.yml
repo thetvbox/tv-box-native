@@ -5,26 +5,9 @@ retain_codable_properties: true
 report_exclude:
   - tv-box-native/Core/Secrets.swift
   # Data-layer files with parts no screen uses yet (list detail, per-show rewatches, others' activity); narrow in Phases 6-8.
-  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/GroupActivity.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/MemberRows.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/ShowActivityBuilder.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/ListsBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/RewatchBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseListsBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseRewatchBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/ShowActivity.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Derivations/ShowActivitySummary.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListsStore.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Stores/RewatchStore.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Backend/Pagination.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SeasonRatingBackend.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Backend/SeasonSplitBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/ShowRowBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseSeasonRatingBackend.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseSeasonSplitBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseShowRowBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseWatchedBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/WatchedBackend.swift
   - Packages/TVBoxKit/Sources/TVBoxData/DataLimits.swift
   - Packages/TVBoxKit/Sources/TVBoxData/DataSchema.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Models/SeasonSplit.swift
@@ -39,7 +22,6 @@ report_exclude:
   - Packages/TVBoxKit/Sources/TVBoxData/Progress/NextEpisodeResolver.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Seasons/SeasonSplits.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Seasons/ShowCatalog.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Stores/ListItemsStore.swift
   - Packages/TVBoxKit/Sources/TVBoxData/Streaming/ProviderRules.swift
   # The UI tests' offline backends implement whole data-layer protocols, including parts no screen calls yet; same open item.
   - tv-box-native/App/Offline/*.swift

@@ -20,10 +20,6 @@ public final class RewatchStore {
         self.undo = undo
     }
 
-    public func count(forShow showID: Int) -> Int {
-        rewatches.count { $0.showID == showID }
-    }
-
     public func load() async {
         phase = .loading
         errorMessage = nil

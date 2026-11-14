@@ -66,6 +66,8 @@ struct ProfileModelTests {
         #expect(model.dropped.map(\.showID) == [8])
         #expect(model.followingCount == 1)
         #expect(model.followerCount == 2)
+        #expect(model.followingIDs.count == 1)
+        #expect(model.followerIDs.count == 2)
         #expect(model.providers[1]?.name == "Apple TV+")
         #expect(model.platformNames[1] == ["Apple TV+"])
     }
@@ -166,5 +168,16 @@ struct ProfileModelTests {
         lists.failure = TestError()
         #expect(!(await model.createList(named: "Comfort")))
         #expect(model.saveError != nil)
+    }
+
+    @Test func followsCanBeReadAgainOnTheirOwn() async {
+        let model = makeModel()
+        await model.load()
+        #expect(model.followerCount == 0)
+
+        follows.follows = [DataFixtures.follow(follower: DataFixtures.otherUserID, followed: DataFixtures.userID)]
+        await model.reloadFollows()
+
+        #expect(model.followerIDs == [DataFixtures.otherUserID])
     }
 }
