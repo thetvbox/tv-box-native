@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -12,16 +11,13 @@ struct ProfileStatsView: View {
 
     /// Only the layout changes with the text size, never the views, so each tile keeps its identity as text grows.
     var body: some View {
-        let pair = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
         VStack(spacing: Metrics.spacingSmall) {
-            pair {
+            AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
                 rated
                 finished
             }
             .fixedSize(horizontal: false, vertical: true)
-            pair {
+            AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
                 episodes
                 hours
             }
@@ -89,7 +85,7 @@ private struct StatLabelStyle: LabelStyle {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.profile
     ProfileStatsView(stats: model.stats) { _ in }
         .padding()
         .task { await model.load() }

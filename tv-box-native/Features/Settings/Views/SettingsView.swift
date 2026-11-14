@@ -218,5 +218,5 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView(user: AppUser.sample(), environment: AppEnvironment(mode: .uiTest(.ready)))
+    SettingsView(user: PreviewSamples.user, environment: PreviewSamples.environment(.ready))
 }

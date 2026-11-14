@@ -67,8 +67,8 @@ struct SearchFilterMenu: View {
 #Preview {
     @Previewable @State var filters: [SearchFacet] = []
     @Previewable @State var model = SearchModel(
-        services: AppEnvironment(mode: .uiTest(.watching)).data.search,
-        recents: RecentSearches(userID: AppUser.sample().id)
+        services: PreviewSamples.search,
+        recents: RecentSearches(userID: PreviewSamples.user.id)
     )
     SearchFilterMenu(options: model.options(for: filters), filters: $filters)
         .task {

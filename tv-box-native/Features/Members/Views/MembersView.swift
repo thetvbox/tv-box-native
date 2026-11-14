@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -68,6 +67,6 @@ struct MembersView: View {
 
 #Preview {
     NavigationStack {
-        MembersView(model: AppEnvironment(mode: .uiTest(.watching)).data.members.directory(for: AppUser.sample().id))
+        MembersView(model: PreviewSamples.directory)
     }
 }

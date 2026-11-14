@@ -1,6 +1,5 @@
 import SwiftUI
 import TVBoxActivity
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -55,7 +54,7 @@ struct ActivityFilterMenu: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.activity
     NavigationStack {
         Text("Activity")
             .toolbar {

@@ -221,8 +221,8 @@ private struct GenreBar: Identifiable {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members
-        .comparison(of: AppUser.sample().id, with: OfflineConstants.People.ada)
+    @Previewable @State var model = PreviewSamples.members
+        .comparison(of: PreviewSamples.user.id, with: OfflineConstants.People.ada)
     ScrollView {
         if let comparison = model.comparison {
             RatingsSideBySideChart(comparison: comparison, them: "ada")

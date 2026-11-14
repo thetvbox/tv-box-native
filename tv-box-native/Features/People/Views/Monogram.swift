@@ -73,5 +73,5 @@ struct PersonName: Equatable {
 }
 
 #Preview {
-    Monogram(name: PersonName(AppUser.sample()), size: PeopleViewConstants.rowMonogramSize)
+    Monogram(name: PersonName(PreviewSamples.user), size: PeopleViewConstants.rowMonogramSize)
 }

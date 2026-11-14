@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -117,10 +116,10 @@ struct HistorySection: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.profile
     @Previewable @State var order = HistoryOrder.recent
     @Previewable @State var filter = HistoryFilter()
-    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    let owner = PreviewSamples.owner
     NavigationStack {
         List { HistorySection(model: model, owner: owner, order: $order, filter: $filter) {} }
     }

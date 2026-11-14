@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -15,7 +14,6 @@ struct ProfileBody<Header: View>: View {
     @State private var filtering = false
     @State private var naming = false
     @State private var listName = ""
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
@@ -74,20 +72,16 @@ struct ProfileBody<Header: View>: View {
     }
 
     /// Segments like the App Store's, turning into a menu once the largest text sizes would squeeze five labels.
-    @ViewBuilder private var sectionPicker: some View {
-        let picker = Picker("Section", selection: $section) {
+    private var sectionPicker: some View {
+        Picker("Section", selection: $section) {
             Text("Diary").tag(ProfileSection.diary)
             Text("History").tag(ProfileSection.history)
             Text("Watchlist").tag(ProfileSection.watchlist)
             Text("Dropped").tag(ProfileSection.dropped)
             Text("Lists").tag(ProfileSection.lists)
         }
+        .adaptivePickerStyle()
         .accessibilityIdentifier(AccessibilityID.Profile.sections)
-        if typeSize.isAccessibilitySize {
-            picker.pickerStyle(.menu)
-        } else {
-            picker.pickerStyle(.segmented)
-        }
     }
 
     /// Opens a section from its stat; Finished clears the filters and orders by finish date, so the list starts with what was counted.
@@ -109,8 +103,8 @@ struct ProfileBody<Header: View>: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
-    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    @Previewable @State var model = PreviewSamples.profile
+    let owner = PreviewSamples.owner
     NavigationStack {
         ProfileBody(model: model, owner: owner) {
             Text(verbatim: "@\(owner.member.username)")

@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -89,7 +88,7 @@ struct HistoryFilterSheet: View {
 #Preview {
     @Previewable @State var filter = HistoryFilter()
     HistoryFilterSheet(
-        model: AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id),
+        model: PreviewSamples.profile,
         filter: $filter
     )
 }

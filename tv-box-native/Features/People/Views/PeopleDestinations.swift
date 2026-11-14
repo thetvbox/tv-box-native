@@ -52,9 +52,9 @@ private struct PeopleDestination: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
         NavigationLink("Members", value: PeopleRoute.members)
-            .peopleDestinations(user: AppUser.sample(), data: environment.data)
+            .peopleDestinations(user: PreviewSamples.user, data: environment.data)
     }
 }

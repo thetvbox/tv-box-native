@@ -152,8 +152,8 @@ struct HomeView: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
-    let user = AppUser.sample()
+    let environment = PreviewSamples.environment()
+    let user = PreviewSamples.user
     HomeView(
         user: user,
         model: environment.data.members.home(for: user.id),

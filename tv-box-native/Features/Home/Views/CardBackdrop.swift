@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxHome
 
@@ -49,7 +48,7 @@ struct CardBackdrop: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.home
     VStack {
         if let card = model.cards.first {
             CardBackdrop(card: card)

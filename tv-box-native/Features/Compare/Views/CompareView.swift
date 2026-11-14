@@ -112,13 +112,9 @@ private struct CompareHeader: View {
 /// The two headline numbers: how well your shared ratings match, as a gauge, and how many shows you both rated.
 private struct CompareStats: View {
     let comparison: RatingComparison
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-        layout {
+        AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
             tile("Taste Match", spoken: comparison.matchPercent.map { Text("\($0)%") } ?? Text("No match yet")) {
                 if let match = comparison.matchPercent {
                     Gauge(value: Double(match), in: 0...Double(CompareViewConstants.percent)) {
@@ -222,8 +218,8 @@ private struct SharedShowRow: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
-        CompareView(member: MemberRoute(id: UUID(), username: "ada"), user: AppUser.sample(), data: environment.data)
+        CompareView(member: MemberRoute(id: UUID(), username: "ada"), user: PreviewSamples.user, data: environment.data)
     }
 }

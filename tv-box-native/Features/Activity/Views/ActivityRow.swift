@@ -1,6 +1,5 @@
 import SwiftUI
 import TVBoxActivity
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -178,7 +177,7 @@ struct PersonActions: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.activity
     NavigationStack {
         List {
             ForEach(model.days.flatMap(\.items)) { item in
@@ -190,7 +189,7 @@ struct PersonActions: View {
 }
 
 #Preview("Long-press menus") {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.activity
     VStack {
         if let item = model.days.first?.items.first {
             Menu("Row Menu") { ActivityPersonMenu(item: item, model: model) }

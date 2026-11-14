@@ -110,5 +110,5 @@ struct RootView: View {
 }
 
 #Preview {
-    RootView(environment: AppEnvironment(mode: .uiTest(.signedOut)))
+    RootView(environment: PreviewSamples.environment(.signedOut))
 }

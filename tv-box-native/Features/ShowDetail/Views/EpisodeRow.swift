@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -85,12 +84,7 @@ struct EpisodeRow: View {
 }
 
 #Preview {
-    @Previewable @State var model = ShowDetailModel(
-        showID: OfflineConstants.Watching.severance,
-        user: AppUser.sample(),
-        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
-        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
-    )
+    @Previewable @State var model = PreviewSamples.showDetail()
     List {
         ForEach(model.selectedSeasonDetail?.episodes ?? []) { episode in
             EpisodeRow(episode: episode, isWatched: false, hasAired: model.hasAired(episode), airDate: model.airDate(of: episode)) {}

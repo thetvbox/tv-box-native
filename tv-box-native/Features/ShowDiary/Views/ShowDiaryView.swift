@@ -158,10 +158,10 @@ private struct DiaryEpisodeRow: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
         ShowDiaryView(
-            member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username),
+            member: PreviewSamples.route,
             show: ShowRoute(id: 0, name: "Severance", posterPath: nil),
             data: environment.data
         )

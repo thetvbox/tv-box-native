@@ -8,10 +8,10 @@ struct AppearancePicker: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingMedium))
-            : AnyLayout(HStackLayout(alignment: .top))
-        layout {
+        AdaptiveStack(
+            regular: HStackLayout(alignment: .top),
+            accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingMedium)
+        ) {
             ForEach(AppearancePreference.allCases) { choice in
                 option(choice)
             }
@@ -25,10 +25,7 @@ struct AppearancePicker: View {
         return Button {
             store.choose(choice)
         } label: {
-            let label = typeSize.isAccessibilitySize
-                ? AnyLayout(HStackLayout(spacing: Metrics.spacingMedium))
-                : AnyLayout(VStackLayout(spacing: Metrics.spacingXSmall))
-            label {
+            AdaptiveStack(regular: VStackLayout(spacing: Metrics.spacingXSmall), accessible: HStackLayout(spacing: Metrics.spacingMedium)) {
                 ScreenThumbnail(choice: choice)
                     .overlay {
                         RoundedRectangle(cornerRadius: SettingsViewConstants.thumbnailCornerRadius, style: .continuous)

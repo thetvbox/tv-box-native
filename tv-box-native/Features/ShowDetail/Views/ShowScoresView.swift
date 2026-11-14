@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
@@ -7,7 +6,6 @@ import TVBoxShowDetail
 /// The member's own star rating, then the group's average and the critics' scores side by side.
 struct ShowScoresView: View {
     let model: ShowDetailModel
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
@@ -20,11 +18,7 @@ struct ShowScoresView: View {
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.rating)
             }
             if !scores.isEmpty {
-                if typeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: Metrics.spacingSmall) { scoreViews }
-                } else {
-                    HStack(alignment: .top, spacing: Metrics.spacingLarge) { scoreViews }
-                }
+                AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingLarge)) { scoreViews }
             }
         }
     }
@@ -68,12 +62,7 @@ private struct Score {
 }
 
 #Preview {
-    @Previewable @State var model = ShowDetailModel(
-        showID: OfflineConstants.Watching.severance,
-        user: AppUser.sample(),
-        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
-        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
-    )
+    @Previewable @State var model = PreviewSamples.showDetail()
     ShowScoresView(model: model)
         .padding()
     .task { await model.load() }

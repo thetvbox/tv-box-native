@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -50,6 +49,6 @@ struct ListsShelf: View {
 #Preview {
     let lists = OfflineGroupSeeds.lists(now: .now).lists.map { ShowListSummary(list: $0, itemCount: 4) }
     NavigationStack {
-        ListsShelf(lists: lists, owner: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username))
+        ListsShelf(lists: lists, owner: PreviewSamples.route)
     }
 }

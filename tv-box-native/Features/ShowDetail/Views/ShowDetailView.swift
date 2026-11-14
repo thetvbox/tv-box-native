@@ -281,8 +281,8 @@ private extension View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.ready))
-    let user = AppUser.sample()
+    let environment = PreviewSamples.environment(.ready)
+    let user = PreviewSamples.user
     let severanceID = 95_396
     NavigationStack {
         ShowDetailView(

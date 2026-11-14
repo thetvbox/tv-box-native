@@ -6,13 +6,9 @@ import TVBoxNotifications
 /// One notification: who, what, when, an unread dot, and the show's poster; at the largest text sizes the words get the full width.
 struct NotificationRow: View {
     let notification: AppNotification
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-        layout {
+        AdaptiveStack {
             HStack(spacing: Metrics.spacingSmall) {
                 Circle()
                     .fill(Palette.accent)

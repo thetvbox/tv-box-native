@@ -81,8 +81,8 @@ struct WatchlistGridView: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
-        WatchlistGridView(library: environment.data.members.library(for: AppUser.sample().id))
+        WatchlistGridView(library: environment.data.members.library(for: PreviewSamples.user.id))
     }
 }

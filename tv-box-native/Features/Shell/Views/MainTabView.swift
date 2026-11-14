@@ -98,5 +98,5 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView(user: AppUser.sample(), environment: AppEnvironment(mode: .uiTest(.ready)))
+    MainTabView(user: PreviewSamples.user, environment: PreviewSamples.environment(.ready))
 }

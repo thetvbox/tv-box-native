@@ -116,13 +116,9 @@ private struct MemberActions: View {
     let directory: MembersModel
     let onFollowChange: () async -> Void
     let onCompare: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-        layout {
+        AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
             FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
                 Task {
                     if directory.isFollowing(member) {
@@ -149,8 +145,8 @@ private struct MemberActions: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
-        MemberProfileView(route: MemberRoute(id: UUID(), username: "ada"), user: AppUser.sample(), data: environment.data)
+        MemberProfileView(route: MemberRoute(id: UUID(), username: "ada"), user: PreviewSamples.user, data: environment.data)
     }
 }

@@ -10,7 +10,6 @@ struct ProfileHeader: View {
     let followingCount: Int
     let onFollowers: () -> Void
     let onFollowing: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
@@ -24,10 +23,7 @@ struct ProfileHeader: View {
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
-            let counts = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: Metrics.spacingTiny))
-                : AnyLayout(HStackLayout(spacing: Metrics.spacingLarge))
-            counts {
+            AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingLarge), accessible: VStackLayout(spacing: Metrics.spacingTiny)) {
                 count(followerCount, label: "^[\(followerCount) Follower](inflect: true)", action: onFollowers)
                     .accessibilityIdentifier(AccessibilityID.Profile.followers)
                 count(followingCount, label: "\(followingCount) Following", action: onFollowing)
@@ -52,7 +48,7 @@ struct ProfileHeader: View {
 
 #Preview {
     List {
-        let user = AppUser.sample()
+        let user = PreviewSamples.user
         ProfileHeader(
             name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1, onFollowers: {}, onFollowing: {}
         )

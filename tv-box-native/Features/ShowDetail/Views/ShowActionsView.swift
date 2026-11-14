@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
@@ -11,11 +10,10 @@ struct ShowActionsView: View {
 
     var body: some View {
         GlassEffectContainer(spacing: Metrics.spacingXSmall) {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Metrics.spacingXSmall) { buttons }
-            } else {
-                HStack(spacing: Metrics.spacingXSmall) { buttons }
-            }
+            AdaptiveStack(
+                regular: HStackLayout(spacing: Metrics.spacingXSmall),
+                accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingXSmall)
+            ) { buttons }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: model.isOnWatchlist)
         .sensoryFeedback(.impact(weight: .light), trigger: model.tracking.isNowWatching)
@@ -104,12 +102,7 @@ private struct ActionLabel: View {
 }
 
 #Preview {
-    @Previewable @State var model = ShowDetailModel(
-        showID: OfflineConstants.Watching.severance,
-        user: AppUser.sample(),
-        library: AppEnvironment(mode: .uiTest(.watching)).data.members.library(for: AppUser.sample().id),
-        services: AppEnvironment(mode: .uiTest(.watching)).data.showDetail
-    )
+    @Previewable @State var model = PreviewSamples.showDetail()
     ShowActionsView(model: model) {}
         .padding()
     .task { await model.load() }

@@ -28,8 +28,8 @@ struct SearchView: View {
     }
 
     /// What a browse depends on: the filters, whether the member is typing instead, and retries.
-    private var browseKey: [String] {
-        filters.map(\.id) + [routes.searchQuery.isEmpty ? "browsing" : "typing", String(attempt)]
+    private var browseKey: BrowseKey {
+        BrowseKey(filterIDs: filters.map(\.id), isTyping: !routes.searchQuery.isEmpty, attempt: attempt)
     }
 
     var body: some View {
@@ -63,7 +63,7 @@ struct SearchView: View {
         }
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
-        .task(id: [routes.searchQuery, String(attempt)]) { await model.search(routes.searchQuery) }
+        .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
             await model.browse(filters)
@@ -221,7 +221,26 @@ struct SearchView: View {
     }
 }
 
+private struct BrowseKey: Equatable {
+    let filterIDs: [String]
+    let isTyping: Bool
+    let attempt: Int
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.filterIDs == rhs.filterIDs && lhs.isTyping == rhs.isTyping && lhs.attempt == rhs.attempt
+    }
+}
+
+private struct SearchKey: Equatable {
+    let query: String
+    let attempt: Int
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.query == rhs.query && lhs.attempt == rhs.attempt
+    }
+}
+
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.ready))
-    SearchView(user: AppUser.sample(), data: environment.data, routes: environment.routes)
+    let environment = PreviewSamples.environment(.ready)
+    SearchView(user: PreviewSamples.user, data: environment.data, routes: environment.routes)
 }

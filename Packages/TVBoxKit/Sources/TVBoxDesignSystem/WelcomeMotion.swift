@@ -25,4 +25,12 @@ nonisolated enum WelcomeMotion {
         let point = restingPoints[index]
         return !((point.x == 0 || point.x == 1) && (point.y == 0 || point.y == 1))
     }
+
+    /// Color set names in the design system's asset catalog.
+    enum Asset {
+        static let base = "WelcomeBase"
+        static let blue = "WelcomeGlowBlue"
+        static let violet = "WelcomeGlowViolet"
+        static let teal = "WelcomeGlowTeal"
+    }
 }

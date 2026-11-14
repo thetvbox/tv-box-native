@@ -36,14 +36,14 @@ struct SearchPosterMenu: View {
 
 #Preview {
     @Previewable @State var model = SearchModel(
-        services: AppEnvironment(mode: .uiTest(.watching)).data.search,
-        recents: RecentSearches(userID: AppUser.sample().id)
+        services: PreviewSamples.search,
+        recents: RecentSearches(userID: PreviewSamples.user.id)
     )
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     VStack {
         if let show = model.trending.first {
             Menu(show.name) {
-                let user = AppUser.sample()
+                let user = PreviewSamples.user
                 SearchPosterMenu(show: show, library: environment.data.members.library(for: user.id), userID: user.id)
             }
         }

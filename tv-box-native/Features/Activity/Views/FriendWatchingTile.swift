@@ -1,6 +1,5 @@
 import SwiftUI
 import TVBoxActivity
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
@@ -61,7 +60,7 @@ struct FriendWatchingTile: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.activity(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.activity
     NavigationStack {
         HStack(alignment: .top) {
             ForEach(model.watching) { entry in

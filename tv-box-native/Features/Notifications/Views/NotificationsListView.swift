@@ -96,10 +96,10 @@ struct NotificationsListView: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NotificationsListView(
         notifications: environment.notifications,
-        user: AppUser.sample(),
+        user: PreviewSamples.user,
         data: environment.data,
         routes: environment.routes
     )

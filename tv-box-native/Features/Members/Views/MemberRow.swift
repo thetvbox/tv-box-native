@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -8,8 +7,6 @@ import TVBoxSocial
 struct MemberRow: View {
     let member: Member
     let model: MembersModel
-
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
@@ -21,10 +18,7 @@ struct MemberRow: View {
     }
 
     private var content: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-        return layout {
+        AdaptiveStack {
             Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize, textStyle: .subheadline)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(PersonName(member).full)
@@ -84,7 +78,7 @@ struct MemberRow: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.directory(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.directory
     List {
         ForEach(model.members) { MemberRow(member: $0, model: model) }
     }

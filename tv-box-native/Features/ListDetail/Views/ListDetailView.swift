@@ -188,8 +188,8 @@ private struct ListShowTile: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
-    let user = AppUser.sample()
+    let environment = PreviewSamples.environment()
+    let user = PreviewSamples.user
     NavigationStack {
         ListDetailView(
             route: ListRoute(id: UUID(), owner: MemberRoute(id: user.id, username: user.username), name: "Weekend Binges"),

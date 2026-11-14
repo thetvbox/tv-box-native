@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
@@ -128,8 +127,8 @@ private struct ListRow: View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.profile(for: AppUser.sample().id)
-    let owner = ProfileOwner(member: MemberRoute(id: AppUser.sample().id, username: AppUser.sample().username), isYou: true)
+    @Previewable @State var model = PreviewSamples.profile
+    let owner = PreviewSamples.owner
     NavigationStack {
         List {
             WatchlistSection(model: model, owner: owner)

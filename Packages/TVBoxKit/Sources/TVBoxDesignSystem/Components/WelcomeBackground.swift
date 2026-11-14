@@ -30,10 +30,10 @@ public struct WelcomeBackground: View {
     }
 
     private var colors: [Color] {
-        let base = Color("WelcomeBase", bundle: .module)
-        let blue = Color("WelcomeGlowBlue", bundle: .module)
-        let violet = Color("WelcomeGlowViolet", bundle: .module)
-        let teal = Color("WelcomeGlowTeal", bundle: .module)
+        let base = Color(WelcomeMotion.Asset.base, bundle: .module)
+        let blue = Color(WelcomeMotion.Asset.blue, bundle: .module)
+        let violet = Color(WelcomeMotion.Asset.violet, bundle: .module)
+        let teal = Color(WelcomeMotion.Asset.teal, bundle: .module)
         return [blue, violet, teal, base, base, base, base, base, base]
     }
 

@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxHome
 
@@ -69,7 +68,7 @@ private extension View {
 }
 
 #Preview {
-    @Previewable @State var model = AppEnvironment(mode: .uiTest(.watching)).data.members.home(for: AppUser.sample().id)
+    @Previewable @State var model = PreviewSamples.home
     @Previewable @Namespace var zoom
     let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, hide: { _ in })
     NavigationStack {

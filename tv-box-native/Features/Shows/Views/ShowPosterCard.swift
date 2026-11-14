@@ -29,8 +29,8 @@ struct ShowPosterCard: View {
 
 #Preview {
     @Previewable @State var model = SearchModel(
-        services: AppEnvironment(mode: .uiTest(.watching)).data.search,
-        recents: RecentSearches(userID: AppUser.sample().id)
+        services: PreviewSamples.search,
+        recents: RecentSearches(userID: PreviewSamples.user.id)
     )
     ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth))]) {

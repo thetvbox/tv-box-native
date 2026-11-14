@@ -9,16 +9,12 @@ struct ShowRow: View {
     let detail: Text
     var spokenDetail: Text?
     var rating: Double?
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Metrics.spacingSmall) {
             PosterImage(path: posterPath, size: .w154, compact: true)
                 .frame(width: ProfileViewConstants.rowPosterWidth)
-            let text = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny))
-                : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-            text {
+            AdaptiveStack(accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)) {
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(name)
                         .font(.body.weight(.semibold))

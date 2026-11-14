@@ -13,7 +13,6 @@ struct ActivityView: View {
     let bell: NotificationsBellButton
     @State private var stack: PeopleStack
     @Namespace private var zoom
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(user: AppUser, model: ActivityModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
         self.user = user
@@ -137,18 +136,15 @@ struct ActivityView: View {
     }
 
     /// Following and Everyone as segments, like Phone's All and Missed, turning into a menu at the largest text sizes.
-    @ViewBuilder private var scopePicker: some View {
-        let picker = Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
+    private var scopePicker: some View {
+        Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
+        .adaptivePickerStyle()
+        .fixedSize()
         .sensoryFeedback(.selection, trigger: model.scope)
-        if typeSize.isAccessibilitySize {
-            picker.pickerStyle(.menu)
-        } else {
-            picker.pickerStyle(.segmented).fixedSize()
-        }
     }
 
     private var saveErrorShown: Binding<Bool> {
@@ -250,8 +246,8 @@ private struct ActivityPlaceholder: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
-    let user = AppUser.sample()
+    let environment = PreviewSamples.environment()
+    let user = PreviewSamples.user
     ActivityView(
         user: user,
         model: environment.data.members.activity(for: user.id),

@@ -61,8 +61,8 @@ private final class SheetPath {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
-    let user = AppUser.sample()
+    let environment = PreviewSamples.environment()
+    let user = PreviewSamples.user
     let members = environment.data.members.directory(for: user.id)
     FollowListSheet(list: .followers, people: members.members, members: members, user: user, data: environment.data)
         .task { await members.load() }

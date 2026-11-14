@@ -5,13 +5,9 @@ import TVBoxDesignSystem
 /// The top of Settings, like the Apple Account row in iOS Settings: a monogram, the member's name, and their username.
 struct AccountHeader: View {
     let user: AppUser
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
-            : AnyLayout(HStackLayout(spacing: Metrics.spacingMedium))
-        layout {
+        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingMedium)) {
             Monogram(name: name, size: SettingsViewConstants.monogramSize)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(name.full)
@@ -29,5 +25,5 @@ struct AccountHeader: View {
 }
 
 #Preview {
-    List { AccountHeader(user: AppUser.sample()) }
+    List { AccountHeader(user: PreviewSamples.user) }
 }

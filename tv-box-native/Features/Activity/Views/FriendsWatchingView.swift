@@ -46,8 +46,8 @@ struct FriendsWatchingView: View {
 }
 
 #Preview {
-    let environment = AppEnvironment(mode: .uiTest(.watching))
+    let environment = PreviewSamples.environment()
     NavigationStack {
-        FriendsWatchingView(model: environment.data.members.activity(for: AppUser.sample().id))
+        FriendsWatchingView(model: environment.data.members.activity(for: PreviewSamples.user.id))
     }
 }
