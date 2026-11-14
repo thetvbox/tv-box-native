@@ -69,4 +69,18 @@ struct ShowDetailLibraryTests {
         #expect(model.lists.isEmpty)
         #expect(model.errorMessage != nil)
     }
+
+    @Test func listsThatFailToLoadSaySoInsteadOfLookingEmptyAndLoadAgain() async {
+        let harness = ShowDetailHarness()
+        harness.lists.failure = TestError()
+
+        let model = await harness.loadedModel()
+
+        #expect(model.listsError != nil)
+
+        harness.lists.failure = nil
+        await model.loadLists()
+
+        #expect(model.listsError == nil)
+    }
 }

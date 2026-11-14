@@ -44,7 +44,16 @@ struct ProviderPickerSheet: View {
                 }
             }
             .overlay {
-                if model.providerChoices.isEmpty {
+                if let message = model.providerChoicesError {
+                    ContentUnavailableView {
+                        Label("Couldn't Load Services", systemImage: AppSymbols.warning)
+                    } description: {
+                        Text(message)
+                    } actions: {
+                        Button("Try Again") { Task { await model.loadProviderChoices() } }
+                            .buttonStyle(.glass)
+                    }
+                } else if model.providerChoices.isEmpty {
                     ProgressView()
                 } else if choices.isEmpty {
                     ContentUnavailableView.search(text: filter)

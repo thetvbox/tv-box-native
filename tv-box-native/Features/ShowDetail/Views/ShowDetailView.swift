@@ -7,7 +7,6 @@ import TVBoxShowDetail
 /// One show: a stretchy hero, quick actions, ratings, progress, rewatches, where it streams, and every episode by season.
 struct ShowDetailView: View {
     let route: ShowRoute
-    private let undo: UndoSlot
     @State private var model: ShowDetailModel
     @State private var prompt: DatePrompt?
     @State private var showingProviders = false
@@ -17,7 +16,6 @@ struct ShowDetailView: View {
 
     init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
         self.route = route
-        undo = library.undo
         _model = State(initialValue: ShowDetailModel(showID: route.id, user: user, library: library, services: services))
     }
 
@@ -67,10 +65,19 @@ struct ShowDetailView: View {
             Text(message)
         }
         .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
-        .undoToast(undo)
     }
 
     @ViewBuilder private var loadedRows: some View {
+        if let message = model.partError {
+            VStack(spacing: Metrics.spacingSmall) {
+                ErrorText(message: message)
+                Button("Try Again") { Task { await model.retryParts() } }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.ShowDetail.retryParts)
+            }
+            .frame(maxWidth: .infinity)
+            .detailRow()
+        }
         VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
             ShowActionsView(model: model) { showingLists = true }
             overview
@@ -127,6 +134,7 @@ struct ShowDetailView: View {
                     Task { await model.selectSeason(number) }
                 }
                 .buttonStyle(.glass)
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.retrySeason)
             }
             .detailRow()
         } else {

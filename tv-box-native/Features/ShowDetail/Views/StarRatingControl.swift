@@ -9,7 +9,7 @@ struct StarRatingControl: View {
     var font: Font = .title2
     let onChange: (Double?) -> Void
     @State private var width: CGFloat = 0
-    @State private var dragRating: Double?
+    @GestureState private var dragRating: Double?
 
     var body: some View {
         HStack(spacing: ShowDetailViewConstants.starSpacing) {
@@ -20,7 +20,11 @@ struct StarRatingControl: View {
         .font(font)
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .gesture(drag)
+        .onTapGesture { location in
+            let chosen = ratingAt(location.x)
+            onChange(chosen == rating ? nil : chosen)
+        }
+        .simultaneousGesture(slide)
         .sensoryFeedback(.selection, trigger: dragRating)
         .accessibilityElement()
         .accessibilityLabel(label)
@@ -31,15 +35,21 @@ struct StarRatingControl: View {
         }
     }
 
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { dragRating = ratingAt($0.location.x) }
-            .onEnded { value in
-                let chosen = ratingAt(value.location.x)
-                let isTap = abs(value.translation.width) < ShowDetailViewConstants.ratingTapSlop
-                dragRating = nil
-                onChange(isTap && chosen == rating ? nil : chosen)
+    /// A sideways slide sets the rating as it goes; a vertical one belongs to the page's scrolling, and a cancelled one rates nothing.
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: ShowDetailViewConstants.ratingTapSlop)
+            .updating($dragRating) { value, state, _ in
+                guard isSideways(value) else { return }
+                state = ratingAt(value.location.x)
             }
+            .onEnded { value in
+                guard isSideways(value) else { return }
+                onChange(ratingAt(value.location.x))
+            }
+    }
+
+    private func isSideways(_ value: DragGesture.Value) -> Bool {
+        abs(value.translation.width) > abs(value.translation.height)
     }
 
     private func ratingAt(_ position: CGFloat) -> Double {

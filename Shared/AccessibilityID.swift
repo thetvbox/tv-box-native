@@ -132,6 +132,8 @@ enum AccessibilityID {
         static let seasonRating = "show-detail.season-rating"
         static let newList = "show-detail.new-list"
         static let retry = "show-detail.retry"
+        static let retryParts = "show-detail.retry-parts"
+        static let retrySeason = "show-detail.retry-season"
 
         /// The watched checkmark of one episode, such as `show-detail.episode.1x3`.
         static func episode(season: Int, number: Int) -> String {
@@ -185,6 +187,9 @@ enum AccessibilityID {
         static let appLock = "settings.app-lock"
         static let notifications = "settings.notifications"
         static let signOut = "settings.sign-out"
+        static let addPasskey = "settings.add-passkey"
+        static let deleteAccount = "settings.delete-account"
+        static let confirmDelete = "settings.confirm-delete"
         static let whatsNew = "settings.whats-new"
         static let whatsNewContinue = "settings.whats-new.continue"
         static let credits = "settings.credits"

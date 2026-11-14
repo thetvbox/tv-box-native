@@ -25,7 +25,7 @@ extension ShowDetailModel {
 
     /// Marks every aired episode of the selected season watched.
     public func markSeasonWatched(on date: WatchDate) async {
-        let aired = (selectedSeasonDetail?.episodes ?? []).filter { hasAired($0) }
+        let aired = airedForBulk(selectedSeasonDetail?.episodes ?? [])
         await mark(aired, on: date, undoMessage: markedMessage(aired.count))
     }
 
@@ -41,10 +41,30 @@ extension ShowDetailModel {
         let numbers = realSeasons.map(\.seasonNumber)
         do {
             let seasons = try await loadSeasons(numbers)
-            let aired = seasons.flatMap(\.episodes).filter { hasAired($0) }
+            let aired = airedForBulk(seasons.flatMap(\.episodes))
             await mark(aired, on: date, undoMessage: markedMessage(aired.count))
         } catch {
             errorMessage = String(localized: "Couldn't load every season's episodes. Try again.", bundle: .module)
+        }
+    }
+
+    /// What a bulk mark covers: an undated episode counts only once something after it aired, as TMDB lists unaired ones undated.
+    func airedForBulk(_ episodes: [TmdbEpisode]) -> [TmdbEpisode] {
+        let ordered = episodes.sorted { ($0.seasonNumber, $0.episodeNumber) < ($1.seasonNumber, $1.episodeNumber) }
+        guard ordered.contains(where: { airDate(of: $0) != nil }) else { return ordered }
+        let lastAired = ordered.lastIndex { airDate(of: $0) != nil && hasAired($0) }
+        return ordered.indices.filter { index in
+            let episode = ordered[index]
+            guard airDate(of: episode) == nil else { return hasAired(episode) }
+            return lastAired.map { index < $0 } == true || laterSeasonHasAired(after: episode.seasonNumber)
+        }
+        .map { ordered[$0] }
+    }
+
+    private func laterSeasonHasAired(after season: Int) -> Bool {
+        realSeasons.contains { summary in
+            guard summary.seasonNumber > season, let airDate = summary.airDate else { return false }
+            return !AirDates.isFuture(airDate, now: services.now())
         }
     }
 

@@ -19,9 +19,20 @@ struct ListPickerSheet: View {
                     row(summary)
                 }
                 .accessibilityAddTraits(model.isOnList(summary.list.id) ? .isSelected : [])
+                .disabled(model.listsError != nil)
             }
             .overlay {
-                if model.lists.isEmpty {
+                if let message = model.listsError {
+                    ContentUnavailableView {
+                        Label("Couldn't Load Your Lists", systemImage: AppSymbols.warning)
+                    } description: {
+                        Text(message)
+                    } actions: {
+                        Button("Try Again") { Task { await model.loadLists() } }
+                            .buttonStyle(.glass)
+                    }
+                    .background(.background)
+                } else if model.lists.isEmpty {
                     ContentUnavailableView(
                         "No Lists Yet",
                         systemImage: ShowDetailViewConstants.Symbol.emptyLists,
@@ -44,6 +55,11 @@ struct ListPickerSheet: View {
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.newList)
                 }
             }
+            .alert("Couldn't Save", isPresented: errorShown, presenting: model.errorMessage) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
+            }
             .alert("New List", isPresented: $naming) {
                 TextField("Name", text: $newName)
                 Button("Cancel", role: .cancel) {}
@@ -53,6 +69,11 @@ struct ListPickerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// Failed changes show here, since the page's own alert can't appear over this sheet.
+    private var errorShown: Binding<Bool> {
+        Binding(get: { model.errorMessage != nil }, set: { shown in if !shown { model.dismissError() } })
     }
 
     private func row(_ summary: ShowListSummary) -> some View {

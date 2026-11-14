@@ -104,6 +104,38 @@ struct ShowDetailEpisodeTests {
         #expect(harness.library.undo.current?.message == "Marked 4 episodes watched")
     }
 
+    @Test func markingEverythingLeavesOutUndatedEpisodesAfterTheLastOneThatAired() async {
+        let harness = ShowDetailHarness()
+        let announced = TmdbFixtures.seasonDetail(season: 2, episodes: [
+            TmdbFixtures.episode(season: 2, number: 1, airDate: "2025-01-17"),
+            TmdbFixtures.episode(season: 2, number: 2, airDate: "2027-01-24"),
+            TmdbFixtures.episode(season: 2, number: 3, airDate: nil)
+        ])
+        harness.tmdb.configure { $0.seasons[ShowDetailHarness.showID]?[2] = announced }
+        let model = await harness.loadedModel()
+
+        await model.markAllWatched(on: .unknown)
+
+        #expect(!model.watchedKeys.contains(EpisodeKey(season: 2, episode: 3)))
+        #expect(model.watchedKeys.contains(EpisodeKey(season: 1, episode: 3)))
+        #expect(model.watchedKeys.count == 4)
+    }
+
+    @Test func aShowWithNoDatesAtAllMarksEveryEpisode() async {
+        let harness = ShowDetailHarness()
+        let undated = TmdbFixtures.seasonDetail(season: 2, episodes: [
+            TmdbFixtures.episode(season: 2, number: 1, airDate: nil),
+            TmdbFixtures.episode(season: 2, number: 2, airDate: nil)
+        ])
+        harness.tmdb.configure { $0.seasons[ShowDetailHarness.showID]?[2] = undated }
+        let model = await harness.loadedModel()
+        await model.selectSeason(2)
+
+        await model.markSeasonWatched(on: .now)
+
+        #expect(harness.watched.upserted.last?.count == 2)
+    }
+
     @Test func markingEverythingWhenASeasonWontLoadChangesNothing() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()

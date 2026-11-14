@@ -82,6 +82,31 @@ struct ShowDetailLoadingTests {
         #expect(model.phase == .loaded)
         #expect(model.seasonRatings.isEmpty)
         #expect(model.streamingOverride == nil)
+        #expect(model.partError != nil)
+    }
+
+    @Test func progressThatFailsToLoadSaysSoAndLoadsAgainOnRetry() async {
+        let harness = ShowDetailHarness()
+        harness.watch(season: 1, episode: 1)
+        harness.watched.failure = TestError()
+
+        let model = await harness.loadedModel()
+
+        #expect(model.phase == .loaded)
+        #expect(model.partError != nil)
+        #expect(model.watchedKeys.isEmpty)
+
+        harness.watched.failure = nil
+        await model.retryParts()
+
+        #expect(model.partError == nil)
+        #expect(model.watchedKeys == [EpisodeKey(season: 1, episode: 1)])
+    }
+
+    @Test func aShowThatLoadsWholeHasNoPartError() async {
+        let model = await ShowDetailHarness().loadedModel()
+
+        #expect(model.partError == nil)
     }
 
     @Test func airDatesPreferTVmazeAndUnknownDatesCountAsAired() async throws {

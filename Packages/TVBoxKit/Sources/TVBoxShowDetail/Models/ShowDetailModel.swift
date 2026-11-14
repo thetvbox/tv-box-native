@@ -23,6 +23,11 @@ public final class ShowDetailModel {
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
     public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
     public internal(set) var errorMessage: String?
+    /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
+    public internal(set) var partError: String?
+    /// Why the member's lists, or which of them hold this show, didn't load, so the list picker doesn't guess.
+    public internal(set) var listsError: String?
+    public internal(set) var providerChoicesError: String?
 
     @ObservationIgnored let user: AppUser
     @ObservationIgnored let library: UserLibrary
@@ -119,7 +124,8 @@ public final class ShowDetailModel {
             phase = .failed
             return
         }
-        if library.watched.phase(forShow: showID) != .loaded { await library.watched.load(showID: showID) }
+        partError = nil
+        await loadProgress()
         phase = .loaded
         let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
         selectedSeason = opening
@@ -132,6 +138,31 @@ public final class ShowDetailModel {
             group.addTask { await self.loadLists() }
             group.addTask { await self.syncSeasonSplits() }
         }
+    }
+
+    /// Loads again whatever part of the page failed, leaving what already loaded alone.
+    public func retryParts() async {
+        partError = nil
+        await withDiscardingTaskGroup { group in
+            group.addTask { await self.loadProgress() }
+            group.addTask { await self.loadRatings() }
+            group.addTask { await self.loadStreaming() }
+        }
+    }
+
+    /// The member's watched episodes for this show, kept when another screen already loaded them.
+    func loadProgress() async {
+        guard library.watched.phase(forShow: showID) != .loaded else { return }
+        await library.watched.load(showID: showID)
+        if library.watched.phase(forShow: showID) == .failed {
+            notePartFailure(library.watched.errorMessage)
+        }
+    }
+
+    /// Keeps the first part failure's message, since one retry reloads them all.
+    func notePartFailure(_ message: String?) {
+        guard partError == nil, !Task.isCancelled else { return }
+        partError = message ?? String(localized: "Some of this show didn't load.", bundle: .module)
     }
 
     /// Shows a season, loading its episodes the first time.
@@ -186,12 +217,20 @@ public final class ShowDetailModel {
             seasonRatings = Dictionary(mine.map { ($0.seasonNumber, $0) }) { first, _ in first }
         } catch {
             logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
+            notePartFailure(DataError.message(for: error))
         }
     }
 
-    private func loadLists() async {
+    /// The member's lists and which of them already hold this show.
+    public func loadLists() async {
+        listsError = nil
         if library.lists.phase.needsLoad { await library.lists.load() }
+        guard library.lists.phase != .failed else {
+            listsError = library.lists.errorMessage
+            return
+        }
         await library.lists.loadMembership(showID: showID)
+        listsError = library.lists.errorMessage
     }
 
     /// Shows a failed change's message, if the change failed.

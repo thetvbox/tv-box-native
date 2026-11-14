@@ -11,6 +11,7 @@ extension ShowDetailModel {
             streamingOverride = try await services.overrides.fetch(showID: showID)
         } catch {
             logger.error("Streaming override failed to load: \(error.localizedDescription, privacy: .public)")
+            notePartFailure(DataError.message(for: error))
         }
         provider = await resolved[showID]
     }
@@ -18,13 +19,14 @@ extension ShowDetailModel {
     /// Every provider in the member's region, most popular first, to pick the right one from.
     public func loadProviderChoices() async {
         guard providerChoices.isEmpty else { return }
+        providerChoicesError = nil
         do {
             let region = services.region
             providerChoices = try await services.tmdb.allTvProviders(region: region)
                 .sorted { $0.priority(in: region) < $1.priority(in: region) }
                 .map { ProviderChoice(id: $0.providerID, name: $0.providerName, logoPath: $0.logoPath) }
         } catch {
-            errorMessage = DataError.message(for: error)
+            providerChoicesError = DataError.message(for: error)
         }
     }
 

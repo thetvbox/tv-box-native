@@ -25,7 +25,14 @@ struct ShowDetailStreamingTests {
         await model.loadProviderChoices()
 
         #expect(model.providerChoices.isEmpty)
-        #expect(model.errorMessage != nil)
+        #expect(model.providerChoicesError != nil)
+        #expect(model.errorMessage == nil)
+
+        harness.tmdb.configure { $0.failure = nil }
+        await model.loadProviderChoices()
+
+        #expect(!model.providerChoices.isEmpty)
+        #expect(model.providerChoicesError == nil)
     }
 
     @Test func choosingAProviderOverridesTheBadgeAndClearingRestoresIt() async {

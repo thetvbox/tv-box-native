@@ -75,7 +75,7 @@ final class ShowDetailHarness {
         seasons: [
             TmdbFixtures.seasonSummary(number: 0, episodes: 2, name: "Specials"),
             TmdbFixtures.seasonSummary(number: 1, episodes: 3),
-            TmdbFixtures.seasonSummary(number: 2, episodes: 2),
+            TmdbFixtures.seasonSummary(number: 2, episodes: 2, airDate: "2025-01-17"),
             TmdbFixtures.seasonSummary(number: 3, episodes: 0)
         ],
         imdbID: "tt11280740",
