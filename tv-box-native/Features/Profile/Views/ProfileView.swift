@@ -13,7 +13,17 @@ struct ProfileView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var followList: FollowList?
+    @State private var stack: PeopleStack
     @Namespace private var zoom
+
+    init(user: AppUser, model: ProfileModel, members: MembersModel, data: DataServices, routes: AppRoutes) {
+        self.user = user
+        self.model = model
+        self.members = members
+        self.data = data
+        self.routes = routes
+        _stack = State(initialValue: PeopleStack(routes: routes, path: \.profilePath))
+    }
 
     var body: some View {
         @Bindable var routes = routes
@@ -25,6 +35,7 @@ struct ProfileView: View {
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
+        .environment(\.peopleStack, stack)
         .task { await model.load() }
         .sheet(item: $followList) { list in
             FollowListSheet(

@@ -98,6 +98,7 @@ private struct CompareHeader: View {
                 .frame(width: CompareViewConstants.monogramSize, height: CompareViewConstants.monogramSize)
                 .overlay { Circle().stroke(Palette.companion, lineWidth: CompareViewConstants.ringWidth) }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Text("You & @\(username)")
                 .font(.title3.weight(.semibold))
         }
@@ -117,9 +118,7 @@ private struct CompareStats: View {
             ? AnyLayout(VStackLayout(spacing: Metrics.spacingSmall))
             : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
         layout {
-            tile {
-                Text("Taste Match")
-            } value: {
+            tile("Taste Match", spoken: comparison.matchPercent.map { Text("\($0)%") } ?? Text("No match yet")) {
                 if let match = comparison.matchPercent {
                     Gauge(value: Double(match), in: 0...Double(CompareViewConstants.percent)) {
                         Text("Taste Match")
@@ -129,16 +128,13 @@ private struct CompareStats: View {
                     }
                     .gaugeStyle(.accessoryCircularCapacity)
                     .tint(Palette.accent)
-                    .accessibilityIdentifier(AccessibilityID.Compare.match)
                 } else {
-                    Text("—")
+                    Text(verbatim: "—")
                         .font(.title.weight(.bold))
-                        .accessibilityLabel(Text("No match yet"))
                 }
             }
-            tile {
-                Text("Shows in Common")
-            } value: {
+            .accessibilityIdentifier(AccessibilityID.Compare.match)
+            tile("Shows in Common", spoken: Text(comparison.shared.count, format: .number)) {
                 Text(comparison.shared.count, format: .number)
                     .font(.title.weight(.bold))
             }
@@ -146,9 +142,10 @@ private struct CompareStats: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func tile(@ViewBuilder title: () -> some View, @ViewBuilder value: () -> some View) -> some View {
+    /// A stat as one element for VoiceOver: its title, then its value in words.
+    private func tile(_ title: LocalizedStringKey, spoken: Text, @ViewBuilder value: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            title()
+            Text(title)
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
             value()
@@ -156,7 +153,9 @@ private struct CompareStats: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Metrics.spacingSmall)
         .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.controlCornerRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(spoken)
     }
 }
 

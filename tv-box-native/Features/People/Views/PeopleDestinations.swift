@@ -25,7 +25,7 @@ private struct PeopleDestination: View {
         case .show(let show):
             showDetail(show)
         case .members:
-            MembersView(model: data.members.directory(for: user.id), undo: data.members.library(for: user.id).undo)
+            MembersView(model: data.members.directory(for: user.id))
         case .member(let member):
             MemberProfileView(route: member, user: user, data: data)
         case .diary(let member, let show):

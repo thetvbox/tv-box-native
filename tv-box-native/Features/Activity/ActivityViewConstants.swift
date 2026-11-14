@@ -11,7 +11,6 @@ enum ActivityViewConstants {
     static let badgeRing: CGFloat = 2
     static let shelfLimit = 8
     static let placeholderRows = 6
-    static let nameLineLimit = 1
     static let zoomPrefix = "activity-"
 
     enum Symbol {
@@ -25,5 +24,6 @@ enum ActivityViewConstants {
         static let findPeople = "person.badge.plus"
         static let everyone = "globe"
         static let chevron = "chevron.forward"
+        static let compare = "chart.bar.xaxis"
     }
 }

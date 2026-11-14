@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// A page the Profile and Activity tabs can push: a show, a member and what they did, a list, or the people lists.
+/// A page the Profile and Activity tabs can push: a show, a member and what they did, a list, Members, or what friends are watching.
 enum PeopleRoute: Hashable {
     case show(ShowRoute)
     case members

@@ -162,6 +162,11 @@ enum AccessibilityID {
         static func follow(_ username: String) -> String {
             "members.follow.\(username)"
         }
+
+        /// One member's row, which opens their profile, such as `members.row.ada`.
+        static func row(_ username: String) -> String {
+            "members.row.\(username)"
+        }
     }
 
     enum Settings {

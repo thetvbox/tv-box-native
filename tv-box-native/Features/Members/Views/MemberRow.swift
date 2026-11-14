@@ -14,6 +14,7 @@ struct MemberRow: View {
         NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
             content
         }
+        .accessibilityIdentifier(AccessibilityID.Members.row(member.username))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeAction }
         .contextMenu { menu }
     }

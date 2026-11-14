@@ -12,6 +12,7 @@ struct MemberProfileView: View {
     let data: DataServices
     @State private var model: ProfileModel?
     @State private var followList: FollowList?
+    @Environment(\.peopleStack) private var stack
 
     var body: some View {
         content
@@ -37,7 +38,6 @@ struct MemberProfileView: View {
             } message: { message in
                 Text(message)
             }
-            .undoToast(data.members.library(for: user.id).undo)
     }
 
     private var directory: MembersModel {
@@ -88,6 +88,8 @@ struct MemberProfileView: View {
             if route.id != user.id {
                 MemberActions(member: member, directory: directory) {
                     await model.reloadFollows()
+                } onCompare: {
+                    stack?.open(.compare(route))
                 }
             }
         }
@@ -113,9 +115,14 @@ private struct MemberActions: View {
     let member: Member
     let directory: MembersModel
     let onFollowChange: () async -> Void
+    let onCompare: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Metrics.spacingSmall) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Metrics.spacingSmall))
+            : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
+        layout {
             FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
                 Task {
                     if directory.isFollowing(member) {
@@ -127,7 +134,7 @@ private struct MemberActions: View {
                 }
             }
             .accessibilityIdentifier(AccessibilityID.MemberProfile.follow)
-            NavigationLink(value: PeopleRoute.compare(MemberRoute(member))) {
+            Button(action: onCompare) {
                 Label("Compare", systemImage: MemberProfileViewConstants.Symbol.compare)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.secondaryFillLabel)
@@ -137,6 +144,7 @@ private struct MemberActions: View {
             .tint(Palette.secondaryFill)
             .accessibilityIdentifier(AccessibilityID.MemberProfile.compare)
         }
+        .controlSize(.large)
     }
 }
 

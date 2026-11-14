@@ -85,13 +85,17 @@ struct ActivityView: View {
                 Section {
                     WatchingShelf(model: model)
                 } header: {
-                    NavigationLink(value: PeopleRoute.friendsWatching) {
+                    Button {
+                        stack.open(.friendsWatching)
+                    } label: {
                         HStack(spacing: Metrics.spacingTiny) {
                             SectionTitle("Watching Now")
                             Image(systemName: ActivityViewConstants.Symbol.chevron)
                                 .font(.headline)
                                 .foregroundStyle(Palette.secondaryText)
                         }
+                        .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget, alignment: .leading)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier(AccessibilityID.Activity.seeAllWatching)

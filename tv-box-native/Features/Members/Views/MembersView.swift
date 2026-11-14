@@ -6,7 +6,6 @@ import TVBoxSocial
 /// Everyone in the group, A to Z with a section index, searchable by name, with follows a tap, swipe, or long-press away.
 struct MembersView: View {
     let model: MembersModel
-    let undo: UndoSlot
     @State private var query = ""
 
     var body: some View {
@@ -20,7 +19,6 @@ struct MembersView: View {
             } message: { message in
                 Text(message)
             }
-            .undoToast(undo)
     }
 
     @ViewBuilder private var content: some View {

@@ -48,6 +48,17 @@ struct RatingsSideBySideChart: View {
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
         .chartLegend(position: .top, alignment: .leading)
         .frame(height: CompareViewConstants.chartHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("How you rate"))
+        .accessibilityValue(spoken)
+    }
+
+    /// Each person's average, since bars this narrow are too small to explore one by one.
+    private var spoken: Text {
+        let mine = comparison.mine.average ?? 0
+        let theirs = comparison.theirs.average ?? 0
+        let precision = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
+        return Text("You average \(mine, format: precision) stars, \(people.them) averages \(theirs, format: precision) stars")
     }
 
     /// One person's bar at one rating, beside the other person's: a width ratio only works on a category axis, and stars are numbers.
@@ -87,6 +98,7 @@ struct OverlapChart: View {
             .chartYAxis(.hidden)
             .frame(height: CompareViewConstants.overlapHeight)
             .clipShape(.capsule)
+            .accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Metrics.spacingMedium) { legend }
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) { legend }
@@ -103,7 +115,7 @@ struct OverlapChart: View {
                 Circle().fill(part.color)
                     .frame(width: CompareViewConstants.legendDot, height: CompareViewConstants.legendDot)
             }
-            .accessibilityHidden(true)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -173,6 +185,19 @@ struct GenreSection: View {
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
         .chartLegend(position: .top, alignment: .leading)
         .frame(height: CompareViewConstants.genreRowHeight * CGFloat(model.genres.count))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Genres"))
+        .accessibilityValue(spoken)
+    }
+
+    /// Every genre with both people's shares, read as one sentence each.
+    private var spoken: Text {
+        let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
+        let lines = model.genres.map { share in
+            let (mine, theirs) = (share.mine.formatted(percent), share.theirs.formatted(percent))
+            return String(localized: "\(share.genre.name): you \(mine), \(people.them) \(theirs)")
+        }
+        return Text(lines.formatted(.list(type: .and)))
     }
 
     private var bars: [GenreBar] {

@@ -4,23 +4,26 @@ extension EnvironmentValues {
     /// The namespace a people stack's posters zoom from into Show Detail, when the stack has one.
     @Entry var peopleZoom: Namespace.ID?
 
-    /// The people stack a view sits in, for menus, where links don't navigate.
+    /// The people stack a view sits in, for menus and buttons that push where a link inside a row can't.
     @Entry var peopleStack: PeopleStack?
 }
 
-/// One tab's stack of people pages, which menus push onto.
+/// A stack of people pages that menus and buttons push onto.
 @MainActor
 final class PeopleStack {
-    private let routes: AppRoutes
-    private let path: ReferenceWritableKeyPath<AppRoutes, [PeopleRoute]>
+    private let push: (PeopleRoute) -> Void
 
-    init(routes: AppRoutes, path: ReferenceWritableKeyPath<AppRoutes, [PeopleRoute]>) {
-        self.routes = routes
-        self.path = path
+    init(push: @escaping (PeopleRoute) -> Void) {
+        self.push = push
+    }
+
+    /// One of the app's tabs, whose path lives in the app's routes.
+    convenience init(routes: AppRoutes, path: ReferenceWritableKeyPath<AppRoutes, [PeopleRoute]>) {
+        self.init { routes[keyPath: path].append($0) }
     }
 
     func open(_ route: PeopleRoute) {
-        routes[keyPath: path].append(route)
+        push(route)
     }
 }
 

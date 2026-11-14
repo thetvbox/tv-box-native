@@ -16,11 +16,11 @@ struct FriendWatchingTile: View {
                     .zoomSource(zoomID)
                 Text(entry.activity.showName)
                     .font(.footnote.weight(.semibold))
-                    .lineLimit(ActivityViewConstants.nameLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(progress)
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(ActivityViewConstants.nameLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }

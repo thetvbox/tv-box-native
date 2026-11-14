@@ -38,7 +38,6 @@ struct ListDetailView: View {
             } message: { message in
                 Text(message)
             }
-            .undoToast(data.members.library(for: user.id).undo)
     }
 
     @ViewBuilder private var content: some View {
@@ -181,7 +180,7 @@ private struct ListShowTile: View {
             PosterImage(path: item.showPosterPath)
             Text(item.showName)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(ListDetailViewConstants.nameLineLimit, reservesSpace: true)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }

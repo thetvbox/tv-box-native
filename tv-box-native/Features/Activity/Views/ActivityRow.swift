@@ -26,7 +26,8 @@ struct ActivityRow: View {
                         .zoomSource(zoomID)
                 }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
         .contextMenu { ActivityPersonMenu(item: item, model: model) }
@@ -63,7 +64,6 @@ struct ActivityRow: View {
                 Circle()
                     .fill(Palette.accent)
                     .frame(width: ActivityViewConstants.newDotSize, height: ActivityViewConstants.newDotSize)
-                    .accessibilityLabel(Text("New"))
             }
         }
     }
@@ -78,7 +78,7 @@ struct ActivityRow: View {
             if event.finished { return Text("\(who) finished \(show)") }
             return Text("\(who) rated \(show)")
         case .follow(let event):
-            let followed = Text(name(of: event.followedID, fallback: event.followedUsername)).fontWeight(.semibold)
+            let followed = Text(name(of: event.followedID, fallback: event.followedUsername, asObject: true)).fontWeight(.semibold)
             return Text("\(who) followed \(followed)")
         }
     }
@@ -90,9 +90,25 @@ struct ActivityRow: View {
         }
     }
 
+    /// The row in words for VoiceOver: whether it is new, the sentence, the stars, and when.
+    private var spoken: Text {
+        var words = Text("\(sentence), \(when)")
+        if case .show(let event) = item, let episodes = event.episodeCount {
+            words = Text("\(words), ^[\(episodes) episode](inflect: true)")
+        }
+        if case .show(let event) = item, let rating = event.rating {
+            words = Text("\(words), \(rating, format: .number) stars")
+        }
+        return model.isNew(item) ? Text("New, \(words)") : words
+    }
+
+    private var when: Text {
+        item.isUndated ? Text("A while ago") : Text(item.at, format: .relative(presentation: .named))
+    }
+
     /// The stars given and the episodes a finish took, when there are any, then when.
     private var detail: Text {
-        var line = item.isUndated ? Text("A while ago") : Text(item.at, format: .relative(presentation: .named))
+        var line = when
         guard case .show(let event) = item else { return line }
         if let episodes = event.episodeCount {
             line = Text("^[\(episodes) episode](inflect: true) · \(line)")
@@ -100,21 +116,20 @@ struct ActivityRow: View {
         if let rating = event.rating {
             let stars = Text("\(Image(systemName: ShowsViewConstants.Symbol.star)) \(rating, format: .number)")
                 .foregroundStyle(Palette.accent)
-                .accessibilityLabel(Text("\(rating, format: .number) stars"))
             line = Text("\(stars) · \(line)")
         }
         return line
     }
 
-    /// "You" for the member, otherwise the person's name.
-    private func name(of id: UUID, fallback: String?) -> String {
-        if model.isMe(id) { return String(localized: "You") }
+    /// "You" for the member, or "you" when they were followed, otherwise the person's name.
+    private func name(of id: UUID, fallback: String?, asObject: Bool = false) -> String {
+        if model.isMe(id) { return asObject ? String(localized: "you") : String(localized: "You") }
         if let member = model.member(id) { return PersonName(member).full }
         return fallback.map { "@\($0)" } ?? String(localized: "Someone")
     }
 }
 
-/// The long-press actions on someone's activity: open the show, their profile, their diary of the show, and follow or unfollow.
+/// The long-press actions on someone's activity: the show, their profile, their diary of it, Compare, and following them.
 struct ActivityPersonMenu: View {
     let item: ActivityFeedItem
     let model: ActivityModel
@@ -145,6 +160,9 @@ struct PersonActions: View {
     var body: some View {
         Button("View @\(member.username)'s Profile", systemImage: ActivityViewConstants.Symbol.profile) {
             stack?.open(.member(MemberRoute(member)))
+        }
+        Button("Compare with @\(member.username)", systemImage: ActivityViewConstants.Symbol.compare) {
+            stack?.open(.compare(MemberRoute(member)))
         }
         if model.isFollowing(member.id) {
             Button("Unfollow @\(member.username)", systemImage: PeopleViewConstants.Symbol.unfollow, role: .destructive) {

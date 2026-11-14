@@ -6,7 +6,6 @@ enum ListDetailViewConstants {
     static let collageShadow: CGFloat = 16
     static let listsPath = "/lists/"
     static let zoomPrefix = "list-"
-    static let nameLineLimit = 2
 
     enum Symbol {
         static let missing = "list.bullet.rectangle"
