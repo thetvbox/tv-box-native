@@ -70,11 +70,7 @@ struct SearchView: View {
         }
         .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
         .task { await library.loadStatuses() }
-        .alert("Couldn't Save", isPresented: watchlistErrorShown, presenting: library.watchlist.errorMessage) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { message in
-            Text(message)
-        }
+        .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
         .undoToast(library.undo)
     }
 
@@ -195,10 +191,6 @@ struct SearchView: View {
             }
         }
         .motionSensitiveAnimation(.snappy, value: shows.map(\.id))
-    }
-
-    private var watchlistErrorShown: Binding<Bool> {
-        Binding(get: { library.watchlist.errorMessage != nil }, set: { shown in if !shown { library.watchlist.dismissError() } })
     }
 
     private var loading: some View {

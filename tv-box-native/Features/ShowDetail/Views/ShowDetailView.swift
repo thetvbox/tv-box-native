@@ -66,11 +66,7 @@ struct ShowDetailView: View {
         }
         .sheet(isPresented: $showingProviders) { ProviderPickerSheet(model: model) }
         .sheet(isPresented: $showingLists) { ListPickerSheet(model: model) }
-        .alert("Couldn't Save", isPresented: errorShown, presenting: model.errorMessage) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { message in
-            Text(message)
-        }
+        .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
         .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
         .sensoryFeedback(.selection, trigger: jumpedTo)
     }
@@ -242,14 +238,6 @@ struct ShowDetailView: View {
                 }
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.share)
             }
-        }
-    }
-
-    private var errorShown: Binding<Bool> {
-        Binding {
-            model.errorMessage != nil
-        } set: { shown in
-            if !shown { model.dismissError() }
         }
     }
 

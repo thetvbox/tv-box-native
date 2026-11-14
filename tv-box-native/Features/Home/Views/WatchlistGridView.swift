@@ -24,11 +24,7 @@ struct WatchlistGridView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: Text("Shows"))
         .accessibilityIdentifier(AccessibilityID.Watchlist.screen)
-        .alert("Couldn't Save", isPresented: errorShown, presenting: library.watchlist.errorMessage) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { message in
-            Text(message)
-        }
+        .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
     }
 
     private var shown: [WatchlistItem] {
@@ -73,10 +69,6 @@ struct WatchlistGridView: View {
     private func remove(_ item: WatchlistItem) async {
         let message = String(localized: "Removed \(item.showName) from Watchlist")
         await library.watchlist.remove(showID: item.showID, undoMessage: message)
-    }
-
-    private var errorShown: Binding<Bool> {
-        Binding(get: { library.watchlist.errorMessage != nil }, set: { shown in if !shown { library.watchlist.dismissError() } })
     }
 }
 

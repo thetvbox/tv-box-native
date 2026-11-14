@@ -55,11 +55,7 @@ struct HomeView: View {
                 Task { await model.markNextWatched(showID: card.id, on: .on(date)) }
             }
         }
-        .alert("Couldn't Save", isPresented: saveErrorShown, presenting: model.saveError) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { message in
-            Text(message)
-        }
+        .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .sensoryFeedback(.success, trigger: model.markedCount)
         .undoToast(model.undo)
     }
@@ -144,10 +140,6 @@ struct HomeView: View {
             .accessibilityIdentifier(AccessibilityID.Home.retry)
         }
         .padding(.top, Metrics.spacingScreenTop)
-    }
-
-    private var saveErrorShown: Binding<Bool> {
-        Binding(get: { model.saveError != nil }, set: { shown in if !shown { model.dismissSaveError() } })
     }
 }
 

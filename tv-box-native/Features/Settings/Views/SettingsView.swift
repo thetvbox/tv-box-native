@@ -78,11 +78,7 @@ struct SettingsView: View {
             } message: {
                 Text("Next time, sign in with Face ID or Touch ID instead of a code.")
             }
-            .alert("Something Went Wrong", isPresented: errorShown, presenting: account.errorMessage) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
-            }
+            .errorAlert("Something Went Wrong", message: account.errorMessage, dismiss: account.dismissError)
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
         }
     }
@@ -139,10 +135,6 @@ struct SettingsView: View {
 
     private var passkeyAdded: Binding<Bool> {
         Binding(get: { account.addedPasskey }, set: { shown in if !shown { account.dismissAddedPasskey() } })
-    }
-
-    private var errorShown: Binding<Bool> {
-        Binding(get: { account.errorMessage != nil }, set: { shown in if !shown { account.dismissError() } })
     }
 
     private var appearanceSection: some View {

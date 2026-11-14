@@ -56,11 +56,8 @@ struct ListPickerSheet: View {
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.newList)
                 }
             }
-            .alert("Couldn't Save", isPresented: errorShown, presenting: model.errorMessage) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
-            }
+            // Shown here because the page's own alert can't appear over this sheet.
+            .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
             .alert("New List", isPresented: $naming) {
                 TextField("Name", text: $newName)
                 Button("Cancel", role: .cancel) {}
@@ -70,11 +67,6 @@ struct ListPickerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-    }
-
-    /// Failed changes show here, since the page's own alert can't appear over this sheet.
-    private var errorShown: Binding<Bool> {
-        Binding(get: { model.errorMessage != nil }, set: { shown in if !shown { model.dismissError() } })
     }
 
     private func row(_ summary: ShowListSummary) -> some View {

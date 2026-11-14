@@ -32,11 +32,7 @@ struct ListDetailView: View {
             } message: {
                 Text("The list goes away for good. The shows stay in your library.")
             }
-            .alert("Couldn't Save", isPresented: saveErrorShown, presenting: model?.saveError) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
-            }
+            .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
     }
 
     @ViewBuilder private var content: some View {
@@ -135,10 +131,6 @@ struct ListDetailView: View {
         Task {
             if await model?.delete() == true { dismiss() }
         }
-    }
-
-    private var saveErrorShown: Binding<Bool> {
-        Binding(get: { model?.saveError != nil }, set: { shown in if !shown { model?.dismissSaveError() } })
     }
 }
 
