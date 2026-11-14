@@ -218,4 +218,27 @@ struct ListsStoreTests {
         #expect(backend.removedShows == [1])
         #expect(backend.addedShows.count == 1)
     }
+
+    @Test func reflectingAListsShowsSetsItsCountAndNewestFourPosters() async {
+        let (store, _) = makeStore(count: 9)
+        await store.load()
+        let items = (1...5).map { DataFixtures.listItem(list: list.id, show: $0) }
+
+        store.reflect(items, onList: list.id)
+        store.reflect([], onList: UUID())
+
+        #expect(store.lists.first?.itemCount == 5)
+        #expect(store.lists.first?.coverPosterPaths.count == DataLimits.listCoverCount)
+    }
+
+    @Test func togglingKeepsTheListsCover() async {
+        let backend = FakeListsBackend(lists: [ShowListSummary(list: list, itemCount: 1, coverPosterPaths: ["/a.jpg"])])
+        let store = ListsStore(backend: backend, userID: userID)
+        await store.load()
+
+        await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
+
+        #expect(store.lists.first?.itemCount == 2)
+        #expect(store.lists.first?.coverPosterPaths == ["/a.jpg"])
+    }
 }

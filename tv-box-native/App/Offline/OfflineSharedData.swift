@@ -37,11 +37,19 @@ nonisolated final class OfflineListsBackend: ListsBackend {
         var items: [ShowListItem] = []
     }
 
-    private let state = Mutex(Stored())
+    private let state: Mutex<Stored>
+
+    init(lists: [ShowList] = [], items: [ShowListItem] = []) {
+        state = Mutex(Stored(lists: lists, items: items))
+    }
 
     func fetchLists(userID: UUID) async throws -> [ShowListSummary] {
         state.withLock { stored in
-            stored.lists.map { list in ShowListSummary(list: list, itemCount: stored.items.count { $0.listID == list.id }) }
+            stored.lists.filter { $0.userID == userID }.map { list in
+                let items = stored.items.filter { $0.listID == list.id }.sorted { $0.addedAt > $1.addedAt }
+                let covers = items.prefix(DataLimits.listCoverCount).map(\.showPosterPath)
+                return ShowListSummary(list: list, itemCount: items.count, coverPosterPaths: Array(covers))
+            }
         }
     }
 
@@ -50,11 +58,14 @@ nonisolated final class OfflineListsBackend: ListsBackend {
     }
 
     func fetchItems(listID: UUID) async throws -> [ShowListItem] {
-        state.withLock { $0.items.filter { $0.listID == listID } }
+        state.withLock { $0.items.filter { $0.listID == listID }.sorted { $0.addedAt > $1.addedAt } }
     }
 
     func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
-        state.withLock { Set($0.items.filter { $0.showID == showID }.map(\.listID)) }
+        state.withLock { stored in
+            let owned = Set(stored.lists.filter { $0.userID == userID }.map(\.id))
+            return Set(stored.items.filter { $0.showID == showID && owned.contains($0.listID) }.map(\.listID))
+        }
     }
 
     func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {

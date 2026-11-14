@@ -19,14 +19,16 @@ public nonisolated struct ShowList: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
-/// A list together with how many shows are on it.
+/// A list together with how many shows are on it and the posters of its newest few, for its cover.
 public nonisolated struct ShowListSummary: Equatable, Sendable {
     public let list: ShowList
     public let itemCount: Int
+    public let coverPosterPaths: [String?]
 
-    public init(list: ShowList, itemCount: Int) {
+    public init(list: ShowList, itemCount: Int, coverPosterPaths: [String?] = []) {
         self.list = list
         self.itemCount = itemCount
+        self.coverPosterPaths = coverPosterPaths
     }
 }
 

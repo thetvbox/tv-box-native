@@ -21,15 +21,33 @@ struct SupabaseListsBackendTests {
         return DataFixtures.json(fields)
     }
 
-    @Test func fetchingListsReadsTheItemCounts() async throws {
-        let (backend, server) = makeBackend { _ in .json("[\(self.listJSON(counts: "3")),\(self.listJSON(counts: nil))]") }
+    @Test func fetchingListsReadsTheItemCountsAndTheNewestFourPostersForTheCover() async throws {
+        let covers = (1...5).map { #"{"list_id":"\#(listID.uuidString)","show_poster_path":"/\#($0).jpg"}"# }
+        let (backend, server) = makeBackend { request in
+            request.path == "/rest/v1/show_lists"
+                ? .json("[\(self.listJSON(counts: "3")),\(self.listJSON(counts: nil))]")
+                : .json("[\(covers.joined(separator: ","))]")
+        }
         let lists = try await backend.fetchLists(userID: userID)
 
         #expect(lists.map(\.itemCount) == [3, 0])
+        #expect(lists.first?.coverPosterPaths == ["/1.jpg", "/2.jpg", "/3.jpg", "/4.jpg"])
         let request = try #require(server.requests.first)
         #expect(request.path == "/rest/v1/show_lists")
         #expect(request.query.contains("user_id=eq.\(userID.uuidString)"))
         #expect(request.query.contains("order=updated_at.desc"))
+        let coverRequest = try #require(server.requests.last)
+        #expect(coverRequest.path == "/rest/v1/show_list_items")
+        #expect(coverRequest.decodedQuery.contains("list_id=in.(\(listID.uuidString)"))
+        #expect(coverRequest.query.contains("order=added_at.desc"))
+    }
+
+    @Test func noListsNeedNoCoverRequest() async throws {
+        let (backend, server) = makeBackend { _ in .json("[]") }
+        let lists = try await backend.fetchLists(userID: userID)
+
+        #expect(lists.isEmpty)
+        #expect(server.requests.count == 1)
     }
 
     @Test func fetchingOneListReturnsItOrNil() async throws {

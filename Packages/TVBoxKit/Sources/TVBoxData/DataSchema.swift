@@ -57,6 +57,7 @@ nonisolated enum DataSchema {
         static let all = "*"
         static let withUsername = "*, users(username)"
         static let listsWithCount = "*, show_list_items(count)"
+        static let listCovers = "list_id, show_poster_path"
         static let listMembership = "list_id, show_lists!inner(user_id)"
         static let listOwnerFilter = "show_lists.user_id"
         static let seasonSplit = "tmdb_season, part_sizes"

@@ -111,7 +111,17 @@ public final class ListsStore {
     private func adjustCount(of listID: UUID, by delta: Int) {
         lists = lists.map { summary in
             guard summary.list.id == listID else { return summary }
-            return ShowListSummary(list: summary.list, itemCount: max(0, summary.itemCount + delta))
+            let count = max(0, summary.itemCount + delta)
+            return ShowListSummary(list: summary.list, itemCount: count, coverPosterPaths: summary.coverPosterPaths)
+        }
+    }
+
+    /// Brings a list's count and cover in line with its shows after they changed on the list's own page.
+    public func reflect(_ items: [ShowListItem], onList listID: UUID) {
+        lists = lists.map { summary in
+            guard summary.list.id == listID else { return summary }
+            let covers = items.prefix(DataLimits.listCoverCount).map(\.showPosterPath)
+            return ShowListSummary(list: summary.list, itemCount: items.count, coverPosterPaths: Array(covers))
         }
     }
 }

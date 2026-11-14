@@ -51,7 +51,12 @@ struct DataServices {
         let overrides = OfflineStreamingOverrideBackend()
         let seeded = scenario == .watching
         let now = Date.now
-        let ratings = OfflineShowRowBackend<ShowRating>(rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) : [])
+        let usernames = OfflineSocialSeeds.usernames
+        let ratings = OfflineShowRowBackend<ShowRating>(
+            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + OfflineGroupSeeds.ratings(now: now) : [],
+            usernames: usernames
+        )
+        let seasonRatings = OfflineSeasonRatingBackend(rows: seeded ? OfflineGroupSeeds.seasonRatings(now: now) : [], usernames: usernames)
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
         let services = ShowDetailServices(
@@ -62,7 +67,7 @@ struct DataServices {
             streaming: streaming,
             overrides: overrides,
             showRatings: ratings,
-            seasonRatings: OfflineSeasonRatingBackend(),
+            seasonRatings: seasonRatings,
             region: OfflineConstants.region
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
@@ -77,17 +82,24 @@ struct DataServices {
         )
     }
 
+    /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
     private static func offlineLibrary(ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date) -> LibraryBackends {
         let userID = AppUser.sample().id
+        let usernames = OfflineSocialSeeds.usernames
+        let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
+        let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
+        let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
         return LibraryBackends(
-            watched: OfflineWatchedBackend(rows: seeded ? OfflineSeeds.watched(userID: userID, now: now) : []),
+            watched: OfflineWatchedBackend(rows: seeded ? watched : []),
             ratings: ratings,
-            watchlist: OfflineShowRowBackend<WatchlistItem>(rows: seeded ? OfflineSeeds.watchlist(userID: userID, now: now) : []),
-            started: OfflineShowRowBackend<ShowStarted>(rows: seeded ? OfflineSeeds.started(userID: userID, now: now) : []),
-            dismissed: OfflineShowRowBackend<ShowDismissed>(),
-            dropped: OfflineShowRowBackend<ShowDropped>(),
+            watchlist: OfflineShowRowBackend<WatchlistItem>(
+                rows: seeded ? OfflineSeeds.watchlist(userID: userID, now: now) : [], usernames: usernames
+            ),
+            started: OfflineShowRowBackend<ShowStarted>(rows: seeded ? started : [], usernames: usernames),
+            dismissed: OfflineShowRowBackend<ShowDismissed>(usernames: usernames),
+            dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames),
             rewatches: OfflineRewatchBackend(),
-            lists: OfflineListsBackend(),
+            lists: OfflineListsBackend(lists: lists.0, items: lists.1),
             follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [])
         )
     }

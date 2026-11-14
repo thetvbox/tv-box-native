@@ -63,6 +63,20 @@ struct SupabaseSocialBackendsTests {
         #expect(request.query.contains("followed_id=eq.\(otherID.uuidString)"))
     }
 
+    @Test func everyFollowIsPagedNewestFirst() async throws {
+        let rows = [followJSON(follower: userID, followed: otherID), followJSON(follower: otherID, followed: userID)]
+        let server = StubServer { _ in .page(rows, total: 2) }
+        let backend = SupabaseFollowsBackend(client: server.makeClient())
+
+        let follows = try await backend.fetchAll(limit: DataLimits.groupActivityFetch)
+
+        #expect(follows.count == 2)
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/follows")
+        #expect(!request.query.contains("follower_id=eq."))
+        #expect(request.query.contains("order=created_at.desc"))
+    }
+
     @Test func membersAreReadWithoutEmailsByUsername() async throws {
         let member = DataFixtures.json([
             "id": UUID().uuidString, "username": "ada", "first_name": "Ada", "last_name": NSNull(),

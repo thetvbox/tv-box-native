@@ -21,7 +21,7 @@ nonisolated enum OfflineSeeds {
     }
 
     static func started(userID: UUID, now: Date) -> [ShowStarted] {
-        let fields = row(userID, show: Show.shogun, name: "Shōgun", extra: [
+        let fields = OfflineRows.showRow(userID, show: Show.shogun, name: "Shōgun", extra: [
             "started_at": timestamp(daysAgo: Show.shogunDaysAgo, now: now), "show_total_episodes": Show.shogunTotalEpisodes
         ])
         return OfflineRows.decode(ShowStarted.self, fields).map { [$0] } ?? []
@@ -29,7 +29,7 @@ nonisolated enum OfflineSeeds {
 
     static func watchlist(userID: UUID, now: Date) -> [WatchlistItem] {
         [(Show.slowHorses, "Slow Horses")].compactMap { show, name in
-            OfflineRows.decode(WatchlistItem.self, row(userID, show: show, name: name, extra: [
+            OfflineRows.decode(WatchlistItem.self, OfflineRows.showRow(userID, show: show, name: name, extra: [
                 "added_at": timestamp(daysAgo: Show.watchlistDaysAgo, now: now)
             ]))
         }
@@ -37,7 +37,7 @@ nonisolated enum OfflineSeeds {
 
     static func ratings(userID: UUID, now: Date) -> [ShowRating] {
         [(Show.severance, "Severance", Show.severanceRating), (Show.andor, "Andor", Show.andorRating)].compactMap { show, name, rating in
-            OfflineRows.decode(ShowRating.self, row(userID, show: show, name: name, extra: [
+            OfflineRows.decode(ShowRating.self, OfflineRows.showRow(userID, show: show, name: name, extra: [
                 "rating": rating, "rated_at": timestamp(daysAgo: Show.severanceDaysAgo, now: now)
             ]))
         }
@@ -45,17 +45,10 @@ nonisolated enum OfflineSeeds {
 
     private static func episode(_ userID: UUID, of show: SeededShow, _ key: EpisodeKey, now: Date) -> EpisodeWatched? {
         let watchedAt = timestamp(daysAgo: show.daysAgo, now: now)
-        return OfflineRows.decode(EpisodeWatched.self, row(userID, show: show.id, name: show.name, extra: [
+        return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(userID, show: show.id, name: show.name, extra: [
             "show_total_episodes": show.total, "season_number": key.season, "episode_number": key.episode, "episode_name": NSNull(),
             "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": NSNull(), "created_at": watchedAt
         ]))
-    }
-
-    private static func row(_ userID: UUID, show: Int, name: String, extra: [String: Any]) -> [String: Any] {
-        let base: [String: Any] = [
-            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": show, "show_name": name, "show_poster_path": NSNull()
-        ]
-        return base.merging(extra) { _, new in new }
     }
 
     private static func timestamp(daysAgo: Int, now: Date) -> String {

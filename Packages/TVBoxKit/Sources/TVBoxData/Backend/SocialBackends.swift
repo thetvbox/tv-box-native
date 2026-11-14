@@ -6,6 +6,8 @@ public nonisolated protocol FollowsBackend: Sendable {
     func fetchFollowing(userID: UUID) async throws -> [Follow]
     /// The people following a member, most recently followed first.
     func fetchFollowers(userID: UUID) async throws -> [Follow]
+    /// Every follow in the group, most recent first, up to `limit`.
+    func fetchAll(limit: Int) async throws -> [Follow]
     func follow(_ follow: Follow) async throws -> Follow
     func unfollow(followerID: UUID, followedID: UUID) async throws
 }

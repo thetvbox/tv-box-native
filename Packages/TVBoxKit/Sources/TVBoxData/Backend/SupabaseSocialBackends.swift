@@ -17,6 +17,16 @@ nonisolated final class SupabaseFollowsBackend: FollowsBackend {
         try await fetch(where: DataSchema.Column.followedID, is: userID)
     }
 
+    func fetchAll(limit: Int) async throws -> [Follow] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.follows)
+                .select(count: .exact)
+                .order(DataSchema.Column.createdAt, ascending: false)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
+    }
+
     func follow(_ follow: Follow) async throws -> Follow {
         try await SupabaseRows.row(client.from(DataSchema.Table.follows).insert(SupabaseRows.payload(of: follow)).select())
     }

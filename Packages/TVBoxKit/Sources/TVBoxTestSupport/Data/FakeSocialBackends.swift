@@ -21,6 +21,11 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
         return follows.filter { $0.followedID == userID }
     }
 
+    public func fetchAll(limit: Int) async throws -> [Follow] {
+        if let failure { throw failure }
+        return Array(follows.prefix(limit))
+    }
+
     public func follow(_ follow: Follow) async throws -> Follow {
         if let failure { throw failure }
         follows.insert(follow, at: 0)

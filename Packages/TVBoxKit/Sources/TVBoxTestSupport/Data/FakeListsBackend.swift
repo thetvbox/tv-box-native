@@ -7,6 +7,8 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     public var items: [ShowListItem]
     public var membership: Set<UUID> = []
     public var failure: (any Error)?
+    /// Fails only reading a list's shows.
+    public var itemsFailure: (any Error)?
     public var created: ShowList?
     public var yieldsBeforeSaving = false
 
@@ -30,7 +32,7 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     }
 
     public func fetchItems(listID: UUID) async throws -> [ShowListItem] {
-        if let failure { throw failure }
+        if let failure = failure ?? itemsFailure { throw failure }
         return items.filter { $0.listID == listID }
     }
 

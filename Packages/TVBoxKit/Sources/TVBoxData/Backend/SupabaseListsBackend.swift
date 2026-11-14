@@ -16,7 +16,21 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
                 .eq(DataSchema.Column.userID, value: userID)
                 .order(DataSchema.Column.updatedAt, ascending: false)
         )
-        return rows.map { ShowListSummary(list: $0.list, itemCount: $0.itemCount) }
+        let covers = try await coverPosterPaths(listIDs: rows.map(\.list.id))
+        return rows.map { ShowListSummary(list: $0.list, itemCount: $0.itemCount, coverPosterPaths: covers[$0.list.id] ?? []) }
+    }
+
+    /// The posters of each list's newest shows, read for every list in one request.
+    private func coverPosterPaths(listIDs: [UUID]) async throws -> [UUID: [String?]] {
+        guard !listIDs.isEmpty else { return [:] }
+        let rows: [CoverRow] = try await SupabaseRows.rows(
+            client.from(DataSchema.Table.showListItems)
+                .select(DataSchema.Select.listCovers)
+                .in(DataSchema.Column.listID, values: listIDs)
+                .order(DataSchema.Column.addedAt, ascending: false)
+                .limit(DataLimits.postgrestMaxRowsPerRequest)
+        )
+        return Dictionary(grouping: rows, by: \.listID).mapValues { Array($0.prefix(DataLimits.listCoverCount).map(\.posterPath)) }
     }
 
     func fetchList(id: UUID) async throws -> ShowList? {
@@ -96,6 +110,16 @@ private nonisolated struct MembershipRow: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case listID = "list_id"
+    }
+}
+
+private nonisolated struct CoverRow: Decodable {
+    let listID: UUID
+    let posterPath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "list_id"
+        case posterPath = "show_poster_path"
     }
 }
 

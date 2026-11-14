@@ -7,7 +7,8 @@ nonisolated enum OfflineConstants {
     static let imdbRating = 8.7
     static let rottenTomatoesScore = 97
     static let region = "US"
-    static let groupUsername = "ada"
+    static let secondsPerHour: TimeInterval = 3_600
+    static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
 
     /// The shows the `watching` scenario starts partway through, rates, or saves for later.
@@ -38,7 +39,29 @@ nonisolated enum OfflineConstants {
         static let ada = UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID()
         static let grace = UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID()
         static let linus = UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID()
+        static let adaUsername = "ada"
         static let graceUsername = "grace"
         static let linusUsername = "linus"
+        static let followedDaysAgo = 2.0
+        static let graceFollowedLinusHoursAgo = 6.0
+    }
+
+    /// What the rest of the `watching` scenario's group has watched and rated, and how long ago.
+    enum Group {
+        static let andorEpisodes = 12
+        static let andorFinishedHoursAgo = 2.0
+        static let andorRating = 3.0
+        static let severanceRating = 4.0
+        static let severanceRatedHoursAgo = 26.0
+        static let severanceSeasonRating = 4.5
+        static let severanceSeasonRatedHoursAgo = 30.0
+        static let shogunEpisodesWatched = 4
+        static let shogunHoursAgo = 5.0
+        static let bearEpisodesWatched = 5
+        static let bearHoursAgo = 1.0
+        static let severanceStartedHoursAgo = 4.0
+        static let slowHorsesRating = 4.5
+        static let slowHorsesRatedHoursAgo = 72.0
+        static let listHoursAgo = 48.0
     }
 }

@@ -30,6 +30,10 @@ nonisolated final class OfflineFollowsBackend: FollowsBackend {
     func unfollow(followerID: UUID, followedID: UUID) async throws {
         rows.withLock { $0.removeAll { $0.followerID == followerID && $0.followedID == followedID } }
     }
+
+    func fetchAll(limit: Int) async throws -> [Follow] {
+        rows.withLock { Array($0.sorted { $0.createdAt > $1.createdAt }.prefix(limit)) }
+    }
 }
 
 /// The group's members as UI tests see them.
@@ -49,17 +53,30 @@ nonisolated enum OfflineSocialSeeds {
         let you = AppUser.sample()
         return [
             member(you.id, you.username, first: you.firstName, last: you.lastName, now: now),
-            member(Person.ada, OfflineConstants.groupUsername, first: "Ada", last: "Lovelace", now: now),
+            member(Person.ada, Person.adaUsername, first: "Ada", last: "Lovelace", now: now),
             member(Person.grace, Person.graceUsername, first: "Grace", last: "Hopper", now: now),
             member(Person.linus, Person.linusUsername, first: "Linus", last: nil, now: now)
         ].compactMap(\.self)
     }
 
+    /// Every member's username by id, as the database joins them onto group rows.
+    static var usernames: [UUID: String] {
+        [
+            AppUser.sample().id: AppUser.sample().username,
+            Person.ada: Person.adaUsername,
+            Person.grace: Person.graceUsername,
+            Person.linus: Person.linusUsername
+        ]
+    }
+
     static func follows(now: Date) -> [Follow] {
         let you = AppUser.sample().id
+        let followedAt = now.addingTimeInterval(-Person.followedDaysAgo * OfflineConstants.Watching.secondsPerDay)
+        let graceFollowedAt = now.addingTimeInterval(-Person.graceFollowedLinusHoursAgo * OfflineConstants.secondsPerHour)
         return [
-            Follow.draft(follower: Person.ada, followed: you, at: now),
-            Follow.draft(follower: you, followed: Person.grace, at: now)
+            Follow.draft(follower: Person.ada, followed: you, at: followedAt),
+            Follow.draft(follower: you, followed: Person.grace, at: followedAt),
+            Follow.draft(follower: Person.grace, followed: Person.linus, at: graceFollowedAt)
         ]
     }
 
