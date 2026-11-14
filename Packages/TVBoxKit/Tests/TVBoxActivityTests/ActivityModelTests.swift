@@ -1,0 +1,228 @@
+import Foundation
+import Testing
+import TVBoxActivity
+import TVBoxData
+import TVBoxTestSupport
+
+@MainActor
+struct ActivityModelTests {
+    private let me = DataFixtures.userID
+    private let adaID = UUID()
+    private let graceID = UUID()
+    private let now = DataFixtures.date("2026-06-01T12:00:00Z")
+    private let watched = FakeWatchedBackend()
+    private let ratings = FakeShowRowBackend<ShowRating>()
+    private let started = FakeShowRowBackend<ShowStarted>()
+    private let followsBackend = FakeFollowsBackend()
+    private let membersBackend = FakeMembersBackend()
+    private let seasonRatings = FakeSeasonRatingBackend()
+    private let tmdb = FakeTmdbService()
+    private let defaults: UserDefaults
+
+    private static let drama = (id: 18, name: "Drama")
+    private static let comedy = (id: 35, name: "Comedy")
+
+    init() {
+        let suite = "ActivityModelTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite) ?? .standard
+        membersBackend.members = [
+            DataFixtures.member(id: me, username: "me"),
+            DataFixtures.member(id: adaID, username: "ada", firstName: "Ada"),
+            DataFixtures.member(id: graceID, username: "grace", firstName: "Grace")
+        ]
+        ratings.rows = [
+            DataFixtures.showRating(user: graceID, show: 1, name: "Andor", rating: 4.5, at: "2026-06-01T10:00:00Z"),
+            DataFixtures.showRating(user: adaID, show: 2, name: "Severance", rating: 3, at: "2026-05-31T10:00:00Z")
+        ]
+        watched.summaries = [
+            DataFixtures.showSummary(
+                user: adaID, show: 3, name: "Lost", watched: 10, total: 10, lastWatchedAt: "1970-01-01T00:00:00Z", unknown: true
+            ),
+            DataFixtures.showSummary(user: graceID, show: 4, name: "The Bear", total: 10, lastWatchedAt: "2026-06-01T09:00:00Z"),
+            DataFixtures.showSummary(user: me, show: 6, name: "Mine", watched: 2, total: 10, lastWatchedAt: "2026-06-01T11:00:00Z")
+        ]
+        started.rows = [DataFixtures.started(user: adaID, show: 5, name: "Shōgun", at: "2026-05-30T10:00:00Z")]
+        followsBackend.follows = [
+            DataFixtures.follow(follower: adaID, followed: me, at: "2026-06-01T08:00:00Z"),
+            DataFixtures.follow(follower: me, followed: graceID)
+        ]
+        tmdb.configure { answers in
+            answers.details[4] = TmdbFixtures.showDetail(id: 4, genres: [Self.drama, Self.comedy])
+            answers.details[5] = TmdbFixtures.showDetail(id: 5, genres: [Self.drama])
+        }
+    }
+
+    private func makeModel() -> ActivityModel {
+        let library = LibraryBackends(
+            watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: started,
+            dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
+            lists: FakeListsBackend(), follows: followsBackend
+        )
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
+        let services = ActivityServices(library: library, seasonRatings: seasonRatings, members: membersBackend, catalog: catalog)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = now
+        return ActivityModel(
+            services: services,
+            follows: FollowStore(backend: followsBackend, userID: me),
+            seen: ActivitySeenStore(defaults: defaults, userID: me),
+            userID: me,
+            calendar: calendar,
+            now: { now }
+        )
+    }
+
+    private func loadedModel() async -> ActivityModel {
+        let model = makeModel()
+        await model.load()
+        return model
+    }
+
+    private func showNames(_ model: ActivityModel) -> [String] {
+        model.days.flatMap(\.items).compactMap { item in
+            if case .show(let event) = item { return event.showName }
+            return nil
+        }
+    }
+
+    @Test func followingShowsOnlyThePeopleTheMemberFollows() async {
+        let model = await loadedModel()
+
+        #expect(model.phase == .loaded)
+        #expect(model.scope == .following)
+        #expect(showNames(model) == ["Andor"])
+        #expect(model.watching.map(\.activity.showName) == ["The Bear"])
+        #expect(model.people.map(\.member.username) == ["grace"])
+        #expect(model.people.first?.count == 2)
+        #expect(!model.followsNobody)
+    }
+
+    @Test func everyoneShowsTheWholeGroupWithFollowsAndTheUndatedLast() async {
+        let model = await loadedModel()
+
+        model.choose(.everyone)
+
+        #expect(model.days.count == 4)
+        #expect(model.days.last?.day == nil)
+        #expect(showNames(model) == ["Andor", "Severance", "Lost"])
+        let follows = model.days.flatMap(\.items).filter { if case .follow = $0 { true } else { false } }
+        #expect(follows.count == 2)
+        #expect(model.watching.map(\.activity.showName) == ["The Bear", "Shōgun"])
+        #expect(!model.watching.contains { $0.userID == me })
+    }
+
+    @Test func followingNobodyStartsOnEveryoneOnceButAManualChoiceStays() async {
+        followsBackend.follows = []
+        let model = await loadedModel()
+        #expect(model.scope == .everyone)
+        #expect(model.followsNobody)
+
+        model.choose(.following)
+        await model.refresh()
+
+        #expect(model.scope == .following)
+        #expect(model.isEmptyInScope)
+    }
+
+    @Test func pickingAPersonNarrowsTheFeedAndTheShelfAndLeavingTheScopeDropsThem() async {
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        model.toggle(person: adaID)
+
+        #expect(model.isFiltering)
+        #expect(showNames(model) == ["Severance", "Lost"])
+        #expect(model.watching.map(\.userID) == [adaID])
+        model.choose(.following)
+        #expect(model.selectedPeople.isEmpty)
+        model.toggle(person: graceID)
+        model.toggle(person: graceID)
+        #expect(!model.isFiltering)
+    }
+
+    @Test func genresNarrowOnlyTheShelfAndCountItsShows() async {
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        #expect(model.genres.map(\.genre.name) == ["Drama", "Comedy"])
+        #expect(model.genres.first?.count == 2)
+        model.toggle(genre: Self.comedy.id)
+
+        #expect(model.watching.map(\.activity.showName) == ["The Bear"])
+        #expect(showNames(model).count == 3)
+        model.toggle(person: adaID)
+        #expect(model.selectedGenres.isEmpty)
+        model.toggle(genre: Self.drama.id)
+        model.clearFilters()
+        #expect(!model.isFiltering)
+    }
+
+    @Test func theBadgeCountsWhatOthersDidSinceTheLastVisitAndAVisitMarksItNew() async {
+        defaults.set(DataFixtures.date("2026-06-01T07:00:00Z"), forKey: "activity.lastSeen.\(me.uuidString)")
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        #expect(model.newCount == 2)
+        let newest = model.days.first?.items.first
+        #expect(newest.map(model.isNew) == false)
+
+        model.beginVisit()
+
+        #expect(model.newCount == 0)
+        #expect(newest.map(model.isNew) == true)
+        #expect(defaults.object(forKey: "activity.lastSeen.\(me.uuidString)") as? Date == now)
+    }
+
+    @Test func theFirstLoadStartsCountingFromNow() async {
+        let model = await loadedModel()
+
+        #expect(model.newCount == 0)
+        #expect(defaults.object(forKey: "activity.lastSeen.\(me.uuidString)") as? Date == now)
+    }
+
+    @Test func aFailedFirstLoadOffersTryAgainAndALaterFailureKeepsTheFeed() async {
+        ratings.failure = TestError()
+        let model = await loadedModel()
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+
+        ratings.failure = nil
+        await model.load()
+        #expect(model.phase == .loaded)
+        ratings.failure = TestError()
+        await model.refresh()
+
+        #expect(model.phase == .loaded)
+        #expect(model.loadError != nil)
+        #expect(showNames(model) == ["Andor"])
+    }
+
+    @Test func membersAreFoundByIDAndCanBeFollowedAndUnfollowedWithAnUndo() async throws {
+        let model = await loadedModel()
+        let ada = try #require(model.member(adaID))
+
+        #expect(model.isMe(me))
+        #expect(!model.isFollowing(adaID))
+        await model.follow(ada)
+        #expect(model.isFollowing(adaID))
+        await model.unfollow(ada)
+
+        #expect(!model.isFollowing(adaID))
+        #expect(model.undo.current?.message == "Unfollowed @ada")
+    }
+
+    @Test func aFailedFollowSaysWhy() async throws {
+        let model = await loadedModel()
+        let ada = try #require(model.member(adaID))
+        let grace = try #require(model.member(graceID))
+        followsBackend.failure = TestError()
+
+        await model.follow(ada)
+        #expect(model.saveError != nil)
+        model.dismissSaveError()
+        await model.unfollow(grace)
+
+        #expect(model.saveError != nil)
+    }
+}

@@ -1,0 +1,27 @@
+import Foundation
+import TVBoxData
+
+/// Where Activity reads the whole group's rows from, and the catalog that knows each show's genres.
+public nonisolated struct ActivityServices: Sendable {
+    let ratings: any ShowRowBackend<ShowRating>
+    let watched: any WatchedBackend
+    let seasonRatings: any SeasonRatingBackend
+    let started: any ShowRowBackend<ShowStarted>
+    let dismissed: any ShowRowBackend<ShowDismissed>
+    let dropped: any ShowRowBackend<ShowDropped>
+    let follows: any FollowsBackend
+    let members: any MembersBackend
+    let catalog: ShowCatalog
+
+    public init(library: LibraryBackends, seasonRatings: any SeasonRatingBackend, members: any MembersBackend, catalog: ShowCatalog) {
+        ratings = library.ratings
+        watched = library.watched
+        self.seasonRatings = seasonRatings
+        started = library.started
+        dismissed = library.dismissed
+        dropped = library.dropped
+        follows = library.follows
+        self.members = members
+        self.catalog = catalog
+    }
+}
