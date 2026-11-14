@@ -132,7 +132,7 @@ Native choices (Rule 0), and what they replace from the web:
 - Share uses `ShareLink` with the web link; the member's library (`UserLibrary`) outlives the app lock, and so does the Search navigation stack
 - Spotlight, App Entities, and Handoff for shows move to Phase 8 with the rest of the system integrations; the offline SwiftData copy of the library is still open
 
-### Proof pass (noted 2026-11-08; the owner schedules it)
+### Proof pass (noted 2026-11-08; done once, after the last phase)
 Phases A–5 pass every local gate, but some things can only be proven on a real device or by hand. To do before release, at a time the owner picks, step by step in `docs/DEVICE_CHECKLIST.md`:
 - [ ] On the owner's iPhone: passkey sign-in (including the saved-passkey sheet on arrival), Sign in with Apple, the notification popup and a real APNs push with its badge and tap-through, every haptic, and the Face ID app lock with its app-switcher cover
 - [ ] Instruments: cold-launch time, scrolling and animation hitches on Search, Show Detail, Home, Profile, and Members (hitch rate and frame pacing at 120 Hz), memory while browsing posters, and network cancellation while typing a search
@@ -183,8 +183,7 @@ Native choices (Rule 0), and what they replace from the web:
 - Lessons kept in code and tests: change only the layout with the text size (`AnyLayout`), never swap one view for another, or the audit loses the text as it grows and calls it clipped; a menu picker in a list row takes the whole row's taps, so History's order and Filter controls sit in a section header; Swift Charts bars on a numeric axis need explicit start and end values, since a width ratio only works on a category axis; at the default size the audit misreads list rows (as in Settings), so those runs skip Dynamic Type or clipping and the largest-text runs check them for real; the audit retries once when it runs out of time on a busy simulator
 - 2026-11-08, local run on the owner's Mac: lint, package tests and coverage (99.75%), the build, the full UI suite with 11 new Profile, Members, and What's New audits (light, and dark at the largest text size), and the dead-code scan (now also covering Profile's data code) all pass; the light and dark screenshots were reviewed
 
-Open:
-- [ ] A profile photo chosen with `PhotosPicker`: the web has no photos yet, so this needs a storage bucket and policy migration that the owner approves first
+- No profile photos (owner's decision, 2026-11-13): every member shows a monogram of their initials, as Apple Account and Contacts do. iOS has no public API for picking a Memoji as an avatar; Memoji stickers and Genmoji reach apps only as inline text glyphs (`NSAdaptiveImageGlyph`), and showing one to other members would need image storage anyway
 
 ### Phase 6 — Social screens
 - [ ] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
