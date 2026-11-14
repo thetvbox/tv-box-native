@@ -96,6 +96,7 @@ struct RootView: View {
             environment.routes.selectedTab = .home
             environment.routes.homePath = []
             environment.routes.searchPath = []
+            environment.routes.activityPath = []
             environment.routes.profilePath = []
             environment.routes.searchQuery = ""
             environment.routes.searchTokens = []

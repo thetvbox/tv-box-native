@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxHome
@@ -36,10 +37,12 @@ struct DataServices {
         )
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
+        let activity = ActivityServices(library: library, seasonRatings: shared.seasonRatings, members: shared.members, catalog: catalog)
+        let members = MemberServices(home: home, profile: profile, activity: activity, members: shared.members, catalog: catalog)
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, region: region),
-            members: MemberCache(backends: library, services: MemberServices(home: home, profile: profile, members: shared.members)),
+            members: MemberCache(backends: library, services: members, preferences: .standard),
             preferences: .standard
         )
     }
@@ -73,11 +76,13 @@ struct DataServices {
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
         let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
-        let members = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [])
+        let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [])
+        let activity = ActivityServices(library: library, seasonRatings: seasonRatings, members: directory, catalog: catalog)
+        let members = MemberServices(home: home, profile: profile, activity: activity, members: directory, catalog: catalog)
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, region: OfflineConstants.region),
-            members: MemberCache(backends: library, services: MemberServices(home: home, profile: profile, members: members)),
+            members: MemberCache(backends: library, services: members, preferences: preferences),
             preferences: preferences
         )
     }
@@ -118,7 +123,9 @@ struct SharedBackends {
 struct MemberServices {
     let home: HomeServices
     let profile: ProfileServices
+    let activity: ActivityServices
     let members: any MembersBackend
+    let catalog: ShowCatalog
 }
 
 /// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
@@ -126,14 +133,17 @@ struct MemberServices {
 final class MemberCache {
     private let backends: LibraryBackends
     private let services: MemberServices
+    private let preferences: UserDefaults
     private var currentLibrary: UserLibrary?
     private var currentHome: HomeModel?
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
+    private var currentActivity: ActivityModel?
 
-    init(backends: LibraryBackends, services: MemberServices) {
+    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults) {
         self.backends = backends
         self.services = services
+        self.preferences = preferences
     }
 
     func library(for userID: UUID) -> UserLibrary {
@@ -143,6 +153,7 @@ final class MemberCache {
         currentHome = nil
         currentProfile = nil
         currentDirectory = nil
+        currentActivity = nil
         return library
     }
 
@@ -169,5 +180,41 @@ final class MemberCache {
         let directory = MembersModel(backend: services.members, follows: library.follows, userID: userID)
         currentDirectory = directory
         return directory
+    }
+
+    /// The group feed, sharing the member's follows with Members and Profile.
+    func activity(for userID: UUID) -> ActivityModel {
+        let library = library(for: userID)
+        if let currentActivity { return currentActivity }
+        let activity = ActivityModel(
+            services: services.activity,
+            follows: library.follows,
+            seen: ActivitySeenStore(defaults: preferences, userID: userID),
+            userID: userID
+        )
+        currentActivity = activity
+        return activity
+    }
+
+    /// Another member's profile, read fresh each time it opens.
+    func publicProfile(of memberID: UUID) -> ProfileModel {
+        ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
+    }
+
+    /// One member's history with one show.
+    func showDiary(of memberID: UUID, showID: Int) -> ShowDiaryModel {
+        ShowDiaryModel(memberID: memberID, showID: showID, backends: ShowDiaryBackends(library: backends))
+    }
+
+    /// The signed-in member side by side with another.
+    func comparison(of userID: UUID, with memberID: UUID) -> CompareModel {
+        CompareModel(myID: userID, theirID: memberID, ratings: backends.ratings, catalog: services.catalog)
+    }
+
+    /// A member's list, which the signed-in member can change when it is theirs.
+    func listDetail(_ route: ListRoute, viewer userID: UUID) -> ListDetailModel {
+        ListDetailModel(
+            listID: route.id, ownerID: route.owner.id, viewerID: userID, backend: backends.lists, viewerLists: library(for: userID).lists
+        )
     }
 }

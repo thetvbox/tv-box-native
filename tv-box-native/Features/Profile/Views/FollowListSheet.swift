@@ -1,13 +1,16 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The member's followers or the people they follow, in a sheet like the follow lists of Photos' shared albums.
+/// Someone's followers or the people they follow, in a sheet like the follow lists of Photos' shared albums; each opens their profile.
 struct FollowListSheet: View {
     let list: FollowList
-    let model: MembersModel
-    let undo: UndoSlot
+    let people: [Member]
+    let members: MembersModel
+    let user: AppUser
+    let data: DataServices
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -20,15 +23,15 @@ struct FollowListSheet: View {
                         Button(role: .close) { dismiss() }
                     }
                 }
-                .task { await model.load() }
-                .undoToast(undo)
+                .peopleDestinations(user: user, data: data)
+                .task { await members.load() }
+                .undoToast(data.members.library(for: user.id).undo)
         }
         .presentationDetents([.medium, .large])
     }
 
     @ViewBuilder private var content: some View {
-        let people = list == .followers ? model.followers : model.following
-        if model.phase != .loaded {
+        if members.phase != .loaded {
             ProgressView()
                 .controlSize(.large)
         } else if people.isEmpty {
@@ -36,12 +39,12 @@ struct FollowListSheet: View {
                 list == .followers ? "No Followers Yet" : "Not Following Anyone",
                 systemImage: PeopleViewConstants.Symbol.members,
                 description: list == .followers
-                    ? Text("When someone follows you, they'll show up here.")
+                    ? Text("When someone follows, they'll show up here.")
                     : Text("Follow people from Members to see what they watch.")
             )
         } else {
             List(people) { member in
-                MemberRow(member: member, model: model)
+                MemberRow(member: member, model: members)
             }
         }
     }

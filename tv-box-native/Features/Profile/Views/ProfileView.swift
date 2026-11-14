@@ -12,14 +12,8 @@ struct ProfileView: View {
     let members: MembersModel
     let data: DataServices
     let routes: AppRoutes
-    @State private var section: ProfileSection = .diary
-    @State private var order: HistoryOrder = .recent
-    @State private var filter = HistoryFilter()
-    @State private var filtering = false
     @State private var followList: FollowList?
-    @State private var naming = false
-    @State private var listName = ""
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Namespace private var zoom
 
     var body: some View {
         @Bindable var routes = routes
@@ -29,29 +23,17 @@ struct ProfileView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .accessibilityIdentifier(AccessibilityID.Profile.screen)
                 .toolbar { toolbar }
-                .navigationDestination(for: ProfileRoute.self) { route in
-                    switch route {
-                    case .show(let show):
-                        ShowDetailView(route: show, user: user, library: data.members.library(for: user.id), services: data.showDetail)
-                    case .members:
-                        MembersView(model: members, undo: model.undo)
-                    }
-                }
+                .peopleDestinations(user: user, data: data, zoom: zoom)
         }
         .task { await model.load() }
-        .sheet(isPresented: $filtering) {
-            HistoryFilterSheet(model: model, filter: $filter)
-        }
         .sheet(item: $followList) { list in
-            FollowListSheet(list: list, model: members, undo: model.undo)
-        }
-        .alert("New List", isPresented: $naming) {
-            TextField("Name", text: $listName)
-            Button("Cancel", role: .cancel) { listName = "" }
-            Button("Create") { createList() }
-                .disabled(listName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } message: {
-            Text("Give the list a name, such as Comfort Shows.")
+            FollowListSheet(
+                list: list,
+                people: list == .followers ? members.followers : members.following,
+                members: members,
+                user: user,
+                data: data
+            )
         }
         .alert("Couldn't Save", isPresented: saveErrorShown, presenting: model.saveError) { _ in
             Button("OK", role: .cancel) {}
@@ -74,76 +56,21 @@ struct ProfileView: View {
     }
 
     private var loaded: some View {
-        List {
-            Section {
-                ProfileHeader(
-                    user: user,
-                    followerCount: model.followerCount,
-                    followingCount: model.followingCount,
-                    onFollowers: { followList = .followers },
-                    onFollowing: { followList = .following }
-                )
-                if let message = model.loadError {
-                    ErrorText(message: message, alignment: .center)
-                }
-            }
-            .listRowBackground(Color.clear)
-            Section {
-                ProfileStatsView(stats: model.stats) { open($0) }
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-            if !model.ratings.isEmpty {
-                Section {
-                    RatingChart(distribution: model.ratings) { routes.profilePath.append(.show($0)) }
-                }
-            }
-            Section {
-                sectionPicker
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-            sectionContent
-        }
-        .refreshable { await model.refresh() }
-        .motionSensitiveAnimation(.snappy, value: section)
-    }
-
-    @ViewBuilder private var sectionContent: some View {
-        switch section {
-        case .diary:
-            DiarySection(model: model)
-        case .history:
-            HistorySection(model: model, order: $order, filter: $filter) { filtering = true }
-        case .watchlist:
-            WatchlistSection(model: model)
-        case .dropped:
-            DroppedSection(model: model)
-        case .lists:
-            ListsSection(model: model) { naming = true }
-        }
-    }
-
-    /// Segments like the App Store's, turning into a menu once the largest text sizes would squeeze five labels.
-    @ViewBuilder private var sectionPicker: some View {
-        let picker = Picker("Section", selection: $section) {
-            Text("Diary").tag(ProfileSection.diary)
-            Text("History").tag(ProfileSection.history)
-            Text("Watchlist").tag(ProfileSection.watchlist)
-            Text("Dropped").tag(ProfileSection.dropped)
-            Text("Lists").tag(ProfileSection.lists)
-        }
-        .accessibilityIdentifier(AccessibilityID.Profile.sections)
-        if typeSize.isAccessibilitySize {
-            picker.pickerStyle(.menu)
-        } else {
-            picker.pickerStyle(.segmented)
+        ProfileBody(model: model, owner: ProfileOwner(member: MemberRoute(id: user.id, username: user.username), isYou: true)) {
+            ProfileHeader(
+                name: PersonName(user),
+                username: user.username,
+                followerCount: model.followerCount,
+                followingCount: model.followingCount,
+                onFollowers: { followList = .followers },
+                onFollowing: { followList = .following }
+            )
         }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            NavigationLink(value: ProfileRoute.members) {
+            NavigationLink(value: PeopleRoute.members) {
                 Label("Members", systemImage: PeopleViewConstants.Symbol.members)
             }
             .accessibilityIdentifier(AccessibilityID.Profile.members)
@@ -172,23 +99,6 @@ struct ProfileView: View {
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier(AccessibilityID.Profile.retry)
-        }
-    }
-
-    /// Opens a section from its stat; Finished clears the filters and orders by finish date, so the list starts with what was counted.
-    private func open(_ target: ProfileSection) {
-        if target == .history {
-            filter = HistoryFilter()
-            order = .finished
-        }
-        section = target
-    }
-
-    private func createList() {
-        let name = listName
-        listName = ""
-        Task {
-            if await model.createList(named: name) { section = .lists }
         }
     }
 

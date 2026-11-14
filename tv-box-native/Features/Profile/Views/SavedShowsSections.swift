@@ -3,9 +3,10 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The watchlist; swipe a show away to take it off, with an undo.
+/// The watchlist; on your own profile, swipe a show away to take it off, with an undo.
 struct WatchlistSection: View {
     let model: ProfileModel
+    let owner: ProfileOwner
 
     var body: some View {
         Section {
@@ -13,11 +14,13 @@ struct WatchlistSection: View {
                 ContentUnavailableView(
                     "Nothing Saved for Later",
                     systemImage: ProfileViewConstants.Symbol.watchlistEmpty,
-                    description: Text("Add a show to your watchlist from its page.")
+                    description: owner.isYou
+                        ? Text("Add a show to your watchlist from its page.")
+                        : Text("@\(owner.member.username) hasn't saved any shows.")
                 )
             }
             ForEach(model.watchlist) { item in
-                NavigationLink(value: ProfileRoute.show(ShowRoute(item))) {
+                NavigationLink(value: owner.route(for: ShowRoute(item))) {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
@@ -25,8 +28,10 @@ struct WatchlistSection: View {
                     )
                 }
                 .swipeActions {
-                    Button("Remove", systemImage: ProfileViewConstants.Symbol.remove, role: .destructive) {
-                        Task { await model.removeFromWatchlist(showID: item.showID, name: item.showName) }
+                    if owner.isYou {
+                        Button("Remove", systemImage: ProfileViewConstants.Symbol.remove, role: .destructive) {
+                            Task { await model.removeFromWatchlist(showID: item.showID, name: item.showName) }
+                        }
                     }
                 }
             }
@@ -34,9 +39,10 @@ struct WatchlistSection: View {
     }
 }
 
-/// Dropped shows; swipe one to pick it back up, with an undo.
+/// Dropped shows; on your own profile, swipe one to pick it back up, with an undo.
 struct DroppedSection: View {
     let model: ProfileModel
+    let owner: ProfileOwner
 
     var body: some View {
         Section {
@@ -44,11 +50,13 @@ struct DroppedSection: View {
                 ContentUnavailableView(
                     "Nothing Dropped",
                     systemImage: ProfileViewConstants.Symbol.droppedEmpty,
-                    description: Text("Shows you stop watching land here, ready to pick back up.")
+                    description: owner.isYou
+                        ? Text("Shows you stop watching land here, ready to pick back up.")
+                        : Text("@\(owner.member.username) hasn't dropped any shows.")
                 )
             }
             ForEach(model.dropped) { item in
-                NavigationLink(value: ProfileRoute.show(ShowRoute(id: item.showID, name: item.showName, posterPath: item.showPosterPath))) {
+                NavigationLink(value: owner.route(for: ShowRoute(id: item.showID, name: item.showName, posterPath: item.showPosterPath))) {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
@@ -56,37 +64,64 @@ struct DroppedSection: View {
                     )
                 }
                 .swipeActions {
-                    Button("Pick Back Up", systemImage: ProfileViewConstants.Symbol.pickUp) {
-                        Task { await model.resume(showID: item.showID, name: item.showName) }
+                    if owner.isYou {
+                        Button("Pick Back Up", systemImage: ProfileViewConstants.Symbol.pickUp) {
+                            Task { await model.resume(showID: item.showID, name: item.showName) }
+                        }
+                        .tint(Palette.prominentFill)
                     }
-                    .tint(Palette.prominentFill)
                 }
             }
         }
     }
 }
 
-/// The member's lists with how many shows each holds, and a way to start a new one.
+/// The member's lists, each with a cover of its newest posters and how many shows it holds; on your own profile, a way to start one.
 struct ListsSection: View {
     let model: ProfileModel
+    let owner: ProfileOwner
     let onNewList: () -> Void
 
     var body: some View {
         Section {
-            Button("New List", systemImage: ProfileViewConstants.Symbol.newList, action: onNewList)
-                .accessibilityIdentifier(AccessibilityID.Profile.newList)
+            if owner.isYou {
+                Button("New List", systemImage: ProfileViewConstants.Symbol.newList, action: onNewList)
+                    .accessibilityIdentifier(AccessibilityID.Profile.newList)
+            }
             if model.lists.isEmpty {
                 ContentUnavailableView(
                     "No Lists Yet",
                     systemImage: ProfileViewConstants.Symbol.listsEmpty,
-                    description: Text("Group shows any way you like, such as comfort shows or ones to watch together.")
+                    description: owner.isYou
+                        ? Text("Group shows any way you like, such as comfort shows or ones to watch together.")
+                        : Text("@\(owner.member.username) hasn't made any lists.")
                 )
             }
             ForEach(model.lists, id: \.list.id) { summary in
-                LabeledContent(summary.list.name) {
-                    Text("^[\(summary.itemCount) show](inflect: true)")
+                NavigationLink(value: PeopleRoute.list(ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name))) {
+                    ListRow(summary: summary)
                 }
             }
         }
+    }
+}
+
+/// A list as a row: its poster collage, its name, and how many shows it holds.
+private struct ListRow: View {
+    let summary: ShowListSummary
+
+    var body: some View {
+        HStack(spacing: Metrics.spacingSmall) {
+            PosterCollage(paths: summary.coverPosterPaths)
+                .frame(width: ProfileViewConstants.collageWidth)
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                Text(summary.list.name)
+                    .font(.body.weight(.semibold))
+                Text("^[\(summary.itemCount) show](inflect: true)")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.secondaryText)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

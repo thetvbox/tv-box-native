@@ -9,7 +9,6 @@ enum ShellViewConstants {
         static let activity = "person.2.fill"
         static let profile = "person.crop.circle.fill"
         static let settings = "gearshape"
-        static let comingSoon = "hammer.fill"
         static let faceID = "faceid"
         static let touchID = "touchid"
         static let opticID = "opticid"

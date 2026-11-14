@@ -7,6 +7,8 @@ enum ShowsViewConstants {
     static let posterAspectRatio = posterWidthUnits / posterHeightUnits
     static let posterCornerRadius: CGFloat = 12
     static let thumbnailCornerRadius: CGFloat = 6
+    static let collageSpacing: CGFloat = 1
+    static let collageColumns = 2
     static let gridMinimumWidth: CGFloat = 108
     static let yearLength = 4
     static let artworkTrackOpacity = 0.35
@@ -17,5 +19,6 @@ enum ShowsViewConstants {
         static let watched = "checkmark.circle.fill"
         static let calendar = "calendar"
         static let unknownDate = "questionmark.circle"
+        static let star = "star.fill"
     }
 }

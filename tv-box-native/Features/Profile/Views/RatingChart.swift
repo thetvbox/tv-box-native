@@ -6,7 +6,7 @@ import TVBoxDesignSystem
 /// How the member's ratings spread across half stars; dragging across the bars reads each one, and the shows behind it appear below.
 struct RatingChart: View {
     let distribution: RatingDistribution
-    let onOpen: (ShowRoute) -> Void
+    let owner: ProfileOwner
     @State private var selection: Double?
     @State private var pinned: Double?
 
@@ -96,9 +96,8 @@ struct RatingChart: View {
         ScrollView(.horizontal) {
             HStack(spacing: Metrics.spacingXSmall) {
                 ForEach(bucket.shows) { rating in
-                    Button {
-                        onOpen(ShowRoute(id: rating.showID, name: rating.showName, posterPath: rating.showPosterPath))
-                    } label: {
+                    let show = ShowRoute(id: rating.showID, name: rating.showName, posterPath: rating.showPosterPath)
+                    NavigationLink(value: owner.route(for: show)) {
                         PosterImage(path: rating.showPosterPath, size: .w185)
                             .frame(width: ProfileViewConstants.shelfPosterWidth)
                     }

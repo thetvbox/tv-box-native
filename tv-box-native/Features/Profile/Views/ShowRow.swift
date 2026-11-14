@@ -37,9 +37,8 @@ struct ShowRow: View {
     /// The rating beside the name, or under it at the largest text sizes so the name keeps its width.
     @ViewBuilder private var stars: some View {
         if let rating {
-            Label { Text(rating, format: .number) } icon: { Image(systemName: ProfileViewConstants.Symbol.star) }
+            StarsLabel(rating: rating)
                 .font(.subheadline.weight(.semibold))
-                .labelStyle(.titleAndIcon)
         }
     }
 

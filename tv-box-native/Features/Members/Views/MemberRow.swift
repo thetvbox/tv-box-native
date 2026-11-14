@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// One member: monogram, name, username, whether they follow you, and a Follow button unless it is you; stacked at the largest sizes.
+/// One member, opening their profile: monogram, name, username, whether they follow you, and a Follow button unless it is you.
 struct MemberRow: View {
     let member: Member
     let model: MembersModel
@@ -11,10 +11,18 @@ struct MemberRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
+            content
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeAction }
+        .contextMenu { menu }
+    }
+
+    private var content: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall))
             : AnyLayout(HStackLayout(spacing: Metrics.spacingSmall))
-        layout {
+        return layout {
             Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize, textStyle: .subheadline)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(PersonName(member).full)
@@ -34,8 +42,6 @@ struct MemberRow: View {
                     .accessibilityIdentifier(AccessibilityID.Members.follow(member.username))
             }
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeAction }
-        .contextMenu { menu }
     }
 
     private var detail: Text {

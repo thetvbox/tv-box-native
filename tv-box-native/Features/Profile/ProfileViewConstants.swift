@@ -11,13 +11,13 @@ enum ProfileViewConstants {
     static let chartMuted = 0.3
     static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
     static let rowPosterWidth: CGFloat = 44
+    static let collageWidth: CGFloat = 56
     static let shelfPosterWidth: CGFloat = 72
     static let profileLinkBase = "https://thetvbox.github.io/#/u/"
     static let lowestMinimumRating = 3.0
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
     enum Symbol {
-        static let star = "star.fill"
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let order = "arrow.up.arrow.down"

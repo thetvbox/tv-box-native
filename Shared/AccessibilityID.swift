@@ -61,6 +61,40 @@ enum AccessibilityID {
 
     enum Activity {
         static let screen = "activity.screen"
+        static let scope = "activity.scope"
+        static let filters = "activity.filters"
+        static let clearFilters = "activity.clear-filters"
+        static let watching = "activity.watching"
+        static let seeAllWatching = "activity.see-all-watching"
+        static let findPeople = "activity.find-people"
+        static let retry = "activity.retry"
+
+        /// One row of the feed, such as `activity.row.<id>`.
+        static func row(_ id: String) -> String {
+            "activity.row.\(id)"
+        }
+    }
+
+    enum MemberProfile {
+        static let screen = "member-profile.screen"
+        static let follow = "member-profile.follow"
+        static let compare = "member-profile.compare"
+    }
+
+    enum ShowDiary {
+        static let screen = "show-diary.screen"
+        static let openShow = "show-diary.open-show"
+    }
+
+    enum Compare {
+        static let screen = "compare.screen"
+        static let match = "compare.match"
+    }
+
+    enum ListDetail {
+        static let screen = "list-detail.screen"
+        static let more = "list-detail.more"
+        static let share = "list-detail.share"
     }
 
     enum Search {

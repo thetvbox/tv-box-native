@@ -1,5 +1,7 @@
 import SwiftUI
+import TVBoxActivity
 import TVBoxCore
+import TVBoxData
 import TVBoxHome
 import TVBoxNotifications
 import TVBoxShell
@@ -20,13 +22,15 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var routes = environment.routes
         let home = environment.data.members.home(for: user.id)
+        let activity = environment.data.members.activity(for: user.id)
         TabView(selection: $routes.selectedTab) {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
                 HomeView(user: user, model: home, data: environment.data, routes: environment.routes, bell: bell)
             }
             Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
-                ActivityView(bell: bell)
+                ActivityView(user: user, model: activity, data: environment.data, routes: environment.routes, bell: bell)
             }
+            .badge(activity.newCount)
             Tab("Profile", systemImage: ShellViewConstants.Symbol.profile, value: AppTab.profile) {
                 ProfileView(
                     user: user,
@@ -68,7 +72,21 @@ struct MainTabView: View {
             guard scenePhase == .active else { return }
             await environment.notifications.refreshCount(userID: user.id)
             await environment.push.refresh()
+            await refreshActivity(activity)
         }
+        .onChange(of: routes.selectedTab) { _, tab in
+            if tab == .activity { activity.beginVisit() }
+        }
+    }
+
+    /// Reads the group feed when the app comes forward, so the tab's badge counts what arrived; seen at once if Activity is open.
+    private func refreshActivity(_ activity: ActivityModel) async {
+        if activity.phase.needsLoad {
+            await activity.load()
+        } else {
+            await activity.refresh()
+        }
+        if environment.routes.selectedTab == .activity { activity.markSeen() }
     }
 
     private var bell: NotificationsBellButton {

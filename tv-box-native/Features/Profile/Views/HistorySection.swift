@@ -6,6 +6,7 @@ import TVBoxProfile
 /// Finished shows in the order picked, or grouped by service, narrowed by the filters.
 struct HistorySection: View {
     let model: ProfileModel
+    let owner: ProfileOwner
     @Binding var order: HistoryOrder
     @Binding var filter: HistoryFilter
     let onFilter: () -> Void
@@ -21,7 +22,9 @@ struct HistorySection: View {
                 ContentUnavailableView(
                     "Nothing Finished Yet",
                     systemImage: ProfileViewConstants.Symbol.historyEmpty,
-                    description: Text("Shows land here once every episode is watched, or once you rate them.")
+                    description: owner.isYou
+                        ? Text("Shows land here once every episode is watched, or once you rate them.")
+                        : Text("@\(owner.member.username) hasn't finished or rated a show yet.")
                 )
             }
         } else if order == .service {
@@ -89,14 +92,14 @@ struct HistorySection: View {
         ContentUnavailableView {
             Label("No Matching Shows", systemImage: ProfileViewConstants.Symbol.filter)
         } description: {
-            Text("None of your finished shows match those filters.")
+            Text("No finished shows match those filters.")
         } actions: {
             Button("Clear Filters") { filter = HistoryFilter() }
         }
     }
 
     private func row(_ show: ShowActivity) -> some View {
-        NavigationLink(value: ProfileRoute.show(ShowRoute(id: show.showID, name: show.showName, posterPath: show.showPosterPath))) {
+        NavigationLink(value: owner.route(for: ShowRoute(id: show.showID, name: show.showName, posterPath: show.showPosterPath))) {
             ShowRow(name: show.showName, posterPath: show.showPosterPath, detail: detail(show), rating: show.rating)
         }
     }

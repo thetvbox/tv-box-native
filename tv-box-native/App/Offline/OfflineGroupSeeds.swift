@@ -49,19 +49,19 @@ nonisolated enum OfflineGroupSeeds {
 
     /// Your Weekend Binges list of four shows, and Ada's Space and Spies list of two.
     static func lists(now: Date) -> (lists: [ShowList], items: [ShowListItem]) {
-        let shelves: [(UUID, String, [(Int, String)])] = [
-            (AppUser.sample().id, "Weekend Binges", [
+        let shelves = [
+            SeededList(owner: AppUser.sample().id, name: "Weekend Binges", shows: [
                 (Show.bear, "The Bear"), (Show.severance, "Severance"), (Show.slowHorses, "Slow Horses"), (Show.andor, "Andor")
             ]),
-            (Person.ada, "Space and Spies", [(Show.andor, "Andor"), (Show.severance, "Severance")])
+            SeededList(owner: Person.ada, name: "Space and Spies", shows: [(Show.andor, "Andor"), (Show.severance, "Severance")])
         ]
         let at = now.addingTimeInterval(-Group.listHoursAgo * OfflineConstants.secondsPerHour)
         var lists: [ShowList] = []
         var items: [ShowListItem] = []
-        for (owner, name, shows) in shelves {
-            guard let list = list(owner, name: name, now: now) else { continue }
+        for shelf in shelves {
+            guard let list = list(shelf.owner, name: shelf.name, now: now) else { continue }
             lists.append(list)
-            items += shows.enumerated().map { index, show in
+            items += shelf.shows.enumerated().map { index, show in
                 let added = at.addingTimeInterval(-Double(index) * OfflineConstants.secondsPerMinute)
                 return ShowListItem.draft(listID: list.id, show: ShowRef(id: show.0, name: show.1, posterPath: nil), at: added)
             }
@@ -83,6 +83,13 @@ nonisolated enum OfflineGroupSeeds {
             "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": NSNull(), "created_at": watchedAt
         ]))
     }
+}
+
+/// One member's seeded list and its shows, newest first.
+private nonisolated struct SeededList {
+    let owner: UUID
+    let name: String
+    let shows: [(Int, String)]
 }
 
 /// The first episodes of a show one member watched, all at the same time.

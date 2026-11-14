@@ -2,9 +2,10 @@ import SwiftUI
 import TVBoxCore
 import TVBoxDesignSystem
 
-/// The top of Profile, like the App Store's account page: a large monogram, the member's name and username, and their follows.
+/// The top of a profile, like the App Store's account page: a large monogram, the member's name and username, and their follows.
 struct ProfileHeader: View {
-    let user: AppUser
+    let name: PersonName
+    let username: String
     let followerCount: Int
     let followingCount: Int
     let onFollowers: () -> Void
@@ -13,12 +14,12 @@ struct ProfileHeader: View {
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
-            Monogram(name: PersonName(user), size: PeopleViewConstants.headerMonogramSize, textStyle: .largeTitle)
+            Monogram(name: name, size: PeopleViewConstants.headerMonogramSize, textStyle: .largeTitle)
             VStack(spacing: Metrics.spacingTiny) {
-                Text(PersonName(user).full)
+                Text(name.full)
                     .font(.title2.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: "@\(user.username)")
+                Text(verbatim: "@\(username)")
                     .foregroundStyle(Palette.secondaryText)
             }
             .multilineTextAlignment(.center)
@@ -51,6 +52,9 @@ struct ProfileHeader: View {
 
 #Preview {
     List {
-        ProfileHeader(user: AppUser.sample(), followerCount: 3, followingCount: 1, onFollowers: {}, onFollowing: {})
+        let user = AppUser.sample()
+        ProfileHeader(
+            name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1, onFollowers: {}, onFollowing: {}
+        )
     }
 }
