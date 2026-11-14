@@ -100,7 +100,6 @@ struct AccountSettingsModelTests {
     }
 }
 
-/// Counts how many times the account was deleted.
 @MainActor
 private final class DeletionLog {
     var count = 0

@@ -4,7 +4,6 @@ import TVBoxData
 import TVBoxHome
 import TVBoxTestSupport
 
-/// A Home model wired to fakes: Severance with a new episode out, The Bear part watched, and Shōgun that TMDB can't find.
 @MainActor
 final class HomeHarness {
     static let severance = 10
@@ -68,7 +67,6 @@ final class HomeHarness {
         watched.episodes.append(DataFixtures.episode(show: show, name: name, season: season, episode: episode, at: date, total: 5))
     }
 
-    /// Rolls the watched episodes up the way the database view does.
     func summarize() {
         let byShow = Dictionary(grouping: watched.episodes, by: \.showID)
         watched.summaries = byShow.values.compactMap { rows in
@@ -120,7 +118,6 @@ final class HomeHarness {
     ])
 }
 
-/// A clock the tests move forward by hand.
 final class Clock: Sendable {
     private let current: Mutex<Date>
 

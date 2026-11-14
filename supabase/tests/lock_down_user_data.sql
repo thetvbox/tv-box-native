@@ -1,5 +1,3 @@
--- Run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/lock_down_user_data.sql
--- Everything runs in one transaction that is rolled back.
 begin;
 
 select set_config('request.jwt.claims', '{}', true);
@@ -41,7 +39,6 @@ insert into public.notifications (user_id, actor_id, actor_username, type) value
 delete from vault.secrets where name = 'invite_code';
 select vault.create_secret('let-me-in-2026', 'invite_code');
 
--- Runs a statement as the given login and returns how many rows it touched, or -1 when RLS or a grant refused it.
 create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
 declare n int;
 begin
@@ -56,7 +53,6 @@ begin
   return n;
 end $$;
 
--- Reads one integer as the given login, or -1 when refused.
 create or replace function pg_temp.count_as(auth_id text, query text) returns int language plpgsql as $$
 declare n int;
 begin
@@ -70,14 +66,12 @@ begin
   return n;
 end $$;
 
--- Fails the run when a check does not match.
 create or replace function pg_temp.expect(label text, actual int, expected int) returns void language plpgsql as $$
 begin
   if actual is distinct from expected then raise exception 'FAIL %: got %, expected %', label, actual, expected; end if;
   raise notice 'PASS %', label;
 end $$;
 
--- 1. Which account each login resolves to
 select pg_temp.expect('a linked login resolves through its link',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.users where id = public.current_app_user_id() and username = 'ada'$q$), 1);
 select pg_temp.expect('the older app''s users.auth_user_id still resolves',
@@ -91,7 +85,6 @@ select pg_temp.expect('a confirmed email resolves an unlinked account, ignoring 
 select pg_temp.expect('a confirmed email does not take over an account whose auth_user_id is another login',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a8', $q$select count(*) from public.users where id = public.current_app_user_id()$q$), 0);
 
--- 2. The anon key can do nothing with member data, not even create an account
 select pg_temp.expect('anon cannot read watch history', pg_temp.count_as(null, 'select count(*) from public.episode_watched'), -1);
 select pg_temp.expect('anon cannot read users', pg_temp.count_as(null, 'select count(*) from public.users'), -1);
 select pg_temp.expect('anon cannot read follows', pg_temp.count_as(null, 'select count(*) from public.follows'), -1);
@@ -103,7 +96,6 @@ select pg_temp.expect('anon cannot log an episode for someone',
   pg_temp.rows_as(null, $q$insert into public.episode_watched (user_id, show_id, show_name, season_number, episode_number, watched_at)
     values ('00000000-0000-0000-0000-0000000001b2', 2, 'X', 1, 1, now())$q$), -1);
 
--- 3. A login without an account sees nothing and needs an invite to create one
 select pg_temp.expect('a login without an account reads no history',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', 'select count(*) from public.episode_watched'), 0);
 select pg_temp.expect('a login without an account reads no members',
@@ -146,7 +138,6 @@ begin
   raise notice 'PASS invite attempts are limited';
 end $$;
 
--- 4. Members read the group, write only their own rows
 select pg_temp.expect('a member reads another member''s history',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.episode_watched where user_id = '00000000-0000-0000-0000-0000000001b2'$q$), 1);
 select pg_temp.expect('a member cannot log an episode for someone else',
@@ -180,7 +171,6 @@ select pg_temp.expect('claiming it adds the login link',
 select pg_temp.expect('a member deletes their own row',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$delete from public.episode_watched where show_id = 3 and user_id = '00000000-0000-0000-0000-0000000001b1'$q$), 1);
 
--- 5. Owner-only tables and push registration
 select pg_temp.expect('a member sees only their own notifications',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', 'select count(*) from public.notifications'), 0);
 select pg_temp.expect('the recipient sees their notification',
@@ -200,7 +190,6 @@ select pg_temp.expect('the first member no longer sees it',
 select pg_temp.expect('a login without an account cannot register for push',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a9', $q$select public.register_push_subscription('https://push.test/y', 'k', 'a')$q$), -1);
 
--- 6. Follows, lists, and streaming overrides
 select pg_temp.expect('a member follows as themselves',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.follows (follower_id, followed_id) values ('00000000-0000-0000-0000-0000000001b1', '00000000-0000-0000-0000-0000000001b2')$q$), 1);
 select pg_temp.expect('a member cannot follow on someone else''s behalf',

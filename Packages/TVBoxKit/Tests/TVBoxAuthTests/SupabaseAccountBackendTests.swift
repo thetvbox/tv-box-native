@@ -24,7 +24,6 @@ struct SupabaseAccountBackendTests {
 
     private nonisolated static let redeemPath = "/rest/v1/rpc/redeem_invite"
 
-    /// Accepts the invite code, then answers every other request with `response`.
     private nonisolated static func inviteAccepted(then response: StubResponse) -> @Sendable (RecordedRequest) throws -> StubResponse {
         { request in request.path == redeemPath ? .json("true") : response }
     }

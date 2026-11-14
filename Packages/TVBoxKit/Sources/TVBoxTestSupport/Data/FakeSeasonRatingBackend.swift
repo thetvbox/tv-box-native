@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory season ratings; it can be told to fail.
 public final class FakeSeasonRatingBackend: SeasonRatingBackend, @unchecked Sendable {
     public var ratings: [SeasonRating]
     public var failure: (any Error)?

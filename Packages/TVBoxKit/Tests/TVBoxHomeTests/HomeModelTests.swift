@@ -233,7 +233,6 @@ struct HomeModelTests {
     }
 }
 
-/// Home's lists shelf and the statuses a load needs.
 extension HomeModelTests {
     @Test func homeReadsTheMembersListsForItsShelf() async {
         harness.lists.lists = [ShowListSummary(list: DataFixtures.list(name: "Comfort"), itemCount: 3)]

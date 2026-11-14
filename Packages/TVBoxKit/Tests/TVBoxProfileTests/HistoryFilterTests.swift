@@ -17,7 +17,6 @@ struct HistoryFilterTests {
 
     private let platforms: [Int: Set<String>] = [1: ["Netflix"], 3: ["Hulu"]]
 
-    /// An English-language show's details.
     private static func detail(id: Int, genre: String, aired: String, country: String, status: String) -> TmdbShowDetail {
         TmdbFixtures.decode(TmdbShowDetail.self, [
             "id": id, "name": "Show \(id)", "overview": "", "poster_path": NSNull(), "backdrop_path": NSNull(),

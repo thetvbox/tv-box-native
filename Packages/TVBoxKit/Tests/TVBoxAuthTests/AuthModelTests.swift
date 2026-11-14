@@ -261,7 +261,6 @@ private enum FakeBackendFactory {
     }
 }
 
-/// The welcome screen's passkey offer and busy state.
 extension AuthModelTests {
     @Test func aSavedPasskeyIsOfferedOnlyOncePerLaunch() async {
         let backend = FakeAuthBackend()

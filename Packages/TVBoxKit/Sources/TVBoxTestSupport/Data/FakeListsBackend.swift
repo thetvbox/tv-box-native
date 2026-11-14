@@ -1,13 +1,11 @@
 import Foundation
 import TVBoxData
 
-/// In-memory lists backend; it can be told to fail.
 public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     public var lists: [ShowListSummary]
     public var items: [ShowListItem]
     public var membership: Set<UUID> = []
     public var failure: (any Error)?
-    /// Fails only reading a list's shows.
     public var itemsFailure: (any Error)?
     public var created: ShowList?
     public var yieldsBeforeSaving = false

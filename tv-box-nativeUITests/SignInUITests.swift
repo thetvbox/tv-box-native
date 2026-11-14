@@ -10,7 +10,6 @@ final class SignInUITests: XCTestCase {
         app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
     }
 
-    /// Opens the email sheet from the welcome screen.
     @MainActor
     private func openEmail() {
         app.buttons[AccessibilityID.SignIn.email].tapWhenReady()

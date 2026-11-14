@@ -291,7 +291,6 @@ struct ActivityModelTests {
     }
 }
 
-/// Reads the feed skips when it already has what it needs.
 extension ActivityModelTests {
     @Test func nothingIsNewBeforeTheFirstLoadAndLoadingAgainReadsNothing() async {
         let model = makeModel()

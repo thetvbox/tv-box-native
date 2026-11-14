@@ -1,5 +1,3 @@
-// Integration tests against the local stack; the run commands are in the README.
-
 import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { base64UrlToBytes, bytesToBase64Url, RP_ID, RP_ORIGIN, uuidToBytes } from '../_shared/native.ts'
@@ -9,11 +7,9 @@ const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
-// ---- software authenticator -------------------------------------------------------------
 
 type Cbor = number | string | Uint8Array | Map<number, Cbor> | { [key: string]: Cbor }
 
-// Minimal CBOR encoder (definite lengths under 65536) producing the exact byte strings WebAuthn expects.
 function cborEncode(value: Cbor): Uint8Array {
   const head = (major: number, n: number): number[] =>
     n < 24 ? [(major << 5) | n] : n < 256 ? [(major << 5) | 24, n] : [(major << 5) | 25, n >> 8, n & 0xff]
@@ -134,8 +130,6 @@ class SoftAuthenticator {
   }
 }
 
-// ---- helpers ----------------------------------------------------------------------------
-
 async function callFunction(name: string, body: unknown, token = anonKey, extraHeaders: Record<string, string> = {}) {
   const res = await fetch(`${url}/functions/v1/${name}`, {
     method: 'POST',
@@ -210,8 +204,6 @@ async function login(authenticator: SoftAuthenticator, userId: string, tamper = 
   const response = await authenticator.assert(opts.body.options, userId, tamper)
   return { challengeId: opts.body.challenge_id as string, response }
 }
-
-// ---- tests ------------------------------------------------------------------------------
 
 Deno.test('passkey-register-options rejects a request without a user session', async () => {
   const res = await callFunction('passkey-register-options', {}, anonKey)

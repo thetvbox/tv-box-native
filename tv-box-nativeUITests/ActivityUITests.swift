@@ -76,7 +76,6 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].label.contains("Following"))
     }
 
-    /// Grace rates The Bear a few seconds after the app starts listening; it appears without pulling to refresh.
     @MainActor
     func testNewActivityArrivesLive() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.liveActivityArgument])

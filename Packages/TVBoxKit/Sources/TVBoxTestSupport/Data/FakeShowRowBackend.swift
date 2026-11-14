@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory backend for one kind of per-show row; it can be told to fail or to wait.
 public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unchecked Sendable {
     public var rows: [Row]
     public var failure: (any Error)?

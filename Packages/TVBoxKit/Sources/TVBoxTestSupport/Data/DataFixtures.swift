@@ -2,7 +2,6 @@ import Foundation
 import Supabase
 import TVBoxData
 
-/// Ready-made tracking rows, built the way the app gets them: by decoding the server's JSON.
 public enum DataFixtures {
     public static let userID = StubJSON.userID
     public static let otherUserID = UUID(uuidString: "22222222-2222-2222-2222-222222222222") ?? UUID()

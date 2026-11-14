@@ -2,7 +2,6 @@ import Foundation
 import Synchronization
 import TVBoxData
 
-/// Configurable TMDB stand-in; anything not configured is "not found".
 public final class FakeTmdbService: TmdbService, Sendable {
     public struct Answers: Sendable {
         public var shows: [TmdbShowSummary] = []
@@ -13,9 +12,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
         public var failure: DataError?
-        /// Holds the next search until it opens; later searches answer at once.
         public var searchGate: AsyncGate?
-        /// Holds the next discover request until it opens; later ones answer at once.
         public var discoverGate: AsyncGate?
     }
 
@@ -34,12 +31,10 @@ public final class FakeTmdbService: TmdbService, Sendable {
         providerCalls.withLock { $0 }
     }
 
-    /// Every discover request, in order.
     public var discoverCalls: [DiscoverRequest] {
         discoverRequests.withLock { $0 }
     }
 
-    /// The TMDB season numbers asked for, in order.
     public var seasonCalls: [Int] {
         seasonRequests.withLock { $0 }
     }
@@ -82,7 +77,6 @@ public final class FakeTmdbService: TmdbService, Sendable {
         return try answer { $0.providers[showID] }
     }
 
-    /// Most popular in the region first, as TMDB's client hands them back.
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         try answer { $0.providerList }.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
@@ -98,7 +92,6 @@ public final class FakeTmdbService: TmdbService, Sendable {
     }
 }
 
-/// The filters one discover request asked for.
 public struct DiscoverRequest: Equatable, Sendable {
     public let providerIDs: [Int]
     public let genreIDs: [Int]

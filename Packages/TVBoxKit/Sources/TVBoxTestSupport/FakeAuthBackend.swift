@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxAuth
 
-/// Configurable fake that records the calls it receives.
 public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public var resolution: AccountResolution = .signedOut
     public var resolveError: (any Error)?

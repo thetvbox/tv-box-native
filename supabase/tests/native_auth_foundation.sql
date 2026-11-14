@@ -1,5 +1,3 @@
--- Run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/native_auth_foundation.sql
--- Everything runs in one transaction that is rolled back.
 begin;
 
 insert into auth.users (id, aud, role, email) values
@@ -12,13 +10,11 @@ insert into public.users (id, email, username, auth_user_id, full_name) values
   ('00000000-0000-0000-0000-0000000000b1', 'alice@test.dev', 'Alice', '00000000-0000-0000-0000-0000000000a1', 'Alice Anne Smith'),
   ('00000000-0000-0000-0000-0000000000b2', 'bob@test.dev', 'Bob', '00000000-0000-0000-0000-0000000000a2', null);
 
--- Legacy rows got linked by the migration backfill logic only for pre-existing data, so link test rows explicitly.
 insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'email'),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'email'),
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b1', 'apple');
 
--- 1. Backfill split of full_name (run the same expression the migration uses)
 do $$
 declare f text; l text;
 begin
@@ -29,7 +25,6 @@ begin
   raise notice 'PASS name split';
 end $$;
 
--- 2. username_available + case-insensitive uniqueness
 do $$
 begin
   if public.username_available('ALICE') then raise exception 'FAIL ALICE should be taken'; end if;
@@ -38,7 +33,6 @@ begin
   raise notice 'PASS username_available';
 end $$;
 
--- 3. Usernames are unique ignoring case
 do $$
 begin
   begin
@@ -48,7 +42,6 @@ begin
   end;
 end $$;
 
--- 3b. Anon cannot read or create accounts, nor touch the private tables
 set local role anon;
 
 do $$
@@ -88,7 +81,6 @@ end $$;
 
 reset role;
 
--- 4. Alice (authenticated, email identity): owner access
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -114,7 +106,6 @@ end $$;
 
 reset role;
 
--- 5. Bob cannot see Alice's private rows or edit her users row
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -131,7 +122,6 @@ end $$;
 
 reset role;
 
--- 6. Alice's Apple-relay identity (a3) is linked, so it can update her row
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -146,7 +136,6 @@ end $$;
 
 reset role;
 
--- 7. Trigger links a new signed-in user's own row, and only their own
 insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a4');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 set local role authenticated;
@@ -164,7 +153,6 @@ begin
   raise notice 'PASS trigger links own auth identity';
 end $$;
 
--- 7b. claim_account_by_email links a verified-email identity once, and refuses unverified ones
 select set_config('request.jwt.claims', '{}', true);
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a5', 'authenticated', 'authenticated', 'claimme@test.dev', now()),
@@ -198,7 +186,6 @@ begin
 end $$;
 reset role;
 
--- 7c. Identity columns are immutable for API clients, and one login cannot be pre-bound to another person's email
 select set_config('request.jwt.claims', '{}', true);
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a7', 'authenticated', 'authenticated', 'attacker@test.dev', now()),
@@ -241,7 +228,6 @@ begin
 end $$;
 reset role;
 
--- An account bound to the wrong login before that rule existed, as old data may hold.
 select set_config('request.jwt.claims', '{}', true);
 insert into public.users (id, email, username, auth_user_id)
 values ('00000000-0000-0000-0000-0000000000b7', 'victim@test.dev', 'squatter', '00000000-0000-0000-0000-0000000000a7');
@@ -270,7 +256,6 @@ begin
 end $$;
 reset role;
 
--- 8. Avatars bucket exists and is public
 do $$
 begin
   if not exists (select 1 from storage.buckets where id = 'avatars' and public) then
@@ -279,7 +264,6 @@ begin
   raise notice 'PASS avatars bucket';
 end $$;
 
--- 9. Each member uploads and replaces avatars only inside their own folder
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000002a1', 'authenticated', 'authenticated', 'avatar-owner@test.dev');
 insert into public.users (id, email, username) values
@@ -314,7 +298,6 @@ begin
 end $$;
 reset role;
 
--- 10. A notification queues a push request carrying only its id, once, and only when the Vault holds the push URL
 do $$
 declare
   before_count bigint;

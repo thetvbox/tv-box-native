@@ -1,5 +1,3 @@
-// APNs payload and token tests, plus send-apns against the local stack; the run commands are in the README.
-
 import { assert, assertEquals } from 'jsr:@std/assert@1'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { alertFor, apnsURL, isGoneToken, type NotificationRow, payloadFor, pemToDer, providerToken, threadFor } from '../_shared/apns.ts'

@@ -3,7 +3,6 @@ import Synchronization
 import TVBoxData
 import TVBoxTestSupport
 
-/// A clock tests can move forward.
 final class TestClock: Sendable {
     private let current = Mutex(Date(timeIntervalSince1970: 1_000_000))
 
@@ -14,7 +13,6 @@ final class TestClock: Sendable {
     }
 }
 
-/// A cache in its own temporary directory.
 struct TestCache {
     let directory: URL
     let clock = TestClock()
@@ -32,7 +30,6 @@ struct TestCache {
     }
 }
 
-/// Counts the requests a handler answered and answers by path.
 final class RoutedStub: Sendable {
     let server: StubServer
 

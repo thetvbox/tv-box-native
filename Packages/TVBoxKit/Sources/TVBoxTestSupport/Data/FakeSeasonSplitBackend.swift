@@ -2,7 +2,6 @@ import Foundation
 import Synchronization
 import TVBoxData
 
-/// In-memory season splits; it counts reads and can be told to fail.
 public final class FakeSeasonSplitBackend: SeasonSplitBackend, Sendable {
     private struct State {
         var splits: [Int: [SeasonSplit]]
@@ -32,17 +31,14 @@ public final class FakeSeasonSplitBackend: SeasonSplitBackend, Sendable {
         state.withLock { $0.recordFailure = failure }
     }
 
-    /// Show IDs read one at a time, in order.
     public var singleReads: [Int] {
         state.withLock { $0.singleReads }
     }
 
-    /// Show IDs read together, one list per request.
     public var bulkReads: [[Int]] {
         state.withLock { $0.bulkReads }
     }
 
-    /// Splits recorded per show.
     public var recorded: [Int: [SeasonSplit]] {
         state.withLock { $0.recorded }
     }

@@ -4,7 +4,6 @@ import TVBoxData
 import TVBoxShowDetail
 import TVBoxTestSupport
 
-/// A Show Detail model wired to fakes, around a show with two seasons, specials, and one episode still to air.
 @MainActor
 final class ShowDetailHarness {
     static let showID = 7

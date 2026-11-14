@@ -1,12 +1,10 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on Activity, for the people you follow and for everyone, in light and dark at the largest text size.
 final class ActivityAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
-    /// Dynamic Type is checked by the largest-text run below; at the default size the audit misreads list rows, as in Settings.
     @MainActor
     func testActivityPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
@@ -24,7 +22,6 @@ final class ActivityAuditUITests: XCTestCase {
         try audit(app)
     }
 
-    /// Someone who follows nobody starts on Everyone; an empty group shows why there is nothing yet.
     @MainActor
     func testAnEmptyFeedPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)

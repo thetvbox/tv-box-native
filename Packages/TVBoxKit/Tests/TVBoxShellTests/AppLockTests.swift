@@ -210,7 +210,6 @@ struct AppLockTests {
     }
 }
 
-/// Counts prompts and can hold one open until the test answers it.
 private final class CountingAuthenticator: DeviceAuthenticator {
     let canAuthenticate: Bool
     let biometry = Biometry.faceID

@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory watched-episode backend; it can be told to fail.
 public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     public var episodes: [EpisodeWatched]
     public var summaries: [ShowWatchSummary] = []

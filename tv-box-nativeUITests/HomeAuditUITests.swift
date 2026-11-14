@@ -1,12 +1,10 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on Home and Notifications.
 final class HomeAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
-    /// The show the `watching` scenario has a new episode of, whose card has a mark button.
     private static let watchingShow = 136_315
 
     @MainActor

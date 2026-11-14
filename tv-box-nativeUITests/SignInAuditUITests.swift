@@ -1,6 +1,5 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on sign-in, the privacy policy, and the lock screen.
 final class SignInAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false

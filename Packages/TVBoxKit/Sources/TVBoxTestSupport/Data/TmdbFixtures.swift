@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// Ready-made TMDB answers, built by decoding the JSON the service sends.
 public enum TmdbFixtures {
     private static let idStride = 1_000
 

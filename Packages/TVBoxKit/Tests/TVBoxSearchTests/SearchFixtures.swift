@@ -3,7 +3,6 @@ import TVBoxData
 import TVBoxSearch
 import TVBoxTestSupport
 
-/// TMDB search results for the Search tests.
 enum SearchFixtures {
     static func show(_ id: Int, _ name: String, genres: [Int]?, poster: String? = "/poster.jpg") -> TmdbShowSummary {
         TmdbFixtures.decode(TmdbShowSummary.self, [
@@ -28,7 +27,6 @@ enum SearchFixtures {
         TmdbFixtures.watchProviders(showID: id, regions: ["US": ["flatrate": [provider]]])
     }
 
-    /// A Search model over the fake TMDB, with no pause for typing and its own recent searches.
     @MainActor
     static func model(tmdb: FakeTmdbService, sleep: @escaping SearchModel.Sleeper = { _ in }) -> SearchModel {
         let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())

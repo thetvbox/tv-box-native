@@ -1,6 +1,5 @@
 import Foundation
 
-/// A request received by a `StubServer`, kept for assertions.
 public struct RecordedRequest: Sendable {
     public let method: String
     public let path: String
@@ -8,7 +7,6 @@ public struct RecordedRequest: Sendable {
     public let body: String
     public let authorization: String
 
-    /// The query string with percent-escapes removed, for readable assertions.
     public var decodedQuery: String {
         query.removingPercentEncoding ?? query
     }

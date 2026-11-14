@@ -5,7 +5,6 @@ final class ListDetailUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Opens your Weekend Binges list from the Lists section of Profile.
     @MainActor
     private func openList() -> XCUIApplication {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)

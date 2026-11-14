@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxCore
 
-/// Ready-made JSON bodies for Supabase Auth and PostgREST answers.
 public enum StubJSON {
     public static let userID = UUID(uuidString: "11111111-1111-1111-1111-111111111111") ?? UUID()
     public static let email = "ada@example.com"
@@ -14,7 +13,6 @@ public enum StubJSON {
         accessToken(subject: userID)
     }
 
-    /// A signed-looking token for another login, so tests can tell two sessions apart.
     public static func accessToken(subject: UUID) -> String {
         let header = Data(#"{"alg":"HS256","typ":"JWT"}"#.utf8).base64URLEncodedString
         let payload = Data(#"{"sub":"\#(subject.uuidString)","exp":\#(tokenExpiry)}"#.utf8).base64URLEncodedString

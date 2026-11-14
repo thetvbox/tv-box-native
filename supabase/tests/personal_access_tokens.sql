@@ -1,5 +1,3 @@
--- Run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/personal_access_tokens.sql
--- Everything runs in one transaction that is rolled back.
 begin;
 
 select set_config('request.jwt.claims', '{}', true);
@@ -19,7 +17,6 @@ insert into public.user_auth_links (auth_user_id, user_id, provider) values
 insert into public.personal_access_tokens (user_id, token_hash, label) values
   ('00000000-0000-0000-0000-0000000000d2', 'hash-of-others-token', 'Other');
 
--- 1. Anonymous callers (the web app's anon key) can do nothing with tokens
 set local role anon;
 do $$
 begin
@@ -41,7 +38,6 @@ begin
 end $$;
 reset role;
 
--- 2. A signed-in owner manages only their own tokens
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 set local role authenticated;
 do $$
@@ -70,7 +66,6 @@ begin
 end $$;
 reset role;
 
--- 3. The service role (Edge Functions) still reads and updates tokens
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
 do $$

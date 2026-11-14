@@ -1,12 +1,9 @@
--- Run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/account_email_matches_login.sql
--- Everything runs in one transaction that is rolled back.
 begin;
 
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000003a1', 'authenticated', 'authenticated', 'Gil@Test.dev', now());
 insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000003a1');
 
--- Inserts a users row as the login, returning 1 when it lands and -1 when it's refused.
 create or replace function pg_temp.insert_as(address text) returns int language plpgsql as $$
 declare n int;
 begin

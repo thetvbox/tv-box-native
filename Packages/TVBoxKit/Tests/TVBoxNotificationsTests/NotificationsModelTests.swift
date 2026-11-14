@@ -128,7 +128,6 @@ struct NotificationsModelTests {
     }
 }
 
-/// Answers from memory, records what it was asked, and can fail or hold a count request open.
 private final class FakeNotificationsBackend: NotificationsBackend {
     private struct State {
         var unseen: Int
@@ -222,7 +221,6 @@ private final class FakeNotificationsBackend: NotificationsBackend {
     }
 }
 
-/// Records every badge count it's given.
 private final class FakeBadge: AppBadge {
     private let recorded = Mutex<[Int]>([])
 

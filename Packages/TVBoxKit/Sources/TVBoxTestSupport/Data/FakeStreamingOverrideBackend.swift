@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory override backend; it can be told to fail.
 public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unchecked Sendable {
     public var overrides: [Int: StreamingOverride]
     public var failure: (any Error)?

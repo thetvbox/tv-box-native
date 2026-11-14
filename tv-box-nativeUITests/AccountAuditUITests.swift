@@ -1,6 +1,5 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on account setup and onboarding.
 final class AccountAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false

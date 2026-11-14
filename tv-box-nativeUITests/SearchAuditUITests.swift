@@ -1,6 +1,5 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on Search and Show Detail.
 final class SearchAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
@@ -36,7 +35,6 @@ final class SearchAuditUITests: XCTestCase {
         try audit(app)
     }
 
-    /// Dynamic Type is checked by the largest-text run below; at the default size the audit misreads the rows of the list.
     @MainActor
     func testShowDetailPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)

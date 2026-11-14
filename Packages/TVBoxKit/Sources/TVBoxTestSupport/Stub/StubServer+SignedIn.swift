@@ -2,7 +2,6 @@ import Foundation
 import Supabase
 
 public extension StubServer {
-    /// A server plus a client that is already signed in through a stubbed one-time-code verification.
     static func signedIn(
         email: String? = StubJSON.email,
         metadata: String = "{}",

@@ -175,7 +175,6 @@ struct PushModelTests {
     }
 }
 
-/// A permission whose answer the test sets, counting each kind of request.
 private final class FakePermission: NotificationPermission {
     private struct State {
         var status: PushAuthorization
@@ -209,7 +208,6 @@ private final class FakePermission: NotificationPermission {
     }
 }
 
-/// Records saved and removed tokens, or fails every call.
 private final class FakeDevices: PushDeviceBackend {
     private struct State {
         var registered: [String] = []
@@ -242,7 +240,6 @@ private final class FakeDevices: PushDeviceBackend {
     }
 }
 
-/// Counts how often iOS was asked for a token.
 @MainActor
 private final class FakeRegistrar: RemoteNotificationRegistrar {
     private(set) var registrations = 0

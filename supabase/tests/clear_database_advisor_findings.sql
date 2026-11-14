@@ -1,5 +1,3 @@
--- Run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/clear_database_advisor_findings.sql
--- Everything runs in one transaction that is rolled back.
 begin;
 
 do $$

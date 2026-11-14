@@ -1,12 +1,10 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on Members and What's New.
 final class MembersAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
-    /// Clipping is checked by the largest-text run below, where it would happen; at the default size the audit flags the list for it.
     @MainActor
     func testMembersPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)

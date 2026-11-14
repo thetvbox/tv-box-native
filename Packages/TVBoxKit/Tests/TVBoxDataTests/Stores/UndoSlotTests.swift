@@ -6,7 +6,6 @@ import TVBoxTestSupport
 
 @MainActor
 struct UndoSlotTests {
-    /// Hands each successive sleep its own gate, so a test decides when each expiry fires.
     private final class SleepScript: Sendable {
         let gates = [AsyncGate(), AsyncGate()]
         private let calls = Mutex(0)

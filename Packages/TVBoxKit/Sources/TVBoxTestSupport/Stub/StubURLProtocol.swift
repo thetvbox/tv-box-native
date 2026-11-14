@@ -1,7 +1,6 @@
 import Foundation
 import Synchronization
 
-/// Answers requests from the handler registered for the request's host.
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     typealias Handler = @Sendable (RecordedRequest) throws -> StubResponse
 

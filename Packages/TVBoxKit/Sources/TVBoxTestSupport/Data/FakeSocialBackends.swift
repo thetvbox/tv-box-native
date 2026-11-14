@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory follows; it can be told to fail, or to hold follows and unfollows at a gate.
 public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     public var follows: [Follow]
     public var failure: (any Error)?
@@ -42,7 +41,6 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     }
 }
 
-/// A fixed member directory; it can be told to fail.
 public final class FakeMembersBackend: MembersBackend, @unchecked Sendable {
     public var members: [Member]
     public var failure: (any Error)?

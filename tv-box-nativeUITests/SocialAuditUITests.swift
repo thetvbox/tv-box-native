@@ -1,6 +1,5 @@
 import XCTest
 
-/// Runs Apple's accessibility audit on another member's profile, Compare, a member's diary of a show, and a list.
 final class SocialAuditUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
@@ -10,7 +9,6 @@ final class SocialAuditUITests: XCTestCase {
         UILaunch.darkModeArguments + UILaunch.largestTextArguments
     }
 
-    /// Dynamic Type is checked by the largest-text run below; at the default size the audit misreads list rows, as in Settings.
     @MainActor
     func testAMembersProfilePassesTheAudit() throws {
         try audit(UILaunch.adasProfile(), skipping: .dynamicType)

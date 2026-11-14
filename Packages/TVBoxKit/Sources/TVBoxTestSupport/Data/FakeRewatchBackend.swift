@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// In-memory rewatch backend; it can be told to fail.
 public final class FakeRewatchBackend: RewatchBackend, @unchecked Sendable {
     public var rewatches: [ShowRewatch]
     public var failure: (any Error)?

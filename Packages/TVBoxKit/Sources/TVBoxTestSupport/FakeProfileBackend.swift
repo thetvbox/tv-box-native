@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxOnboarding
 
-/// Configurable fake that records the saves it receives.
 public final class FakeProfileBackend: ProfileBackend, @unchecked Sendable {
     public var failure: (any Error)?
     public var gate: AsyncGate?

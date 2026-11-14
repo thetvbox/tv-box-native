@@ -1,6 +1,5 @@
 import TVBoxData
 
-/// An OMDb stand-in that answers every lookup with fixed scores.
 public final class FakeOmdbService: OmdbService, Sendable {
     private let ratings: ExternalRatings?
 

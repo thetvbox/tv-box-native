@@ -13,7 +13,6 @@ final class ShowDetailUITests: XCTestCase {
         return app
     }
 
-    /// Scrolls back up to the progress summary and waits for it to read `text`.
     @MainActor
     private func progress(_ app: XCUIApplication, reads text: String) -> Bool {
         let progress = app.staticTexts[AccessibilityID.ShowDetail.progress]

@@ -1,6 +1,5 @@
 import TVBoxData
 
-/// A TVmaze stand-in that answers with fixed corrections and season sizes.
 public final class FakeTvmazeService: TvmazeService, Sendable {
     private let corrections: [EpisodeKey: String]
     private let sizes: [Int]?

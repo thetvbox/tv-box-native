@@ -69,7 +69,6 @@ struct ImagePipelineTests {
         #expect(session.configuration.requestCachePolicy == .returnCacheDataElseLoad)
     }
 
-    /// A plain PNG of the given size, made in memory.
     private static func png(width: Int, height: Int) -> Data {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -84,7 +83,6 @@ struct ImagePipelineTests {
     }
 }
 
-/// Hands back fixed bytes or an error, counting how often it's asked.
 private nonisolated final class FakeImageLoader: ImageDataLoader {
     private let result: Result<Data, any Error>
     private let delay: Duration

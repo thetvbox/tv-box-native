@@ -1,6 +1,5 @@
 import Foundation
 
-/// Values shared by the HTTP stub types.
 enum StubConstants {
     static let streamBufferSize = 4096
     static let hostSuffix = ".stub.test"

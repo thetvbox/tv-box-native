@@ -1,7 +1,6 @@
 import Foundation
 import TVBoxData
 
-/// Builds show activity from raw watched episodes, rolled up per show the way the database does.
 public enum ActivityFixtures {
     public static func summarize(
         ratings: [ShowRating],
@@ -15,7 +14,6 @@ public enum ActivityFixtures {
         )
     }
 
-    /// One rollup per show, in the order each show first appears.
     public static func summaries(_ watched: [EpisodeWatched]) -> [ShowWatchSummary] {
         let grouped = Dictionary(grouping: watched, by: \.showID)
         var seen = Set<Int>()

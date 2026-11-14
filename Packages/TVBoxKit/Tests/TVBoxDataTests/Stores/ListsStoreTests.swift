@@ -151,7 +151,6 @@ struct ListsStoreTests {
         async let second = store.toggle(show: show, onList: list.id, at: date)
         let results = await (first, second)
 
-        // `async let` children start in either order, so only one of them may win.
         #expect(results.0 != results.1)
         #expect(backend.addedShows.count == 1)
         #expect(backend.removedShows.isEmpty)
