@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Removed %@ from %@" : {},
     "Unfollowed @%@" : {}
   },
   "version" : "1.0"

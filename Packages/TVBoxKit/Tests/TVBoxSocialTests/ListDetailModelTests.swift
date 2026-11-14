@@ -1,0 +1,144 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxSocial
+import TVBoxTestSupport
+
+@MainActor
+struct ListDetailModelTests {
+    private let me = DataFixtures.userID
+    private let ada = DataFixtures.otherUserID
+    private let list = DataFixtures.list(user: DataFixtures.userID, name: "Weekend")
+
+    private func makeModel(
+        backend: FakeListsBackend,
+        listID: UUID? = nil,
+        ownerID: UUID? = nil
+    ) -> (ListDetailModel, ListsStore) {
+        let lists = ListsStore(backend: backend, userID: me)
+        let model = ListDetailModel(listID: listID ?? list.id, ownerID: ownerID ?? me, viewerID: me, backend: backend, viewerLists: lists)
+        return (model, lists)
+    }
+
+    private func backend() -> FakeListsBackend {
+        FakeListsBackend(
+            lists: [ShowListSummary(list: list, itemCount: 2)],
+            items: [
+                DataFixtures.listItem(list: list.id, show: 1, name: "Andor"),
+                DataFixtures.listItem(list: list.id, show: 2, name: "Lost")
+            ]
+        )
+    }
+
+    @Test func theOwnerSeesTheListAndItsShows() async {
+        let (model, _) = makeModel(backend: backend())
+
+        await model.load()
+
+        #expect(model.phase == .loaded)
+        #expect(model.list?.name == "Weekend")
+        #expect(model.items.map(\.showName) == ["Andor", "Lost"])
+        #expect(model.isOwner)
+        #expect(!model.isMissing)
+    }
+
+    @Test func aListThatIsNotThatMembersIsTreatedAsMissing() async {
+        let (model, _) = makeModel(backend: backend(), ownerID: ada)
+        await model.load()
+        #expect(model.isMissing)
+        #expect(!model.isOwner)
+
+        let (gone, _) = makeModel(backend: backend(), listID: UUID())
+        await gone.load()
+        #expect(gone.isMissing)
+    }
+
+    @Test func someoneElsesListCannotBeChanged() async {
+        let other = DataFixtures.list(user: ada, name: "Ada's")
+        let lists = FakeListsBackend(
+            lists: [ShowListSummary(list: other, itemCount: 1)], items: [DataFixtures.listItem(list: other.id, show: 1)]
+        )
+        let (model, _) = makeModel(backend: lists, listID: other.id, ownerID: ada)
+        await model.load()
+
+        await model.remove(model.items[0])
+        let deleted = await model.delete()
+
+        #expect(model.items.count == 1)
+        #expect(!deleted)
+        #expect(lists.removedShows.isEmpty)
+        #expect(lists.deletedLists.isEmpty)
+    }
+
+    @Test func removingAShowOffersAnUndoAndTheProfileListFollows() async {
+        let lists = backend()
+        let (model, store) = makeModel(backend: lists)
+        await store.load()
+        await model.load()
+
+        await model.remove(model.items[0])
+        model.syncSummary()
+
+        #expect(model.items.map(\.showName) == ["Lost"])
+        #expect(model.undo.current?.message == "Removed Andor from Weekend")
+        #expect(store.lists.first?.itemCount == 1)
+        await model.undo.perform()
+        #expect(model.items.count == 2)
+    }
+
+    @Test func aFailedRemovalSaysWhy() async {
+        let lists = backend()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+        lists.failure = TestError()
+
+        await model.remove(model.items[0])
+
+        #expect(model.saveError != nil)
+        #expect(model.items.count == 2)
+        model.dismissSaveError()
+        #expect(model.saveError == nil)
+    }
+
+    @Test func deletingTheListRemovesItFromTheProfile() async {
+        let lists = backend()
+        let (model, store) = makeModel(backend: lists)
+        await model.load()
+
+        #expect(await model.delete())
+
+        #expect(lists.deletedLists == [list.id])
+        #expect(store.lists.isEmpty)
+    }
+
+    @Test func aFailedDeletionKeepsTheList() async {
+        let lists = backend()
+        let (model, store) = makeModel(backend: lists)
+        await store.load()
+        await model.load()
+        lists.failure = TestError()
+
+        #expect(await !model.delete())
+
+        #expect(model.saveError != nil)
+        #expect(store.lists.count == 1)
+    }
+
+    @Test func aFailedReadOfTheListOrItsShowsCanBeTriedAgain() async {
+        let lists = backend()
+        lists.itemsFailure = TestError()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+
+        lists.itemsFailure = nil
+        lists.failure = TestError()
+        await model.load()
+        #expect(model.phase == .failed)
+
+        lists.failure = nil
+        await model.load()
+        #expect(model.phase == .loaded)
+    }
+}
