@@ -26,12 +26,4 @@ Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web ap
 
 ## Backend tests
 
-`./scripts/verify.sh backend` runs these (it needs Docker, the Supabase CLI, Deno, and `psql`, which it also finds in Homebrew's `libpq`), and the `backend` CI job does the same:
-
-```sh
-eval "$(supabase status -o env)"
-for sql in supabase/tests/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"; done
-supabase functions serve &
-SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-  deno test --allow-net --allow-env supabase/functions/tests/
-```
+`./scripts/verify.sh backend` starts the local Supabase stack, runs every SQL test in `supabase/tests`, then runs the Edge Function tests in `supabase/functions/tests` with coverage (it needs Docker, the Supabase CLI, Deno, and `psql`, which it also finds in Homebrew's `libpq`); the `backend` CI job runs the same command. The tests call each function's handler in-process through `tests/invoke.ts` so coverage counts the function code, and one test also calls every function through `supabase functions serve` to prove each boots in the Edge Runtime. The run fails below the line coverage in `scripts/backend-coverage-threshold.txt`.

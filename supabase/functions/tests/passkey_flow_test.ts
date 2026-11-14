@@ -1,6 +1,8 @@
 import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { base64UrlToBytes, bytesToBase64Url, RP_ID, RP_ORIGIN, uuidToBytes } from '../_shared/native.ts'
+import { failing, withFetch } from './fetch_stub.ts'
+import { invoke } from './invoke.ts'
 
 const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -131,7 +133,7 @@ class SoftAuthenticator {
 }
 
 async function callFunction(name: string, body: unknown, token = anonKey, extraHeaders: Record<string, string> = {}) {
-  const res = await fetch(`${url}/functions/v1/${name}`, {
+  const res = await invoke(name, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', apikey: anonKey, ...extraHeaders },
     body: JSON.stringify(body),
@@ -192,7 +194,6 @@ async function registerPasskey(token: string, authenticator: SoftAuthenticator) 
   return verify
 }
 
-/** A made-up caller address, so each test gets its own sign-in rate limit. */
 function testClient() {
   return { 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.1` }
 }
@@ -450,6 +451,134 @@ Deno.test('delete-account removes the account, everything that belongs to it, an
   assertEquals(passkeys, 0)
   assertEquals((await admin.auth.admin.getUserById(authUserId!)).data.user, null)
   assertEquals((await admin.from('users').select('id').eq('id', friend.id).maybeSingle()).data?.id, friend.id)
+})
+
+Deno.test('every passkey and account function refuses anything but POST', async () => {
+  const passkeys = ['passkey-login-options', 'passkey-login-verify', 'passkey-register-options', 'passkey-register-verify']
+  for (const name of [...passkeys, 'link-account', 'delete-account']) {
+    const res = await fetch(`${url}/functions/v1/${name}`, { headers: { Authorization: `Bearer ${anonKey}`, apikey: anonKey } })
+    assertEquals(res.status, 405, name)
+    await res.body?.cancel()
+  }
+})
+
+Deno.test('passkey-register-options refuses a login that has no account yet', async () => {
+  const email = uniqueEmail('noaccount')
+  await createAuthUser(email)
+  const { token } = await sessionToken(email)
+  assertEquals((await callFunction('passkey-register-options', {}, token)).status, 404)
+})
+
+Deno.test('passkey-login-verify and link-account refuse a request missing its fields', async () => {
+  assertEquals((await callFunction('passkey-login-verify', {}, anonKey, testClient())).status, 400)
+  const { user } = await createAccount('missing', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  assertEquals((await callFunction('link-account', {}, token)).status, 400)
+})
+
+Deno.test('delete-account answers a call with no Authorization header, or a body that is not JSON', async () => {
+  const unsigned = await invoke('delete-account', { method: 'POST', body: JSON.stringify({ confirm: 'DELETE' }) })
+  assertEquals(unsigned.status, 401)
+  await unsigned.body?.cancel()
+  const { user } = await createAccount('delnojson', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  const garbled = await invoke('delete-account', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: '{' })
+  assertEquals(garbled.status, 400)
+  await garbled.body?.cancel()
+})
+
+Deno.test('delete-account keeps the account and says so when its row cannot be deleted', async () => {
+  const { user } = await createAccount('delfail', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+
+  await withFetch(failing('DELETE', '/rest/v1/users'), async () => {
+    assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 500)
+  })
+  assertEquals((await admin.from('users').select('id').eq('id', user.id).maybeSingle()).data?.id, user.id)
+})
+
+Deno.test('delete-account still succeeds when a login left behind cannot be removed', async () => {
+  const { user, authUserId } = await createAccount('delauth', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+
+  await withFetch(failing('DELETE', '/auth/v1/admin/users/'), async () => {
+    assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 200)
+  })
+  assertEquals((await admin.from('users').select('id').eq('id', user.id).maybeSingle()).data, null)
+  created.authIds.push(authUserId!)
+})
+
+Deno.test('passkey-login-options says so when the open challenges cannot be counted', async () => {
+  await withFetch(failing('HEAD', '/rest/v1/passkey_login_challenges'), async () => {
+    assertEquals((await callFunction('passkey-login-options', {}, anonKey, testClient())).status, 500)
+  })
+})
+
+Deno.test('passkey-login-verify refuses an assertion too malformed to check', async () => {
+  const { user } = await createAccount('garbled', { withAuthIdentity: true })
+  const authenticator = await SoftAuthenticator.create()
+  await storePasskey(user.id, authenticator)
+
+  const { challengeId, response } = await login(authenticator, user.id)
+  response.response.authenticatorData = 'AA'
+  assertEquals((await callFunction('passkey-login-verify', { challenge_id: challengeId, response })).status, 401)
+})
+
+Deno.test('passkey-login-verify says so when a session cannot be started or the login cannot be linked', async () => {
+  const failures = [
+    { answer: failing('POST', '/auth/v1/admin/generate_link'), status: 500 },
+    { answer: failing('POST', '/auth/v1/verify'), status: 500 },
+    { answer: failing('POST', '/rest/v1/user_auth_links'), status: 409 },
+  ]
+  for (const { answer, status } of failures) {
+    const { user } = await createAccount('nosession', { withAuthIdentity: false })
+    const authenticator = await SoftAuthenticator.create()
+    await storePasskey(user.id, authenticator)
+    const { challengeId, response } = await login(authenticator, user.id)
+
+    await withFetch(answer, async () => {
+      const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })
+      assertEquals(result.status, status)
+      assertEquals(result.body.access_token, undefined)
+    })
+    const { data: listed } = await admin.auth.admin.listUsers({ perPage: 1000 })
+    const identity = listed.users.find((candidate) => candidate.email === user.email)
+    if (identity) created.authIds.push(identity.id)
+  }
+})
+
+Deno.test('a second passkey excludes the first, and the same passkey twice is refused', async () => {
+  const { user } = await createAccount('twice', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  const authenticator = await SoftAuthenticator.create()
+  assertEquals((await registerPasskey(token, authenticator)).status, 200)
+
+  const opts = await callFunction('passkey-register-options', {}, token)
+  assertEquals(opts.body.options.excludeCredentials.map((credential: { id: string }) => credential.id), [authenticator.credentialIdB64])
+  const again = await callFunction('passkey-register-verify', { response: await authenticator.register(opts.body.options) }, token)
+  assertEquals(again.status, 409)
+})
+
+Deno.test('a passkey that names no transports is saved with none', async () => {
+  const { user } = await createAccount('notransport', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+  const authenticator = await SoftAuthenticator.create()
+  const opts = await callFunction('passkey-register-options', {}, token)
+  const registration: { response: { transports?: string[] } } = await authenticator.register(opts.body.options)
+  delete registration.response.transports
+
+  assertEquals((await callFunction('passkey-register-verify', { response: registration }, token)).status, 200)
+  const { data } = await admin.from('webauthn_credentials').select('transports').eq('credential_id', authenticator.credentialIdB64).single()
+  assertEquals(data?.transports, [])
+})
+
+Deno.test('passkey-register-verify says so when the passkey cannot be saved', async () => {
+  const { user } = await createAccount('nosave', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+
+  await withFetch(failing('POST', '/rest/v1/webauthn_credentials'), async () => {
+    assertEquals((await registerPasskey(token, await SoftAuthenticator.create())).status, 500)
+  })
 })
 
 Deno.test('cleanup', async () => {

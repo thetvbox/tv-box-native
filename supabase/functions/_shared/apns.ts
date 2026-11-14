@@ -1,5 +1,7 @@
 // Builds APNs requests for the iPhone app: the alert payload, the provider token, and which responses mean a token is gone.
 
+import { base64UrlToBytes, bytesToBase64Url } from './native.ts'
+
 export type ApnsEnvironment = 'sandbox' | 'production'
 
 export interface NotificationRow {
@@ -66,23 +68,13 @@ export function isGoneToken(status: number, reason: string | undefined): boolean
   return status === 410 || (status === 400 && (reason === 'BadDeviceToken' || reason === 'DeviceTokenNotForTopic'))
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
 function base64UrlJSON(value: unknown): string {
-  return base64Url(new TextEncoder().encode(JSON.stringify(value)))
+  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(value)))
 }
 
 /** The DER bytes of a PKCS#8 .p8 key, whether its line breaks are real or escaped. */
 export function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
-  const body = pem.replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')
-  const binary = atob(body)
-  const der = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) der[i] = binary.charCodeAt(i)
-  return der
+  return base64UrlToBytes(pem.replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''))
 }
 
 /** An ES256 provider token signed with the team's APNs auth key. */
@@ -90,5 +82,5 @@ export async function providerToken(p8: string, keyId: string, teamId: string, i
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(p8), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
   const signingInput = `${base64UrlJSON({ alg: 'ES256', kid: keyId })}.${base64UrlJSON({ iss: teamId, iat: issuedAt })}`
   const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(signingInput))
-  return `${signingInput}.${base64Url(new Uint8Array(signature))}`
+  return `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`
 }

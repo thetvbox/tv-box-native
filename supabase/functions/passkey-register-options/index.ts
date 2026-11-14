@@ -27,7 +27,7 @@ servePost(async (req) => {
     userID: uuidToBytes(user.id),
     userDisplayName: user.username,
     attestationType: 'none',
-    excludeCredentials: (existing ?? []).map((row) => ({ id: row.credential_id, transports: row.transports ?? undefined })),
+    excludeCredentials: (existing ?? []).map((row) => ({ id: row.credential_id, transports: row.transports })),
     // Discoverable credentials are required for usernameless native sign-in.
     authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
   })

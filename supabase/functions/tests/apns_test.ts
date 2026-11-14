@@ -1,6 +1,9 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { alertFor, apnsURL, isGoneToken, type NotificationRow, payloadFor, pemToDer, providerToken, threadFor } from '../_shared/apns.ts'
+import { base64UrlToBytes } from '../_shared/native.ts'
+import { type Answer, failing, withFetch } from './fetch_stub.ts'
+import { invoke } from './invoke.ts'
 
 const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -20,16 +23,7 @@ function row(overrides: Partial<NotificationRow> = {}): NotificationRow {
 }
 
 function decodeSegment(segment: string): Record<string, unknown> {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
-  return JSON.parse(atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4)))
-}
-
-function bytesFromBase64Url(segment: string): Uint8Array<ArrayBuffer> {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
-  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  return bytes
+  return JSON.parse(new TextDecoder().decode(base64UrlToBytes(segment)))
 }
 
 Deno.test('alerts use the same words as the app and the web', () => {
@@ -72,12 +66,21 @@ Deno.test('only a gone or wrong token is forgotten', () => {
   assert(!isGoneToken(500, undefined))
 })
 
-Deno.test('the provider token is ES256-signed by the auth key, with escaped line breaks accepted', async () => {
+async function signingKey() {
   const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', keys.privateKey))
+  const pem = `-----BEGIN PRIVATE KEY-----\\n${bytesToBase64(der)}\\n-----END PRIVATE KEY-----`
+  return { keys, der, pem }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
-  for (const byte of der) binary += String.fromCharCode(byte)
-  const pem = `-----BEGIN PRIVATE KEY-----\\n${btoa(binary)}\\n-----END PRIVATE KEY-----`
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+Deno.test('the provider token is ES256-signed by the auth key, with escaped line breaks accepted', async () => {
+  const { keys, der, pem } = await signingKey()
   assertEquals(pemToDer(pem), der)
 
   const token = await providerToken(pem, 'KEY123', 'TEAM456', 1_800_000_000)
@@ -87,30 +90,21 @@ Deno.test('the provider token is ES256-signed by the auth key, with escaped line
   const verified = await crypto.subtle.verify(
     { name: 'ECDSA', hash: 'SHA-256' },
     keys.publicKey,
-    bytesFromBase64Url(signature),
+    base64UrlToBytes(signature),
     new TextEncoder().encode(`${header}.${claims}`),
   )
   assert(verified)
 })
 
 async function callSendApns(init: RequestInit): Promise<Response> {
-  return await fetch(`${url}/functions/v1/send-apns`, init)
+  return await invoke('send-apns', init)
 }
 
-Deno.test('send-apns answers only POSTs that name a notification', async () => {
-  const get = await callSendApns({ method: 'GET' })
-  assertEquals(get.status, 405)
-  await get.body?.cancel()
-  const missing = await callSendApns({ method: 'POST', body: JSON.stringify({}) })
-  assertEquals(missing.status, 400)
-  await missing.body?.cancel()
-  const unknown = await callSendApns({ method: 'POST', body: JSON.stringify({ id: crypto.randomUUID() }) })
-  assertEquals(unknown.status, 404)
-  await unknown.body?.cancel()
-})
+const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
+const sendTo = (id: string) => callSendApns({ method: 'POST', body: JSON.stringify({ id }) })
 
-Deno.test('send-apns claims a notification once, and sends nothing without APNs keys', async () => {
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
+/** A fresh follow notification from one new member to another, removed with both members afterwards. */
+async function withNotification(run: (notificationId: string, recipientId: string) => Promise<void>) {
   const suffix = crypto.randomUUID().slice(0, 8)
   const { data: users, error } = await admin
     .from('users')
@@ -128,14 +122,118 @@ Deno.test('send-apns claims a notification once, and sends nothing without APNs 
       .select('id')
       .single()
     assert(!insertError, insertError?.message)
-
-    const first = await callSendApns({ method: 'POST', body: JSON.stringify({ id: notification!.id }) })
-    assertEquals(first.status, 200)
-    assertEquals(await first.json(), { sent: 0, removed: 0 })
-    const again = await callSendApns({ method: 'POST', body: JSON.stringify({ id: notification!.id }) })
-    assertEquals(again.status, 404)
-    await again.body?.cancel()
+    await run(notification!.id, recipient.id)
   } finally {
     await admin.from('users').delete().in('id', [recipient.id, actor.id])
   }
+}
+
+/** Runs with APNs keys set and Apple's servers answering each device token as `answer` says. */
+async function withApple(answer: (token: string) => Response, run: (pushes: Request[]) => Promise<void>) {
+  const { pem } = await signingKey()
+  const keys = { APNS_KEY_P8: pem, APNS_KEY_ID: 'KEY123', APNS_TEAM_ID: 'TEAM456' }
+  const pushes: Request[] = []
+  const apple: Answer = (request) => {
+    if (!new URL(request.url).hostname.endsWith('push.apple.com')) return undefined
+    pushes.push(request)
+    return answer(request.url.split('/').pop()!)
+  }
+  for (const [name, value] of Object.entries(keys)) Deno.env.set(name, value)
+  try {
+    await withFetch(apple, () => run(pushes))
+  } finally {
+    for (const name of Object.keys(keys)) Deno.env.delete(name)
+  }
+}
+
+Deno.test('send-apns answers only POSTs that name a notification', async () => {
+  const get = await callSendApns({ method: 'GET' })
+  assertEquals(get.status, 405)
+  await get.body?.cancel()
+  const missing = await callSendApns({ method: 'POST', body: JSON.stringify({}) })
+  assertEquals(missing.status, 400)
+  await missing.body?.cancel()
+  const unknown = await callSendApns({ method: 'POST', body: JSON.stringify({ id: crypto.randomUUID() }) })
+  assertEquals(unknown.status, 404)
+  await unknown.body?.cancel()
+})
+
+Deno.test('send-apns claims a notification once, and sends nothing without APNs keys', async () => {
+  await withNotification(async (id) => {
+    const first = await sendTo(id)
+    assertEquals(first.status, 200)
+    assertEquals(await first.json(), { sent: 0, removed: 0 })
+    const again = await sendTo(id)
+    assertEquals(again.status, 404)
+    await again.body?.cancel()
+  })
+})
+
+Deno.test('send-apns treats an id that is not a uuid as no notification', async () => {
+  const res = await sendTo('not-a-uuid')
+  assertEquals(res.status, 404)
+  await res.body?.cancel()
+})
+
+Deno.test('send-apns answers a body that is not JSON as naming no notification', async () => {
+  const res = await callSendApns({ method: 'POST', body: '{' })
+  assertEquals(res.status, 400)
+  await res.body?.cancel()
+})
+
+Deno.test('send-apns sends nothing when the phones cannot be looked up', async () => {
+  await withNotification(async (id) => {
+    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+      await withFetch(failing('GET', '/rest/v1/apns_devices'), async () => {
+        assertEquals(await (await sendTo(id)).json(), { sent: 0, removed: 0 })
+      })
+      assertEquals(pushes.length, 0)
+    })
+  })
+})
+
+Deno.test('send-apns sends nothing to a member without phones', async () => {
+  await withNotification(async (id) => {
+    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+      assertEquals(await (await sendTo(id)).json(), { sent: 0, removed: 0 })
+      assertEquals(pushes.length, 0)
+    })
+  })
+})
+
+Deno.test('send-apns pushes to each phone and forgets only the ones Apple says are gone', async () => {
+  const tokens = { ok: 'a'.repeat(64), gone: 'b'.repeat(64), wrong: 'c'.repeat(64), busy: 'd'.repeat(64), down: 'e'.repeat(64) }
+  const answers: Record<string, () => Response> = {
+    [tokens.ok]: () => new Response(null, { status: 200 }),
+    [tokens.gone]: () => Response.json({ reason: 'Unregistered' }, { status: 410 }),
+    [tokens.wrong]: () => Response.json({ reason: 'BadDeviceToken' }, { status: 400 }),
+    [tokens.busy]: () => new Response('not json', { status: 429 }),
+    [tokens.down]: () => {
+      throw new TypeError('connection reset')
+    },
+  }
+  await withNotification(async (id, recipientId) => {
+    const devices = Object.values(tokens).map((token, index) => ({
+      token,
+      user_id: recipientId,
+      environment: index === 0 ? 'sandbox' : 'production',
+    }))
+    const { error } = await admin.from('apns_devices').insert(devices)
+    assert(!error, error?.message)
+
+    await withApple((token) => answers[token](), async (pushes) => {
+      assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 2 })
+      assertEquals(pushes.length, 5)
+      const sandbox = pushes.find((push) => push.url.endsWith(tokens.ok))!
+      assertEquals(new URL(sandbox.url).hostname, 'api.sandbox.push.apple.com')
+      assert(sandbox.headers.get('authorization')!.startsWith('bearer '))
+      assertEquals(sandbox.headers.get('apns-topic'), 'com.thetvbox.ios')
+      const payload = await sandbox.json()
+      assertEquals(payload.aps.badge, 1)
+      assertEquals(payload.type, 'follow')
+    })
+
+    const { data: left } = await admin.from('apns_devices').select('token').eq('user_id', recipientId)
+    assertEquals(new Set(left!.map((device) => device.token)), new Set([tokens.ok, tokens.busy, tokens.down]))
+  })
 })

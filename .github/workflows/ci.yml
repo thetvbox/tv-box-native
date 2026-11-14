@@ -133,18 +133,5 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Start the local Supabase stack
-        run: supabase start -x studio,imgproxy,mailpit,logflare,vector
-
-      - name: Run the database tests
-        run: |
-          eval "$(supabase status -o env)"
-          for sql in supabase/tests/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"; done
-
-      - name: Run the Edge Function tests
-        run: |
-          eval "$(supabase status -o env)"
-          supabase functions serve > functions.log 2>&1 &
-          sleep 20
-          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-            deno test --allow-net --allow-env supabase/functions/tests/
+      - name: Run the database and Edge Function tests with coverage
+        run: ./scripts/verify.sh backend

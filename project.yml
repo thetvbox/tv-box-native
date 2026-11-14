@@ -100,6 +100,9 @@ schemes:
       config: Debug
     test:
       config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - tv-box-native
       targets:
         - name: tv-box-nativeUITests
           parallelizable: true

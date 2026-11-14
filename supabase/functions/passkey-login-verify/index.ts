@@ -60,7 +60,7 @@ servePost(async (req) => {
         id: credential.credential_id,
         publicKey: base64UrlToBytes(credential.public_key),
         counter: credential.counter,
-        transports: credential.transports ?? undefined,
+        transports: credential.transports,
       },
     })
     verified = verification.verified

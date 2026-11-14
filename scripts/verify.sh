@@ -9,6 +9,8 @@ PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
 COVERAGE_MIN="${COVERAGE_MIN:-$(cat scripts/coverage-threshold.txt)}"
+UI_COVERAGE_MIN="${UI_COVERAGE_MIN:-$(cat scripts/ui-coverage-threshold.txt)}"
+BACKEND_COVERAGE_MIN="${BACKEND_COVERAGE_MIN:-$(cat scripts/backend-coverage-threshold.txt)}"
 
 setup() {
     for tool in swiftlint xcodegen periphery xcbeautify; do
@@ -34,7 +36,7 @@ coverage() {
 # Builds the app and its tests, writing the index the dead-code scan reads.
 build() {
     xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
-        -derivedDataPath "$BUILD_DIR/derived" -quiet COMPILER_INDEX_STORE_ENABLE=YES
+        -derivedDataPath "$BUILD_DIR/derived" -enableCodeCoverage YES -quiet COMPILER_INDEX_STORE_ENABLE=YES
 }
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
@@ -86,7 +88,7 @@ ui() {
     fi
     echo "Running UI tests on $workers simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
     xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
-        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" \
+        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -enableCodeCoverage YES \
         -parallel-testing-enabled "$parallel" -parallel-testing-worker-count "$workers" \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
         ${only[@]+"${only[@]}"} 2>&1 | quiet | pretty || status=$?
@@ -105,15 +107,26 @@ timings() {
     done
 }
 
+# Checks how much of the app's own code the last full UI run reached.
+uicoverage() {
+    xcrun xccov view --report --json "$BUILD_DIR/ui.xcresult" | python3 scripts/check-ui-coverage.py "$UI_COVERAGE_MIN"
+}
+
 # Exports the screenshots and other attachments of the last UI test run into .verify/attachments.
 attachments() {
     rm -rf .verify/attachments
     xcrun xcresulttool export attachments --path "$BUILD_DIR/ui.xcresult" --output-path .verify/attachments
 }
 
-# Prints every failure message recorded in the last UI test run.
+# Prints every failure recorded in the last UI test run, then the steps each failed test took.
 failures() {
-    xcrun xcresulttool get test-results tests --path "$BUILD_DIR/ui.xcresult" --compact | python3 scripts/print-test-failures.py
+    local bundle="$BUILD_DIR/ui.xcresult" tests="$BUILD_DIR/ui-tests.json"
+    xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$tests"
+    python3 scripts/print-test-failures.py messages < "$tests"
+    for id in $(python3 scripts/print-test-failures.py ids < "$tests"); do
+        xcrun xcresulttool get test-results activities --path "$bundle" --test-id "$id" --compact |
+            python3 scripts/print-test-timings.py steps "$id"
+    done
 }
 
 backend() {
@@ -132,8 +145,10 @@ backend() {
     supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
     trap 'kill $! 2>/dev/null' EXIT
     sleep 20
+    rm -rf "$BUILD_DIR/deno-coverage"
     SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-        deno test --allow-net --allow-env supabase/functions/tests/
+        deno test --allow-net --allow-env --allow-read=supabase/functions --coverage="$BUILD_DIR/deno-coverage" supabase/functions/tests/
+    deno coverage --lcov "$BUILD_DIR/deno-coverage" | python3 scripts/check-backend-coverage.py "$BACKEND_COVERAGE_MIN"
 }
 
 # Scans for unused code with the index the build writes, so the app is built once rather than twice.
@@ -155,16 +170,17 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | failures | timings | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
         run build
         run ui
+        run uicoverage
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|timings|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

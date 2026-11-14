@@ -59,9 +59,12 @@ def steps(test_id):
         if not timeline:
             print(json.dumps(run)[:2000])
         start = timeline[0][1] if timeline else 0
-        for depth, at, title in timeline:
-            if depth <= 1:
-                print(f"{at - start:7.2f}s {'  ' * depth}{title}")
+        shown = [(depth, at, title) for depth, at, title in timeline if depth <= 1]
+        for index, (depth, at, title) in enumerate(shown):
+            if index == 0 or (depth, title) != shown[index - 1][::2]:
+                repeats = next((n for n, step in enumerate(shown[index:]) if step[::2] != (depth, title)), len(shown) - index)
+                suffix = f" ×{repeats}" if repeats > 1 else ""
+                print(f"{at - start:7.2f}s {'  ' * depth}{title}{suffix}")
 
 
 if __name__ == "__main__":
