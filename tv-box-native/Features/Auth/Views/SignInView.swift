@@ -32,7 +32,7 @@ struct SignInView: View {
 
     @ViewBuilder private var actions: some View {
         signInWithAppleButton
-        GlassActionButton(title: "Sign in with Passkey", systemImage: AppSymbols.passkey) {
+        GlassActionButton(title: "Sign in with Passkey", systemImage: AppSymbols.passkey, isBusy: authModel.isSigningIn) {
             Task {
                 await authModel.signInWithPasskey { challenge in
                     try await PasskeyAuthorizer.assertion(for: challenge, using: authorizationController)
@@ -42,6 +42,7 @@ struct SignInView: View {
         .accessibilityIdentifier(AccessibilityID.SignIn.passkey)
         // No envelope glyph: its thin flap lines anti-alias to grey and fail the contrast audit in light mode.
         GlassActionButton(title: "Continue with Email") {
+            authModel.dismissSignInError()
             showingEmail = true
         }
         .accessibilityIdentifier(AccessibilityID.SignIn.email)

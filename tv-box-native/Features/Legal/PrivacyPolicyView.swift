@@ -58,15 +58,15 @@ struct PrivacyPolicyView: View {
             bullet(
                 "Optional profile details",
                 """
-                    a profile photo, and the streaming services and genres you tell us you like, \
+                    the streaming services and genres you tell us you like, \
                     used only to personalize what the app shows you.
                     """
             )
             bullet(
                 "Device info, only if you opt in",
                 """
-                    a push notification token (to send you an activity alert) and, if you enable Siri shortcuts, \
-                    a personal access token stored securely on your device \
+                    a push notification token (to send you an activity alert) and, if you set up Siri shortcuts \
+                    on the TV Box website, a personal access token stored on that device \
                     so Siri can log an episode or ask what to watch next on your behalf.
                     """
             )
@@ -109,7 +109,8 @@ struct PrivacyPolicyView: View {
         section("Your data") {
             Text("""
             You can remove individual ratings, watch history, or list entries from within the app at any time. \
-            To delete your account and all associated data entirely, email [\(contactEmail)](mailto:\(contactEmail)).
+            To delete your account and all associated data entirely, choose Delete Account in Settings, \
+            or email [\(contactEmail)](mailto:\(contactEmail)).
             """)
         }
     }

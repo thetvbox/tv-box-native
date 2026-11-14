@@ -33,6 +33,14 @@ final class OnboardingUITests: XCTestCase {
     }
 
     @MainActor
+    func testSigningOutFromOnboardingReturnsToSignIn() {
+        app.buttons[AccessibilityID.Onboarding.more].tapWhenReady()
+        app.buttons[AccessibilityID.Onboarding.signOut].tapWhenReady()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testContinueStaysDisabledUntilBothNamesAreEntered() {
         XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].waitForExistence(timeout: UITimeout.element))
         XCTAssertFalse(advance.isEnabled)

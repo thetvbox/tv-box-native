@@ -184,8 +184,9 @@ struct AuthModelTests {
         #expect(model.signInError == nil)
 
         backend.signInError = TestError()
-        await model.offerSavedPasskey { _ in Self.assertion }
-        #expect(model.signInError == nil)
+        let unreachable = AuthModel(backend: backend)
+        await unreachable.offerSavedPasskey { _ in Self.assertion }
+        #expect(unreachable.signInError == nil)
         #expect(backend.completedPasskeyChallengeIDs.isEmpty)
     }
 
@@ -257,5 +258,42 @@ struct AuthModelTests {
 private enum FakeBackendFactory {
     @MainActor static func signedOut() -> FakeAuthBackend {
         FakeAuthBackend()
+    }
+}
+
+/// The welcome screen's passkey offer and busy state.
+extension AuthModelTests {
+    @Test func aSavedPasskeyIsOfferedOnlyOncePerLaunch() async {
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+        var offers = 0
+
+        await model.offerSavedPasskey { _ in
+            offers += 1
+            throw TestError()
+        }
+        await model.offerSavedPasskey { _ in
+            offers += 1
+            return Self.assertion
+        }
+
+        #expect(offers == 1)
+        #expect(backend.completedPasskeyChallengeIDs.isEmpty)
+    }
+
+    @Test func aSignInShowsItIsWorkingAndAnOldErrorCanBeCleared() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+        var busyWhileAsking = false
+
+        await model.signInWithPasskey { _ in
+            busyWhileAsking = model.isSigningIn
+            throw TestError()
+        }
+
+        #expect(busyWhileAsking)
+        #expect(!model.isSigningIn)
+        #expect(model.signInError != nil)
+        model.dismissSignInError()
+        #expect(model.signInError == nil)
     }
 }

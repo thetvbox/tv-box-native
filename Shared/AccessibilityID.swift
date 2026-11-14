@@ -13,6 +13,7 @@ enum AccessibilityID {
         static let emailSubmit = "form.email-submit"
         static let codeField = "form.code-field"
         static let changeEmail = "form.change-email"
+        static let resendCode = "form.resend-code"
         static let error = "form.error"
     }
 
@@ -36,6 +37,8 @@ enum AccessibilityID {
         static let advance = "onboarding.advance"
         static let skip = "onboarding.skip"
         static let back = "onboarding.back"
+        static let signOut = "onboarding.sign-out"
+        static let more = "onboarding.more"
     }
 
     enum Home {
@@ -178,6 +181,11 @@ enum AccessibilityID {
         }
     }
 
+    enum AccountError {
+        static let retry = "account-error.retry"
+        static let signOut = "account-error.sign-out"
+    }
+
     enum Settings {
         static let screen = "settings.screen"
         /// One of the appearance choices, such as `settings.appearance.dark`.
@@ -198,6 +206,11 @@ enum AccessibilityID {
     enum Notifications {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
+
+        /// One notification in the list, by its ID.
+        static func row(_ id: UUID) -> String {
+            "notifications.row.\(id.uuidString)"
+        }
     }
 
     enum Lock {

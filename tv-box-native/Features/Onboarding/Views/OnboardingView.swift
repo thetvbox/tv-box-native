@@ -9,6 +9,7 @@ import UIKit
 struct OnboardingView: View {
     @State private var model: OnboardingModel
     @FocusState private var field: Field?
+    private let authModel: AuthModel
 
     private enum Field {
         case first
@@ -17,6 +18,7 @@ struct OnboardingView: View {
     }
 
     init(user: AppUser, missingSteps: [OnboardingStep], profileBackend: ProfileBackend, authModel: AuthModel) {
+        self.authModel = authModel
         _model = State(
             initialValue: OnboardingModel(user: user, missingSteps: missingSteps, backend: profileBackend) {
                 await authModel.resolveAccount()
@@ -143,6 +145,14 @@ struct OnboardingView: View {
                 Button("Back", systemImage: OnboardingViewConstants.Symbol.back) { model.goBack() }
                     .accessibilityIdentifier(AccessibilityID.Onboarding.back)
             }
+        }
+        // A way back to the sign-in screen for anyone who signed in with the wrong account, tucked in More like Mail's.
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu("More", systemImage: OnboardingViewConstants.Symbol.more) {
+                Button("Sign Out", role: .destructive) { Task { await authModel.signOut() } }
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.signOut)
+            }
+            .accessibilityIdentifier(AccessibilityID.Onboarding.more)
         }
     }
 

@@ -67,6 +67,10 @@ struct LinkOrCreateView: View {
                         if model.errorMessage != nil { code = "" }
                     }
                 },
+                onResend: {
+                    code = ""
+                    Task { await model.sendLinkCode(email: address) }
+                },
                 onChangeEmail: {
                     code = ""
                     path.removeLast()

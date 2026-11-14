@@ -6,6 +6,7 @@ enum OnboardingViewConstants {
     static let fieldInset: CGFloat = 16
 
     enum Symbol {
+        static let more = "ellipsis"
         static let name = "person.text.rectangle.fill"
         static let birthday = "birthday.cake.fill"
         static let displayName = "face.smiling.inverse"

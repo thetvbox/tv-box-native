@@ -114,6 +114,17 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
+    func testANotificationOpensTheShowItIsAbout() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.bell(labelled: "label BEGINSWITH %@", "Notifications").tapWhenReady()
+
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada rated Severance")).firstMatch.tapWhenReady()
+
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].waitForExistence(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
     func testWhatsNewShowsOnceAfterAnUpdate() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.updatedArguments)
         app.waitForHome()

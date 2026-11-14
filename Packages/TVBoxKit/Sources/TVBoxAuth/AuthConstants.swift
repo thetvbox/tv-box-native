@@ -15,6 +15,7 @@ public nonisolated enum AuthConstants {
     static let offlineValidCode = "123456"
     static let offlineTakenUsername = "taken"
     public static let offlineInviteCode = "tvbox-invite"
+    static let offlineCodes: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost]
 
     private static var emailPattern: Regex<Substring> { /^\S+@\S+\.\S+$/ }
     private static var usernamePattern: Regex<Substring> { /^[a-zA-Z0-9_]{3,20}$/ }

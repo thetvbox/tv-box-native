@@ -36,7 +36,7 @@ public final class AccountSettingsModel {
         } catch let error as ASAuthorizationError where error.code == .matchedExcludedCredential {
             errorMessage = String(localized: "This device already has a passkey for TV Box.", bundle: .module)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = AuthErrorMessage.message(for: error)
         }
     }
 
@@ -49,7 +49,7 @@ public final class AccountSettingsModel {
             try await backend.deleteAccount()
             await onDeleted()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = AuthErrorMessage.message(for: error)
         }
         isDeleting = false
     }

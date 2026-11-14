@@ -9,6 +9,7 @@ struct CodeEntryForm: View {
     let error: String?
     let isBusy: Bool
     let onComplete: () -> Void
+    let onResend: () -> Void
     let onChangeEmail: () -> Void
     @FocusState private var focused: Bool
 
@@ -31,14 +32,19 @@ struct CodeEntryForm: View {
                         if sanitized != newValue { code = sanitized }
                         submitIfComplete(sanitized)
                     }
-                    // Digits that arrive while the email is still sending are submitted as soon as it's done.
+                    // Digits typed while the email sends go in once it's sent; a wrong code puts the cursor back.
                     .onChange(of: isBusy) { _, busy in
-                        if !busy { submitIfComplete(AuthConstants.sanitizedCode(code)) }
+                        guard !busy else { return }
+                        focused = true
+                        submitIfComplete(AuthConstants.sanitizedCode(code))
                     }
             } footer: {
                 FormFooter(text: "Enter the code we sent to \(email).", error: error)
             }
             Section {
+                Button("Resend Code", action: onResend)
+                    .disabled(isBusy)
+                    .accessibilityIdentifier(AccessibilityID.Form.resendCode)
                 Button("Use a Different Email", action: onChangeEmail)
                     .accessibilityIdentifier(AccessibilityID.Form.changeEmail)
             }
@@ -48,7 +54,6 @@ struct CodeEntryForm: View {
                 ToolbarItem(placement: .confirmationAction) { ProgressView() }
             }
         }
-        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
         .onAppear { focused = true }
     }
 
@@ -66,7 +71,7 @@ struct CodeEntryForm: View {
 
 #Preview {
     NavigationStack {
-        CodeEntryForm(email: "a@b.co", code: .constant(""), error: nil, isBusy: false, onComplete: {}, onChangeEmail: {})
+        CodeEntryForm(email: "a@b.co", code: .constant(""), error: nil, isBusy: false, onComplete: {}, onResend: {}, onChangeEmail: {})
             .navigationTitle("Check Your Email")
     }
 }

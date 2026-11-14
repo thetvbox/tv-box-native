@@ -35,8 +35,10 @@ struct EmailSignInSheet: View {
                     error: authModel.signInError,
                     isBusy: isBusy,
                     onComplete: { Task { await verify(address) } },
+                    onResend: { Task { await resend(to: address) } },
                     onChangeEmail: {
                         code = ""
+                        authModel.dismissSignInError()
                         codeSentTo.removeAll()
                     }
                 )
@@ -54,6 +56,14 @@ struct EmailSignInSheet: View {
             code = ""
             codeSentTo = [email]
         }
+    }
+
+    /// Sends a fresh code to the same address, for one that never arrived or has expired.
+    private func resend(to address: String) async {
+        isBusy = true
+        defer { isBusy = false }
+        code = ""
+        await authModel.sendEmailOTP(email: address)
     }
 
     private func verify(_ address: String) async {

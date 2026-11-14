@@ -10,12 +10,15 @@ import TVBoxOnboarding
 public final class AuthModel {
     public private(set) var phase: AuthPhase = .loading
     public private(set) var signInError: String?
+    /// True while a sign-in is talking to the server, so its button can show it's working.
+    public private(set) var isSigningIn = false
 
     private let session: SessionBackend
     private let signIn: SignInBackend
     private let account: AccountBackend
     private let settings: AccountSettingsBackend
     private var appleSignIn = AppleSignInCoordinator()
+    private var offeredSavedPasskey = false
 
     public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend, settings: AccountSettingsBackend) {
         self.session = session
@@ -48,7 +51,7 @@ public final class AuthModel {
             try await signIn.sendEmailOTP(email: email)
             return true
         } catch {
-            signInError = error.localizedDescription
+            signInError = AuthErrorMessage.message(for: error)
             return false
         }
     }
@@ -72,6 +75,9 @@ public final class AuthModel {
 
     /// Offers a passkey already saved for TV Box without being asked; stays quiet when there's none or the server can't start one.
     public func offerSavedPasskey(authorize: (PasskeyChallenge) async throws -> PasskeyAssertion) async {
+        // Once per launch: after signing out, the welcome screen waits to be asked instead of putting up the sheet again.
+        guard !offeredSavedPasskey else { return }
+        offeredSavedPasskey = true
         let challenge: PasskeyChallenge
         let assertion: PasskeyAssertion
         do {
@@ -100,7 +106,7 @@ public final class AuthModel {
                 phase = missing.isEmpty ? .ready(user) : .onboarding(user, missingSteps: missing)
             }
         } catch {
-            phase = .accountError(message: error.localizedDescription)
+            phase = .accountError(message: AuthErrorMessage.message(for: error))
         }
     }
 
@@ -117,8 +123,10 @@ public final class AuthModel {
         }
     }
 
+    /// Ends the session here even when the server can't be reached, since the member asked to leave.
     public func signOut() async {
-        try? await session.signOut()
+        let session = session
+        try? await Deadline.run(within: Deadline.signOut) { try await session.signOut() }
         phase = .signedOut
     }
 
@@ -130,16 +138,23 @@ public final class AuthModel {
         return steps
     }
 
+    /// Clears an old sign-in error, so a new screen or a new address starts clean.
+    public func dismissSignInError() {
+        signInError = nil
+    }
+
     /// Runs one sign-in attempt and re-resolves the account on success.
     private func attemptSignIn(_ attempt: () async throws -> Bool) async {
         signInError = nil
+        isSigningIn = true
+        defer { isSigningIn = false }
         do {
             guard try await attempt() else { return }
             await resolveAccount()
         } catch let error as ASAuthorizationError where error.code == .canceled {
             return
         } catch {
-            signInError = error.localizedDescription
+            signInError = AuthErrorMessage.message(for: error)
         }
     }
 }

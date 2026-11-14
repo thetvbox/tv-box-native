@@ -31,7 +31,6 @@ struct CreateAccountView: View {
             }
             Section {
                 TextField("Invite code", text: $model.inviteCode)
-                    .textContentType(.oneTimeCode)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.done)

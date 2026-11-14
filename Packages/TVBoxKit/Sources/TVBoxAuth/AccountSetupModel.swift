@@ -52,7 +52,7 @@ public final class AccountSetupModel {
         } catch {
             guard !Task.isCancelled else { return }
             availability = .idle
-            errorMessage = error.localizedDescription
+            errorMessage = AuthErrorMessage.message(for: error)
         }
     }
 
@@ -95,7 +95,7 @@ public final class AccountSetupModel {
         do {
             return try await action()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = AuthErrorMessage.message(for: error)
             return false
         }
     }
