@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Follow, or Following once followed: a prominent glass button that turns quiet, its symbol swapping with a tap of feedback.
+/// Follow, or Following once followed: a filled capsule, like the App Store's Get button, that turns quiet with a tap of feedback.
 struct FollowButton: View {
     let isFollowing: Bool
     let name: String
@@ -14,8 +14,9 @@ struct FollowButton: View {
                 .foregroundStyle(isFollowing ? Palette.secondaryFillLabel : .white)
                 .contentTransition(.symbolEffect(.replace))
         }
-        // A solid tint, like the app's other glass buttons, so the label keeps its contrast on any background.
-        .buttonStyle(.glassProminent)
+        // Filled, not glass: Liquid Glass belongs to the bars and floating controls, and a solid fill keeps the label's contrast in a row.
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
         .tint(isFollowing ? Palette.secondaryFill : Palette.prominentFill)
         .accessibilityLabel(isFollowing ? Text("Following \(name)") : Text("Follow \(name)"))
         .accessibilityHint(isFollowing ? Text("Unfollows") : Text(""))
