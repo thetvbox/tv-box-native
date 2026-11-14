@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Now Watching, Watchlist, Lists, and More as equal glass buttons like Contacts, stacked as rows at accessibility sizes.
+/// Now Watching, Watchlist, and Lists as equal glass buttons like Contacts, stacked as rows at accessibility sizes.
 struct ShowActionsView: View {
     let model: ShowDetailModel
     let onLists: () -> Void
@@ -36,21 +36,6 @@ struct ShowActionsView: View {
             id: AccessibilityID.ShowDetail.watchlist
         ) { Task { await model.toggleWatchlist() } }
         action("Lists", symbol: ShowDetailViewConstants.Symbol.lists, isOn: false, id: AccessibilityID.ShowDetail.lists, perform: onLists)
-        if tracking.canDrop {
-            Menu {
-                Button(
-                    tracking.isDropped ? "Pick Back Up" : "Drop Show",
-                    systemImage: tracking.isDropped ? ShowDetailViewConstants.Symbol.pickUp : ShowDetailViewConstants.Symbol.drop,
-                    role: tracking.isDropped ? nil : .destructive
-                ) {
-                    Task { await model.toggleDropped() }
-                }
-            } label: {
-                ActionLabel(title: "More", symbol: ShowDetailViewConstants.Symbol.more, stacked: !typeSize.isAccessibilitySize)
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier(AccessibilityID.ShowDetail.more)
-        }
     }
 
     /// A glass button that turns prominent while its state is on.

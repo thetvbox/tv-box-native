@@ -219,14 +219,8 @@ struct ShowDetailView: View {
     }
 
     private var failure: some View {
-        ContentUnavailableView {
-            Label("Couldn't Load This Show", systemImage: AppSymbols.warning)
-        } description: {
-            model.loadError.map { Text($0) } ?? Text("Check your connection and try again.")
-        } actions: {
-            Button("Try Again") { Task { await model.load() } }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(AccessibilityID.ShowDetail.retry)
+        LoadFailureView(title: "Couldn't Load This Show", message: model.loadError, retryID: AccessibilityID.ShowDetail.retry) {
+            await model.load()
         }
     }
 
@@ -239,6 +233,26 @@ struct ShowDetailView: View {
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.share)
             }
         }
+        if model.tracking.canDrop {
+            ToolbarItem(placement: .primaryAction) { moreMenu }
+        }
+    }
+
+    /// Dropping is rare and final-sounding, so it lives in the ellipsis menu like Music's album actions.
+    private var moreMenu: some View {
+        let dropped = model.tracking.isDropped
+        return Menu {
+            Button(
+                dropped ? "Pick Back Up" : "Drop Show",
+                systemImage: dropped ? ShowDetailViewConstants.Symbol.pickUp : ShowDetailViewConstants.Symbol.drop,
+                role: dropped ? nil : .destructive
+            ) {
+                Task { await model.toggleDropped() }
+            }
+        } label: {
+            Label("More", systemImage: ShowDetailViewConstants.Symbol.more)
+        }
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.more)
     }
 
     private func title(for prompt: DatePrompt) -> LocalizedStringKey {
