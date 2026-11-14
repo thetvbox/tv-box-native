@@ -54,6 +54,27 @@ enum UILaunch {
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForExistence(timeout: UITimeout.element))
         return app
     }
+
+    /// Opens Ada's profile from Members, in the `watching` scenario where she follows you.
+    @MainActor
+    static func adasProfile(extraArguments: [String] = []) -> XCUIApplication {
+        let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
+        app.buttons[AccessibilityID.Profile.members].tap()
+        app.element(containing: "Ada Lovelace").tapWhenReady()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.MemberProfile.screen].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].waitForExistence(timeout: UITimeout.element))
+        return app
+    }
+
+    /// Launches into the signed-in app and opens the Activity tab, waiting for its Following and Everyone control.
+    @MainActor
+    static func activity(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
+        let app = app(scenario: scenario, extraArguments: extraArguments)
+        app.waitForHome()
+        app.openTab("Activity")
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].waitForExistence(timeout: UITimeout.element))
+        return app
+    }
 }
 
 extension XCUIApplication {
@@ -88,6 +109,12 @@ extension XCUIApplication {
     @MainActor
     func element(containing text: String) -> XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// The first element whose label contains the text in any letter case, for section headers the system may capitalize.
+    @MainActor
+    func element(mentioning text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
 
     /// The notifications bell once its label matches, since the unseen count arrives a moment after Home appears.
