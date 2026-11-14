@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// A form page for the emailed one-time code, which AutoFill can fill from Mail; it submits itself once all six digits are in.
+/// A form page for the emailed one-time code, which AutoFill can fill from Mail; it submits itself, once, when all six digits are in.
 struct CodeEntryForm: View {
     let email: String
     @Binding var code: String
@@ -11,6 +11,9 @@ struct CodeEntryForm: View {
     let onComplete: () -> Void
     let onChangeEmail: () -> Void
     @FocusState private var focused: Bool
+
+    /// The code last handed to `onComplete`, so cleaning a pasted code, which changes it twice, submits it once.
+    @State private var submitted: String?
 
     var body: some View {
         Form {
@@ -26,7 +29,11 @@ struct CodeEntryForm: View {
                     .onChange(of: code) { _, newValue in
                         let sanitized = AuthConstants.sanitizedCode(newValue)
                         if sanitized != newValue { code = sanitized }
-                        if sanitized.count == AuthConstants.otpLength { onComplete() }
+                        submitIfComplete(sanitized)
+                    }
+                    // Digits that arrive while the email is still sending are submitted as soon as it's done.
+                    .onChange(of: isBusy) { _, busy in
+                        if !busy { submitIfComplete(AuthConstants.sanitizedCode(code)) }
                     }
             } footer: {
                 FormFooter(text: "Enter the code we sent to \(email).", error: error)
@@ -43,6 +50,17 @@ struct CodeEntryForm: View {
         }
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
         .onAppear { focused = true }
+    }
+
+    /// Submits six clean digits the first time a change shows them, even when the field still shows the uncleaned text.
+    private func submitIfComplete(_ digits: String) {
+        guard digits.count == AuthConstants.otpLength else {
+            submitted = nil
+            return
+        }
+        guard digits != submitted, !isBusy else { return }
+        submitted = digits
+        onComplete()
     }
 }
 
