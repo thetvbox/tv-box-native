@@ -185,13 +185,22 @@ Native choices (Rule 0), and what they replace from the web:
 
 - No profile photos (owner's decision, 2026-11-13): every member shows a monogram of their initials, as Apple Account and Contacts do. iOS has no public API for picking a Memoji as an avatar; Memoji stickers and Genmoji reach apps only as inline text glyphs (`NSAdaptiveImageGlyph`), and showing one to other members would need image storage anyway
 
-### Phase 6 — Social screens
-- [ ] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
+### Phase 6 — Social screens ✅
+- [x] Activity feed (Following/Everyone, filters), Public Profile, Show Diary, Compare, List Detail
 
-The iOS way (Rule 0), to build to:
-- Following and Everyone as a segmented control in the toolbar, filters in a toolbar menu; new activity slides in at the top as it arrives, with pull to refresh
-- Rows with poster thumbnails, the member's monogram, and a context menu (Open Show, View Profile, Follow); tapping a poster zooms into Show Detail
-- Compare two members with Swift Charts side by side (genres, ratings, overlap), and shows in common as a poster grid
+Native choices (Rule 0), and what they replace from the web:
+- From a long press anywhere in Activity you can also Compare with that person
+- Activity puts Following and Everyone in the navigation bar as segments, like Phone's All and Missed (a menu at the largest text sizes). Someone who follows nobody starts on Everyone once; after that their choice stands
+- The web's filter sheet of chips is a toolbar menu that stays open while picking, the way Mail and Files filter: people with how many updates are theirs, and the genres of what friends are watching (Now Watching only). Picks that fall out of view drop away on their own
+- Watching Now is a shelf of posters with each friend's monogram on the corner and how far along they are ("@grace · 5 of 8"); its header opens the whole set as a grid, the way the App Store's "See All" works, instead of the web's Show all / Show less
+- The feed is grouped by day (Today, Yesterday, then the date; "A While Ago" last) in rows like Messages notifications: the person's monogram, a sentence with the names in bold, the stars and episodes, the time, and the show's poster, which zooms into Show Detail. A long press opens the show, the person's profile, their diary of that show, or follows or unfollows them, with Undo
+- New activity animates in at the top and pull to refresh reads the group again; the app reads it whenever it comes forward, the tab carries a system badge for what others did since the last visit, and rows from since then carry a blue dot like Mail's unread mark. While loading, grey placeholder rows hold the feed's shape
+- Another member's profile is Profile's own layout with Follow and Compare under the name (like the App Store's Get and Share) and a share link; their show rows open their diary of that show, and their lists open read-only. Members rows and follower lists open profiles, and someone no longer in the group shows "No one found"
+- A Show Diary is the poster, the member's stars, their rewatches, and every episode they watched, newest first ("S1 · E2 — Pilot, Watched 2 days ago", or "Watched a while ago"), with Open Show in the toolbar
+- Compare is a pair of overlapping monograms, a taste-match `Gauge` beside the count of shows in common, Swift Charts of each person's ratings side by side (each as a share of what they rated) and of the genres they rate, a three-way overlap bar, and the shows in common biggest disagreement first, in each person's colour (a new Companion colour beside the accent). Comparing with yourself says "That's You"; no shared shows says "No Overlap Yet"
+- List Detail looks like a playlist in Music: a two-by-two poster collage over the name, owner, and count, then a grid of posters that zoom into each show. The owner removes a show from its context menu with Undo, or deletes the list from the More menu after a confirmation dialog, landing back on their Lists; anyone can share it. Lists on profiles show the same collage
+- UI tests run the `watching` scenario's group: Ada finished Andor (3★), is watching Shōgun, rated Severance (4★) and its second season, follows you, and keeps a Space and Spies list; Grace is watching The Bear, started Severance, rated Slow Horses, and follows Linus; your Weekend Binges list holds four shows. The offline backends now keep each member's rows apart and name them
+- Lessons kept in code and tests: links in a context menu don't navigate, so menus push through the tab's stack; a link inside a list row or section header turns the whole row into a disclosure link, so Compare and Watching Now push with `navigationDestination(isPresented:)`; a row whose button sits inside a link needs its own identifier, or the link takes the button's; Swift Charts bars on a star axis use explicit start and end values side by side
 
 ### Phase 7 — Year in Review
 - [ ] Recap stats and Swift Charts visuals, year switcher, shareable card
@@ -223,7 +232,7 @@ The iOS way (Rule 0), to build to:
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
 ## Open items
-- `.periphery.yml` leaves the parts of `TVBoxData` no screen uses yet out of the dead-code report, file by file (narrowed in Phase 3, now that Show Detail and Search use the rest), plus the UI tests' offline backends; drop each file from the list as Phases 4-8 start using it
+- `.periphery.yml` leaves the parts of `TVBoxData` no screen uses yet out of the dead-code report, file by file (narrowed in Phase 3, and again in Phase 6 now that Activity and the social screens read the group's rows, lists, and rewatches), plus the UI tests' offline backends; drop each file from the list as Phases 7-8 start using it
 - 2026-11-07, local run at the end of Phase 3: lint, package tests and coverage (99.75%), the app build, the full UI suite with the new Search and Show Detail tests and accessibility audits, and the dead-code scan all pass
 - 2026-11-07, local run on the owner's Mac (iPhone 18 Pro Max, iOS 27.2) at the end of Phase 2: lint, package tests, coverage, the app build, the full UI suite with accessibility audits, the dead-code scan, and the backend tests (database and Edge Functions) all pass. Phases 0, A, 1, and 2 are done
 - `swift-crypto` 5.x is available (resolved 4.5.2), but `supabase-swift` 2.55.5 still caps it below 5.0; it moves when Supabase lifts the cap.
