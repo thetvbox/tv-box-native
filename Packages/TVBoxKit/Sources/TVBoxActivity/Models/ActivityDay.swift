@@ -11,7 +11,7 @@ public nonisolated struct ActivityDay: Identifiable, Equatable, Sendable {
     /// The items grouped by the day they happened, newest day first, with the undated ones last.
     static func group(_ items: [ActivityFeedItem], calendar: Calendar) -> [ActivityDay] {
         let grouped = Dictionary(grouping: items) { item in item.isUndated ? nil : calendar.startOfDay(for: item.at) }
-        let days = grouped.keys.compactMap(\.self).sorted(by: >).map { ActivityDay(day: $0, items: grouped[$0] ?? []) }
+        let days = grouped.compactMap { day, items in day.map { ActivityDay(day: $0, items: items) } }.sorted { $0.id > $1.id }
         guard let undated = grouped[nil] else { return days }
         return days + [ActivityDay(day: nil, items: undated)]
     }

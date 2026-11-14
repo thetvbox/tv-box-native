@@ -66,7 +66,7 @@ public actor StreamingResolver {
             }
             return results
         }
-        answers.merge(resolved) { _, new in new }
+        for (id, resolution) in resolved { answers[id] = resolution }
         // Without the group's overrides the answer may be wrong, so it is shown but not kept.
         guard read != nil else { return answers }
         for (id, resolution) in resolved where invalidations[id, default: 0] == generations[id, default: 0] {

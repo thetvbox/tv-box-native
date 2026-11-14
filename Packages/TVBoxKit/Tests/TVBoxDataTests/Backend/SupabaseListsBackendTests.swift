@@ -42,6 +42,14 @@ struct SupabaseListsBackendTests {
         #expect(coverRequest.query.contains("order=added_at.desc"))
     }
 
+    @Test func aListWithoutPostersHasAnEmptyCover() async throws {
+        let (backend, _) = makeBackend { request in
+            request.path == "/rest/v1/show_lists" ? .json("[\(self.listJSON(counts: "0"))]") : .json("[]")
+        }
+        let lists = try await backend.fetchLists(userID: userID)
+        #expect(lists.map(\.coverPosterPaths) == [[]])
+    }
+
     @Test func noListsNeedNoCoverRequest() async throws {
         let (backend, server) = makeBackend { _ in .json("[]") }
         let lists = try await backend.fetchLists(userID: userID)

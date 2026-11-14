@@ -28,12 +28,12 @@ public nonisolated enum SeasonSplits {
             if split.tmdbSeason > key.season { break }
             if split.tmdbSeason == key.season {
                 var preceding = 0
-                for (index, size) in split.partSizes.enumerated() {
-                    if key.episode <= preceding + size || index == split.partSizes.count - 1 {
-                        return EpisodeKey(season: key.season + shift + index, episode: key.episode - preceding)
-                    }
-                    preceding += size
+                var index = 0
+                while index < split.partSizes.count - 1, key.episode > preceding + split.partSizes[index] {
+                    preceding += split.partSizes[index]
+                    index += 1
                 }
+                return EpisodeKey(season: key.season + shift + index, episode: key.episode - preceding)
             }
             shift += split.partSizes.count - 1
         }
@@ -70,7 +70,7 @@ public nonisolated enum SeasonSplits {
     /// A show's season list in the streamer's numbering, each split part a season of its own.
     public static func split(_ show: TmdbShowDetail, using splits: [SeasonSplit]) -> TmdbShowDetail {
         guard !splits.isEmpty else { return show }
-        let splitBySeason = Dictionary(splits.map { ($0.tmdbSeason, $0) }, uniquingKeysWith: { first, _ in first })
+        let splitBySeason = Dictionary(uniqueKeysWithValues: Self.sorted(splits).map { ($0.tmdbSeason, $0) })
         let seasons = show.seasons.sorted { $0.seasonNumber < $1.seasonNumber }.flatMap { season -> [TmdbSeasonSummary] in
             guard season.seasonNumber > 0 else { return [season] }
             let first = toDisplay(EpisodeKey(season: season.seasonNumber, episode: 1), splits: splits).season
@@ -106,7 +106,9 @@ public nonisolated enum SeasonSplits {
         )
     }
 
+    /// Splits in TMDB order, one per season; a season recorded twice keeps its first record.
     private static func sorted(_ splits: [SeasonSplit]) -> [SeasonSplit] {
-        splits.sorted { $0.tmdbSeason < $1.tmdbSeason }
+        var seen = Set<Int>()
+        return splits.filter { seen.insert($0.tmdbSeason).inserted }.sorted { $0.tmdbSeason < $1.tmdbSeason }
     }
 }

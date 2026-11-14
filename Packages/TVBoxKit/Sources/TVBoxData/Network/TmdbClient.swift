@@ -74,7 +74,8 @@ public nonisolated final class TmdbClient: TmdbService {
         let filters = params
         let shows = try await withThrowingTaskGroup(of: (Int, [TmdbShowSummary]).self) { group in
             for page in 1 ... DataLimits.discoverPageCount {
-                let pageParams = filters.merging([TmdbAPI.Param.page: String(page)]) { _, new in new }
+                var pageParams = filters
+                pageParams[TmdbAPI.Param.page] = String(page)
                 group.addTask {
                     let results: ResultsPage<TmdbShowSummary> = try await self.fetch(
                         TmdbAPI.Path.discover, params: pageParams, timeToLive: NetworkConstants.TimeToLive.discover

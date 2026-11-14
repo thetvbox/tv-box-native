@@ -87,7 +87,7 @@ struct FollowStoreTests {
     }
 
     @Test func aReadWhileAFollowIsSavingKeepsItAndUnfollowWaitsForIt() async {
-        let (store, backend) = makeStore()
+        let (store, backend) = makeStore([DataFixtures.follow(follower: me, followed: ben)])
         let gate = AsyncGate()
         backend.gate = gate
         let following = Task { await store.follow(ada, at: .now) }
@@ -95,6 +95,7 @@ struct FollowStoreTests {
 
         await store.load()
         #expect(store.isFollowing(ada))
+        #expect(store.isFollowing(ben))
         #expect(await store.unfollow(ada))
         #expect(store.isFollowing(ada))
         await gate.open()

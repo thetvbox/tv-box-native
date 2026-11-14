@@ -4,6 +4,7 @@ import TVBoxData
 public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     public var follows: [Follow]
     public var failure: (any Error)?
+    public var ownFollowsFailure: (any Error)?
     public var gate: AsyncGate?
     public private(set) var unfollowed: [UUID] = []
 
@@ -12,12 +13,12 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     }
 
     public func fetchFollowing(userID: UUID) async throws -> [Follow] {
-        if let failure { throw failure }
+        if let failure = failure ?? ownFollowsFailure { throw failure }
         return follows.filter { $0.followerID == userID }
     }
 
     public func fetchFollowers(userID: UUID) async throws -> [Follow] {
-        if let failure { throw failure }
+        if let failure = failure ?? ownFollowsFailure { throw failure }
         return follows.filter { $0.followedID == userID }
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxActivity
+@testable import TVBoxActivity
 import TVBoxData
 import TVBoxTestSupport
 
@@ -312,5 +312,69 @@ extension ActivityModelTests {
 
         #expect(model.genres.map(\.genre.name) == genres)
         #expect(!genres.isEmpty)
+    }
+}
+
+extension ActivityModelTests {
+    @Test func someoneOnlyWatchingIsCountedAndEqualCountsSortByUsername() async {
+        let linID = UUID()
+        let kaiID = UUID()
+        membersBackend.members += [DataFixtures.member(id: linID, username: "lin"), DataFixtures.member(id: kaiID, username: "kai")]
+        started.rows += [
+            DataFixtures.started(user: linID, show: 7, name: "Bluey", at: "2026-05-29T10:00:00Z"),
+            DataFixtures.started(user: kaiID, show: 8, name: "Taskmaster", at: "2026-05-28T10:00:00Z")
+        ]
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        let newcomers = model.people.filter { [linID, kaiID].contains($0.member.id) }
+        #expect(newcomers.map(\.member.username) == ["kai", "lin"])
+        #expect(newcomers.allSatisfy { $0.count == 1 })
+        model.toggle(genre: Self.drama.id)
+        #expect(!model.watching.map(\.activity.showName).contains("Bluey"))
+    }
+
+    @Test func aFeedKeepsItsDaysNewestFirstWithEachDayItsOwnID() async {
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        let dated = model.days.compactMap(\.day)
+        #expect(dated == dated.sorted(by: >))
+        #expect(model.days.map(\.id) == model.days.map { $0.day ?? .distantPast })
+        #expect(ActivityScope.everyone.id == .everyone)
+    }
+
+    @Test func aLaterRefreshWithoutFollowsKeepsTheFeedAndSaysWhy() async {
+        let model = await loadedModel()
+        followsBackend.ownFollowsFailure = TestError()
+
+        await model.refresh()
+
+        #expect(model.phase == .loaded)
+        #expect(model.loadError != nil)
+    }
+
+    @Test func aMemberListedTwiceIsNamedOnce() async {
+        membersBackend.members += membersBackend.members
+        let model = await loadedModel()
+        model.choose(.everyone)
+
+        #expect(model.phase == .loaded)
+        #expect(Set(model.people.map(\.id)).count == model.people.count)
+    }
+
+    @Test func aGroupWithNobodyWatchingAsksForNoGenres() async {
+        watched.summaries = []
+        started.rows = []
+        let model = await loadedModel()
+
+        #expect(model.watching.isEmpty)
+        #expect(model.genres.isEmpty)
+    }
+
+    @Test func theDefaultClockReadsTheTimeAndSleeps() async throws {
+        let clock = ActivityClock()
+        #expect(abs(clock.now().timeIntervalSinceNow) < 1)
+        try await clock.sleep(.zero)
     }
 }

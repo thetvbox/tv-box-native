@@ -31,7 +31,7 @@ struct BusyLabel: View {
 
 #Preview {
     Form {
-        BusyLabel("Add a Passkey", systemImage: "person.badge.key", isBusy: true)
+        BusyLabel("Add a Passkey", systemImage: SettingsViewConstants.passkeySymbol, isBusy: true)
         BusyLabel("Sign Out", isBusy: false)
     }
 }

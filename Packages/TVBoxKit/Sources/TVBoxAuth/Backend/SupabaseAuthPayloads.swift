@@ -89,7 +89,7 @@ nonisolated struct PasskeyRegistrationPayload: Encodable {
     struct Response: Encodable {
         let clientDataJSON: String
         let attestationObject: String
-        let transports = AuthConstants.passkeyTransports
+        let transports: [String]
     }
 
     let id: String
@@ -104,7 +104,8 @@ nonisolated struct PasskeyRegistrationPayload: Encodable {
         rawId = id
         response = Response(
             clientDataJSON: registration.clientDataJSON.base64URLEncodedString,
-            attestationObject: registration.attestationObject.base64URLEncodedString
+            attestationObject: registration.attestationObject.base64URLEncodedString,
+            transports: AuthConstants.passkeyTransports
         )
     }
 }

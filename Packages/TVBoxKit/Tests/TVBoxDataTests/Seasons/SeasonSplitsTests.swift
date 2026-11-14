@@ -134,6 +134,16 @@ struct SeasonSplitsTests {
         #expect(season.airDate == nil)
     }
 
+    @Test func aLaterWholeSeasonWithNoEpisodesYetKeepsItsOwnAirDate() {
+        let empty = TmdbFixtures.seasonDetail(season: 3, episodes: [], id: 503, airDate: "2021-01-08")
+        #expect(SeasonSplits.split(empty, using: lupin, displaySeason: 4).airDate == "2021-01-08")
+    }
+
+    @Test func aSeasonRecordedTwiceIsSplitByItsFirstRecord() {
+        let twice = lupin + [SeasonSplit(tmdbSeason: 1, partSizes: [4, 6])]
+        #expect(SeasonSplits.split(lupinShow(), using: twice) == SeasonSplits.split(lupinShow(), using: lupin))
+    }
+
     @Test func aSeasonWithoutSplitsIsLeftAlone() {
         let season = detail(2, episodes: 7)
         #expect(SeasonSplits.split(season, using: [], displaySeason: 2) == season)
