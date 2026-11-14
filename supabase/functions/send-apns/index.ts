@@ -1,7 +1,7 @@
 // Sends an APNs push for a new notifications row to the recipient's iPhones, once, and forgets phones Apple says are gone.
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import { jsonResponse, readJson, serviceClient } from '../_shared/native.ts'
+import { jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
 import { type ApnsEnvironment, apnsURL, isGoneToken, type NotificationRow, payloadFor, providerToken } from '../_shared/apns.ts'
 
 // How long after a notification is created it can still be pushed.
@@ -36,8 +36,7 @@ async function unseenCount(supabase: SupabaseClient, userId: string): Promise<nu
   return count ?? 0
 }
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
+servePost(async (req) => {
   const id = (await readJson(req))?.id
   if (typeof id !== 'string' || !id) return jsonResponse({ error: 'A notification id is required' }, 400)
 

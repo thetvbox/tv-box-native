@@ -12,15 +12,14 @@ import {
   readJson,
   RP_ID,
   RP_ORIGIN,
+  servePost,
   serviceClient,
   uuidToBytes,
 } from '../_shared/native.ts'
 
 const SIGN_IN_FAILED = 'Could not verify the passkey. Try again.'
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
-
+servePost(async (req) => {
   const body = await readJson(req)
   const challengeId = body?.challenge_id
   const response = body?.response as { id?: string; response?: { userHandle?: string } } | undefined

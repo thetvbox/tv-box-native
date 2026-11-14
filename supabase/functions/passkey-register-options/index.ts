@@ -2,25 +2,20 @@
 
 import { generateRegistrationOptions } from 'npm:@simplewebauthn/server@14'
 import {
-  appUserForAuthUser,
-  authUserFromToken,
-  bearerToken,
   jsonResponse,
   RP_ID,
   RP_NAME,
-  serviceClient,
+  servePost,
+  signedInMember,
   storeRegistrationChallenge,
   uuidToBytes,
 } from '../_shared/native.ts'
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
+servePost(async (req) => {
+  const caller = await signedInMember(req, 'Sign in to add a passkey.')
+  if (caller instanceof Response) return caller
+  const { admin, authUser, user } = caller
 
-  const admin = serviceClient()
-  const authUser = await authUserFromToken(admin, bearerToken(req))
-  if (!authUser) return jsonResponse({ error: 'Sign in to add a passkey.' }, 401)
-
-  const user = await appUserForAuthUser(admin, authUser.id)
   if (!user) return jsonResponse({ error: 'Finish creating your account first.' }, 404)
 
   const { data: existing } = await admin.from('webauthn_credentials').select('credential_id, transports').eq('user_id', user.id)

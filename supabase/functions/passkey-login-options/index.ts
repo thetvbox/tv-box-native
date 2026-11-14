@@ -1,11 +1,9 @@
 // Issues a discoverable-credential (usernameless) passkey sign-in challenge for the native app.
 
 import { generateAuthenticationOptions } from 'npm:@simplewebauthn/server@14'
-import { clientKey, jsonResponse, RP_ID, serviceClient, storeLoginChallenge } from '../_shared/native.ts'
+import { clientKey, jsonResponse, RP_ID, servePost, serviceClient, storeLoginChallenge } from '../_shared/native.ts'
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
-
+servePost(async (req) => {
   const options = await generateAuthenticationOptions({
     rpID: RP_ID,
     allowCredentials: [],

@@ -1,5 +1,4 @@
--- A new account must carry its own login's email, so nobody can create an account under someone else's address and hold
--- it hostage. The check reads the login from auth.users, which is why the function now runs as its owner.
+-- A new account must carry its own login's email; the check reads auth.users, so the function runs as its owner.
 create or replace function public.guard_user_identity_columns()
 returns trigger
 language plpgsql

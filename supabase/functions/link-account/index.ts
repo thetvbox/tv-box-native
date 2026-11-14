@@ -8,12 +8,11 @@ import {
   linkAuthIdentity,
   linkedUserId,
   readJson,
+  servePost,
   serviceClient,
 } from '../_shared/native.ts'
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
-
+servePost(async (req) => {
   const body = await readJson(req)
   const secondaryToken = body?.secondary_access_token
   if (typeof secondaryToken !== 'string' || !secondaryToken) {

@@ -2,28 +2,23 @@
 
 import { verifyRegistrationResponse } from 'npm:@simplewebauthn/server@14'
 import {
-  appUserForAuthUser,
-  authUserFromToken,
-  bearerToken,
   bytesToBase64Url,
   consumeRegistrationChallenge,
   jsonResponse,
   readJson,
   RP_ID,
   RP_ORIGIN,
-  serviceClient,
+  servePost,
+  signedInMember,
 } from '../_shared/native.ts'
 
 const REGISTRATION_FAILED = 'Could not verify the passkey. Try again.'
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
+servePost(async (req) => {
+  const caller = await signedInMember(req, 'Sign in to add a passkey.')
+  if (caller instanceof Response) return caller
+  const { admin, authUser, user } = caller
 
-  const admin = serviceClient()
-  const authUser = await authUserFromToken(admin, bearerToken(req))
-  if (!authUser) return jsonResponse({ error: 'Sign in to add a passkey.' }, 401)
-
-  const user = await appUserForAuthUser(admin, authUser.id)
   if (!user) return jsonResponse({ error: 'Finish creating your account first.' }, 404)
 
   const body = await readJson(req)

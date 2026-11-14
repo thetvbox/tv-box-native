@@ -31,6 +31,21 @@ export function anonClient(): SupabaseClient {
   })
 }
 
+/** Serves a function that only answers POST requests. */
+export function servePost(handler: (req: Request) => Promise<Response>): void {
+  Deno.serve((req) => (req.method === 'POST' ? handler(req) : jsonResponse({ error: 'Method not allowed' }, 405)))
+}
+
+export type SignedInMember = { admin: SupabaseClient; authUser: User; user: AppUserRow | null }
+
+/** The caller's login and account, or the 401 to return when the request isn't signed in. */
+export async function signedInMember(req: Request, signInError: string): Promise<SignedInMember | Response> {
+  const admin = serviceClient()
+  const authUser = await authUserFromToken(admin, bearerToken(req))
+  if (!authUser) return jsonResponse({ error: signInError }, 401)
+  return { admin, authUser, user: await appUserForAuthUser(admin, authUser.id) }
+}
+
 export async function readJson(req: Request): Promise<Record<string, unknown> | null> {
   try {
     const body = await req.json()

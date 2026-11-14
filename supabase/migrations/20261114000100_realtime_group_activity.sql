@@ -1,5 +1,4 @@
--- Lets members' apps hear the moment anyone in the group rates, watches, starts, sets aside, drops, or follows, so Activity updates live.
--- Realtime applies each table's row-level security to every listener, so nobody hears a change they couldn't already read.
+-- Streams group activity to members' apps live; Realtime applies each table's row-level security to every listener.
 do $$
 declare
   activity_table text;

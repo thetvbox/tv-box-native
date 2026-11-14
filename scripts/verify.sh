@@ -39,8 +39,7 @@ build() {
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
-# Simulators to run UI tests on at once: one per two performance cores and per 4 GB of memory, at most 8. UI_WORKERS overrides it.
-# More than that overloads them: Apple's accessibility loader crashes the app at launch and audits catch screens mid-scroll.
+# Simulators to run UI tests on at once: one per two performance cores and per 4 GB of memory, at most 8 (UI_WORKERS overrides).
 ui_workers() {
     if [[ -n "${UI_WORKERS:-}" ]]; then
         echo "$UI_WORKERS"
@@ -68,9 +67,7 @@ pretty() {
     fi
 }
 
-# Runs the UI tests on several simulators at once; a .verify/only-testing file (one target/class/test per line) narrows the run,
-# and UI_SHARD=2/5 runs the second of five even shares of the classes, so CI can spread the suite over several machines.
-# Xcode gives each simulator whole test classes, so keep classes to a handful of tests; a test still running after 5 minutes fails.
+# Runs the UI tests in parallel; .verify/only-testing narrows the run and UI_SHARD=2/5 runs the second of five class shares.
 ui() {
     local bundle="$BUILD_DIR/ui.xcresult" status=0 only=() workers parallel=NO
     workers="$(ui_workers)"
