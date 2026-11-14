@@ -65,6 +65,31 @@ struct NotificationsModelTests {
         #expect(!model.isLoading)
     }
 
+    @Test func aListThatCannotBeMarkedSeenStillShowsAndKeepsItsDots() async {
+        let backend = FakeNotificationsBackend(unseen: 1, items: [notification()])
+        backend.markFails = true
+        let model = makeModel(backend)
+        await model.refreshCount(userID: userID)
+
+        await model.open(userID: userID)
+
+        #expect(model.items.count == 1)
+        #expect(model.errorMessage == nil)
+        #expect(model.unseenCount == 1)
+    }
+
+    @Test func aFailedReloadKeepsTheListAlreadyShown() async {
+        let backend = FakeNotificationsBackend(unseen: 0, items: [notification()])
+        let model = makeModel(backend)
+        await model.open(userID: userID)
+        backend.fails = true
+
+        await model.open(userID: userID)
+
+        #expect(model.items.count == 1)
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func aCountThatArrivesAfterOpeningIsDropped() async {
         let backend = FakeNotificationsBackend(unseen: 4, holdsCount: true)
         let model = makeModel(backend)
@@ -109,6 +134,7 @@ private final class FakeNotificationsBackend: NotificationsBackend {
         var unseen: Int
         var items: [AppNotification]
         var fails = false
+        var markFails = false
         var seenAt: Date?
         var deletedBefore: Date?
         var fetchLimit: Int?
@@ -127,6 +153,11 @@ private final class FakeNotificationsBackend: NotificationsBackend {
     var fails: Bool {
         get { state.withLock { $0.fails } }
         set { state.withLock { $0.fails = newValue } }
+    }
+
+    var markFails: Bool {
+        get { state.withLock { $0.markFails } }
+        set { state.withLock { $0.markFails = newValue } }
     }
 
     var seenAt: Date? { state.withLock { $0.seenAt } }
@@ -160,7 +191,10 @@ private final class FakeNotificationsBackend: NotificationsBackend {
     }
 
     func markAllSeen(userID: UUID, at date: Date) async throws {
-        state.withLock { $0.seenAt = date }
+        try state.withLock { state in
+            if state.markFails { throw TestFailure.offline }
+            state.seenAt = date
+        }
     }
 
     func deleteSeen(userID: UUID, before date: Date) async throws {

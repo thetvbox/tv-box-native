@@ -13,7 +13,15 @@ final class AppRoutes {
     var searchQuery = ""
     var searchTokens: [SearchFacet] = []
     var showingNotifications = false
+    var notificationsPath: [PeopleRoute] = []
     var showingSettings = false
+
+    /// Opens the notifications sheet, on the page a tapped push is about when there is one.
+    func openNotifications(at route: PeopleRoute? = nil) {
+        showingSettings = false
+        notificationsPath = route.map { [$0] } ?? []
+        showingNotifications = true
+    }
 
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {

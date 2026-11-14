@@ -2,7 +2,9 @@ import os
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
+import TVBoxData
 import TVBoxNotifications
+import TVBoxSocial
 import UIKit
 import UserNotifications
 
@@ -36,7 +38,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        await openNotifications()
+        let payload = NotificationPayload(userInfo: response.notification.request.content.userInfo)
+        await openNotification(NotificationLink(payload: payload))
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {
@@ -48,9 +51,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         await environment.notifications.refreshCount(userID: user.id)
     }
 
-    private func openNotifications() {
-        environment.routes.showingSettings = false
-        environment.routes.showingNotifications = true
+    /// Opens the notifications, on the show or person the push is about when the app can tell which.
+    private func openNotification(_ link: NotificationLink?) async {
+        switch link {
+        case .show(let show):
+            environment.routes.openNotifications(at: .show(show))
+        case .member(let username):
+            environment.routes.openNotifications(at: await member(named: username).map(PeopleRoute.member))
+        case nil:
+            environment.routes.openNotifications()
+        }
+    }
+
+    /// Pushes name a follower by username, so the directory supplies the ID their profile needs.
+    private func member(named username: String) async -> MemberRoute? {
+        guard case .ready(let user) = environment.authModel.phase else { return nil }
+        let directory = environment.data.members.directory(for: user.id)
+        await directory.load()
+        return directory.members.first { $0.username == username }.map { MemberRoute(id: $0.id, username: $0.username) }
     }
 
     private func openSettings() {

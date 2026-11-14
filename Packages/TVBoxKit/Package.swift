@@ -60,7 +60,12 @@ let package = Package(
             swiftSettings: moduleSettings
         ),
         .target(name: "TVBoxShell", resources: [.process("Resources")], swiftSettings: moduleSettings),
-        .target(name: "TVBoxNotifications", dependencies: [supabase], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(
+            name: "TVBoxNotifications",
+            dependencies: ["TVBoxCore", supabase],
+            resources: [.process("Resources")],
+            swiftSettings: moduleSettings
+        ),
         .target(name: "TVBoxSearch", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxHome", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxProfile", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),

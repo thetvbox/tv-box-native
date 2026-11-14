@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import os
+import TVBoxCore
 
 /// Push notifications for the signed-in member: the system permission prompt once the account is ready, and this phone's APNs token.
 @MainActor
@@ -71,13 +72,14 @@ public final class PushModel {
         }
     }
 
-    /// Before signing out: stops pushes to this phone for the member who is leaving.
+    /// Before signing out: stops pushes to this phone for the member who is leaving, giving up after a few seconds offline.
     public func signOut() async {
         guard signedIn else { return }
         signedIn = false
         guard let deviceToken else { return }
+        let devices = devices
         do {
-            try await devices.unregister(token: deviceToken)
+            try await Deadline.run(within: Deadline.signOut) { try await devices.unregister(token: deviceToken) }
         } catch {
             logger.error("Removing the push token failed: \(error.localizedDescription, privacy: .public)")
         }

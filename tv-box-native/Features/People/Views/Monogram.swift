@@ -36,6 +36,14 @@ struct PersonName: Equatable {
         username = user.username
     }
 
+    /// Someone known only by username, like the person a notification is from.
+    init(username: String) {
+        firstName = nil
+        lastName = nil
+        displayName = nil
+        self.username = username
+    }
+
     init(_ member: Member) {
         firstName = member.firstName
         lastName = member.lastName

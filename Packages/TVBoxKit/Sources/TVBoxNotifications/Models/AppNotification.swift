@@ -10,10 +10,10 @@ public nonisolated struct AppNotification: Codable, Identifiable, Equatable, Sen
 
     public let id: UUID
     let userID: UUID
-    let actorID: UUID
+    public let actorID: UUID
     public let actorUsername: String
     public let kind: Kind
-    let showID: Int?
+    public let showID: Int?
     public let showName: String?
     public let showPosterPath: String?
     public let rating: Double?

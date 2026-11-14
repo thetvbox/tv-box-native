@@ -13,7 +13,11 @@ struct NotificationRow: View {
                 .fill(Palette.accent)
                 .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
                 .opacity(isNew ? 1 : 0)
-            avatar
+            Monogram(
+                name: PersonName(username: notification.actorUsername),
+                size: NotificationsViewConstants.avatarSize,
+                textStyle: .headline
+            )
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
                 Text(notification.createdAt.formatted(.relative(presentation: .named)))
@@ -21,15 +25,10 @@ struct NotificationRow: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             Spacer(minLength: 0)
-            if let poster = TmdbImage.poster(notification.showPosterPath, size: .w92) {
-                AsyncImage(url: poster) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Rectangle().fill(.quaternary)
-                }
-                .frame(width: NotificationsViewConstants.posterWidth, height: NotificationsViewConstants.posterHeight)
-                .clipShape(.rect(cornerRadius: NotificationsViewConstants.posterCornerRadius, style: .continuous))
-                .accessibilityHidden(true)
+            if notification.showID != nil {
+                PosterImage(path: notification.showPosterPath, size: .w92, compact: true)
+                    .frame(width: NotificationsViewConstants.posterWidth)
+                    .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -38,14 +37,6 @@ struct NotificationRow: View {
 
     private var isNew: Bool {
         notification.seenAt == nil
-    }
-
-    private var avatar: some View {
-        Text(verbatim: notification.actorUsername.prefix(1).uppercased())
-            .font(.headline)
-            .frame(width: NotificationsViewConstants.avatarSize, height: NotificationsViewConstants.avatarSize)
-            .background(.quaternary, in: .circle)
-            .accessibilityHidden(true)
     }
 
     private var summary: LocalizedStringKey {

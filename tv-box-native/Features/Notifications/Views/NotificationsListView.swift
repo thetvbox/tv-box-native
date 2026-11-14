@@ -1,15 +1,28 @@
 import SwiftUI
+import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxNotifications
 
-/// The newest notifications by day; opening the list marks them seen.
+/// The newest notifications by day; opening the list marks them seen, and each opens the show or person it's about.
 struct NotificationsListView: View {
     let notifications: NotificationsModel
-    let userID: UUID
+    let user: AppUser
+    let data: DataServices
+    let routes: AppRoutes
+    @State private var stack: PeopleStack
     @Environment(\.dismiss) private var dismiss
 
+    init(notifications: NotificationsModel, user: AppUser, data: DataServices, routes: AppRoutes) {
+        self.notifications = notifications
+        self.user = user
+        self.data = data
+        self.routes = routes
+        _stack = State(initialValue: PeopleStack(routes: routes, path: \.notificationsPath))
+    }
+
     var body: some View {
-        NavigationStack {
+        @Bindable var routes = routes
+        NavigationStack(path: $routes.notificationsPath) {
             content
                 .navigationTitle("Notifications")
                 .navigationBarTitleDisplayMode(.inline)
@@ -18,8 +31,14 @@ struct NotificationsListView: View {
                         Button(role: .close) { dismiss() }
                     }
                 }
+                .peopleDestinations(user: user, data: data)
         }
-        .task { await notifications.open(userID: userID) }
+        .environment(\.peopleStack, stack)
+        .task { await notifications.open(userID: user.id) }
+    }
+
+    private var userID: UUID {
+        user.id
     }
 
     @ViewBuilder
@@ -51,7 +70,10 @@ struct NotificationsListView: View {
                 ForEach(notifications.days) { day in
                     Section {
                         ForEach(day.items) { notification in
-                            NotificationRow(notification: notification)
+                            NavigationLink(value: NotificationLink.route(for: notification)) {
+                                NotificationRow(notification: notification)
+                            }
+                            .accessibilityIdentifier(AccessibilityID.Notifications.row(notification.id))
                         }
                     } header: {
                         SectionTitle(title(for: day))
@@ -73,8 +95,11 @@ struct NotificationsListView: View {
 }
 
 #Preview {
+    let environment = AppEnvironment(mode: .uiTest(.watching))
     NotificationsListView(
-        notifications: NotificationsModel(backend: OfflineNotificationsBackend(userID: UUID()), badge: SilentAppBadge()),
-        userID: UUID()
+        notifications: environment.notifications,
+        user: AppUser.sample(),
+        data: environment.data,
+        routes: environment.routes
     )
 }

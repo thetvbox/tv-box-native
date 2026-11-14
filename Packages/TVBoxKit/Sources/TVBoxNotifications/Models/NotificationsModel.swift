@@ -40,7 +40,7 @@ public final class NotificationsModel {
         }
     }
 
-    /// Loads the list, then marks everything seen and clears notifications seen long ago.
+    /// Loads the list, then marks everything seen and clears notifications seen long ago; a list already shown stays if a reload fails.
     public func open(userID: UUID) async {
         generation += 1
         isLoading = true
@@ -48,14 +48,24 @@ public final class NotificationsModel {
         defer { isLoading = false }
         do {
             items = try await backend.fetchRecent(userID: userID, limit: NotificationsConstants.fetchLimit)
+        } catch {
+            logger.error("Loading notifications failed: \(error.localizedDescription, privacy: .public)")
+            if items.isEmpty { errorMessage = String(localized: "Couldn't load your notifications. Try again.", bundle: .module) }
+            return
+        }
+        await markSeen(userID: userID)
+    }
+
+    /// Clears the badge once the list is up; if the server didn't hear, the dots come back next time instead of hiding the list.
+    private func markSeen(userID: UUID) async {
+        do {
             let openedAt = now()
             try await backend.markAllSeen(userID: userID, at: openedAt)
             let staleBefore = openedAt.addingTimeInterval(-NotificationsConstants.staleSeenInterval)
             try await backend.deleteSeen(userID: userID, before: staleBefore)
             await show(count: 0)
         } catch {
-            logger.error("Opening notifications failed: \(error.localizedDescription, privacy: .public)")
-            errorMessage = String(localized: "Couldn't load your notifications. Try again.", bundle: .module)
+            logger.error("Marking notifications seen failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
