@@ -116,7 +116,7 @@ public final class ActivityModel {
         let ids = Set(snapshot.watching.map(\.activity.showID)).filter { genresByShow[$0] == nil }
         guard !ids.isEmpty else { return }
         let details = await services.catalog.showDetails(ids: ids.sorted())
-        genresByShow.merge(details.mapValues(\.genres)) { _, new in new }
+        for (id, detail) in details { genresByShow[id] = detail.genres }
         prune()
     }
 

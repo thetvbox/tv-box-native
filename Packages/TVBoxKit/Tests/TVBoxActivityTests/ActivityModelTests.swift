@@ -290,3 +290,28 @@ struct ActivityModelTests {
         #expect(model.scope == .following)
     }
 }
+
+/// Reads the feed skips when it already has what it needs.
+extension ActivityModelTests {
+    @Test func nothingIsNewBeforeTheFirstLoadAndLoadingAgainReadsNothing() async {
+        let model = makeModel()
+        #expect(model.newCount == 0)
+
+        await model.load()
+        ratings.rows.append(DataFixtures.showRating(user: graceID, show: 9, name: "Bluey", rating: 5, at: "2026-06-01T11:00:00Z"))
+        await model.load()
+
+        #expect(showNames(model) == ["Andor"])
+    }
+
+    @Test func refreshingKeepsGenresAlreadyLearned() async {
+        let model = await loadedModel()
+        let genres = model.genres.map(\.genre.name)
+        tmdb.configure { $0.failure = .notFound }
+
+        await model.refresh()
+
+        #expect(model.genres.map(\.genre.name) == genres)
+        #expect(!genres.isEmpty)
+    }
+}

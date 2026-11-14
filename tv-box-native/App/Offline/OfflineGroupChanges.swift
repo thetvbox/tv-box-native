@@ -2,7 +2,7 @@ import Foundation
 import TVBoxCore
 import TVBoxData
 
-/// Group changes for UI tests: none, unless the launch asks for Grace to rate The Bear a moment after Activity starts listening.
+/// Group changes for UI tests: none, unless the launch asks for Grace to rate Andor, unwatched, soon after Activity starts listening.
 nonisolated final class OfflineGroupChangesBackend: GroupChangesBackend {
     private let ratings: OfflineShowRowBackend<ShowRating>
     private let arrives: Bool
@@ -27,7 +27,7 @@ nonisolated final class OfflineGroupChangesBackend: GroupChangesBackend {
 
     private static func gracesRating() -> ShowRating? {
         OfflineRows.decode(ShowRating.self, OfflineRows.showRow(
-            OfflineConstants.People.grace, show: OfflineConstants.Watching.bear, name: "The Bear",
+            OfflineConstants.People.grace, show: OfflineConstants.Watching.andor, name: "Andor",
             extra: ["rating": OfflineConstants.Live.rating, "rated_at": OfflineRows.timestamp(.now)]
         ))
     }

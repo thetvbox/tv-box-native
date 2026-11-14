@@ -82,7 +82,7 @@ final class ActivityUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.liveActivityArgument])
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").waitForExistence(timeout: UITimeout.element))
 
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated The Bear").waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "New, Grace Hopper rated The Bear").exists)
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Andor").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "New, Grace Hopper rated Andor").exists)
     }
 }

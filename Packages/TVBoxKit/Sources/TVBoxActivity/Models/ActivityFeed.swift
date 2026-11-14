@@ -11,6 +11,11 @@ nonisolated struct ActivityFeed {
         let selectedPeople: Set<UUID>
         let selectedGenres: Set<Int>
         let following: Set<UUID>
+
+        static func == (lhs: Inputs, rhs: Inputs) -> Bool {
+            lhs.snapshotVersion == rhs.snapshotVersion && lhs.genresVersion == rhs.genresVersion && lhs.scope == rhs.scope
+                && lhs.selectedPeople == rhs.selectedPeople && lhs.selectedGenres == rhs.selectedGenres && lhs.following == rhs.following
+        }
     }
 
     let scopedFeed: [ActivityFeedItem]

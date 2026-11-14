@@ -7,8 +7,8 @@ public nonisolated protocol GroupChangesBackend: Sendable {
 }
 
 /// Turns several streams into one signal per element of any of them, ending when the reader stops.
-public nonisolated enum ChangeSignals {
-    public static func merge<Element: Sendable>(_ streams: [AsyncStream<Element>]) -> AsyncStream<Void> {
+nonisolated enum ChangeSignals {
+    static func merge<Element: Sendable>(_ streams: [AsyncStream<Element>]) -> AsyncStream<Void> {
         let (signals, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let task = Task {
             await withDiscardingTaskGroup { group in
