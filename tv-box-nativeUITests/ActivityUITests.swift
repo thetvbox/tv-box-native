@@ -75,4 +75,14 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].waitForExistence(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].label.contains("Following"))
     }
+
+    /// Grace rates The Bear a few seconds after the app starts listening; it appears without pulling to refresh.
+    @MainActor
+    func testNewActivityArrivesLive() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.liveActivityArgument])
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").waitForExistence(timeout: UITimeout.element))
+
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated The Bear").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "New, Grace Hopper rated The Bear").exists)
+    }
 }

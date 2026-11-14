@@ -37,7 +37,9 @@ struct DataServices {
         )
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
-        let activity = ActivityServices(library: library, seasonRatings: shared.seasonRatings, members: shared.members, catalog: catalog)
+        let activity = ActivityServices(
+            library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
+        )
         let members = MemberServices(home: home, profile: profile, activity: activity, members: shared.members, catalog: catalog)
         return DataServices(
             showDetail: services,
@@ -77,7 +79,11 @@ struct DataServices {
         let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
         let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [])
-        let activity = ActivityServices(library: library, seasonRatings: seasonRatings, members: directory, catalog: catalog)
+        let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
+        let changes = OfflineGroupChangesBackend(ratings: ratings, arrives: arrives)
+        let activity = ActivityServices(
+            library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog
+        )
         let members = MemberServices(home: home, profile: profile, activity: activity, members: directory, catalog: catalog)
         return DataServices(
             showDetail: services,
@@ -117,6 +123,7 @@ struct SharedBackends {
     let showRatings: any ShowRowBackend<ShowRating>
     let seasonRatings: any SeasonRatingBackend
     let members: any MembersBackend
+    let groupChanges: any GroupChangesBackend
 }
 
 /// What the per-member screens read from besides the member's library.

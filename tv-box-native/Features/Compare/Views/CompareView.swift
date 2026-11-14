@@ -78,15 +78,16 @@ struct CompareView: View {
     }
 }
 
-/// Your monogram and theirs overlapping, like a shared album's people, over both names.
+/// Your monogram and theirs overlapping like a shared album's people, side by side at the largest text sizes, over both names.
 private struct CompareHeader: View {
     let you: PersonName
     let them: PersonName?
     let username: String
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
-            HStack(spacing: -CompareViewConstants.monogramOverlap) {
+            HStack(spacing: typeSize.isAccessibilitySize ? Metrics.spacingSmall : -CompareViewConstants.monogramOverlap) {
                 Monogram(name: you, size: CompareViewConstants.monogramSize, textStyle: .title)
                 Group {
                     if let them {

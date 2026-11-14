@@ -101,7 +101,8 @@ struct AppEnvironment {
                     overrides: SupabaseStreamingOverrideBackend(client: client),
                     showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
                     seasonRatings: SupabaseSeasonRatingBackend(client: client),
-                    members: SupabaseMembersBackend(client: client)
+                    members: SupabaseMembersBackend(client: client),
+                    groupChanges: SupabaseGroupChangesBackend(client: client)
                 )
             ),
             isOffline: false

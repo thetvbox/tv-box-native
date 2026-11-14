@@ -10,6 +10,7 @@ nonisolated enum OfflineConstants {
     static let secondsPerHour: TimeInterval = 3_600
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
+    static let liveActivityArgument = "-uitest-live-activity"
 
     /// The shows the `watching` scenario starts partway through, rates, or saves for later.
     enum Watching {
@@ -44,6 +45,13 @@ nonisolated enum OfflineConstants {
         static let linusUsername = "linus"
         static let followedDaysAgo = 2.0
         static let graceFollowedLinusHoursAgo = 6.0
+    }
+
+    /// The rating Grace makes while a UI test watches Activity, and how long after Activity starts listening.
+    enum Live {
+        static let arrivalSeconds = 3.0
+        static let arrivalDelay = Duration.seconds(arrivalSeconds)
+        static let rating = 5.0
     }
 
     /// What the rest of the `watching` scenario's group has watched and rated, and how long ago.

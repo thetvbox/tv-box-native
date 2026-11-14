@@ -74,19 +74,22 @@ struct MainTabView: View {
             await environment.push.refresh()
             await refreshActivity(activity)
         }
+        .task { await activity.followChanges() }
         .onChange(of: routes.selectedTab) { _, tab in
             if tab == .activity { activity.beginVisit() }
         }
+        .onChange(of: activity.newCount) { _, count in
+            if count > 0, routes.selectedTab == .activity { activity.markSeen() }
+        }
     }
 
-    /// Reads the group feed when the app comes forward, so the tab's badge counts what arrived; seen at once if Activity is open.
+    /// Reads the group feed when the app comes forward, so the tab's badge counts what arrived while it was away.
     private func refreshActivity(_ activity: ActivityModel) async {
         if activity.phase.needsLoad {
             await activity.load()
         } else {
             await activity.refresh()
         }
-        if environment.routes.selectedTab == .activity { activity.markSeen() }
     }
 
     private var bell: NotificationsBellButton {

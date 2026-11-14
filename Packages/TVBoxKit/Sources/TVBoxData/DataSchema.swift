@@ -65,6 +65,17 @@ nonisolated enum DataSchema {
         static let member = "id, username, first_name, last_name, preferred_name, avatar_path, created_at"
     }
 
+    /// The Realtime channel the group feed listens on, and the tables whose changes it hears.
+    nonisolated enum Realtime {
+        static let schema = "public"
+        /// Each listener joins its own topic, so one stopping never removes another's channel.
+        static let groupChannel = "group-activity-"
+        static let groupTables = [
+            Table.showRatings, Table.episodeWatched, Table.seasonRatings, Table.showStarted,
+            Table.showDismissed, Table.showDropped, Table.follows
+        ]
+    }
+
     nonisolated enum RPC {
         static let recordSeasonSplits = "record_season_splits"
     }

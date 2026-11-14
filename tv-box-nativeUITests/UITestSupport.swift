@@ -27,6 +27,7 @@ enum UILaunch {
     static let scenarioArgument = "-uitest-scenario"
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     static let darkModeMarker = "-uitest-dark-appearance"
+    static let liveActivityArgument = "-uitest-live-activity"
     static let validCode = "123456"
     static let wrongCode = "000000"
     static let inviteCode = "tvbox-invite"
