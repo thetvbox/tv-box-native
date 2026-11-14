@@ -15,6 +15,8 @@ public final class AppLock {
     public private(set) var state: State = .unlocked
     public private(set) var isEnabled: Bool
     public private(set) var isObscured = false
+    /// False until the first account is known, so a saved session's shows never appear before the lock decides to cover them.
+    public private(set) var hasDecided = false
 
     @ObservationIgnored private let authenticator: any DeviceAuthenticator
     @ObservationIgnored private let defaults: UserDefaults
@@ -30,6 +32,11 @@ public final class AppLock {
 
     public var isLocked: Bool {
         state != .unlocked
+    }
+
+    /// Whether the app should stay covered right now: locked, or not yet sure it won't be.
+    public var coversApp: Bool {
+        isLocked || (!hasDecided && lockApplies)
     }
 
     /// False when the device has no passcode or biometrics, so the setting can't be turned on.
@@ -54,6 +61,7 @@ public final class AppLock {
 
     /// Locks when an existing session opens the app; a fresh sign-in already confirmed who it is.
     public func accountChanged(ready: Bool, freshSignIn: Bool) async {
+        hasDecided = true
         accountReady = ready
         if !ready { isObscured = false }
         guard ready, !freshSignIn, lockApplies else {

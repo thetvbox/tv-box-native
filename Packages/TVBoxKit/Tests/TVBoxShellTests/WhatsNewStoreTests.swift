@@ -26,9 +26,22 @@ struct WhatsNewStoreTests {
         let store = WhatsNewStore(notesVersion: "1.1", defaults: defaults)
         store.appeared()
         #expect(store.isShowing)
+        store.dismiss()
+        #expect(!store.isShowing)
 
         let later = WhatsNewStore(notesVersion: "1.1", defaults: defaults)
         later.appeared()
         #expect(!later.isShowing)
+    }
+
+    @Test func notesClosedByQuittingAreOfferedAgain() {
+        let defaults = freshDefaults()
+        defaults.set("1.0", forKey: ShellConstants.whatsNewKey)
+        WhatsNewStore(notesVersion: "1.1", defaults: defaults).appeared()
+
+        let nextLaunch = WhatsNewStore(notesVersion: "1.1", defaults: defaults)
+        nextLaunch.appeared()
+
+        #expect(nextLaunch.isShowing)
     }
 }

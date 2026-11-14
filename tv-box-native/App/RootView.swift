@@ -31,6 +31,8 @@ struct RootView: View {
             case .accountError(let message):
                 AccountErrorView(message: message) {
                     Task { await authModel.resolveAccount() }
+                } onSignOut: {
+                    Task { await authModel.signOut() }
                 }
 
             case .signedOut:
@@ -44,7 +46,7 @@ struct RootView: View {
 
             case .ready(let user):
                 ZStack {
-                    if appLock.isLocked {
+                    if appLock.coversApp {
                         AppLockView(appLock: appLock)
                             .transition(.opacity)
                     } else {
@@ -52,7 +54,7 @@ struct RootView: View {
                             .privacyCovered(appLock.isObscured)
                     }
                 }
-                .motionSensitiveAnimation(value: appLock.isLocked)
+                .motionSensitiveAnimation(value: appLock.coversApp)
                 .sensoryFeedback(.success, trigger: appLock.isLocked) { wasLocked, isLocked in wasLocked && !isLocked }
             }
         }
@@ -98,6 +100,7 @@ struct RootView: View {
             environment.routes.searchPath = []
             environment.routes.activityPath = []
             environment.routes.profilePath = []
+            environment.routes.notificationsPath = []
             environment.routes.searchQuery = ""
             environment.routes.searchTokens = []
             await environment.notifications.reset()

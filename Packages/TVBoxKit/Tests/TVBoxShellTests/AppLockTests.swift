@@ -25,6 +25,17 @@ struct AppLockTests {
         #expect(!appLock.isLocked)
     }
 
+    @Test func theAppStaysCoveredUntilTheAccountIsKnownOnlyWhenTheLockIsOn() async {
+        let (appLock, _) = lock()
+        #expect(appLock.coversApp)
+        await appLock.accountChanged(ready: true, freshSignIn: true)
+        #expect(appLock.hasDecided)
+        #expect(!appLock.coversApp)
+
+        let (unlockedApp, _) = lock(on: false)
+        #expect(!unlockedApp.coversApp)
+    }
+
     @Test func anExistingSessionAsksToUnlockOnceTheAppIsInFront() async {
         let (appLock, authenticator) = lock()
         await appLock.sceneChanged(to: .active)

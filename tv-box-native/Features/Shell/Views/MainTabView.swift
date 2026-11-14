@@ -55,7 +55,7 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $routes.showingNotifications) {
-            NotificationsListView(notifications: environment.notifications, userID: user.id)
+            NotificationsListView(notifications: environment.notifications, user: user, data: environment.data, routes: environment.routes)
                 .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(isPresented: $routes.showingSettings) {
@@ -63,7 +63,7 @@ struct MainTabView: View {
                 .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(isPresented: $whatsNew.isShowing) {
-            WhatsNewView { whatsNew.isShowing = false }
+            WhatsNewView { whatsNew.dismiss() }
                 .interactiveDismissDisabled()
                 .privacyCovered(environment.appLock.isObscured)
         }
