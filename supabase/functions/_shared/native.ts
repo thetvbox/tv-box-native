@@ -69,9 +69,18 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
   return new Date(expiresAt).getTime() >= now
 }
 
+/**
+ * The caller's address. Hosted functions sit behind Cloudflare, which sets cf-connecting-ip itself, so a caller can't forge it
+ * the way they can prepend hops to x-forwarded-for; the local stack has neither, so it falls back to the first forwarded hop.
+ */
+export function callerAddress(req: Request): string {
+  const trusted = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip')
+  return trusted?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+}
+
 /** A keyed hash of the caller's network address, used to count that caller's open sign-in challenges. */
 export async function clientKey(req: Request): Promise<string> {
-  const address = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  const address = callerAddress(req)
   const secret = new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
   const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address))

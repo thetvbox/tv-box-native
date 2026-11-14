@@ -398,6 +398,35 @@ Deno.test('one caller can only hold a few open sign-in challenges at a time', as
   await admin.from('passkey_login_challenges').delete().not('id', 'is', null)
 })
 
+Deno.test('a caller behind Cloudflare cannot escape the limit by forging x-forwarded-for', async () => {
+  const address = `192.0.2.${Math.floor(Math.random() * 250) + 1}`
+  for (let i = 0; i < 10; i++) {
+    const forged = { 'cf-connecting-ip': address, 'x-forwarded-for': `10.9.${i}.1, ${address}` }
+    assertEquals((await callFunction('passkey-login-options', {}, anonKey, forged)).status, 200)
+  }
+  const limited = await callFunction('passkey-login-options', {}, anonKey, { 'cf-connecting-ip': address, 'x-forwarded-for': '10.9.99.1' })
+  assertEquals(limited.status, 429)
+  await admin.from('passkey_login_challenges').delete().not('id', 'is', null)
+})
+
+Deno.test('link-account finds a web account whose email was saved in mixed case', async () => {
+  const email = uniqueEmail('mixedcase')
+  const { data, error } = await admin.from('users')
+    .insert({ email: email.replace(/^m/, 'M'), username: `mixed_${crypto.randomUUID().slice(0, 6)}` }).select('id').single()
+  assert(!error, error?.message)
+  created.userIds.push(data.id)
+  const relay = uniqueEmail('relay')
+  await createAuthUser(relay)
+  const primary = await sessionToken(relay)
+  await createAuthUser(email)
+  const secondary = await sessionToken(email)
+
+  const result = await callFunction('link-account', { secondary_access_token: secondary.token }, primary.token)
+
+  assertEquals(result.status, 200)
+  assertEquals(result.body.user.id, data.id)
+})
+
 Deno.test('delete-account refuses a call without a session or without the confirmation', async () => {
   const { user } = await createAccount('delkeep', { withAuthIdentity: true })
   const { token } = await sessionToken(user.email)

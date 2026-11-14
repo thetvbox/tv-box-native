@@ -28,7 +28,9 @@ Deno.serve(async (req) => {
 
   let target = await appUserForAuthUser(admin, secondary.id)
   if (!target && secondary.email && secondary.email_confirmed_at) {
-    const { data } = await admin.from('users').select('*').eq('email', secondary.email.toLowerCase()).maybeSingle()
+    // Accounts made on the web before emails were lowercased keep their original case, so match the way the unique index does.
+    const pattern = secondary.email.replace(/[\\%_]/g, (character) => `\\${character}`)
+    const { data } = await admin.from('users').select('*').ilike('email', pattern).maybeSingle()
     target = data
   }
   if (!target) return jsonResponse({ error: 'No account found for that email.' }, 404)
