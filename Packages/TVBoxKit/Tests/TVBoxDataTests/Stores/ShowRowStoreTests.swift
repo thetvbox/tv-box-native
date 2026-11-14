@@ -162,6 +162,39 @@ struct ShowRowStoreTests {
         #expect(backend.upserted.map(\.showID) == [1])
     }
 
+    @Test func undoingARemovalPutsTheRowBackInItsPlace() async {
+        let rows = [1, 2, 3].map { DataFixtures.watchlistItem(show: $0) }
+        let (store, _) = makeStore(rows: rows)
+        await store.load()
+        await store.remove(showID: 2, undoMessage: "Removed")
+
+        await store.undo.perform()
+
+        #expect(store.rows.map(\.showID) == [1, 2, 3])
+    }
+
+    @Test func aFailedReplacementPutsTheOldRowBackInItsPlace() async {
+        let rows = [1, 2, 3].map { DataFixtures.watchlistItem(show: $0) }
+        let (store, backend) = makeStore(rows: rows)
+        await store.load()
+        backend.failure = TestError()
+
+        await store.save(draft(show: ShowRef(id: 3, name: "Again", posterPath: nil)))
+
+        #expect(store.rows.map(\.showID) == [1, 2, 3])
+    }
+
+    @Test func anErrorCanBeDismissed() async {
+        let (store, backend) = makeStore()
+        backend.failure = TestError()
+        await store.save(draft())
+        #expect(store.errorMessage != nil)
+
+        store.dismissError()
+
+        #expect(store.errorMessage == nil)
+    }
+
     @Test func aSuccessfulChangeClearsAnEarlierError() async {
         let (store, backend) = makeStore()
         backend.failure = TestError()

@@ -94,4 +94,32 @@ struct UndoSlotTests {
         slot.offer("A") {}
         #expect(first != slot.current?.id)
     }
+
+    @Test func extendingAnOfferUndoesBothPartsAndLeavesOtherOffersAlone() async throws {
+        let slot = UndoSlot()
+        var undone: [String] = []
+        slot.offer("Marked") { undone.append("mark") }
+        let offer = try #require(slot.current?.id)
+
+        slot.extend(UUID()) { undone.append("stranger") }
+        slot.extend(offer) { undone.append("watchlist") }
+        #expect(slot.current?.id == offer)
+        #expect(slot.current?.message == "Marked")
+        await slot.perform()
+
+        #expect(undone == ["mark", "watchlist"])
+    }
+
+    @Test func moreTimeKeepsTheOfferUpLonger() async throws {
+        let waits = Mutex<[Duration]>([])
+        let slot = UndoSlot(window: .seconds(8), longerWindow: .seconds(20)) { duration in
+            waits.withLock { $0.append(duration) }
+        }
+        slot.offer("Short") {}
+        slot.allowsMoreTime = true
+        slot.offer("Long") {}
+        for _ in 0..<100 where waits.withLock({ $0.count }) < 2 { await Task.yield() }
+
+        #expect(waits.withLock { $0 } == [.seconds(8), .seconds(20)])
+    }
 }

@@ -85,6 +85,47 @@ struct UserLibraryTests {
         #expect(library.undo.current == nil)
     }
 
+    @Test func undoingTheMarkThatResumedAShowPutsItsRowsBackWhereTheyWere() async throws {
+        let dropped = FakeShowRowBackend<ShowDropped>()
+        watchlist.rows = [DataFixtures.watchlistItem(show: 5), DataFixtures.watchlistItem(show: 4), DataFixtures.watchlistItem(show: 6)]
+        dropped.rows = [DataFixtures.dropped(show: 4)]
+        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
+            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
+            dismissed: FakeShowRowBackend(), dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
+            follows: FakeFollowsBackend()
+        ))
+        await library.loadStatuses()
+        var markUndone = false
+        library.undo.offer("Marked") { markUndone = true }
+        let offer = try #require(library.undo.current?.id)
+
+        await library.resumeWatching(showID: 4, joiningUndo: offer)
+        #expect(library.watchlist.rows.map(\.showID) == [5, 6])
+        await library.undo.perform()
+
+        #expect(markUndone)
+        #expect(library.watchlist.rows.map(\.showID) == [5, 4, 6])
+        #expect(library.dropped.contains(showID: 4))
+    }
+
+    @Test func resumingWithoutAnOfferToJoinOffersNothing() async {
+        watchlist.rows = [DataFixtures.watchlistItem(show: 4)]
+        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
+            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
+            dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
+            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+        ))
+        await library.loadStatuses()
+        library.undo.offer("Something else") {}
+        let unrelated = library.undo.current?.id
+
+        await library.resumeWatching(showID: 4, joiningUndo: UUID())
+
+        #expect(library.undo.current?.id == unrelated)
+        await library.undo.perform()
+        #expect(!library.watchlist.contains(showID: 4))
+    }
+
     @Test func theSupabaseLibraryReadsTheMembersWatchesFromSupabase() async throws {
         let server = StubServer { _ in .json("[]") }
         let library = UserLibrary(userID: DataFixtures.userID, backends: .supabase(client: server.makeClient()))

@@ -81,11 +81,16 @@ public final class UserLibrary {
         }
     }
 
-    /// New progress means the member is watching again: off the watchlist, back in Now Watching, no longer dropped.
-    public func resumeWatching(showID: Int) async {
-        if watchlist.contains(showID: showID) { await watchlist.remove(showID: showID) }
-        if dismissed.contains(showID: showID) { await dismissed.remove(showID: showID) }
-        if dropped.contains(showID: showID) { await dropped.remove(showID: showID) }
+    /// New progress puts a show back in Now Watching, off the watchlist and dropped; undoing the mark `offer` puts those back too.
+    public func resumeWatching(showID: Int, joiningUndo offer: UUID? = nil) async {
+        var restores: [() async -> Void] = []
+        if let restore = await watchlist.removeRestorably(showID: showID) { restores.append(restore) }
+        if let restore = await dismissed.removeRestorably(showID: showID) { restores.append(restore) }
+        if let restore = await dropped.removeRestorably(showID: showID) { restores.append(restore) }
+        guard let offer, !restores.isEmpty else { return }
+        undo.extend(offer) {
+            for restore in restores { await restore() }
+        }
     }
 
     private func pendingStatusLoads(includingLoaded: Bool = false) -> [@Sendable () async -> Void] {

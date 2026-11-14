@@ -11,6 +11,7 @@ extension View {
 
 private struct UndoToast: ViewModifier {
     let undo: UndoSlot
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
 
     func body(content: Content) -> some View {
         content
@@ -22,6 +23,7 @@ private struct UndoToast: ViewModifier {
                 }
             }
             .motionSensitiveAnimation(.snappy, value: undo.current?.id)
+            .onChange(of: voiceOverOn, initial: true) { _, on in undo.allowsMoreTime = on }
             .onChange(of: undo.current?.id) {
                 guard let message = undo.current?.message else { return }
                 AccessibilityNotification.Announcement(message).post()

@@ -22,7 +22,7 @@ extension HomeModel {
             return
         }
         markedCount += 1
-        await library.resumeWatching(showID: showID)
+        await library.resumeWatching(showID: showID, joiningUndo: library.undo.current?.id)
         await enrich()
     }
 
