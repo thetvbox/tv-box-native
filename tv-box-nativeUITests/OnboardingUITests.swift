@@ -24,7 +24,7 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     private func completeTheBirthdayStep() {
         let picker = app.datePickers[AccessibilityID.Onboarding.birthdayPicker]
-        XCTAssertTrue(picker.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(picker.appears(timeout: UITimeout.element))
         XCTAssertFalse(advance.isEnabled)
 
         app.pickerWheels.element(boundBy: yearWheelIndex).adjust(toPickerWheelValue: birthdayYear)
@@ -37,12 +37,12 @@ final class OnboardingUITests: XCTestCase {
         app.buttons[AccessibilityID.Onboarding.more].tapWhenReady()
         app.buttons[AccessibilityID.Onboarding.signOut].tapWhenReady()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testContinueStaysDisabledUntilBothNamesAreEntered() {
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
         XCTAssertFalse(advance.isEnabled)
 
         app.textFields[AccessibilityID.Onboarding.firstName].tapAndType("Ada")
@@ -55,7 +55,7 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     func testTheNameStepLeadsToTheBirthdayStepWhichNeedsADate() {
         completeTheNameStep()
-        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.Onboarding.back].exists)
         XCTAssertFalse(advance.isEnabled)
     }

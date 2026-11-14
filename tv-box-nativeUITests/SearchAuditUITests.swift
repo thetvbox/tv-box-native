@@ -20,7 +20,7 @@ final class SearchAuditUITests: XCTestCase {
         app.waitForHome()
         app.openSearch()
         app.searchField().tap()
-        XCTAssertTrue(app.buttons["Hulu"].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons["Hulu"].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -31,8 +31,8 @@ final class SearchAuditUITests: XCTestCase {
         app.waitForHome()
         app.openSearch()
         app.searchField().tapAndType("bear\n")
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: UITimeout.navigation))
         try audit(app)
     }
 

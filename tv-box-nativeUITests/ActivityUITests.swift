@@ -13,14 +13,14 @@ final class ActivityUITests: XCTestCase {
     @MainActor
     private func showEveryone(_ app: XCUIApplication) {
         app.buttons["Everyone"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testFollowingShowsThePeopleYouFollowAndEveryoneShowsTheGroup() {
         let app = openActivity()
 
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Grace Hopper followed Linus").exists)
         XCTAssertFalse(app.element(containing: "Ada Lovelace").exists)
 
@@ -32,12 +32,12 @@ final class ActivityUITests: XCTestCase {
     func testWatchingNowShowsFriendsShowsAndOpensTheFullGrid() {
         let app = openActivity()
         let shelf = app.descendants(matching: .any)[AccessibilityID.Activity.watching]
-        XCTAssertTrue(shelf.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(shelf.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "@grace · 5 of 8").exists)
 
         app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
 
-        XCTAssertTrue(app.navigationBars["Watching Now"].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.navigationBars["Watching Now"].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -47,19 +47,19 @@ final class ActivityUITests: XCTestCase {
 
         app.element(containing: "Ada Lovelace finished Andor").tap()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testALongPressOpensTheMembersDiaryOfTheShow() {
         let app = openActivity()
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
-        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
 
         row.press(forDuration: UITimeout.longPress)
         app.buttons["@grace's Diary of Slow Horses"].tapWhenReady()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "4.5").exists)
     }
 
@@ -67,12 +67,12 @@ final class ActivityUITests: XCTestCase {
     func testALongPressOpensTheMembersProfile() {
         let app = openActivity()
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
-        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
 
         row.press(forDuration: UITimeout.longPress)
         app.buttons["View @grace's Profile"].tapWhenReady()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].label.contains("Following"))
     }
 
@@ -80,9 +80,9 @@ final class ActivityUITests: XCTestCase {
     @MainActor
     func testNewActivityArrivesLive() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.liveActivityArgument])
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
 
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated Andor").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Andor").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "New, Grace Hopper rated Andor").exists)
     }
 }

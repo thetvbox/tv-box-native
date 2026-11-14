@@ -10,7 +10,7 @@ final class ActivityAuditUITests: XCTestCase {
     @MainActor
     func testActivityPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
         try audit(app, skipping: .dynamicType)
     }
 
@@ -20,7 +20,7 @@ final class ActivityAuditUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.buttons[AccessibilityID.Activity.scope].tapWhenReady()
         app.buttons["Everyone"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -28,7 +28,7 @@ final class ActivityAuditUITests: XCTestCase {
     @MainActor
     func testAnEmptyFeedPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)
-        XCTAssertTrue(app.element(containing: "No Activity Yet").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "No Activity Yet").appears(timeout: UITimeout.element))
         try audit(app)
     }
 }

@@ -22,3 +22,4 @@ tv-box-native/Core/Secrets.swift
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+__pycache__/

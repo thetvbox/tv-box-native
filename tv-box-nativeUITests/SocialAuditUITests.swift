@@ -44,7 +44,7 @@ final class SocialAuditUITests: XCTestCase {
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         app.scroll(to: andor)
         andor.tap()
-        XCTAssertTrue(app.element(mentioning: "12 Episodes").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -56,7 +56,7 @@ final class SocialAuditUITests: XCTestCase {
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch
         app.scroll(to: list)
         list.tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears(timeout: UITimeout.element))
         try audit(app)
     }
 }

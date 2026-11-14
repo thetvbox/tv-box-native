@@ -30,7 +30,7 @@ final class HomeAuditUITests: XCTestCase {
     func testNowWatchingPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -39,7 +39,7 @@ final class HomeAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -71,7 +71,7 @@ final class HomeAuditUITests: XCTestCase {
             let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
             app.scroll(to: seeAll)
             seeAll.tap()
-            XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].waitForExistence(timeout: UITimeout.navigation))
+            XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].appears(timeout: UITimeout.navigation))
             try audit(app)
             app.terminate()
         }
@@ -82,7 +82,7 @@ final class HomeAuditUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Notifications"].appears(timeout: UITimeout.navigation))
         try audit(app, skipping: .textClipped)
     }
 
@@ -92,7 +92,7 @@ final class HomeAuditUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
         app.waitForHome()
         app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Notifications"].appears(timeout: UITimeout.navigation))
         try audit(app)
     }
 }

@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and each test spends no time waiting on them.
+        if environment.isOffline { UIView.setAnimationsEnabled(false) }
         return true
     }
 

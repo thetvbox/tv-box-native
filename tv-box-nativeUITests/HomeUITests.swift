@@ -15,7 +15,7 @@ final class HomeUITests: XCTestCase {
     private func launchWatching(_ extraArguments: [String] = []) -> XCUIApplication {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: extraArguments)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Show.bear)].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Show.bear)].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -30,7 +30,7 @@ final class HomeUITests: XCTestCase {
 
         XCTAssertTrue(card(app, Show.bear).label.contains("Season 1, Episode 4"))
         XCTAssertTrue(card(app, Show.bear).label.contains("New Episode"))
-        XCTAssertTrue(card(app, Show.shogun).waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, Show.shogun).appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, Show.shogun).label.contains("Season 1, Episode 1"))
         XCTAssertTrue(card(app, Show.severance).label.contains("airs"))
     }
@@ -40,7 +40,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching()
 
         app.buttons[AccessibilityID.Home.markNext(Show.bear)].tap()
-        XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, Show.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
         app.buttons[AccessibilityID.Undo.button].tap()
@@ -53,7 +53,7 @@ final class HomeUITests: XCTestCase {
         app.openTab("Profile")
 
         let upNext = app.buttons[AccessibilityID.Home.upNext]
-        XCTAssertTrue(upNext.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(upNext.appears(timeout: UITimeout.element))
         XCTAssertTrue(upNext.label.contains("The Bear"))
         app.buttons[AccessibilityID.Home.upNextMark].tap()
         XCTAssertTrue(upNext.waitForLabel(containing: "Episode 5"))
@@ -66,7 +66,7 @@ final class HomeUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Home.upNext].tapWhenReady()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
     }
 
@@ -76,10 +76,10 @@ final class HomeUITests: XCTestCase {
 
         card(app, Show.bear).press(forDuration: UITimeout.longPress)
         app.buttons["Remove from Now Watching"].tapWhenReady()
-        XCTAssertTrue(card(app, Show.bear).waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, Show.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
-        XCTAssertTrue(card(app, Show.bear).waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, Show.bear).appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -101,7 +101,7 @@ final class HomeUITests: XCTestCase {
         app.scroll(to: slowHorses)
         slowHorses.tap()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -112,7 +112,7 @@ final class HomeUITests: XCTestCase {
         seeAll.tap()
 
         let grid = app.descendants(matching: .any)[AccessibilityID.Watchlist.screen]
-        XCTAssertTrue(grid.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(grid.appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.exists)
     }
 
@@ -126,7 +126,7 @@ final class HomeUITests: XCTestCase {
         app.scroll(to: weekend)
         weekend.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -137,6 +137,6 @@ final class HomeUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.trending].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.trending].appears(timeout: UITimeout.element))
     }
 }

@@ -24,19 +24,19 @@ final class AccountSetupUITests: XCTestCase {
     func testCreatingAnAccountContinuesToOnboarding() {
         app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(newUsername)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.AccountSetup.createSubmit].isEnabled)
         app.textFields[AccessibilityID.AccountSetup.inviteField].tapAndType(UILaunch.inviteCode)
 
         app.buttons[AccessibilityID.AccountSetup.createSubmit].tap()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testATakenUsernameCannotBeCreated() {
         app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(takenUsername)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameTaken].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameTaken].appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.AccountSetup.createSubmit].isEnabled)
     }
 
@@ -49,6 +49,6 @@ final class AccountSetupUITests: XCTestCase {
     @MainActor
     func testAWrongLinkCodeShowsAnError() {
         linkExistingAccount(code: UILaunch.wrongCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
     }
 }

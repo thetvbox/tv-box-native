@@ -68,7 +68,8 @@ pretty() {
     fi
 }
 
-# Runs the UI tests on several simulators at once; a .verify/only-testing file (one target/class/test per line) narrows the run.
+# Runs the UI tests on several simulators at once; a .verify/only-testing file (one target/class/test per line) narrows the run,
+# and UI_SHARD=2/5 runs the second of five even shares of the classes, so CI can spread the suite over several machines.
 # Xcode gives each simulator whole test classes, so keep classes to a handful of tests; a test still running after 5 minutes fails.
 ui() {
     local bundle="$BUILD_DIR/ui.xcresult" status=0 only=() workers parallel=NO
@@ -76,6 +77,8 @@ ui() {
     rm -rf "$bundle"
     if [[ -s .verify/only-testing ]]; then
         while IFS= read -r test; do [[ -n "$test" ]] && only+=("-only-testing:$test"); done < .verify/only-testing
+    elif [[ -n "${UI_SHARD:-}" ]]; then
+        while IFS= read -r test; do only+=("$test"); done < <(python3 scripts/ui-shard.py "$UI_SHARD")
     fi
     if ((workers > 1)); then
         parallel=YES
@@ -92,6 +95,17 @@ ui() {
         ${only[@]+"${only[@]}"} 2>&1 | quiet | pretty || status=$?
     [ "$status" -eq 0 ] || failures
     return "$status"
+}
+
+# Lists the last UI run's slowest tests and classes, and the steps inside the slowest tests, to keep the suite fast.
+timings() {
+    local bundle="$BUILD_DIR/ui.xcresult" tests="$BUILD_DIR/ui-tests.json"
+    xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$tests"
+    python3 scripts/print-test-timings.py summary "$tests"
+    for id in $(python3 scripts/print-test-timings.py slowest "$tests"); do
+        xcrun xcresulttool get test-results activities --path "$bundle" --test-id "$id" --compact |
+            python3 scripts/print-test-timings.py steps "$id"
+    done
 }
 
 # Exports the screenshots and other attachments of the last UI test run into .verify/attachments.
@@ -144,7 +158,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | failures | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | failures | timings | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -153,7 +167,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|failures|timings|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

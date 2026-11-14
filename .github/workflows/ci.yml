@@ -12,10 +12,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  BUILD_DIR: ${{ github.workspace }}/.build-cache
+  UI_SHARDS: 5
+
 jobs:
   verify:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -33,8 +37,61 @@ jobs:
       - name: Generate the Xcode project
         run: ./scripts/verify.sh generate
 
-      - name: Lint, test, coverage, build, UI tests, and dead-code scan
-        run: ./scripts/verify.sh all
+      - name: Lint
+        run: ./scripts/verify.sh lint
+
+      - name: Package tests and coverage
+        run: ./scripts/verify.sh coverage
+
+      - name: Build the app and its UI tests, then scan for dead code
+        run: ./scripts/verify.sh deadcode
+
+      # The UI test shards run this build rather than each building the app again; a tarball keeps the binaries executable.
+      - name: Pack the built app and tests for the UI test shards
+        run: tar -czf ui-build.tgz -C "$BUILD_DIR/derived/Build" Products
+
+      - name: Keep the built app and tests for the UI test shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-build
+          path: ui-build.tgz
+          retention-days: 1
+
+  ui:
+    needs: verify
+    runs-on: xcode-27
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install tools
+        run: brew install xcodegen xcbeautify
+
+      - name: Create local secrets from the template
+        run: cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift
+
+      - name: Generate the Xcode project
+        run: ./scripts/verify.sh generate
+
+      - name: Fetch the built app and tests
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-build
+
+      - name: Unpack the built app and tests
+        run: mkdir -p "$BUILD_DIR/derived/Build" && tar -xzf ui-build.tgz -C "$BUILD_DIR/derived/Build"
+
+      - name: UI tests, shard ${{ matrix.shard }} of ${{ env.UI_SHARDS }}
+        run: UI_SHARD="${{ matrix.shard }}/${{ env.UI_SHARDS }}" ./scripts/verify.sh ui
 
       - name: Export UI test screenshots
         if: failure()
@@ -57,7 +114,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-test-attachments
+          name: ui-test-attachments-${{ matrix.shard }}
           path: .verify/attachments
           if-no-files-found: ignore
           retention-days: 7

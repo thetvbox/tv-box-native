@@ -11,13 +11,13 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
 
         app.openTab("Activity")
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].appears(timeout: UITimeout.navigation))
         app.openTab("Search")
-        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Search"].appears(timeout: UITimeout.navigation))
         app.openTab("Profile")
-        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Profile"].appears(timeout: UITimeout.navigation))
         app.openTab("Home")
-        XCTAssertTrue(app.homeTitle(for: UILaunch.sampleName).waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.homeTitle(for: UILaunch.sampleName).appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -26,16 +26,16 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        XCTAssertTrue(app.element(containing: "@tarun").waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "@tarun").appears(timeout: UITimeout.navigation))
         let signOut = app.buttons[AccessibilityID.Settings.signOut]
         app.scroll(to: signOut)
         signOut.tap()
         let confirm = app.buttons.matching(
             NSPredicate(format: "label == %@ AND identifier != %@", "Sign Out", AccessibilityID.Settings.signOut)
         ).firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(confirm.appears(timeout: UITimeout.navigation))
         confirm.tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -44,16 +44,16 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.Settings.addPasskey].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.addPasskey].appears(timeout: UITimeout.navigation))
         let delete = app.buttons[AccessibilityID.Settings.deleteAccount]
         app.scroll(to: delete)
         delete.tap()
         let confirm = app.buttons.matching(
             NSPredicate(format: "label == %@ AND identifier != %@", "Delete Account", AccessibilityID.Settings.deleteAccount)
         ).firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(confirm.appears(timeout: UITimeout.navigation))
         confirm.tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -64,7 +64,7 @@ final class SignedInUITests: XCTestCase {
 
         let system = app.buttons[AccessibilityID.Settings.appearance("system")]
         let dark = app.buttons[AccessibilityID.Settings.appearance("dark")]
-        XCTAssertTrue(system.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(system.appears(timeout: UITimeout.navigation))
         XCTAssertTrue(system.isSelected)
 
         dark.tap()
@@ -90,11 +90,11 @@ final class SignedInUITests: XCTestCase {
     func testALockedAppStaysCoveredUntilItIsUnlocked() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.locked)
         let unlock = app.buttons[AccessibilityID.Lock.unlock]
-        XCTAssertTrue(unlock.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(unlock.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.staticTexts[AccessibilityID.Lock.title].exists)
 
         unlock.tap()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Lock.title].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Lock.title].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -103,14 +103,14 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
 
         let bell = app.bell(labelled: "label BEGINSWITH %@", "Notifications, 2 new")
-        XCTAssertTrue(bell.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(bell.appears(timeout: UITimeout.navigation))
 
         bell.tap()
-        XCTAssertTrue(app.element(containing: "@ada started following you").waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "@ada started following you").appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.element(containing: "@ada rated Severance · 4.5★").exists)
 
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.bell(labelled: "label == %@", "Notifications").waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.bell(labelled: "label == %@", "Notifications").appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -121,7 +121,7 @@ final class SignedInUITests: XCTestCase {
 
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada rated Severance")).firstMatch.tapWhenReady()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -131,7 +131,7 @@ final class SignedInUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Settings.whatsNewContinue].tapWhenReady()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].waitForNonExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].disappears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -144,6 +144,6 @@ final class SignedInUITests: XCTestCase {
         app.scroll(to: credits)
         credits.tap()
 
-        XCTAssertTrue(app.element(containing: "not endorsed or certified by TMDB").waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "not endorsed or certified by TMDB").appears(timeout: UITimeout.navigation))
     }
 }

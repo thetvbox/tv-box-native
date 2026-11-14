@@ -9,21 +9,21 @@ final class SignInAuditUITests: XCTestCase {
     @MainActor
     func testSignInPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
     @MainActor
     func testSignInPassesTheAuditInDarkMode() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: UILaunch.darkModeArguments)
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
     @MainActor
     func testSignInPassesTheAuditAtTheLargestTextSize() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: UILaunch.largestTextArguments)
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -31,7 +31,7 @@ final class SignInAuditUITests: XCTestCase {
     func testPrivacyPolicyPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
         app.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Privacy Policy"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Privacy Policy"].appears(timeout: UITimeout.navigation))
         try audit(app)
     }
 

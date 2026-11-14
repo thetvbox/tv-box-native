@@ -18,10 +18,10 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testSignInOffersAppleAPasskeyAndEmail() {
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.email].exists)
         openEmail()
-        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons[AccessibilityID.Form.emailSubmit].exists)
     }
 
@@ -30,7 +30,7 @@ final class SignInUITests: XCTestCase {
         openEmail()
         let email = app.textFields[AccessibilityID.Form.emailField]
         let submit = app.buttons[AccessibilityID.Form.emailSubmit]
-        XCTAssertTrue(email.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(email.appears(timeout: UITimeout.element))
         XCTAssertFalse(submit.isEnabled)
 
         email.tapAndType("not-an-email")
@@ -44,10 +44,10 @@ final class SignInUITests: XCTestCase {
     func testPrivacyPolicyOpensAndCloses() {
         app.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
         let policy = app.navigationBars["Privacy Policy"]
-        XCTAssertTrue(policy.waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(policy.appears(timeout: UITimeout.navigation))
 
         policy.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
@@ -56,7 +56,7 @@ final class SignInUITests: XCTestCase {
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -65,7 +65,7 @@ final class SignInUITests: XCTestCase {
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.wrongCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -74,6 +74,6 @@ final class SignInUITests: XCTestCase {
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType("123 456")
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
     }
 }

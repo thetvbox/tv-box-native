@@ -8,6 +8,21 @@ enum UITimeout {
     static let longPress: TimeInterval = 2
     /// The longest an audit waits for the screen to stop moving; a screen that animates for good is audited after it.
     static let stillness: TimeInterval = 3
+    /// How often a wait looks again; XCTest's own waits look again only after a whole second, which adds up across the suite.
+    static let poll: TimeInterval = 0.1
+}
+
+enum UIWait {
+    /// Checks `condition` at once and then every `UITimeout.poll` until it holds or `timeout` passes.
+    @MainActor
+    static func until(_ timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while !condition() {
+            guard Date.now < deadline else { return false }
+            RunLoop.current.run(until: Date.now.addingTimeInterval(UITimeout.poll))
+        }
+        return true
+    }
 }
 
 enum UILaunch {
@@ -52,7 +67,7 @@ enum UILaunch {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
         app.openTab("Profile")
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -62,8 +77,8 @@ enum UILaunch {
         let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
         app.buttons[AccessibilityID.Profile.members].tap()
         app.element(containing: "Ada Lovelace").tapWhenReady()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.MemberProfile.screen].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.MemberProfile.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -73,7 +88,7 @@ enum UILaunch {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
         app.openTab("Activity")
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].appears(timeout: UITimeout.element))
         return app
     }
 }
@@ -94,16 +109,16 @@ extension XCUIApplication {
     /// Waits until Home is showing, greeting the person by name when one is given, and the app lock is out of the way.
     @MainActor
     func waitForHome(of name: String? = nil) {
-        XCTAssertTrue(homeScreen.waitForExistence(timeout: UITimeout.element))
-        if let name { XCTAssertTrue(homeTitle(for: name).waitForExistence(timeout: UITimeout.element)) }
-        XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(homeScreen.appears(timeout: UITimeout.element))
+        if let name { XCTAssertTrue(homeTitle(for: name).appears(timeout: UITimeout.element)) }
+        XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].disappears(timeout: UITimeout.element))
     }
 
     /// Waits until the lock screen is up and has hidden Home from VoiceOver.
     @MainActor
     func waitForLockScreen() {
-        XCTAssertTrue(buttons[AccessibilityID.Lock.unlock].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(homeScreen.waitForNonExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(buttons[AccessibilityID.Lock.unlock].appears(timeout: UITimeout.element))
+        XCTAssertTrue(homeScreen.disappears(timeout: UITimeout.navigation))
     }
 
     /// The first element whose label contains the text, however the view groups it for VoiceOver.
@@ -135,15 +150,15 @@ extension XCUIApplication {
     @MainActor
     func openSearch() {
         openTab("Search")
-        XCTAssertTrue(otherElements[AccessibilityID.Search.trending].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(otherElements[AccessibilityID.Search.trending].appears(timeout: UITimeout.element))
     }
 
     /// The search field of the Search tab; tapping the selected tab again brings it up if the tab bar hasn't yet.
     @MainActor
     func searchField() -> XCUIElement {
         let field = searchFields.firstMatch
-        if !field.waitForExistence(timeout: UITimeout.navigation) { tabBars.buttons["Search"].tap() }
-        XCTAssertTrue(field.waitForExistence(timeout: UITimeout.navigation), "No search field: \(debugDescription)")
+        if !field.appears(timeout: UITimeout.navigation) { tabBars.buttons["Search"].tap() }
+        XCTAssertTrue(field.appears(timeout: UITimeout.navigation), "No search field: \(debugDescription)")
         return field
     }
 
@@ -153,8 +168,8 @@ extension XCUIApplication {
         openSearch()
         element(containing: name).tapWhenReady()
         let share = buttons[AccessibilityID.ShowDetail.share]
-        XCTAssertTrue(share.wait(for: \.isHittable, toEqual: true, timeout: UITimeout.element), "The zoom into the show never settled")
-        XCTAssertTrue(buttons[AccessibilityID.ShowDetail.lists].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(share.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The zoom into the show never settled")
+        XCTAssertTrue(buttons[AccessibilityID.ShowDetail.lists].appears(timeout: UITimeout.element))
     }
 
     /// Swipes the screen up, or down to go back toward the top, until the element is on screen.
@@ -184,23 +199,40 @@ extension XCUIApplication {
     func openSettings() {
         openTab("Profile")
         buttons[AccessibilityID.Profile.settings].tapWhenReady()
-        XCTAssertTrue(navigationBars["Settings"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(navigationBars["Settings"].appears(timeout: UITimeout.navigation))
     }
 }
 
 extension XCUIElement {
+    /// Waits for the element to exist, looking again every tenth of a second.
+    @MainActor
+    func appears(timeout: TimeInterval = UITimeout.element) -> Bool {
+        UIWait.until(timeout) { exists }
+    }
+
+    /// Waits for the element to go away, looking again every tenth of a second.
+    @MainActor
+    func disappears(timeout: TimeInterval = UITimeout.element) -> Bool {
+        UIWait.until(timeout) { !exists }
+    }
+
+    /// Waits until one of the element's properties reads `value`.
+    @MainActor
+    func waits<Value: Equatable>(for property: KeyPath<XCUIElement, Value>, toBe value: Value, timeout: TimeInterval) -> Bool {
+        UIWait.until(timeout) { exists && self[keyPath: property] == value }
+    }
+
     /// Waits for the element to exist, then taps it.
     @MainActor
     func tapWhenReady() {
-        XCTAssertTrue(waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(appears())
         tap()
     }
 
     /// Waits until VoiceOver would read the element's value as `value`.
     @MainActor
     func waitForValue(_ value: String, timeout: TimeInterval = UITimeout.element) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: self)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        UIWait.until(timeout) { exists && self.value as? String == value }
     }
 
     /// Waits until two screenshots in a row match, so a check sees the screen after its animations rather than during them.
@@ -218,8 +250,7 @@ extension XCUIElement {
     /// Waits until VoiceOver's label for the element contains `text`.
     @MainActor
     func waitForLabel(containing text: String, timeout: TimeInterval = UITimeout.element) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: self)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        UIWait.until(timeout) { exists && label.contains(text) }
     }
 
     /// Waits for the element, then types into it.

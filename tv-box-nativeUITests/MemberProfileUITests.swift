@@ -41,10 +41,10 @@ final class MemberProfileUITests: XCTestCase {
 
         andor.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(mentioning: "12 Episodes").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.ShowDiary.openShow].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -57,8 +57,8 @@ final class MemberProfileUITests: XCTestCase {
         app.scroll(to: list)
         list.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Andor").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.ListDetail.more].exists)
     }
 }

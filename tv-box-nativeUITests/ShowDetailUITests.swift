@@ -18,7 +18,7 @@ final class ShowDetailUITests: XCTestCase {
     private func progress(_ app: XCUIApplication, reads text: String) -> Bool {
         let progress = app.staticTexts[AccessibilityID.ShowDetail.progress]
         app.scroll(to: progress, up: false)
-        return progress.wait(for: \.label, toEqual: text, timeout: UITimeout.element)
+        return progress.waits(for: \.label, toBe: text, timeout: UITimeout.element)
     }
 
     @MainActor
@@ -40,12 +40,12 @@ final class ShowDetailUITests: XCTestCase {
             )
         ).firstMatch
         app.scroll(to: nextUp, up: false)
-        XCTAssertTrue(nextUp.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(nextUp.appears(timeout: UITimeout.element))
 
         nextUp.tap()
 
         let second = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)]
-        XCTAssertTrue(second.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(second.appears(timeout: UITimeout.element))
         XCTAssertTrue(second.isHittable)
     }
 
@@ -69,7 +69,7 @@ final class ShowDetailUITests: XCTestCase {
 
         episode(app, 3).press(forDuration: UITimeout.longPress)
         app.buttons["Mark Watched Up to Here"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)].waitForValue("Watched"))
 
         app.buttons[AccessibilityID.Undo.button].tap()
@@ -85,7 +85,7 @@ final class ShowDetailUITests: XCTestCase {
 
         markAll.tap()
         app.buttons["Today"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Marked 18 episodes watched").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Marked 18 episodes watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(progress(app, reads: "18 of 19 episodes watched"))
     }
 
@@ -109,13 +109,13 @@ final class ShowDetailUITests: XCTestCase {
         let watchlist = app.buttons[AccessibilityID.ShowDetail.watchlist]
 
         watchlist.tapWhenReady()
-        XCTAssertTrue(watchlist.wait(for: \.label, toEqual: "On Watchlist", timeout: UITimeout.element))
+        XCTAssertTrue(watchlist.waits(for: \.label, toBe: "On Watchlist", timeout: UITimeout.element))
         watchlist.tap()
-        XCTAssertTrue(watchlist.wait(for: \.label, toEqual: "Watchlist", timeout: UITimeout.element))
+        XCTAssertTrue(watchlist.waits(for: \.label, toBe: "Watchlist", timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Removed from Watchlist").exists)
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
-        XCTAssertTrue(watchlist.wait(for: \.label, toEqual: "On Watchlist", timeout: UITimeout.element))
+        XCTAssertTrue(watchlist.waits(for: \.label, toBe: "On Watchlist", timeout: UITimeout.element))
     }
 
     @MainActor
@@ -140,9 +140,9 @@ final class ShowDetailUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Streaming on Apple TV+").exists)
 
         change.tap()
-        XCTAssertTrue(app.navigationBars["Where to Watch"].waitForExistence(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Where to Watch"].appears(timeout: UITimeout.navigation))
         app.buttons["Netflix"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Streaming on Netflix").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Streaming on Netflix").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Set by your group").exists)
     }
 
@@ -155,7 +155,7 @@ final class ShowDetailUITests: XCTestCase {
         app.alerts.textFields.firstMatch.tapAndType("Favorites")
         app.buttons["Create"].tap()
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Favorites")).firstMatch
-        XCTAssertTrue(list.waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(list.wait(for: \.isSelected, toEqual: true, timeout: UITimeout.element))
+        XCTAssertTrue(list.appears(timeout: UITimeout.element))
+        XCTAssertTrue(list.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
     }
 }

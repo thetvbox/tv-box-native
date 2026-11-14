@@ -28,7 +28,7 @@ final class ProfileUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
         XCTAssertTrue(app.staticTexts["Shows Rated"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.ratings].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.ratings].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -39,7 +39,7 @@ final class ProfileUITests: XCTestCase {
         app.scroll(to: bear)
         bear.tap()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -68,10 +68,10 @@ final class ProfileUITests: XCTestCase {
 
         slowHorses.swipeLeft()
         app.buttons["Remove"].tapWhenReady()
-        XCTAssertTrue(slowHorses.waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(slowHorses.disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
-        XCTAssertTrue(slowHorses.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(slowHorses.appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -84,7 +84,7 @@ final class ProfileUITests: XCTestCase {
         alert.textFields.firstMatch.tapAndType("Comfort Shows")
         alert.buttons["Create"].tap()
 
-        XCTAssertTrue(row(app, startingWith: "Comfort Shows").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(row(app, startingWith: "Comfort Shows").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -93,7 +93,7 @@ final class ProfileUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Profile.followers].tap()
 
-        XCTAssertTrue(app.element(containing: "Ada Lovelace").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -113,12 +113,12 @@ final class ProfileUITests: XCTestCase {
     func testMembersAreSearchable() {
         let app = openProfile()
         app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.element(containing: "Grace Hopper").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper").appears(timeout: UITimeout.element))
 
         let search = app.searchFields.firstMatch
         search.tapAndType("ada")
 
-        XCTAssertTrue(app.element(containing: "Ada Lovelace").waitForExistence(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Grace Hopper").waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Grace Hopper").disappears(timeout: UITimeout.element))
     }
 }

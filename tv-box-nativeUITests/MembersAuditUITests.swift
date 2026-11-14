@@ -11,7 +11,7 @@ final class MembersAuditUITests: XCTestCase {
     func testMembersPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
         app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].appears(timeout: UITimeout.element))
         try audit(app, skipping: .textClipped)
     }
 
@@ -20,14 +20,14 @@ final class MembersAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
     @MainActor
     func testWhatsNewPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.updatedArguments)
-        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].appears(timeout: UITimeout.element))
         try audit(app)
     }
 
@@ -35,7 +35,7 @@ final class MembersAuditUITests: XCTestCase {
     func testWhatsNewPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.updatedArguments + UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
-        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].appears(timeout: UITimeout.element))
         try audit(app)
     }
 }

@@ -14,7 +14,7 @@ final class ListDetailUITests: XCTestCase {
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch
         app.scroll(to: list)
         list.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -22,14 +22,14 @@ final class ListDetailUITests: XCTestCase {
     func testRemovingAShowFromTheListCanBeUndone() {
         let app = openList()
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
-        XCTAssertTrue(andor.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(andor.appears(timeout: UITimeout.element))
 
         andor.press(forDuration: UITimeout.longPress)
         app.buttons["Remove from List"].tapWhenReady()
 
-        XCTAssertTrue(andor.waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(andor.disappears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
-        XCTAssertTrue(andor.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(andor.appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -40,7 +40,7 @@ final class ListDetailUITests: XCTestCase {
         app.buttons["Delete List"].tapWhenReady()
         app.sheets.buttons["Delete List"].tapWhenReady()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.newList].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.newList].appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch.exists)
     }
 }

@@ -23,7 +23,7 @@ final class SearchUITests: XCTestCase {
         app.openSearch()
 
         app.searchField().tapAndType("bear")
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "The Bear").exists)
         XCTAssertFalse(app.element(containing: "Severance").exists)
     }
@@ -35,7 +35,7 @@ final class SearchUITests: XCTestCase {
         app.openSearch()
 
         app.searchField().tapAndType("zzzz")
-        XCTAssertTrue(app.element(containing: "No Results").waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "No Results").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -59,7 +59,7 @@ final class SearchUITests: XCTestCase {
         app.buttons["Add to Watchlist"].tapWhenReady()
         poster.press(forDuration: UITimeout.longPress)
 
-        XCTAssertTrue(app.buttons["Remove from Watchlist"].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons["Remove from Watchlist"].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons["Share"].exists)
     }
 
@@ -73,7 +73,7 @@ final class SearchUITests: XCTestCase {
         app.buttons["Hulu"].tapWhenReady()
 
         let browse = app.otherElements[AccessibilityID.Search.browse]
-        XCTAssertTrue(browse.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(browse.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.staticTexts["Popular on Hulu"].exists)
         XCTAssertTrue(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
         XCTAssertFalse(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
@@ -87,14 +87,14 @@ final class SearchUITests: XCTestCase {
 
         app.searchField().tapAndType("s")
         let results = app.otherElements[AccessibilityID.Search.results]
-        XCTAssertTrue(results.waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(results.appears(timeout: UITimeout.element))
         XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
 
         app.buttons[AccessibilityID.Search.filters].tapWhenReady()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "War & Politics")).firstMatch.tapWhenReady()
 
         let severance = results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch
-        XCTAssertTrue(severance.waitForNonExistence(timeout: UITimeout.element))
+        XCTAssertTrue(severance.disappears(timeout: UITimeout.element))
         XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
     }
 
@@ -106,11 +106,11 @@ final class SearchUITests: XCTestCase {
 
         let field = app.searchField()
         field.tapAndType("bear\n")
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.element))
         field.clearAndTypeText("")
         app.buttons["bear"].tapWhenReady()
 
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].waitForExistence(timeout: UITimeout.element))
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "The Bear").exists)
     }
 }
