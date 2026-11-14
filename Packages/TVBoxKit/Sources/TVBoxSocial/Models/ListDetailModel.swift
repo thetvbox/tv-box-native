@@ -53,6 +53,9 @@ public final class ListDetailModel {
             await store.load()
             if let message = store.errorMessage { throw ListLoadError(message: message) }
             list = found
+            if found.userID == viewerID {
+                store.onItemsChange = { [weak viewerLists, listID] items in viewerLists?.reflect(items, onList: listID) }
+            }
             phase = .loaded
         } catch {
             loadError = (error as? ListLoadError)?.message ?? DataError.message(for: error)
@@ -70,18 +73,11 @@ public final class ListDetailModel {
     /// Deletes the whole list; true once it is gone.
     public func delete() async -> Bool {
         guard isOwner else { return false }
-        if viewerLists.phase.needsLoad { await viewerLists.load() }
         guard await viewerLists.delete(id: listID) else {
             saveError = viewerLists.errorMessage
             return false
         }
         return true
-    }
-
-    /// Brings the owner's Lists section in line with what changed here.
-    public func syncSummary() {
-        guard isOwner else { return }
-        viewerLists.reflect(items, onList: listID)
     }
 
     public func dismissSaveError() {

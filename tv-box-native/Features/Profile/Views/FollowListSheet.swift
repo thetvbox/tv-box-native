@@ -28,6 +28,7 @@ struct FollowListSheet: View {
                 .peopleDestinations(user: user, data: data)
                 .task { await members.load() }
                 .undoToast(data.members.library(for: user.id).undo)
+                .followSaveErrorAlert(members)
         }
         .environment(\.peopleStack, PeopleStack { [path] in path.routes.append($0) })
         .presentationDetents([.medium, .large])

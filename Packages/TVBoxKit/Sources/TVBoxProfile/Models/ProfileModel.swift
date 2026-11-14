@@ -86,6 +86,7 @@ public final class ProfileModel {
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded
+        if detailsPhase == .loaded { detailsPhase = .idle }
         await loadProviders()
     }
 
@@ -94,7 +95,9 @@ public final class ProfileModel {
             (library.ratings.phase, library.ratings.errorMessage),
             (library.watched.summariesPhase, library.watched.errorMessage),
             (library.watchlist.phase, library.watchlist.errorMessage),
+            (library.started.phase, library.started.errorMessage),
             (library.dropped.phase, library.dropped.errorMessage),
+            (library.follows.phase, library.follows.errorMessage),
             (library.rewatches.phase, library.rewatches.errorMessage),
             (library.lists.phase, library.lists.errorMessage)
         ]

@@ -26,6 +26,7 @@ struct FriendWatchingTile: View {
             .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(AccessibilityID.Activity.tile(entry.id))
         .contextMenu {
             if let member = model.member(entry.userID) {
                 PersonActions(member: member, model: model)
@@ -54,6 +55,6 @@ struct FriendWatchingTile: View {
     private var progress: String {
         let handle = model.member(entry.userID).map { "@\($0.username)" } ?? entry.username.map { "@\($0)" } ?? ""
         guard entry.activity.watchedCount > 0, let total = entry.activity.totalEpisodes else { return handle }
-        return String(localized: "\(handle) · \(entry.activity.watchedCount) of \(total)")
+        return String(localized: "\(handle) · \(entry.activity.watchedCount) of \(total) episodes")
     }
 }

@@ -1,11 +1,15 @@
 import Foundation
 import Observation
 
-/// The shows on one list, with optimistic removal and undo.
+/// The shows on one list, newest first, with optimistic removal and undo.
 @MainActor
 @Observable
 public final class ListItemsStore {
-    public private(set) var items: [ShowListItem] = []
+    public private(set) var items: [ShowListItem] = [] {
+        didSet { onItemsChange?(items) }
+    }
+    /// Told the list's shows after every change, so a summary elsewhere can follow, even after the list's page has closed.
+    @ObservationIgnored public var onItemsChange: (([ShowListItem]) -> Void)?
     public private(set) var phase: LoadPhase = .idle
     public private(set) var errorMessage: String?
 
@@ -37,10 +41,10 @@ public final class ListItemsStore {
         guard !items.contains(where: { $0.showID == show.id }) else { return true }
         let draft = ShowListItem.draft(listID: listID, show: show, at: date)
         errorMessage = nil
-        items.insert(draft, at: 0)
+        items.insert(draft, at: items.firstIndex { $0.addedAt < date } ?? items.endIndex)
         do {
             let stored = try await backend.addShow(draft)
-            items = [stored] + items.filter { $0.id != draft.id }
+            items = items.map { $0.id == draft.id ? stored : $0 }
             return true
         } catch {
             items = items.filter { $0.id != draft.id }
@@ -59,7 +63,7 @@ public final class ListItemsStore {
         do {
             try await backend.removeShow(listID: listID, showID: showID)
             if let undoMessage {
-                undo.offer(undoMessage) { [weak self] in await self?.restore(removed) }
+                undo.offer(undoMessage) { [self] in await restore(removed) }
             }
             return true
         } catch {

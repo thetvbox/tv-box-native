@@ -78,7 +78,6 @@ struct ListDetailModelTests {
         await model.load()
 
         await model.remove(model.items[0])
-        model.syncSummary()
 
         #expect(model.items.map(\.showName) == ["Lost"])
         #expect(undo.current?.message == "Removed Andor from Weekend")

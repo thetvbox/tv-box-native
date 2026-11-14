@@ -196,11 +196,14 @@ struct ListsStoreTests {
         #expect(store.lists.map(\.list.id) == [first.id, second.id])
     }
 
-    @Test func deletingAListThatIsNotThereDoesNothing() async {
+    @Test func deletingAListThisStoreHasNotReadStillDeletesIt() async {
         let (store, backend) = makeStore()
-        await store.load()
-        #expect(await store.delete(id: UUID()))
-        #expect(backend.deletedLists.isEmpty)
+        let other = UUID()
+        #expect(await store.delete(id: other))
+        #expect(backend.deletedLists == [other])
+        backend.failure = TestError()
+        #expect(!(await store.delete(id: UUID())))
+        #expect(store.errorMessage != nil)
     }
 
     @Test func undoingARemovalDoesNothingWhenTheShowIsAlreadyBack() async {

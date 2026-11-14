@@ -57,7 +57,9 @@ struct FollowStoreTests {
 
         #expect(!(await store.follow(ada, at: .now)))
         #expect(!store.isFollowing(ada))
-        #expect(store.errorMessage != nil)
+        #expect(store.saveError != nil)
+        store.dismissSaveError()
+        #expect(store.saveError == nil)
     }
 
     @Test func unfollowingCanBeUndone() async {
@@ -81,6 +83,53 @@ struct FollowStoreTests {
 
         #expect(!(await store.unfollow(ada)))
         #expect(store.isFollowing(ada))
-        #expect(store.errorMessage != nil)
+        #expect(store.saveError != nil)
+    }
+
+    @Test func aReadWhileAFollowIsSavingKeepsItAndUnfollowWaitsForIt() async {
+        let (store, backend) = makeStore()
+        let gate = AsyncGate()
+        backend.gate = gate
+        let following = Task { await store.follow(ada, at: .now) }
+        await gate.arrival()
+
+        await store.load()
+        #expect(store.isFollowing(ada))
+        #expect(await store.unfollow(ada))
+        #expect(store.isFollowing(ada))
+        await gate.open()
+
+        #expect(await following.value)
+        #expect(store.following.filter { $0.followedID == ada }.count == 1)
+    }
+
+    @Test func aReadWhileAnUnfollowIsSavingKeepsItGoneAndFollowWaitsForIt() async {
+        let (store, backend) = makeStore([DataFixtures.follow(follower: me, followed: ada)])
+        await store.load()
+        let gate = AsyncGate()
+        backend.gate = gate
+        let unfollowing = Task { await store.unfollow(ada) }
+        await gate.arrival()
+
+        await store.load()
+        #expect(!store.isFollowing(ada))
+        #expect(await store.follow(ada, at: .now))
+        #expect(!store.isFollowing(ada))
+        await gate.open()
+
+        #expect(await unfollowing.value)
+        #expect(!store.isFollowing(ada))
+    }
+
+    @Test func anUndoThatDoesntSaveSaysWhy() async {
+        let (store, backend) = makeStore([DataFixtures.follow(follower: me, followed: ada)])
+        await store.load()
+        await store.unfollow(ada, undoMessage: "Unfollowed ada")
+        backend.failure = TestError()
+
+        await store.undo.perform()
+
+        #expect(!store.isFollowing(ada))
+        #expect(store.saveError != nil)
     }
 }

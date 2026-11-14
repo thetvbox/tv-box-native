@@ -9,11 +9,15 @@ public final class FollowStore {
     public private(set) var followers: [Follow] = []
     public private(set) var phase: LoadPhase = .idle
     public private(set) var errorMessage: String?
+    /// Why the last follow, unfollow, or undo didn't save; separate from read errors so it can be shown as an alert.
+    public private(set) var saveError: String?
 
     public let undo: UndoSlot
 
     private let backend: any FollowsBackend
     private let userID: UUID
+    private var pendingFollows: [UUID: Follow] = [:]
+    private var pendingUnfollows: Set<UUID> = []
 
     public init(backend: any FollowsBackend, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -29,13 +33,16 @@ public final class FollowStore {
         followers.contains { $0.followerID == memberID }
     }
 
+    /// Reads both lists, keeping any follow or unfollow still on its way to the server.
     public func load() async {
         phase = .loading
         errorMessage = nil
         do {
             async let followingRows = backend.fetchFollowing(userID: userID)
             async let followerRows = backend.fetchFollowers(userID: userID)
-            (following, followers) = try await (followingRows, followerRows)
+            let (readFollowing, readFollowers) = try await (followingRows, followerRows)
+            following = withPendingChanges(readFollowing)
+            followers = readFollowers
             phase = .loaded
         } catch {
             errorMessage = DataError.message(for: error)
@@ -46,17 +53,20 @@ public final class FollowStore {
     /// Follows a member at once, putting it back if the save fails.
     @discardableResult
     public func follow(_ memberID: UUID, at date: Date) async -> Bool {
-        guard memberID != userID, !isFollowing(memberID) else { return true }
+        guard memberID != userID, !isFollowing(memberID), !pendingUnfollows.contains(memberID) else { return true }
         let draft = Follow.draft(follower: userID, followed: memberID, at: date)
-        errorMessage = nil
+        saveError = nil
+        pendingFollows[memberID] = draft
+        defer { pendingFollows[memberID] = nil }
         following.insert(draft, at: 0)
         do {
             let stored = try await backend.follow(draft)
-            following = following.map { $0.id == draft.id ? stored : $0 }
+            following.removeAll { $0.followedID == memberID }
+            following.insert(stored, at: 0)
             return true
         } catch {
             following.removeAll { $0.id == draft.id }
-            errorMessage = DataError.message(for: error)
+            saveError = DataError.message(for: error)
             return false
         }
     }
@@ -64,19 +74,32 @@ public final class FollowStore {
     /// Unfollows a member at once; `undoMessage` offers to follow them again.
     @discardableResult
     public func unfollow(_ memberID: UUID, undoMessage: String? = nil) async -> Bool {
-        guard let index = following.firstIndex(where: { $0.followedID == memberID }) else { return true }
+        guard pendingFollows[memberID] == nil, let index = following.firstIndex(where: { $0.followedID == memberID }) else { return true }
         let removed = following.remove(at: index)
-        errorMessage = nil
+        saveError = nil
+        pendingUnfollows.insert(memberID)
+        defer { pendingUnfollows.remove(memberID) }
         do {
             try await backend.unfollow(followerID: userID, followedID: memberID)
             if let undoMessage {
-                undo.offer(undoMessage) { [weak self] in await self?.follow(memberID, at: removed.createdAt) }
+                undo.offer(undoMessage) { [self] in await follow(memberID, at: removed.createdAt) }
             }
             return true
         } catch {
-            following.insert(removed, at: min(index, following.count))
-            errorMessage = DataError.message(for: error)
+            if !isFollowing(memberID) { following.insert(removed, at: min(index, following.count)) }
+            saveError = DataError.message(for: error)
             return false
         }
+    }
+
+    public func dismissSaveError() {
+        saveError = nil
+    }
+
+    /// The rows just read, minus unfollows and plus follows the server hasn't confirmed yet.
+    private func withPendingChanges(_ rows: [Follow]) -> [Follow] {
+        let kept = rows.filter { !pendingUnfollows.contains($0.followedID) }
+        let unconfirmed = pendingFollows.values.filter { draft in !kept.contains { $0.followedID == draft.followedID } }
+        return unconfirmed + kept
     }
 }

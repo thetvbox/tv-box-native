@@ -69,6 +69,11 @@ enum AccessibilityID {
         static let findPeople = "activity.find-people"
         static let retry = "activity.retry"
 
+        /// One friend's show on the Watching Now shelf or grid, such as `activity.tile.<id>`.
+        static func tile(_ id: String) -> String {
+            "activity.tile.\(id)"
+        }
+
         /// One row of the feed, such as `activity.row.<id>`.
         static func row(_ id: String) -> String {
             "activity.row.\(id)"
@@ -79,6 +84,8 @@ enum AccessibilityID {
         static let screen = "member-profile.screen"
         static let follow = "member-profile.follow"
         static let compare = "member-profile.compare"
+        static let share = "member-profile.share"
+        static let retry = "member-profile.retry"
     }
 
     enum ShowDiary {

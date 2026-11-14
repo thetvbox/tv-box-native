@@ -125,6 +125,8 @@ struct ProfileModelTests {
         #expect(model.detailsPhase == .loaded)
         #expect(model.history(filteredBy: filter, order: .recent).map(\.showID) == [1])
         #expect(model.historyFacets.statuses == ["Returning Series"])
+        await model.refresh()
+        #expect(model.detailsPhase == .idle)
     }
 
     @Test func theWatchlistAndDroppedCanBeTrimmedWithAnUndo() async {

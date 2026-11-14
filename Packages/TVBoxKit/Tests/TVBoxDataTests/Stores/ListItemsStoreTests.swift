@@ -33,7 +33,7 @@ struct ListItemsStoreTests {
         let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 2)])
         await store.load()
 
-        #expect(await store.add(show: show, at: Date(timeIntervalSince1970: 0)))
+        #expect(await store.add(show: show, at: .now))
 
         #expect(store.items.map(\.showID) == [1, 2])
         #expect(backend.addedShows.map(\.showID) == [1])
@@ -98,5 +98,30 @@ struct ListItemsStoreTests {
 
         #expect(store.items.map(\.showName) == ["Severance"])
         #expect(backend.addedShows.map(\.showID) == [1])
+    }
+
+    @Test func undoPutsTheShowBackWhereItWasAndTellsWhoeverFollowsTheList() async {
+        let undo = UndoSlot()
+        var store: ListItemsStore? = ListItemsStore(
+            backend: FakeListsBackend(items: [
+                DataFixtures.listItem(list: listID, show: 1, at: "2026-03-01T00:00:00Z"),
+                DataFixtures.listItem(list: listID, show: 2, at: "2026-02-01T00:00:00Z"),
+                DataFixtures.listItem(list: listID, show: 3, at: "2026-01-01T00:00:00Z")
+            ]),
+            listID: listID,
+            undo: undo
+        )
+        var reported: [Int] = []
+        store?.onItemsChange = { reported = $0.map(\.showID) }
+        await store?.load()
+        await store?.remove(showID: 2, undoMessage: "Removed")
+        #expect(reported == [1, 3])
+        let kept = store
+        store = nil
+
+        await undo.perform()
+
+        #expect(kept?.items.map(\.showID) == [1, 2, 3])
+        #expect(reported == [1, 2, 3])
     }
 }

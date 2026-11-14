@@ -26,10 +26,19 @@ struct FriendsWatchingView: View {
         }
         .overlay {
             if model.watching.isEmpty {
-                ContentUnavailableView {
-                    Label("No Matching Shows", systemImage: ActivityViewConstants.Symbol.filter)
-                } actions: {
-                    Button("Clear Filters") { model.clearFilters() }
+                if model.isFiltering {
+                    ContentUnavailableView {
+                        Label("No Matching Shows", systemImage: ActivityViewConstants.Symbol.filter)
+                    } actions: {
+                        Button("Clear Filters") { model.clearFilters() }
+                            .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        "Nobody's Watching Right Now",
+                        systemImage: ActivityViewConstants.Symbol.empty,
+                        description: Text("Shows friends are partway through land here.")
+                    )
                 }
             }
         }

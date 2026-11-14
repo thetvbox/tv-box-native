@@ -81,6 +81,12 @@ struct ActivityView: View {
 
     private var feed: some View {
         List {
+            if let message = model.loadError {
+                Section {
+                    ErrorText(message: message, alignment: .center)
+                }
+                .listRowBackground(Color.clear)
+            }
             if !model.watching.isEmpty {
                 Section {
                     WatchingShelf(model: model)

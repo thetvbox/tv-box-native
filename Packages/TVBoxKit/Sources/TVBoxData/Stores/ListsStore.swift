@@ -56,17 +56,18 @@ public final class ListsStore {
         }
     }
 
+    /// Deletes a list, even one this store hasn't read yet, putting it back if the server says no.
     @discardableResult
     public func delete(id: UUID) async -> Bool {
-        guard let index = lists.firstIndex(where: { $0.list.id == id }) else { return true }
-        let removed = lists[index]
+        let index = lists.firstIndex { $0.list.id == id }
+        let removed = index.map { lists[$0] }
         errorMessage = nil
-        lists.remove(at: index)
+        if let index { lists.remove(at: index) }
         do {
             try await backend.deleteList(id: id)
             return true
         } catch {
-            lists.reinsert(removed, at: index)
+            if let index, let removed { lists.reinsert(removed, at: index) }
             errorMessage = DataError.message(for: error)
             return false
         }

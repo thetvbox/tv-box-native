@@ -109,13 +109,39 @@ struct MembersModelTests {
         #expect(model.loadError != nil)
     }
 
-    @Test func aFailedFollowsLoadIsReported() async {
+    @Test func aFailedFollowsLoadFailsTheFirstLoadAndIsReportedOnARefresh() async {
+        backend.members = [ada]
         followsBackend.failure = TestError()
         let (model, _) = makeModel()
 
         await model.load()
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
 
+        followsBackend.failure = nil
+        await model.load()
+        #expect(model.phase == .loaded)
+        followsBackend.failure = TestError()
+        await model.refresh()
         #expect(model.phase == .loaded)
         #expect(model.loadError != nil)
+    }
+
+    @Test func lookingUpSomeoneWhoJoinedLaterReadsTheDirectoryAgain() async {
+        backend.members = [ada]
+        let (model, _) = makeModel()
+        await model.load()
+        backend.members = [ada, ben]
+
+        #expect(await model.lookUp(ben.id) == ben)
+        #expect(await model.lookUp(ada.id) == ada)
+        #expect(await model.lookUp(UUID()) == nil)
+    }
+
+    @Test func lookingUpWhileTheDirectoryCannotLoadFindsNoOne() async {
+        backend.failure = TestError()
+        let (model, _) = makeModel()
+
+        #expect(await model.lookUp(ada.id) == nil)
     }
 }

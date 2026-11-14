@@ -17,7 +17,6 @@ public final class MembersModel {
     public private(set) var members: [Member] = []
     public private(set) var phase: LoadPhase = .idle
     public private(set) var loadError: String?
-    public private(set) var saveError: String?
 
     @ObservationIgnored private let backend: any MembersBackend
     @ObservationIgnored private let follows: FollowStore
@@ -46,12 +45,27 @@ public final class MembersModel {
         await follows.load()
         do {
             members = try await directory
-            phase = .loaded
         } catch {
             loadError = DataError.message(for: error)
             if phase != .loaded { phase = .failed }
+            return
         }
-        if let message = follows.errorMessage, loadError == nil { loadError = message }
+        // Without follows every row would offer Follow, even to people already followed, so a first load fails instead.
+        if let message = follows.errorMessage {
+            loadError = message
+            if phase != .loaded { phase = .failed }
+            return
+        }
+        phase = .loaded
+    }
+
+    /// Finds a member, reading the directory again once if they joined after it was read.
+    public func lookUp(_ id: UUID) async -> Member? {
+        await load()
+        if let member = member(id) { return member }
+        guard phase == .loaded else { return nil }
+        await refresh()
+        return member(id)
     }
 
     public func isMe(_ member: Member) -> Bool {
@@ -101,24 +115,21 @@ public final class MembersModel {
         members.first { $0.id == id }
     }
 
+    /// Why the last follow, unfollow, or undo didn't save, wherever in the app it was tapped.
+    public var saveError: String? { follows.saveError }
+
     public func follow(_ member: Member) async {
-        guard await follows.follow(member.id, at: now()) else {
-            saveError = follows.errorMessage
-            return
-        }
+        await follows.follow(member.id, at: now())
     }
 
     /// Unfollows with an undo, the way every removal in the app works.
     public func unfollow(_ member: Member) async {
         let message = String(localized: "Unfollowed @\(member.username)", bundle: .module)
-        guard await follows.unfollow(member.id, undoMessage: message) else {
-            saveError = follows.errorMessage
-            return
-        }
+        await follows.unfollow(member.id, undoMessage: message)
     }
 
     public func dismissSaveError() {
-        saveError = nil
+        follows.dismissSaveError()
     }
 
     private static func letter(for member: Member) -> String {

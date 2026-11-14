@@ -11,6 +11,8 @@ struct MemberProfileView: View {
     let user: AppUser
     let data: DataServices
     @State private var model: ProfileModel?
+    @State private var member: Member?
+    @State private var lookedUp = false
     @State private var followList: FollowList?
     @Environment(\.peopleStack) private var stack
 
@@ -25,18 +27,13 @@ struct MemberProfileView: View {
                         ShareLink(item: link, subject: Text(verbatim: "@\(route.username)")) {
                             Label("Share Profile", systemImage: ProfileViewConstants.Symbol.share)
                         }
+                        .accessibilityIdentifier(AccessibilityID.MemberProfile.share)
                     }
                 }
             }
             .task { await load() }
-            .task { await directory.load() }
             .sheet(item: $followList) { list in
                 FollowListSheet(list: list, people: people(in: list), members: directory, user: user, data: data)
-            }
-            .alert("Couldn't Save", isPresented: saveErrorShown, presenting: directory.saveError) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
             }
     }
 
@@ -44,15 +41,19 @@ struct MemberProfileView: View {
         data.members.directory(for: user.id)
     }
 
+    private var isYou: Bool {
+        route.id == user.id
+    }
+
     @ViewBuilder private var content: some View {
-        if directory.phase == .loaded, directory.member(route.id) == nil {
+        if lookedUp, member == nil, directory.phase == .loaded {
             ContentUnavailableView(
                 "No One Found",
                 systemImage: MemberProfileViewConstants.Symbol.missing,
                 description: Text("No one found with username @\(route.username).")
             )
-        } else if let model, model.phase == .loaded, let member = directory.member(route.id) {
-            ProfileBody(model: model, owner: ProfileOwner(member: route, isYou: route.id == user.id)) {
+        } else if let model, model.phase == .loaded, let member {
+            ProfileBody(model: model, owner: ProfileOwner(member: route, isYou: isYou)) {
                 header(member, model: model)
             }
         } else if model?.phase == .failed || directory.phase == .failed {
@@ -61,13 +62,9 @@ struct MemberProfileView: View {
             } description: {
                 (model?.loadError ?? directory.loadError).map { Text($0) } ?? Text("Check your connection and try again.")
             } actions: {
-                Button("Try Again") {
-                    Task {
-                        await directory.load()
-                        await load()
-                    }
-                }
+                Button("Try Again") { Task { await load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.MemberProfile.retry)
             }
         } else {
             ProgressView()
@@ -85,7 +82,7 @@ struct MemberProfileView: View {
                 onFollowers: { followList = .followers },
                 onFollowing: { followList = .following }
             )
-            if route.id != user.id {
+            if !isYou {
                 MemberActions(member: member, directory: directory) {
                     await model.reloadFollows()
                 } onCompare: {
@@ -100,13 +97,16 @@ struct MemberProfileView: View {
         return directory.people(list == .followers ? model.followerIDs : model.followingIDs)
     }
 
+    /// Finds the member, reading the directory again if they joined since, and their profile; yours is the one Profile already keeps.
     private func load() async {
-        if model == nil { model = data.members.publicProfile(of: route.id) }
+        if model == nil {
+            model = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)
+        }
+        let (directory, memberID) = (directory, route.id)
+        async let found = directory.lookUp(memberID)
         await model?.load()
-    }
-
-    private var saveErrorShown: Binding<Bool> {
-        Binding(get: { directory.saveError != nil }, set: { shown in if !shown { directory.dismissSaveError() } })
+        member = await found
+        lookedUp = true
     }
 }
 

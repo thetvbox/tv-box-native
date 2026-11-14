@@ -17,6 +17,7 @@ struct ActivityModelTests {
     private let membersBackend = FakeMembersBackend()
     private let seasonRatings = FakeSeasonRatingBackend()
     private let tmdb = FakeTmdbService()
+    private let changes = FakeGroupChangesBackend()
     private let defaults: UserDefaults
 
     private static let drama = (id: 18, name: "Drama")
@@ -52,14 +53,16 @@ struct ActivityModelTests {
         }
     }
 
-    private func makeModel() -> ActivityModel {
+    private func makeModel(sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> ActivityModel {
         let library = LibraryBackends(
             watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: started,
             dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
             lists: FakeListsBackend(), follows: followsBackend
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
-        let services = ActivityServices(library: library, seasonRatings: seasonRatings, members: membersBackend, catalog: catalog)
+        let services = ActivityServices(
+            library: library, seasonRatings: seasonRatings, members: membersBackend, changes: changes, catalog: catalog
+        )
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let now = now
@@ -68,8 +71,7 @@ struct ActivityModelTests {
             follows: FollowStore(backend: followsBackend, userID: me),
             seen: ActivitySeenStore(defaults: defaults, userID: me),
             userID: me,
-            calendar: calendar,
-            now: { now }
+            clock: ActivityClock(calendar: calendar, now: { now }, sleep: sleep)
         )
     }
 
@@ -174,6 +176,15 @@ struct ActivityModelTests {
         #expect(defaults.object(forKey: "activity.lastSeen.\(me.uuidString)") as? Date == now)
     }
 
+    @Test func aFirstVisitBeforeAnythingWasSeenMarksOnlyWhatArrivesAfterIt() async {
+        let model = makeModel()
+        model.beginVisit()
+        await model.load()
+        model.choose(.everyone)
+
+        #expect(!model.days.flatMap(\.items).contains(where: model.isNew))
+    }
+
     @Test func theFirstLoadStartsCountingFromNow() async {
         let model = await loadedModel()
 
@@ -224,5 +235,58 @@ struct ActivityModelTests {
         await model.unfollow(grace)
 
         #expect(model.saveError != nil)
+    }
+
+    @Test func aChangeAnywhereInTheGroupReadsTheFeedAgainAndMarksItNew() async {
+        let model = await loadedModel()
+        model.beginVisit()
+        let following = Task { await model.followChanges() }
+        while changes.listeners == 0 { await Task.yield() }
+
+        ratings.rows.append(DataFixtures.showRating(user: graceID, show: 9, name: "Bluey", rating: 5, at: "2026-06-01T13:00:00Z"))
+        changes.send()
+        changes.send()
+        for _ in 0..<1_000 where !showNames(model).contains("Bluey") { await Task.yield() }
+
+        #expect(showNames(model) == ["Bluey", "Andor"])
+        #expect(model.days.first?.items.first.map(model.isNew) == true)
+        changes.finish()
+        await following.value
+    }
+
+    @Test func aChangeWhoseWaitIsCutShortReadsNothing() async {
+        let model = makeModel { _ in throw CancellationError() }
+        await model.load()
+        let following = Task { await model.followChanges() }
+        while changes.listeners == 0 { await Task.yield() }
+
+        ratings.rows.append(DataFixtures.showRating(user: graceID, show: 9, name: "Bluey", rating: 5, at: "2026-06-01T11:00:00Z"))
+        changes.send()
+        for _ in 0..<100 { await Task.yield() }
+        changes.finish()
+        await following.value
+
+        #expect(showNames(model) == ["Andor"])
+    }
+
+    @Test func unfollowingThePickedPersonDropsThemFromTheFilter() async throws {
+        let model = await loadedModel()
+        model.toggle(person: graceID)
+        #expect(model.isFiltering)
+
+        await model.unfollow(try #require(model.member(graceID)))
+
+        #expect(!model.isFiltering)
+        #expect(model.days.isEmpty)
+        #expect(model.isEmptyInScope)
+    }
+
+    @Test func aFirstLoadWithoutFollowsFailsInsteadOfClaimingYouFollowNobody() async {
+        followsBackend.failure = TestError()
+        let model = await loadedModel()
+
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+        #expect(model.scope == .following)
     }
 }

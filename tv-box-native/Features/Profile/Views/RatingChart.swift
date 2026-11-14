@@ -94,7 +94,7 @@ struct RatingChart: View {
 
     private func shelf(_ bucket: RatingBucket) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: Metrics.spacingXSmall) {
+            LazyHStack(spacing: Metrics.spacingXSmall) {
                 ForEach(bucket.shows) { rating in
                     let show = ShowRoute(id: rating.showID, name: rating.showName, posterPath: rating.showPosterPath)
                     NavigationLink(value: owner.route(for: show)) {

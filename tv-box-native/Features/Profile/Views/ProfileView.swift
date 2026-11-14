@@ -51,6 +51,7 @@ struct ProfileView: View {
         } message: { message in
             Text(message)
         }
+        .background { Color.clear.followSaveErrorAlert(members) }
         .undoToast(model.undo)
     }
 

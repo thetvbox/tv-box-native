@@ -14,11 +14,6 @@ struct MembersView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Name or username"))
             .accessibilityIdentifier(AccessibilityID.Members.screen)
             .task { await model.load() }
-            .alert("Couldn't Save", isPresented: saveErrorShown, presenting: model.saveError) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
-            }
     }
 
     @ViewBuilder private var content: some View {
@@ -47,6 +42,12 @@ struct MembersView: View {
 
     private func list(_ sections: [MemberSection]) -> some View {
         List {
+            if let message = model.loadError {
+                Section {
+                    ErrorText(message: message, alignment: .center)
+                }
+                .listRowBackground(Color.clear)
+            }
             ForEach(sections) { section in
                 Section {
                     ForEach(section.members) { member in
@@ -60,9 +61,5 @@ struct MembersView: View {
         }
         .listSectionIndexVisibility(.visible)
         .refreshable { await model.refresh() }
-    }
-
-    private var saveErrorShown: Binding<Bool> {
-        Binding(get: { model.saveError != nil }, set: { shown in if !shown { model.dismissSaveError() } })
     }
 }

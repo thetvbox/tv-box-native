@@ -28,7 +28,11 @@ struct HistorySection: View {
                 )
             }
         } else if order == .service {
-            ForEach(model.historyByService(filteredBy: filter)) { group in
+            let groups = model.historyByService(filteredBy: filter)
+            if groups.isEmpty {
+                Section { noMatches }
+            }
+            ForEach(groups) { group in
                 Section {
                     ForEach(group.shows, id: \.showID) { show in row(show) }
                 } header: {

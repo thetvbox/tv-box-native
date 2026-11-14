@@ -1,10 +1,11 @@
 import Foundation
 import TVBoxData
 
-/// In-memory follows; it can be told to fail.
+/// In-memory follows; it can be told to fail, or to hold follows and unfollows at a gate.
 public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     public var follows: [Follow]
     public var failure: (any Error)?
+    public var gate: AsyncGate?
     public private(set) var unfollowed: [UUID] = []
 
     public init(follows: [Follow] = []) {
@@ -27,12 +28,14 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     }
 
     public func follow(_ follow: Follow) async throws -> Follow {
+        await gate?.wait()
         if let failure { throw failure }
         follows.insert(follow, at: 0)
         return follow
     }
 
     public func unfollow(followerID: UUID, followedID: UUID) async throws {
+        await gate?.wait()
         if let failure { throw failure }
         unfollowed.append(followedID)
         follows.removeAll { $0.followerID == followerID && $0.followedID == followedID }

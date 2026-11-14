@@ -23,7 +23,6 @@ struct ListDetailView: View {
                 if model == nil { model = data.members.listDetail(route, viewer: user.id) }
                 await model?.load()
             }
-            .onChange(of: model?.items) { model?.syncSummary() }
             .confirmationDialog(
                 Text("Delete \(model?.list?.name ?? route.name)?"),
                 isPresented: $confirmingDelete,
