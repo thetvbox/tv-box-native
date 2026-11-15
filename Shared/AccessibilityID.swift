@@ -190,6 +190,20 @@ enum AccessibilityID {
         static let retry = "profile.retry"
     }
 
+    enum Recap {
+        static let open = "recap.open"
+        static let screen = "recap.screen"
+        static let close = "recap.close"
+        static let share = "recap.share"
+        static let shareYear = "recap.share-year"
+        static let startOver = "recap.start-over"
+
+        /// One page of the review, such as `recap.page.months`.
+        static func page(_ chapter: String) -> String {
+            "recap.page.\(chapter)"
+        }
+    }
+
     enum Members {
         static let screen = "members.screen"
         static let retry = "members.retry"

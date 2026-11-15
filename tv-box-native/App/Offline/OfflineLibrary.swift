@@ -21,6 +21,11 @@ nonisolated enum OfflineRows {
         timestamp(now.addingTimeInterval(-hoursAgo * OfflineConstants.secondsPerHour))
     }
 
+    /// The time some days before now, as the database writes it.
+    static func timestamp(daysAgo: Int, now: Date) -> String {
+        timestamp(now.addingTimeInterval(-TimeInterval(daysAgo) * OfflineConstants.Watching.secondsPerDay))
+    }
+
     /// The columns every per-show row shares, merged with the row's own.
     static func showRow(_ userID: UUID, show: Int, name: String, extra: [String: Any]) -> [String: Any] {
         let base: [String: Any] = [

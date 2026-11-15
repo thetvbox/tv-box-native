@@ -40,6 +40,7 @@ enum UILaunch {
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    static let recapArgument = "-uitest-recap"
     static let failArgument = "-uitest-fail"
     static let validCode = "123456"
     static let wrongCode = "000000"
@@ -89,12 +90,33 @@ enum UILaunch {
     }
 
     @MainActor
+    static func recap(extraArguments: [String] = []) -> XCUIApplication {
+        let app = profile(scenario: Scenario.watching, extraArguments: [recapArgument] + extraArguments)
+        app.buttons[AccessibilityID.Recap.open].tapWhenReady()
+        XCTAssertTrue(app.recapPage("opening").appears(timeout: UITimeout.element))
+        return app
+    }
+
+    @MainActor
     static func activity(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
         app.openTab("Activity")
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].appears(timeout: UITimeout.element))
         return app
+    }
+}
+
+enum RecapSeed {
+    static let latestDaysAgo = 1.0
+    static let rewatchDaysAgo = 400.0
+    static let secondsPerDay = 86_400.0
+
+    static var latestYear: String { year(daysAgo: latestDaysAgo) }
+    static var rewatchYear: String { year(daysAgo: rewatchDaysAgo) }
+
+    private static func year(daysAgo: Double) -> String {
+        String(Calendar.current.component(.year, from: Date.now.addingTimeInterval(-daysAgo * secondsPerDay)))
     }
 }
 
@@ -152,6 +174,11 @@ extension XCUIApplication {
     func waitForLockScreen() {
         XCTAssertTrue(buttons[AccessibilityID.Lock.unlock].appears(timeout: UITimeout.element))
         XCTAssertTrue(homeScreen.disappears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func recapPage(_ chapter: String) -> XCUIElement {
+        descendants(matching: .any)[AccessibilityID.Recap.page(chapter)]
     }
 
     @MainActor

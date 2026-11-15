@@ -55,6 +55,8 @@ targets:
         product: TVBoxSocial
       - package: TVBoxKit
         product: TVBoxActivity
+      - package: TVBoxKit
+        product: TVBoxRecap
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

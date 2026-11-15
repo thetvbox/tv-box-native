@@ -35,6 +35,18 @@ nonisolated enum OfflineConstants {
         static let andorRating = 4.5
     }
 
+    /// What `-uitest-recap` adds to the `watching` scenario so Year in Review has a finished show, hours, and an earlier year.
+    enum Recap {
+        static let argument = "-uitest-recap"
+        static let firstEpisodeDaysAgo = 60
+        static let secondEpisodeDaysAgo = 45
+        static let thirdEpisodeDaysAgo = 30
+        static let finaleDaysAgo = 2
+        static let andorDaysAgo = [firstEpisodeDaysAgo, secondEpisodeDaysAgo, thirdEpisodeDaysAgo, finaleDaysAgo]
+        static let andorRuntimeMinutes = 45
+        static let rewatchDaysAgo = 400
+    }
+
     /// The other members of the `watching` scenario's group.
     enum People {
         static let ada = UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID()

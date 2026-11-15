@@ -23,6 +23,9 @@ enum AccessibilityAudit {
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
         if issue.auditType == .contrast { return isContrastExempt(issue, in: bars) }
+        if issue.auditType == .textClipped, let element = issue.element, element.exists {
+            if element.frame.maxY > bars.screen.maxY { return true }
+        }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
 

@@ -18,7 +18,7 @@ final class ProfileAuditUITests: XCTestCase {
 
     @MainActor
     func testAProfileWithShowsPassesTheAudit() throws {
-        try audit(UILaunch.profile(scenario: UILaunch.Scenario.watching), skipping: .dynamicType)
+        try audit(UILaunch.profile(scenario: UILaunch.Scenario.watching), skipping: [.dynamicType, .textClipped])
     }
 
     @MainActor

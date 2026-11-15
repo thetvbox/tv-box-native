@@ -3,9 +3,10 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
+import TVBoxRecap
 import TVBoxSocial
 
-/// The Profile tab: you and your follows, your stats and ratings, then your diary, finished shows, watchlist, dropped shows, and lists.
+/// The Profile tab: you and your follows, your year in review, your stats and ratings, then your diary, shows, watchlist, and lists.
 struct ProfileView: View {
     let user: AppUser
     let model: ProfileModel
@@ -13,6 +14,7 @@ struct ProfileView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var followList: FollowList?
+    @State private var recap: RecapModel?
     @State private var stack: PeopleStack
     @Namespace private var zoom
 
@@ -46,6 +48,10 @@ struct ProfileView: View {
                 data: data
             )
         }
+        .fullScreenCover(item: $recap) { recap in
+            RecapView(model: recap)
+                .navigationTransition(.zoom(sourceID: RecapViewConstants.transitionID, in: zoom))
+        }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .background { Color.clear.followSaveErrorAlert(members) }
         .undoToast(model.undo)
@@ -65,6 +71,9 @@ struct ProfileView: View {
                 onFollowers: { followList = .followers },
                 onFollowing: { followList = .following }
             )
+            if let year = model.latestActiveYear {
+                RecapEntryCard(year: year, zoom: zoom) { recap = model.yearInReview() }
+            }
         }
     }
 

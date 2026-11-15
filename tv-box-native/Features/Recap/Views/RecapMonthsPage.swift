@@ -1,0 +1,72 @@
+import Charts
+import SwiftUI
+import TVBoxData
+import TVBoxDesignSystem
+import TVBoxRecap
+
+/// The busiest month and its episodes, over a bar for every month of the year that grows in when the page plays.
+struct RecapMonthsPage: View {
+    let recap: YearRecap
+    let played: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private let calendar = Calendar.localGregorian
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+            if let busiest = recap.busiestMonth {
+                let month = calendar.standaloneMonthSymbols[busiest - 1]
+                RecapStat(title: "\(month) Was Your Busiest Month", caption: Text("Episodes watched that month."), played: played) {
+                    CountUpNumber(value: recap.episodesByMonth[busiest - 1], played: played)
+                }
+            }
+            chart
+        }
+    }
+
+    private var chart: some View {
+        Chart(months) { month in
+            BarMark(x: .value("Month", month.start, unit: .month), y: .value("Episodes", played ? month.count : 0))
+                .cornerRadius(RecapViewConstants.chartCornerRadius)
+                .foregroundStyle(Color.primary.opacity(month.number == recap.busiestMonth ? 1 : RecapViewConstants.chartMuted))
+                .accessibilityLabel(Text(month.start, format: .dateTime.month(.wide)))
+                .accessibilityValue(Text("^[\(month.count) episode](inflect: true)"))
+        }
+        .chartYScale(domain: 0...max(1, recap.episodesByMonth.max() ?? 1))
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month, count: labelEvery)) { _ in
+                AxisValueLabel(format: .dateTime.month(labelEvery == 1 ? .narrow : .abbreviated), centered: true)
+                    .foregroundStyle(Color.primary)
+            }
+        }
+        .frame(height: RecapViewConstants.chartHeight)
+        .animation(RecapViewConstants.reveal, value: played)
+    }
+
+    /// Every month gets its initial, or each quarter's first month its short name at accessibility sizes, where twelve no longer fit.
+    private var labelEvery: Int {
+        typeSize.isAccessibilitySize ? RecapViewConstants.monthsPerQuarter : 1
+    }
+
+    /// Every month of the recap's year, from the first of the month.
+    private var months: [RecapMonth] {
+        recap.episodesByMonth.enumerated().compactMap { index, count in
+            calendar.date(from: DateComponents(year: recap.year, month: index + 1))
+                .map { RecapMonth(number: index + 1, start: $0, count: count) }
+        }
+    }
+}
+
+/// One month's bar.
+private struct RecapMonth: Identifiable {
+    let number: Int
+    let start: Date
+    let count: Int
+
+    var id: Int { number }
+}
+
+#Preview {
+    RecapMonthsPage(recap: PreviewSamples.yearRecap, played: true)
+        .padding()
+}

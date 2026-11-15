@@ -103,7 +103,10 @@ struct DataServices {
         let userID = AppUser.sample().id
         let usernames = OfflineSocialSeeds.usernames
         let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
+        let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
+            + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
+        let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
         return LibraryBackends(
             watched: OfflineWatchedBackend(rows: seeded ? watched : [], faults: faults),
@@ -114,7 +117,7 @@ struct DataServices {
             started: OfflineShowRowBackend<ShowStarted>(rows: seeded ? started : [], usernames: usernames, faults: faults),
             dismissed: OfflineShowRowBackend<ShowDismissed>(usernames: usernames, faults: faults),
             dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames, faults: faults),
-            rewatches: OfflineRewatchBackend(rows: seeded ? OfflineGroupSeeds.rewatches(now: now) : [], faults: faults),
+            rewatches: OfflineRewatchBackend(rows: seeded ? rewatches : [], faults: faults),
             lists: OfflineListsBackend(lists: lists.0, items: lists.1, faults: faults),
             follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
         )

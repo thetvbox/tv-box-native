@@ -1,7 +1,10 @@
+import Foundation
 import TVBoxActivity
 import TVBoxCore
+import TVBoxData
 import TVBoxHome
 import TVBoxProfile
+import TVBoxRecap
 import TVBoxSearch
 import TVBoxShowDetail
 import TVBoxSocial
@@ -17,6 +20,25 @@ enum PreviewSamples {
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }
     static var directory: MembersModel { members.directory(for: user.id) }
+
+    static var recap: RecapModel { RecapModel(source: recapSource) }
+
+    /// This year's review, with Andor finished and hours to count.
+    static var yearRecap: YearRecap {
+        RecapBuilder.recap(year: Calendar.localGregorian.component(.year, from: .now), from: recapSource, calendar: .localGregorian)
+    }
+
+    /// The `watching` scenario's history with what `-uitest-recap` adds.
+    private static var recapSource: RecapSource {
+        let now = Date.now
+        let watched = OfflineSeeds.watched(userID: user.id, now: now) + OfflineRecapSeeds.watched(userID: user.id, now: now)
+        return RecapSource(
+            ratings: OfflineSeeds.ratings(userID: user.id, now: now),
+            summaries: Dictionary(grouping: watched, by: \.showID).values.compactMap { ShowWatchSummary(episodes: $0) },
+            watched: watched,
+            rewatches: OfflineRecapSeeds.rewatches(userID: user.id, now: now)
+        )
+    }
 
     static func environment(_ scenario: UITestScenario = .watching) -> AppEnvironment {
         AppEnvironment(mode: .uiTest(scenario))

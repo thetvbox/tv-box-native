@@ -226,12 +226,23 @@ A review of every finished phase against Rule 0, with these changes:
 - Coverage is measured everywhere and gated in `scripts/coverage-minimums.env`: the package at 99.79% (gate 99.75%), the app under the full 145-test UI suite at 96.73% (gate 96.5%; push taps and Sign in with Apple's sheet only run on a device), and the Edge Functions at 100%, run in-process with stubbed Supabase and APNs failures
 - The audits found two real issues on the way: the compare charts' legend was too faint, and a rewatch's date clipped at the largest text sizes
 
-### Phase 7 — Year in Review
-- [ ] Recap stats and Swift Charts visuals, year switcher, shareable card
+### Phase 7 — Year in Review ✅
+- [x] Recap stats and Swift Charts visuals, year switcher, shareable card
 
 The iOS way (Rule 0), to build to:
 - A full-screen, story-style recap that pages vertically, each page with its own `MeshGradient` and charts that draw in, numbers that count up with numeric content transitions, and haptics on each reveal (still with Reduce Motion)
 - A shareable card rendered with `ImageRenderer` and shared through `ShareLink` as a `Transferable` image, ready for Instagram Stories and Messages
+
+As built:
+- `TVBoxRecap` works out each year from the rows Profile already read (dated watches, ratings, rewatches, watch summaries), so the review opens at once with no loading state; years are Gregorian in the member's time zone (`Calendar.localGregorian`), as the web counts them
+- Profile shows a "Your 2026 in TV" card on a drifting glow when anything dated is tracked; it zooms open into a full-screen cover
+- Pages: the year, episodes watched (with shows and hours), the busiest month over a bar for every month, shows finished as a poster wall, most watched, ratings with the highest rated, rewatches, and the share card. A page is left out when its year has nothing for it
+- Each page has its own `DriftingMesh` palette (pastel in light, deep in dark), plays in when half of it shows (numbers count up through an `Animatable` text, bars grow, posters and rows stagger in) with a soft haptic, and a selection tap marks each new page; Reduce Motion shows everything at rest
+- One page per swipe; at accessibility text sizes pages may outgrow the screen, so they scroll freely, play at once, and the chart labels each quarter instead of each month
+- The year is picked from a `toolbarTitleMenu` under the title (only with more than one year); Close is the system close button; the card shares from the toolbar and from the last page as a 9:16 image titled "My 2026 in TV"
+- UI tests add `-uitest-recap` to the `watching` scenario: Andor watched over two months with runtimes and finished two days ago, and a rewatch of it 400 days ago for an earlier year
+- Lessons kept in code and tests: a hero word sized with `minimumScaleFactor` makes the audit call its neighbours clipped, so every hero is a counted number and the busiest month's name goes in the heading; text on the mesh uses the primary color, and the share button uses regular glass, since prominent glass over a gradient fails contrast; at the largest text size the audit flags fully visible headings as clipped, so that run skips clipping while the default-size run checks it; Profile's card is one `Text` with an inline symbol so VoiceOver reads exactly what shows, and Profile's default-size audit now skips clipping, as list rows elsewhere do
+- 2026-11-15, local run on the owner's Mac: lint, package tests and coverage (99.79%), the build, the Edge Function tests (100%), the dead-code scan, and the affected UI classes (Recap, Recap audits, Profile, Profile audits, Profile History, Members, Sign In audits) all pass; the full UI suite was not run. Light and dark screenshots of every page were reviewed
 
 ### Phase 8 — Native-only capabilities
 - [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
