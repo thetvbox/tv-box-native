@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         WatchNextRegistry.register(AppWatchNext(environment: environment))
+        UNUserNotificationCenter.current().setNotificationCategories(PushCategory.all)
         // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and each test spends no time waiting on them.
         if environment.isOffline { UIView.setAnimationsEnabled(false) }
         return true
@@ -43,7 +44,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let payload = NotificationPayload(userInfo: response.notification.request.content.userInfo)
-        await openNotification(NotificationLink(payload: payload))
+        switch response.actionIdentifier {
+        case PushCategory.Action.followBack: await followBack(payload.actor)
+        case PushCategory.Action.addToWatchlist: await addToWatchlist(payload.show)
+        default: await openNotification(NotificationLink(payload: payload))
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {
@@ -73,6 +78,31 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let directory = environment.data.members.directory(for: user.id)
         await directory.load()
         return directory.members.first { $0.username == username }.map { MemberRoute(id: $0.id, username: $0.username) }
+    }
+
+    /// Follows the person who followed, straight from the push, without opening the app.
+    private func followBack(_ username: String?) async {
+        guard let user = await signedInUser(), let username else { return }
+        let directory = environment.data.members.directory(for: user.id)
+        await directory.load()
+        guard let member = directory.members.first(where: { $0.username == username }), !directory.isFollowing(member) else { return }
+        await directory.follow(member)
+    }
+
+    /// Saves the show a friend rated or finished to the watchlist, straight from the push.
+    private func addToWatchlist(_ show: ShowRef?) async {
+        guard let user = await signedInUser(), let show else { return }
+        let library = environment.data.members.library(for: user.id)
+        await library.loadStatuses()
+        guard !library.watchlist.rows.contains(where: { $0.showID == show.id }) else { return }
+        _ = await library.watchlist.save(WatchlistItem.draft(userID: user.id, show: show, at: .now))
+    }
+
+    /// The member, once a session launched in the background for a push button has been read.
+    private func signedInUser() async -> AppUser? {
+        if environment.authModel.phase == .loading { await environment.authModel.resolveAccount() }
+        guard case .ready(let user) = environment.authModel.phase else { return nil }
+        return user
     }
 
     private func openSettings() {

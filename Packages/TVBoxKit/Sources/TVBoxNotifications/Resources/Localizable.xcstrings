@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Couldn't load your notifications. Try again." : {}
+    "Add to Watchlist" : {},
+    "Couldn't load your notifications. Try again." : {},
+    "Follow Back" : {}
   },
   "version" : "1.0"
 }

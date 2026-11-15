@@ -1,0 +1,36 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxNotifications
+
+struct PushPayloadTests {
+    private let userInfo: [AnyHashable: Any] = ["show_id": 95_396, "show_name": "Severance", "poster_path": "/sev.jpg", "actor": "ada"]
+
+    @Test func aPushNamesItsShowAndWhoSentIt() {
+        let payload = NotificationPayload(userInfo: userInfo)
+
+        #expect(payload.show == ShowRef(id: 95_396, name: "Severance", posterPath: "/sev.jpg"))
+        #expect(payload.actor == "ada")
+        #expect(NotificationPayload(userInfo: [:]).show == nil)
+    }
+
+    @Test func followsAndShowsEachOfferTheirButton() {
+        let categories = PushCategory.all
+
+        #expect(Set(categories.map(\.identifier)) == [PushCategory.follow, PushCategory.show])
+        let actions = Set(categories.flatMap(\.actions).map(\.identifier))
+        #expect(actions == [PushCategory.Action.followBack, PushCategory.Action.addToWatchlist])
+    }
+
+    @Test func aPosterIsFoundInThePayloadAndAttachedFromItsDownload() throws {
+        #expect(PosterAttachment.url(from: userInfo)?.absoluteString.hasSuffix("/w500/sev.jpg") == true)
+        #expect(PosterAttachment.url(from: [:]) == nil)
+        let download = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data([0xFF, 0xD8, 0xFF]).write(to: download)
+
+        _ = PosterAttachment.attachment(from: download)
+
+        #expect(!FileManager.default.fileExists(atPath: download.path(percentEncoded: false)))
+        #expect(PosterAttachment.attachment(from: download) == nil)
+    }
+}

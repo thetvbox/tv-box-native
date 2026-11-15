@@ -1,0 +1,23 @@
+import Foundation
+import TVBoxData
+
+/// The parts of a push's payload the app reads, taken out where the push arrives, off the main actor.
+public nonisolated struct NotificationPayload: Sendable {
+    public let showID: Int?
+    public let showName: String?
+    public let posterPath: String?
+    public let actor: String?
+
+    public init(userInfo: [AnyHashable: Any]) {
+        showID = userInfo[NotificationsConstants.Payload.showID] as? Int
+        showName = userInfo[NotificationsConstants.Payload.showName] as? String
+        posterPath = userInfo[NotificationsConstants.Payload.posterPath] as? String
+        actor = userInfo[NotificationsConstants.Payload.actor] as? String
+    }
+
+    /// The show a push is about, when it names one.
+    public var show: ShowRef? {
+        guard let showID, let showName else { return nil }
+        return ShowRef(id: showID, name: showName, posterPath: posterPath)
+    }
+}

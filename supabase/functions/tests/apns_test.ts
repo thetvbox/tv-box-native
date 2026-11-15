@@ -1,6 +1,16 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { alertFor, apnsURL, isGoneToken, type NotificationRow, payloadFor, pemToDer, providerToken, threadFor } from '../_shared/apns.ts'
+import {
+  alertFor,
+  apnsURL,
+  categoryFor,
+  isGoneToken,
+  type NotificationRow,
+  payloadFor,
+  pemToDer,
+  providerToken,
+  threadFor,
+} from '../_shared/apns.ts'
 import { base64UrlToBytes } from '../_shared/native.ts'
 import { type Answer, failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
@@ -40,6 +50,11 @@ Deno.test('follows share a thread and each show has its own', () => {
   assertEquals(threadFor(row({ show_id: null })), 'show-unknown')
 })
 
+Deno.test('follows offer Follow Back and shows offer Add to Watchlist', () => {
+  assertEquals(categoryFor(row({ type: 'follow' })), 'follow')
+  assertEquals(categoryFor(row()), 'show')
+})
+
 Deno.test('the payload carries the badge, thread, and what the app needs to open the right screen', () => {
   const payload = payloadFor(row(), 3)
   const aps = payload.aps as Record<string, unknown>
@@ -47,7 +62,9 @@ Deno.test('the payload carries the badge, thread, and what the app needs to open
   assertEquals(aps.sound, 'default')
   assertEquals(aps['thread-id'], 'show-95396')
   assertEquals(aps['mutable-content'], 1)
+  assertEquals(aps.category, 'show')
   assertEquals(payload.show_id, 95396)
+  assertEquals(payload.show_name, 'Severance')
   assertEquals(payload.poster_path, '/poster.jpg')
   assertEquals(payload.actor, 'ada')
 })

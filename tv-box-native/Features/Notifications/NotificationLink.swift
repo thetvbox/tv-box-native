@@ -25,16 +25,3 @@ enum NotificationLink: Equatable {
         return .member(MemberRoute(id: notification.actorID, username: notification.actorUsername))
     }
 }
-
-/// The parts of a push's payload the app reads, taken out where the push arrives, off the main actor.
-nonisolated struct NotificationPayload: Sendable {
-    let showID: Int?
-    let posterPath: String?
-    let actor: String?
-
-    init(userInfo: [AnyHashable: Any]) {
-        showID = userInfo[NotificationsViewConstants.Payload.showID] as? Int
-        posterPath = userInfo[NotificationsViewConstants.Payload.posterPath] as? String
-        actor = userInfo[NotificationsViewConstants.Payload.actor] as? String
-    }
-}

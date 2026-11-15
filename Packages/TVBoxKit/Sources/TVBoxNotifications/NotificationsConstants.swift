@@ -8,6 +8,21 @@ nonisolated enum NotificationsConstants {
     static let hexByteFormat = "%02x"
     static let previousDay = -1
     static let offlineFaultKind = "Notifications"
+    static let posterExtension = "jpg"
+    static let posterAttachment = "poster"
+
+    /// The keys of a push's payload, as the send-apns function writes them.
+    nonisolated enum Payload {
+        static let showID = "show_id"
+        static let showName = "show_name"
+        static let posterPath = "poster_path"
+        static let actor = "actor"
+    }
+
+    nonisolated enum Symbol {
+        static let followBack = "person.badge.plus"
+        static let addToWatchlist = "bookmark"
+    }
 
     nonisolated enum Offline {
         static let actor = "ada"

@@ -42,6 +42,11 @@ export function alertFor(n: NotificationRow): { title: string; body: string } {
   }
 }
 
+/** Follows offer Follow Back; a friend's rating or finish offers Add to Watchlist. */
+export function categoryFor(n: NotificationRow): string {
+  return n.type === 'follow' ? 'follow' : 'show'
+}
+
 /** Groups follows together and each show's ratings and finishes together in Notification Center. */
 export function threadFor(n: NotificationRow): string {
   return n.type === 'follow' ? 'follows' : `show-${n.show_id ?? 'unknown'}`
@@ -55,10 +60,12 @@ export function payloadFor(n: NotificationRow, badge: number): Record<string, un
       sound: 'default',
       'thread-id': threadFor(n),
       'mutable-content': 1,
+      category: categoryFor(n),
     },
     type: n.type,
     actor: n.actor_username,
     show_id: n.show_id,
+    show_name: n.show_name,
     poster_path: n.show_poster_path,
   }
 }
