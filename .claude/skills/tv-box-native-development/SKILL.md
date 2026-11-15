@@ -87,7 +87,8 @@ One line only, directly tied to the code below it, saying what is being implemen
 ### 10. Testing is part of the build
 - Every feature ships unit tests, backend/integration tests (Supabase calls against a stubbed `URLSession`), and UI automation tests; all of them run at build time in CI so functionality cannot drift as features are added.
 - `scripts/verify.sh` runs lint, package tests with coverage, build-for-testing, and UI tests; CI runs the same steps on every push and pull request, and a red run blocks merging.
-- UI tests launch with `-uitest -uitest-scenario <signedOut|needsAccount|onboarding|ready|locked>`, which swaps in `OfflineBackend` so the app never touches the network and every screen is reachable.
+- UI tests launch with `-uitest -uitest-scenario <signedOut|needsAccount|onboarding|ready|watching|locked>`, which swaps in the offline backends so the app never touches the network and every screen is reachable; `-uitest-fail <call>` fails that offline call once per mention, so every error view, retry, and failed save is tested.
+- Coverage gates live in `scripts/coverage-minimums.env`: package tests, the app under the full UI suite (`verify.sh uicoverage`), and the Edge Functions (run in-process by `supabase/functions/tests/invoke.ts`, with `fetch_stub.ts` reaching their failure branches).
 - The full UI suite stays under 10 minutes: tests wait with `appears`, `disappears`, and `waits(for:toBe:)` (which look every 0.1 s; XCTest's own waits look again only after a second), the offline app skips UIKit's transition animations, CI splits the classes over five machines (`UI_SHARD`), and `scripts/verify.sh timings` lists the slowest tests and the steps inside them. Keep each test class to a handful of tests.
 - When behavior changes, change the test that would have caught the old behavior in the same commit; never weaken or delete a test to get green.
 - New package tests use Swift Testing; XCTest is for UI and performance tests only.

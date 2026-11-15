@@ -39,7 +39,7 @@ Implemented: sign-in (Apple, passkey, email code), account setup (create or link
 - [x] A.2 Design system moved into the `TVBoxDesignSystem` package module (covered by UI tests, excluded from the coverage gate)
 - [x] A.3 HTTP-stubbed tests for every Supabase backend, `EdgeFunctionClient`, payload encoding, and the client factory
 - [x] A.4 SwiftLint: `no_magic_numbers`, one-line-comment and no-block-comment rules
-- [x] A.5 Coverage gate (`scripts/coverage-threshold.txt`, currently 99.3%); CI runs `scripts/verify.sh all`; actions bumped
+- [x] A.5 Coverage gate (`scripts/coverage-minimums.env`); CI runs `scripts/verify.sh all`; actions bumped
 - [x] A.6 One shared `AppUser.sample` replaces the duplicate preview and test fixtures
 - [x] A.7 UI tests for sign-in, account setup, onboarding, privacy, and the signed-in screen, driven by offline scenarios
 - [x] A.8 XcodeGen adopted
@@ -122,7 +122,7 @@ The owner raised the bar: use iOS's own UI wherever it exists, Liquid Glass and 
 
 Native choices (Rule 0), and what they replace from the web:
 - Search is the tab bar's search tab, with the search field always showing under the large title (iOS 27 doesn't yet show it in the tab bar reliably; revisit when it does); typing pauses 350 ms before TMDB is asked, and a newer query cancels the older one so a stale answer never lands. Posters open Show Detail with the iOS zoom transition instead of a page change
-- Show Detail is one native `List`: a full-bleed backdrop that stretches when pulled down and fades into the page, the poster rising out of it beside the name, and the title appearing in the bar once the hero scrolls away; equal Liquid Glass buttons for Now Watching, Watchlist, Lists, and Drop (behind More) in a `GlassEffectContainer`, stacked as rows at accessibility text sizes
+- Show Detail is one native `List`: a full-bleed backdrop that stretches when pulled down and fades into the page, the poster rising out of it beside the name, and the title appearing in the bar once the hero scrolls away; equal Liquid Glass buttons for Now Watching, Watchlist, and Lists in a `GlassEffectContainer`, with Drop Show in the toolbar's More menu, stacked as rows at accessibility text sizes
 - Opening a show records any season split TVmaze shows that the group hasn't yet, then reopens it in the streamer's numbering
 - The star rating is one control: tap or slide across in half stars, tap the same rating to clear it, and VoiceOver swipes up or down by half a star
 - Episodes use swipe actions (Watched, Up to Here) and a long-press menu (Watched On…, Date Unknown, Up to Here, Mark Unwatched) instead of the web's buttons and dialogs; dates come from a graphical calendar sheet, and Mark All, Mark Season, and Log Rewatch are menus (Today, On a Date…, Date Unknown)
@@ -217,6 +217,13 @@ A review of every finished phase against Rule 0, with these changes:
 - Server: new accounts must use their own login's email; linking finds older web accounts saved in mixed case; the sign-in rate limit keys on Cloudflare's `cf-connecting-ip`, which a caller can't forge
 - Every Try Again and every tile in Home's shelves, the watchlist grid, and List Detail has a UI-test identifier, and every view has a preview
 - 2026-11-14, local run on the owner's Mac: lint, package tests and coverage (99.37%), the build, the dead-code scan, the database and Edge Function tests (all pass; the backend step now finds Homebrew's `psql`), and the UI tests for these changes all pass
+
+### Clean-up and coverage pass (owner's request, 2026-11-14)
+- Tests carry no comments, every source comment is one line, and the duplicate icon SVGs are gone
+- Shared pieces replace copies: preview samples, `AdaptiveStack`, the adaptive picker style, one error alert, `LoadFailureView` and `PhasedContent` for every screen's load states, `LoadingIndicator`, one read helper for the stores, the Edge Functions' POST and signed-in checks, and the base64 helpers in APNs
+- Drop Show moved from a menu inside the glass action row, which ignored taps, to Show Detail's toolbar More menu
+- Offline UI tests can fail any call (`-uitest-fail`), and new tests cover every screen's Try Again, a failed save, the rewatch log, and dropping and picking up a show
+- Coverage is measured everywhere: the package, the app under the full UI suite, and the Edge Functions (now 100%, run in-process with stubbed Supabase and APNs failures); the gates live in `scripts/coverage-minimums.env`
 
 ### Phase 7 — Year in Review
 - [ ] Recap stats and Swift Charts visuals, year switcher, shareable card

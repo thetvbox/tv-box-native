@@ -12,7 +12,14 @@ DEVICE_ONLY_FILES = (
     "Features/Notifications/SystemRemoteRegistrar.swift",
     "Features/Shell/LocalDeviceAuthenticator.swift",
 )
-DEVICE_ONLY_FUNCTIONS = ("AppEnvironment.live", "DataServices.live")
+DEVICE_ONLY_FUNCTIONS = (
+    "AppEnvironment.live",
+    "DataServices.live",
+    "NotificationLink.init(payload:)",
+    "NotificationPayload.init(userInfo:)",
+    "AppRoutes.openNotifications(at:)",
+    "SignInView.signInWithAppleButton",
+)
 
 minimum = float(sys.argv[1])
 report = json.load(sys.stdin)
@@ -29,12 +36,15 @@ for target in report["targets"]:
         file_total = sum(f["executableLines"] for f in functions)
         covered += file_covered
         total += file_total
-        missed = [f'{f["lineNumber"]}' for f in functions if f["coveredLines"] < f["executableLines"]]
+        missed = [f for f in functions if f["coveredLines"] < f["executableLines"]]
         if missed:
             gaps.append((file_total - file_covered, entry["path"].split("/tv-box-native/", 1)[1], missed))
 
-for uncovered, name, lines in sorted(gaps, reverse=True):
-    print(f"{uncovered:4d} uncovered  {name}  lines {', '.join(sorted(set(lines), key=int))}")
+for uncovered, name, functions in sorted(gaps, key=lambda gap: -gap[0]):
+    print(f"{uncovered:4d} uncovered  {name}")
+    for function in sorted(functions, key=lambda f: f["lineNumber"]):
+        missing = function["executableLines"] - function["coveredLines"]
+        print(f"       {missing:3d} at line {function['lineNumber']:4d}  {function['name'][:110]}")
 
 if total == 0:
     sys.exit("No app sources found in the coverage report")

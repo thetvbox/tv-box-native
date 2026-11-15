@@ -8,9 +8,10 @@ SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
-COVERAGE_MIN="${COVERAGE_MIN:-$(cat scripts/coverage-threshold.txt)}"
-UI_COVERAGE_MIN="${UI_COVERAGE_MIN:-$(cat scripts/ui-coverage-threshold.txt)}"
-BACKEND_COVERAGE_MIN="${BACKEND_COVERAGE_MIN:-$(cat scripts/backend-coverage-threshold.txt)}"
+# The minimum line coverage of the package, the app under UI tests, and the Edge Functions; the environment can override each.
+while IFS='=' read -r name value; do
+    [ -n "${!name:-}" ] || printf -v "$name" '%s' "$value"
+done < scripts/coverage-minimums.env
 
 setup() {
     for tool in swiftlint xcodegen periphery xcbeautify; do

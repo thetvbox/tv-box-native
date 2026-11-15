@@ -84,10 +84,7 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
   return new Date(expiresAt).getTime() >= now
 }
 
-/**
- * The caller's address. Hosted functions sit behind Cloudflare, which sets cf-connecting-ip itself, so a caller can't forge it
- * the way they can prepend hops to x-forwarded-for; the local stack has no Cloudflare, so it falls back to the first forwarded hop.
- */
+/** The caller's address: Cloudflare's own cf-connecting-ip when hosted, else the first forwarded hop on the local stack. */
 export function callerAddress(req: Request): string {
   return req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
 }
