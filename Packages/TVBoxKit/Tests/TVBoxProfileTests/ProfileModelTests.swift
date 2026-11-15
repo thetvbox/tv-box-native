@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import TVBoxData
 import TVBoxProfile
+import TVBoxRecap
 import TVBoxTestSupport
 
 @MainActor
@@ -70,6 +71,8 @@ struct ProfileModelTests {
         #expect(model.followerIDs.count == 2)
         #expect(model.providers[1]?.name == "Apple TV+")
         #expect(model.platformNames[1] == ["Apple TV+"])
+        #expect(model.latestActiveYear == 2026)
+        #expect(model.yearInReview().recap?.episodesWatched == 1)
     }
 
     @Test func aFailedLoadSaysWhyAndARetryRecovers() async {
@@ -176,6 +179,7 @@ struct ProfileModelTests {
         let model = makeModel()
         await model.load()
         #expect(model.followerCount == 0)
+        #expect(model.latestActiveYear == nil)
 
         follows.follows = [DataFixtures.follow(follower: DataFixtures.otherUserID, followed: DataFixtures.userID)]
         await model.reloadFollows()

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import TVBoxData
+import TVBoxRecap
 
 /// The member's own profile: stats, the rating spread, the diary, finished shows, the watchlist, dropped shows, lists, and follows.
 @MainActor
@@ -15,6 +16,7 @@ public final class ProfileModel {
     public private(set) var platformNames: [Int: Set<String>] = [:]
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
+    @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
@@ -42,6 +44,22 @@ public final class ProfileModel {
             summaries: library.watched.summaries,
             started: library.started.rows
         ))
+    }
+
+    /// The latest year with dated activity, which Year in Review opens on; nil before anything dated is tracked.
+    public var latestActiveYear: Int? {
+        diary.compactMap(\.at).max().map { Calendar.localGregorian.component(.year, from: $0) }
+    }
+
+    /// Year in Review over the rows the profile has already read, so it opens at once.
+    public func yearInReview() -> RecapModel {
+        let source = RecapSource(
+            ratings: library.ratings.rows,
+            summaries: library.watched.summaries,
+            watched: datedWatched,
+            rewatches: library.rewatches.rewatches
+        )
+        return RecapModel(source: source)
     }
 
     public var watchlist: [WatchlistItem] { library.watchlist.rows }
@@ -83,6 +101,7 @@ public final class ProfileModel {
             phase.fail()
             return
         }
+        datedWatched = dated.rows
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded

@@ -28,7 +28,8 @@ let package = Package(
         .library(name: "TVBoxHome", targets: ["TVBoxHome"]),
         .library(name: "TVBoxProfile", targets: ["TVBoxProfile"]),
         .library(name: "TVBoxSocial", targets: ["TVBoxSocial"]),
-        .library(name: "TVBoxActivity", targets: ["TVBoxActivity"])
+        .library(name: "TVBoxActivity", targets: ["TVBoxActivity"]),
+        .library(name: "TVBoxRecap", targets: ["TVBoxRecap"])
     ],
     dependencies: [
         .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.3")
@@ -68,9 +69,15 @@ let package = Package(
         ),
         .target(name: "TVBoxSearch", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxHome", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
-        .target(name: "TVBoxProfile", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(
+            name: "TVBoxProfile",
+            dependencies: ["TVBoxData", "TVBoxRecap"],
+            resources: [.process("Resources")],
+            swiftSettings: moduleSettings
+        ),
         .target(name: "TVBoxSocial", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxActivity", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(name: "TVBoxRecap", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
         .target(
             name: "TVBoxShowDetail",
             dependencies: ["TVBoxCore", "TVBoxData"],
@@ -90,9 +97,10 @@ let package = Package(
         .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSearchTests", dependencies: ["TVBoxSearch", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxHomeTests", dependencies: ["TVBoxHome", "TVBoxData", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxProfileTests", dependencies: ["TVBoxProfile", "TVBoxData", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxProfileTests", dependencies: ["TVBoxProfile", "TVBoxRecap", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSocialTests", dependencies: ["TVBoxSocial", "TVBoxData", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxActivityTests", dependencies: ["TVBoxActivity", "TVBoxData", "TVBoxTestSupport"])
+        .testTarget(name: "TVBoxActivityTests", dependencies: ["TVBoxActivity", "TVBoxData", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxRecapTests", dependencies: ["TVBoxRecap", "TVBoxData", "TVBoxTestSupport"])
     ],
     swiftLanguageModes: [.v6]
 )
