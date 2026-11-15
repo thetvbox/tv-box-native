@@ -5,8 +5,10 @@ import TVBoxData
 /// TMDB's answers for UI tests, read from the bundled OfflineCatalog.json so the app never touches the network.
 nonisolated struct OfflineCatalog: TmdbService {
     private let fixture: Fixture
+    private let faults: OfflineFaults
 
-    init(bundle: Bundle = .main, now: Date = .now) {
+    init(bundle: Bundle = .main, now: Date = .now, faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         let url = bundle.url(forResource: OfflineConstants.catalogName, withExtension: OfflineConstants.catalogExtension)
         let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         let resolved = Self.resolvingRecentDates(in: text, now: now)
@@ -22,45 +24,45 @@ nonisolated struct OfflineCatalog: TmdbService {
     }
 
     func searchShows(query: String) async throws -> [TmdbShowSummary] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return fixture.catalog.filter { $0.name.localizedStandardContains(query) }
     }
 
     func trendingShows() async throws -> [TmdbShowSummary] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return fixture.trending
     }
 
     func tvGenres() async throws -> [TmdbGenre] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return fixture.genres
     }
 
     func showDetail(id: Int) async throws -> TmdbShowDetail {
-        try OfflineFaults.shared.failIfAsked(String(id))
+        try faults.failIfAsked(String(id))
         guard let show = fixture.shows[String(id)] else { throw DataError.notFound }
         return show
     }
 
     func seasonDetail(showID: Int, seasonNumber: Int) async throws -> TmdbSeasonDetail {
-        try OfflineFaults.shared.failIfAsked(String(showID))
+        try faults.failIfAsked(String(showID))
         guard let season = fixture.seasons[String(showID)]?[String(seasonNumber)] else { throw DataError.notFound }
         return season
     }
 
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         guard let providers = fixture.providers[String(showID)] else { throw DataError.notFound }
         return providers
     }
 
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return fixture.providerList
     }
 
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return fixture.trending
     }
 }
@@ -77,6 +79,12 @@ private nonisolated struct Fixture: Decodable, Sendable {
 
 /// No corrected air dates, IMDb scores from a fixed table, and no season splits, for UI tests.
 nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend {
+    private let faults: OfflineFaults
+
+    init(faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
+    }
+
     func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
         [:]
     }
@@ -90,12 +98,12 @@ nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return []
     }
 
     func fetch(showIDs: [Int]) async throws -> [Int: [SeasonSplit]] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return [:]
     }
 

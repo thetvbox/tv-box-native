@@ -2,7 +2,7 @@ import Foundation
 import TVBoxCore
 import TVBoxData
 
-/// The rest of the `watching` scenario's group: Ada finished Andor and watches Shōgun; Grace watches The Bear and started Severance.
+/// The `watching` scenario's other members: Ada rewatched Andor and watches Shōgun; Grace watches The Bear and started Severance.
 nonisolated enum OfflineGroupSeeds {
     private typealias Show = OfflineConstants.Watching
     private typealias Group = OfflineConstants.Group
@@ -37,6 +37,13 @@ nonisolated enum OfflineGroupSeeds {
             "show_total_episodes": Show.severanceTotalEpisodes
         ])
         return OfflineRows.decode(ShowStarted.self, fields).map { [$0] } ?? []
+    }
+
+    static func rewatches(now: Date) -> [ShowRewatch] {
+        let fields = OfflineRows.showRow(Person.ada, show: Show.andor, name: "Andor", extra: [
+            "rewatched_at": OfflineRows.timestamp(hoursAgo: Group.andorRewatchedHoursAgo, now: now)
+        ])
+        return OfflineRows.decode(ShowRewatch.self, fields).map { [$0] } ?? []
     }
 
     static func seasonRatings(now: Date) -> [SeasonRating] {

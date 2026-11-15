@@ -18,7 +18,7 @@ struct OfflineFaultsTests {
     }
 
     @Test func nothingFailsUnlessATestAsks() throws {
-        try load(OfflineFaults(arguments: []))
-        try OfflineFaults.shared.failIfAsked()
+        try load(OfflineFaults())
+        try load(OfflineFaults(arguments: ["-uitest-fail"]))
     }
 }

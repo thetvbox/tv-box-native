@@ -5,48 +5,50 @@ import TVBoxOnboarding
 /// Answers sign-in, account, and profile calls from memory so UI tests run offline.
 public final class OfflineBackend: AuthBackend, ProfileBackend {
     private var resolution: AccountResolution
+    private let faults: OfflineFaults
 
-    public init(scenario: UITestScenario) {
+    public init(scenario: UITestScenario, faults: OfflineFaults = OfflineFaults()) {
         resolution = Self.resolution(for: scenario)
+        self.faults = faults
     }
 
     public func resolveAccount() async throws -> AccountResolution {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return resolution
     }
 
     public func signOut() async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         resolution = .signedOut
     }
 
     public func signInWithApple(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         resolution = .needsAccount
     }
 
     public func beginPasskeySignIn() async throws -> PasskeyChallenge { throw AuthBackendError.notConfigured }
 
     public func completePasskeySignIn(challengeID: String, assertion: PasskeyAssertion) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         throw AuthBackendError.notConfigured
     }
 
     public func sendEmailOTP(email: String) async throws {}
 
     public func verifyEmailOTP(email: String, code: String) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         try requireValid(code)
         resolution = .needsAccount
     }
 
     public func isUsernameAvailable(_ username: String) async throws -> Bool {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return username != AuthConstants.offlineTakenUsername
     }
 
     public func createAccount(username: String, inviteCode: String) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         guard inviteCode == AuthConstants.offlineInviteCode else { throw AuthBackendError.invalidInvite }
         resolution = .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
     }
@@ -54,7 +56,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     public func sendLinkCode(email: String) async throws {}
 
     public func linkExistingAccount(email: String, code: String) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         try requireValid(code)
         resolution = .account(.sample())
     }
@@ -62,29 +64,29 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }
 
     public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         throw AuthBackendError.notConfigured
     }
 
     public func deleteAccount() async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         resolution = .signedOut
     }
 
     public func saveName(userID: UUID, firstName: String, lastName: String) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         update { $0.firstName = firstName; $0.lastName = lastName }
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {}
 
     public func saveDisplayName(userID: UUID, displayName: String?) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         update { $0.displayName = displayName }
     }
 
     public func completeProfile(userID: UUID) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         update { $0.profileCompletedAt = .now }
     }
 

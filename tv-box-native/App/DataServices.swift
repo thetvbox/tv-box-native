@@ -50,18 +50,21 @@ struct DataServices {
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
-    static func offline(scenario: UITestScenario, preferences: UserDefaults) -> DataServices {
-        let tmdb = OfflineCatalog()
-        let scores = OfflineScores()
-        let overrides = OfflineStreamingOverrideBackend()
+    static func offline(scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults) -> DataServices {
+        let tmdb = OfflineCatalog(faults: faults)
+        let scores = OfflineScores(faults: faults)
+        let overrides = OfflineStreamingOverrideBackend(faults: faults)
         let seeded = scenario == .watching
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
         let ratings = OfflineShowRowBackend<ShowRating>(
             rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + OfflineGroupSeeds.ratings(now: now) : [],
-            usernames: usernames
+            usernames: usernames,
+            faults: faults
         )
-        let seasonRatings = OfflineSeasonRatingBackend(rows: seeded ? OfflineGroupSeeds.seasonRatings(now: now) : [], usernames: usernames)
+        let seasonRatings = OfflineSeasonRatingBackend(
+            rows: seeded ? OfflineGroupSeeds.seasonRatings(now: now) : [], usernames: usernames, faults: faults
+        )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
         let services = ShowDetailServices(
@@ -76,9 +79,9 @@ struct DataServices {
             region: OfflineConstants.region
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
-        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now)
+        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
-        let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [])
+        let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
         let changes = OfflineGroupChangesBackend(ratings: ratings, arrives: arrives)
         let activity = ActivityServices(
@@ -94,24 +97,26 @@ struct DataServices {
     }
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
-    private static func offlineLibrary(ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date) -> LibraryBackends {
+    private static func offlineLibrary(
+        ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date, faults: OfflineFaults
+    ) -> LibraryBackends {
         let userID = AppUser.sample().id
         let usernames = OfflineSocialSeeds.usernames
         let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
         return LibraryBackends(
-            watched: OfflineWatchedBackend(rows: seeded ? watched : []),
+            watched: OfflineWatchedBackend(rows: seeded ? watched : [], faults: faults),
             ratings: ratings,
             watchlist: OfflineShowRowBackend<WatchlistItem>(
-                rows: seeded ? OfflineSeeds.watchlist(userID: userID, now: now) : [], usernames: usernames
+                rows: seeded ? OfflineSeeds.watchlist(userID: userID, now: now) : [], usernames: usernames, faults: faults
             ),
-            started: OfflineShowRowBackend<ShowStarted>(rows: seeded ? started : [], usernames: usernames),
-            dismissed: OfflineShowRowBackend<ShowDismissed>(usernames: usernames),
-            dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames),
-            rewatches: OfflineRewatchBackend(),
-            lists: OfflineListsBackend(lists: lists.0, items: lists.1),
-            follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [])
+            started: OfflineShowRowBackend<ShowStarted>(rows: seeded ? started : [], usernames: usernames, faults: faults),
+            dismissed: OfflineShowRowBackend<ShowDismissed>(usernames: usernames, faults: faults),
+            dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames, faults: faults),
+            rewatches: OfflineRewatchBackend(rows: seeded ? OfflineGroupSeeds.rewatches(now: now) : [], faults: faults),
+            lists: OfflineListsBackend(lists: lists.0, items: lists.1, faults: faults),
+            follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
         )
     }
 }

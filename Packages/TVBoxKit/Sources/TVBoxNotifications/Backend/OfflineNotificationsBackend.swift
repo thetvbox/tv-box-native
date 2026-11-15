@@ -5,8 +5,10 @@ import os
 /// Two unseen notifications held in memory, so UI tests and previews run offline.
 public nonisolated final class OfflineNotificationsBackend: NotificationsBackend {
     private let store: OSAllocatedUnfairLock<[AppNotification]>
+    private let faults: OfflineFaults
 
-    public init(userID: UUID, now: Date = .now) {
+    public init(userID: UUID, now: Date = .now, faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         let actorID = UUID()
         store = OSAllocatedUnfairLock(initialState: [
             AppNotification(
@@ -32,24 +34,24 @@ public nonisolated final class OfflineNotificationsBackend: NotificationsBackend
     }
 
     public func fetchRecent(userID: UUID, limit: Int) async throws -> [AppNotification] {
-        try OfflineFaults.shared.failIfAsked(NotificationsConstants.offlineFaultKind)
+        try faults.failIfAsked(NotificationsConstants.offlineFaultKind)
         return store.withLock { Array($0.prefix(limit)) }
     }
 
     public func unseenCount(userID: UUID) async throws -> Int {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return store.withLock { $0.filter { $0.seenAt == nil }.count }
     }
 
     public func markAllSeen(userID: UUID, at date: Date) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return store.withLock { items in
             items = items.map { $0.seenAt == nil ? $0.seen(at: date) : $0 }
         }
     }
 
     public func deleteSeen(userID: UUID, before date: Date) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return store.withLock { items in
             items.removeAll { $0.seenAt.map { $0 < date } ?? false }
         }

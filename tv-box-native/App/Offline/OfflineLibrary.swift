@@ -33,23 +33,25 @@ nonisolated enum OfflineRows {
 /// Watched episodes kept in memory for UI tests.
 nonisolated final class OfflineWatchedBackend: WatchedBackend {
     private let rows: Mutex<[EpisodeWatched]>
+    private let faults: OfflineFaults
 
-    init(rows: [EpisodeWatched] = []) {
+    init(rows: [EpisodeWatched] = [], faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         self.rows = Mutex(rows)
     }
 
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID && $0.showID == showID } }
     }
 
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID && (!datedOnly || !$0.watchedAtUnknown) } }
     }
 
     func upsert(_ upserts: [EpisodeWatched]) async throws -> [EpisodeWatched] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         rows.withLock { stored in
             for row in upserts {
                 stored.removeAll { $0.userID == row.userID && $0.showID == row.showID && $0.key == row.key }
@@ -60,18 +62,18 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     }
 
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         let keys = Set(episodes)
         rows.withLock { $0.removeAll { $0.userID == userID && $0.showID == showID && keys.contains($0.key) } }
     }
 
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return summaries(rows.withLock { $0.filter { $0.userID == userID } })
     }
 
     func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return summaries(rows.withLock { $0 })
     }
 
@@ -83,7 +85,7 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     }
 
     func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {
-        try OfflineFaults.shared.failIfAsked(userID.uuidString)
+        try faults.failIfAsked(userID.uuidString)
         return []
     }
 }
@@ -92,34 +94,36 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
 nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBackend {
     private let rows: Mutex<[Row]>
     private let usernames: [UUID: String]
+    private let faults: OfflineFaults
 
-    init(rows: [Row] = [], usernames: [UUID: String] = [:]) {
+    init(rows: [Row] = [], usernames: [UUID: String] = [:], faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         self.rows = Mutex(rows)
         self.usernames = usernames
     }
 
     func fetch(userID: UUID, limit: Int) async throws -> [Row] {
-        try OfflineFaults.shared.failIfAsked("\(Row.self)\(userID)")
+        try faults.failIfAsked("\(Row.self)\(userID)")
         return rows.withLock { $0.filter { $0.userID == userID } }
     }
 
     func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
-        try OfflineFaults.shared.failIfAsked("\(Row.self)")
+        try faults.failIfAsked("\(Row.self)")
         return rows.withLock { $0.first { $0.userID == userID && $0.showID == showID } }
     }
 
     func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
-        try OfflineFaults.shared.failIfAsked("\(Row.self)")
+        try faults.failIfAsked("\(Row.self)")
         return rows.withLock { $0.filter { $0.showID == showID }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
-        try OfflineFaults.shared.failIfAsked("\(Row.self)")
+        try faults.failIfAsked("\(Row.self)")
         return rows.withLock { $0.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func upsert(_ row: Row) async throws -> Row {
-        try OfflineFaults.shared.failIfAsked("\(Row.self)")
+        try faults.failIfAsked("\(Row.self)")
         rows.withLock { stored in
             stored.removeAll { $0.userID == row.userID && $0.showID == row.showID }
             stored.append(row)
@@ -128,7 +132,7 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
     }
 
     func delete(userID: UUID, showID: Int) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.removeAll { $0.userID == userID && $0.showID == showID } }
     }
 }
@@ -136,29 +140,31 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
 /// Rewatches kept in memory for UI tests.
 nonisolated final class OfflineRewatchBackend: RewatchBackend {
     private let rows: Mutex<[ShowRewatch]>
+    private let faults: OfflineFaults
 
-    init(rows: [ShowRewatch] = []) {
+    init(rows: [ShowRewatch] = [], faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         self.rows = Mutex(rows)
     }
 
     func fetch(userID: UUID, showID: Int) async throws -> [ShowRewatch] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID && $0.showID == showID } }
     }
 
     func fetchRecent(userID: UUID, limit: Int) async throws -> [ShowRewatch] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID } }
     }
 
     func insert(_ rewatch: ShowRewatch) async throws -> ShowRewatch {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         rows.withLock { $0.append(rewatch) }
         return rewatch
     }
 
     func delete(id: UUID) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.removeAll { $0.id == id } }
     }
 }
@@ -167,24 +173,26 @@ nonisolated final class OfflineRewatchBackend: RewatchBackend {
 nonisolated final class OfflineSeasonRatingBackend: SeasonRatingBackend {
     private let rows: Mutex<[SeasonRating]>
     private let usernames: [UUID: String]
+    private let faults: OfflineFaults
 
-    init(rows: [SeasonRating] = [], usernames: [UUID: String] = [:]) {
+    init(rows: [SeasonRating] = [], usernames: [UUID: String] = [:], faults: OfflineFaults = OfflineFaults()) {
+        self.faults = faults
         self.rows = Mutex(rows)
         self.usernames = usernames
     }
 
     func fetchForShow(showID: Int) async throws -> [WithUser<SeasonRating>] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.filter { $0.showID == showID }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.sorted { $0.ratedAt > $1.ratedAt }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func upsert(_ rating: SeasonRating) async throws -> SeasonRating {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         rows.withLock { stored in
             stored.removeAll { $0.userID == rating.userID && $0.showID == rating.showID && $0.seasonNumber == rating.seasonNumber }
             stored.append(rating)
@@ -193,7 +201,7 @@ nonisolated final class OfflineSeasonRatingBackend: SeasonRatingBackend {
     }
 
     func delete(userID: UUID, showID: Int, seasonNumber: Int) async throws {
-        try OfflineFaults.shared.failIfAsked()
+        try faults.failIfAsked()
         return rows.withLock { $0.removeAll { $0.userID == userID && $0.showID == showID && $0.seasonNumber == seasonNumber } }
     }
 }

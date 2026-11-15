@@ -52,7 +52,8 @@ struct AppEnvironment {
     }
 
     private static func offline(scenario: UITestScenario) -> AppEnvironment {
-        let backend = OfflineBackend(scenario: scenario)
+        let faults = OfflineFaults(arguments: ProcessInfo.processInfo.arguments)
+        let backend = OfflineBackend(scenario: scenario, faults: faults)
         let defaults = UserDefaults(suiteName: ShellConstants.uiTestDefaultsSuite) ?? .standard
         defaults.removePersistentDomain(forName: ShellConstants.uiTestDefaultsSuite)
         defaults.set(scenario == .locked, forKey: ShellConstants.appLockKey)
@@ -63,7 +64,10 @@ struct AppEnvironment {
             profileBackend: backend,
             appLock: AppLock(authenticator: OfflineDeviceAuthenticator(confirms: scenario != .locked), defaults: defaults),
             appearance: appearance,
-            notifications: NotificationsModel(backend: OfflineNotificationsBackend(userID: AppUser.sample().id), badge: SilentAppBadge()),
+            notifications: NotificationsModel(
+                backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
+                badge: SilentAppBadge()
+            ),
             push: PushModel(
                 permission: OfflineNotificationPermission(),
                 devices: OfflinePushDeviceBackend(),
@@ -71,7 +75,7 @@ struct AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
-            data: .offline(scenario: scenario, preferences: defaults),
+            data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             isOffline: true
         )
     }

@@ -58,6 +58,7 @@ nonisolated enum OfflineConstants {
     enum Group {
         static let andorEpisodes = 12
         static let andorFinishedHoursAgo = 2.0
+        static let andorRewatchedHoursAgo = 1.5
         static let andorRating = 3.0
         static let severanceRating = 4.0
         static let severanceRatedHoursAgo = 26.0
