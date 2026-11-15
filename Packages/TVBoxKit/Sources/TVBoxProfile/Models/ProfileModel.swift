@@ -80,7 +80,7 @@ public final class ProfileModel {
         let (dated, undated) = await (diaryRows, undatedRows)
         if let message = baseLoadError ?? dated.error ?? undated.error {
             loadError = message
-            if phase != .loaded { phase = .failed }
+            phase.fail()
             return
         }
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)

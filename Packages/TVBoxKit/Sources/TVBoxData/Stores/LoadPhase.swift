@@ -9,4 +9,9 @@ public nonisolated enum LoadPhase: Equatable, Sendable {
     public var needsLoad: Bool {
         self == .idle || self == .failed
     }
+
+    /// A failed read fails a screen still loading; one already showing rows keeps them.
+    public mutating func fail() {
+        if self != .loaded { self = .failed }
+    }
 }

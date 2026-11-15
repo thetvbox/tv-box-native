@@ -152,7 +152,7 @@ public final class HomeModel {
         }
         if let message = baseLoadError {
             loadError = message
-            if phase != .loaded { phase = .failed }
+            phase.fail()
             return
         }
         phase = .loaded

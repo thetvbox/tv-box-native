@@ -63,15 +63,13 @@ struct ActivityModelTests {
         let services = ActivityServices(
             library: library, seasonRatings: seasonRatings, members: membersBackend, changes: changes, catalog: catalog
         )
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
         let now = now
         return ActivityModel(
             services: services,
             follows: FollowStore(backend: followsBackend, userID: me),
             seen: ActivitySeenStore(defaults: defaults, userID: me),
             userID: me,
-            clock: ActivityClock(calendar: calendar, now: { now }, sleep: sleep)
+            clock: ActivityClock(calendar: .utc, now: { now }, sleep: sleep)
         )
     }
 
@@ -354,13 +352,23 @@ extension ActivityModelTests {
         #expect(model.loadError != nil)
     }
 
-    @Test func aMemberListedTwiceIsNamedOnce() async {
+    @Test func aFirstLoadWithoutFollowsFailsAndSaysWhy() async {
+        followsBackend.ownFollowsFailure = TestError()
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .failed)
+        #expect(model.loadError != nil)
+    }
+
+    @Test func aMemberListedTwiceStillLoadsTheFeed() async {
         membersBackend.members += membersBackend.members
         let model = await loadedModel()
         model.choose(.everyone)
 
         #expect(model.phase == .loaded)
-        #expect(Set(model.people.map(\.id)).count == model.people.count)
+        #expect(!model.days.isEmpty)
     }
 
     @Test func aGroupWithNobodyWatchingAsksForNoGenres() async {

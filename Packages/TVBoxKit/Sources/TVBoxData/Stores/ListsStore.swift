@@ -4,11 +4,11 @@ import Observation
 /// One user's lists, plus which of them contain the show being looked at.
 @MainActor
 @Observable
-public final class ListsStore {
+public final class ListsStore: ReadingStore {
     public private(set) var lists: [ShowListSummary] = []
     public private(set) var membership: Set<UUID> = []
-    public private(set) var phase: LoadPhase = .idle
-    public private(set) var errorMessage: String?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var errorMessage: String?
 
     public let undo: UndoSlot
 
@@ -23,15 +23,7 @@ public final class ListsStore {
     }
 
     public func load() async {
-        phase = .loading
-        errorMessage = nil
-        do {
-            lists = try await backend.fetchLists(userID: userID)
-            phase = .loaded
-        } catch {
-            errorMessage = DataError.message(for: error)
-            phase = .failed
-        }
+        await read { lists = try await backend.fetchLists(userID: userID) }
     }
 
     public func loadMembership(showID: Int) async {

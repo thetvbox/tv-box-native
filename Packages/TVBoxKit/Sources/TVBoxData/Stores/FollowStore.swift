@@ -4,11 +4,11 @@ import Observation
 /// Who a member follows and who follows them, with optimistic follows and unfollows that can be undone.
 @MainActor
 @Observable
-public final class FollowStore {
+public final class FollowStore: ReadingStore {
     public private(set) var following: [Follow] = []
     public private(set) var followers: [Follow] = []
-    public private(set) var phase: LoadPhase = .idle
-    public private(set) var errorMessage: String?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var errorMessage: String?
     /// Why the last follow, unfollow, or undo didn't save; separate from read errors so it can be shown as an alert.
     public private(set) var saveError: String?
 
@@ -35,18 +35,12 @@ public final class FollowStore {
 
     /// Reads both lists, keeping any follow or unfollow still on its way to the server.
     public func load() async {
-        phase = .loading
-        errorMessage = nil
-        do {
+        await read {
             async let followingRows = backend.fetchFollowing(userID: userID)
             async let followerRows = backend.fetchFollowers(userID: userID)
             let (readFollowing, readFollowers) = try await (followingRows, followerRows)
             following = withPendingChanges(readFollowing)
             followers = readFollowers
-            phase = .loaded
-        } catch {
-            errorMessage = DataError.message(for: error)
-            phase = .failed
         }
     }
 

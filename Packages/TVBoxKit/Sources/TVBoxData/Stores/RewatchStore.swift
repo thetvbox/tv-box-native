@@ -4,10 +4,10 @@ import Observation
 /// One user's logged rewatches, newest first.
 @MainActor
 @Observable
-public final class RewatchStore {
+public final class RewatchStore: ReadingStore {
     public private(set) var rewatches: [ShowRewatch] = []
-    public private(set) var phase: LoadPhase = .idle
-    public private(set) var errorMessage: String?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var errorMessage: String?
 
     public let undo: UndoSlot
 
@@ -21,15 +21,7 @@ public final class RewatchStore {
     }
 
     public func load() async {
-        phase = .loading
-        errorMessage = nil
-        do {
-            rewatches = try await backend.fetchRecent(userID: userID)
-            phase = .loaded
-        } catch {
-            errorMessage = DataError.message(for: error)
-            phase = .failed
-        }
+        await read { rewatches = try await backend.fetchRecent(userID: userID) }
     }
 
     /// Logs a rewatch; `undoMessage` offers to take it back.

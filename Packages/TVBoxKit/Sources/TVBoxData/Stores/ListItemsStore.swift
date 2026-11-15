@@ -4,14 +4,14 @@ import Observation
 /// The shows on one list, newest first, with optimistic removal and undo.
 @MainActor
 @Observable
-public final class ListItemsStore {
+public final class ListItemsStore: ReadingStore {
     public private(set) var items: [ShowListItem] = [] {
         didSet { onItemsChange?(items) }
     }
     /// Told the list's shows after every change, so a summary elsewhere can follow, even after the list's page has closed.
     @ObservationIgnored public var onItemsChange: (([ShowListItem]) -> Void)?
-    public private(set) var phase: LoadPhase = .idle
-    public private(set) var errorMessage: String?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var errorMessage: String?
 
     public let undo: UndoSlot
 
@@ -25,15 +25,7 @@ public final class ListItemsStore {
     }
 
     public func load() async {
-        phase = .loading
-        errorMessage = nil
-        do {
-            items = try await backend.fetchItems(listID: listID)
-            phase = .loaded
-        } catch {
-            errorMessage = DataError.message(for: error)
-            phase = .failed
-        }
+        await read { items = try await backend.fetchItems(listID: listID) }
     }
 
     @discardableResult

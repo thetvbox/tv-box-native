@@ -47,13 +47,13 @@ public final class MembersModel {
             members = try await directory
         } catch {
             loadError = DataError.message(for: error)
-            if phase != .loaded { phase = .failed }
+            phase.fail()
             return
         }
         // Without follows every row would offer Follow, even to people already followed, so a first load fails instead.
         if let message = follows.errorMessage {
             loadError = message
-            if phase != .loaded { phase = .failed }
+            phase.fail()
             return
         }
         phase = .loaded

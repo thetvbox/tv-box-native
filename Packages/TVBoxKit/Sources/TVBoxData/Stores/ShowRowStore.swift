@@ -4,10 +4,10 @@ import Observation
 /// One user's rows of a kind (watchlist, dropped, started, dismissed, ratings), with optimistic changes.
 @MainActor
 @Observable
-public final class ShowRowStore<Row: TrackedShowRow> {
+public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
     public private(set) var rows: [Row] = []
-    public private(set) var phase: LoadPhase = .idle
-    public private(set) var errorMessage: String?
+    public internal(set) var phase: LoadPhase = .idle
+    public internal(set) var errorMessage: String?
 
     public let undo: UndoSlot
 
@@ -33,15 +33,7 @@ public final class ShowRowStore<Row: TrackedShowRow> {
     }
 
     public func load() async {
-        phase = .loading
-        errorMessage = nil
-        do {
-            rows = try await backend.fetch(userID: userID)
-            phase = .loaded
-        } catch {
-            errorMessage = DataError.message(for: error)
-            phase = .failed
-        }
+        await read { rows = try await backend.fetch(userID: userID) }
     }
 
     /// Adds or replaces the row for its show at the top; `undoMessage` offers to reverse the change.

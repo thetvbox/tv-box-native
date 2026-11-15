@@ -87,7 +87,7 @@ public final class ActivityModel {
             await loadGenres()
         case .failure(let error):
             loadError = DataError.message(for: error)
-            if phase != .loaded { phase = .failed }
+            phase.fail()
         }
     }
 
