@@ -54,6 +54,7 @@ struct ShowDetailView: View {
             titleShown = shown
         }
         .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
+        .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
         .task {
             guard model.phase == .idle else { return }
             await model.load()

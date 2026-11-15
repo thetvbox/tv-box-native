@@ -2,9 +2,12 @@ import Foundation
 import TVBoxData
 
 extension HomeModel {
-    /// Marks a show's waiting episode watched, with an undo, then moves its card on to the episode after.
-    public func markNextWatched(showID: Int, on date: WatchDate = .now) async {
-        guard let card = cards.first(where: { $0.id == showID }), let episode = card.readyEpisode, let show = card.show else { return }
+    /// Marks a show's waiting episode watched, with an undo, and moves its card on to the next; false if it couldn't.
+    @discardableResult
+    public func markNextWatched(showID: Int, on date: WatchDate = .now) async -> Bool {
+        guard let card = cards.first(where: { $0.id == showID }), let episode = card.readyEpisode, let show = card.show else {
+            return false
+        }
         let message = String(
             localized: "Marked \(show.name) S\(episode.seasonNumber) E\(episode.episodeNumber) watched",
             bundle: .module
@@ -19,11 +22,12 @@ extension HomeModel {
         )
         guard succeeded else {
             report(library.watched.errorMessage)
-            return
+            return false
         }
         markedCount += 1
         await library.resumeWatching(showID: showID, joiningUndo: library.undo.current?.id)
         await enrich()
+        return true
     }
 
     /// Takes a show out of Now Watching until the member watches more of it, with an undo.

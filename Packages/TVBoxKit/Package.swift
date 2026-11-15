@@ -1,13 +1,18 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// Concurrency settings shared by every module.
-let moduleSettings: [SwiftSetting] = [
-    .defaultIsolation(MainActor.self),
+// Concurrency features shared by every module.
+let concurrencyFeatures: [SwiftSetting] = [
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
     .enableUpcomingFeature("InferIsolatedConformances"),
     .enableUpcomingFeature("MemberImportVisibility")
 ]
+
+// Modules run on the main actor unless they say otherwise.
+let moduleSettings: [SwiftSetting] = [.defaultIsolation(MainActor.self)] + concurrencyFeatures
+
+// App Intents' property wrappers can't be nonisolated, so the intents module keeps Swift's nonisolated default.
+let intentsSettings = concurrencyFeatures
 
 let supabase = Target.Dependency.product(name: "Supabase", package: "supabase-swift")
 
@@ -29,7 +34,8 @@ let package = Package(
         .library(name: "TVBoxProfile", targets: ["TVBoxProfile"]),
         .library(name: "TVBoxSocial", targets: ["TVBoxSocial"]),
         .library(name: "TVBoxActivity", targets: ["TVBoxActivity"]),
-        .library(name: "TVBoxRecap", targets: ["TVBoxRecap"])
+        .library(name: "TVBoxRecap", targets: ["TVBoxRecap"]),
+        .library(name: "TVBoxIntents", targets: ["TVBoxIntents"])
     ],
     dependencies: [
         .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.3")
@@ -68,7 +74,12 @@ let package = Package(
             swiftSettings: moduleSettings
         ),
         .target(name: "TVBoxSearch", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
-        .target(name: "TVBoxHome", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(
+            name: "TVBoxHome",
+            dependencies: ["TVBoxData", "TVBoxIntents"],
+            resources: [.process("Resources")],
+            swiftSettings: moduleSettings
+        ),
         .target(
             name: "TVBoxProfile",
             dependencies: ["TVBoxData", "TVBoxRecap"],
@@ -78,6 +89,7 @@ let package = Package(
         .target(name: "TVBoxSocial", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxActivity", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxRecap", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
+        .target(name: "TVBoxIntents", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: intentsSettings),
         .target(
             name: "TVBoxShowDetail",
             dependencies: ["TVBoxCore", "TVBoxData"],
@@ -96,11 +108,12 @@ let package = Package(
         .testTarget(name: "TVBoxNotificationsTests", dependencies: ["TVBoxNotifications", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSearchTests", dependencies: ["TVBoxSearch", "TVBoxData", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxHomeTests", dependencies: ["TVBoxHome", "TVBoxData", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxHomeTests", dependencies: ["TVBoxHome", "TVBoxIntents", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxProfileTests", dependencies: ["TVBoxProfile", "TVBoxRecap", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSocialTests", dependencies: ["TVBoxSocial", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxActivityTests", dependencies: ["TVBoxActivity", "TVBoxData", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxRecapTests", dependencies: ["TVBoxRecap", "TVBoxData", "TVBoxTestSupport"])
+        .testTarget(name: "TVBoxRecapTests", dependencies: ["TVBoxRecap", "TVBoxData", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxIntentsTests", dependencies: ["TVBoxIntents", "TVBoxData"])
     ],
     swiftLanguageModes: [.v6]
 )

@@ -3,6 +3,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxCore
 import TVBoxData
+import TVBoxIntents
 import TVBoxNotifications
 import TVBoxSocial
 import UIKit
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        WatchNextRegistry.register(AppWatchNext(environment: environment))
         // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and each test spends no time waiting on them.
         if environment.isOffline { UIView.setAnimationsEnabled(false) }
         return true

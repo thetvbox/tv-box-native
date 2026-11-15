@@ -2,6 +2,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxCore
 import TVBoxData
+import TVBoxIntents
 import TVBoxNotifications
 import TVBoxOnboarding
 import TVBoxShell
@@ -17,6 +18,7 @@ struct AppEnvironment {
     let data: DataServices
     let routes: AppRoutes
     let images: ImagePipeline
+    let glance: GlanceSync
     /// True in UI tests: sign-in offers no saved passkey, and welcome backgrounds hold still so audits measure a steady screen.
     let isOffline: Bool
 
@@ -37,6 +39,7 @@ struct AppEnvironment {
         notifications: NotificationsModel,
         push: PushModel,
         data: DataServices,
+        glance: GlanceSync,
         isOffline: Bool
     ) {
         self.authModel = authModel
@@ -46,6 +49,7 @@ struct AppEnvironment {
         self.notifications = notifications
         self.push = push
         self.data = data
+        self.glance = glance
         self.isOffline = isOffline
         routes = AppRoutes()
         images = ImagePipeline()
@@ -76,6 +80,7 @@ struct AppEnvironment {
                 defaults: defaults
             ),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
+            glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
             isOffline: true
         )
     }
@@ -112,6 +117,7 @@ struct AppEnvironment {
                     groupChanges: SupabaseGroupChangesBackend(client: client)
                 )
             ),
+            glance: GlanceSync(publisher: .live),
             isOffline: false
         )
     }

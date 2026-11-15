@@ -105,6 +105,7 @@ struct RootView: View {
             environment.routes.searchQuery = ""
             environment.routes.searchTokens = []
             await environment.notifications.reset()
+            await environment.glance.signedOut()
         }
     }
 }

@@ -26,7 +26,7 @@ struct SearchPosterMenu: View {
                 }
             }
         }
-        if let link = ShowDetailConstants.shareURL(showID: show.id) {
+        if let link = WebLink.show(show.id) {
             ShareLink(item: link, subject: Text(verbatim: show.name)) {
                 Label("Share", systemImage: SearchViewConstants.Symbol.share)
             }

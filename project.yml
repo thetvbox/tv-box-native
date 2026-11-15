@@ -57,6 +57,16 @@ targets:
         product: TVBoxActivity
       - package: TVBoxKit
         product: TVBoxRecap
+      - package: TVBoxKit
+        product: TVBoxIntents
+      - target: TVBoxWidgets
+    info:
+      path: Config/App-Info.plist
+      properties:
+        NSUserActivityTypes: [com.thetvbox.ios.show]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.thetvbox.ios
+            CFBundleURLSchemes: [tvbox]
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -75,6 +85,32 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
         REGISTER_APP_GROUPS: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+
+  TVBoxWidgets:
+    type: app-extension
+    supportedDestinations: [iOS]
+    sources:
+      - path: TVBoxWidgets
+        type: syncedFolder
+    dependencies:
+      - package: TVBoxKit
+        product: TVBoxIntents
+      - package: TVBoxKit
+        product: TVBoxData
+    info:
+      path: Config/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: TV Box
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: TVBoxWidgets/TVBoxWidgets.entitlements
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.widgets
+        SKIP_INSTALL: YES
 
   tv-box-nativeUITests:
     type: bundle.ui-testing
