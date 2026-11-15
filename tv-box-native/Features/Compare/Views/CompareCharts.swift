@@ -16,6 +16,22 @@ private struct ComparedPeople {
 
     var domain: [String] { [you, them] }
     var colors: [Color] { [Palette.accent, Palette.companion] }
+
+    /// The charts' legend in the app's readable grey, since Charts draws its own too faint for small text.
+    var legend: some View {
+        HStack(spacing: Metrics.spacingMedium) {
+            ForEach(Array(zip(domain, colors)), id: \.0) { name, color in
+                Label {
+                    Text(name)
+                } icon: {
+                    Circle().fill(color)
+                        .frame(width: CompareViewConstants.legendDot, height: CompareViewConstants.legendDot)
+                }
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(Palette.secondaryText)
+    }
 }
 
 /// Each member's ratings at every half star as a share of everything they rated, side by side: yours, then theirs.
@@ -47,7 +63,7 @@ struct RatingsSideBySideChart: View {
         }
         .chartYAxis(.hidden)
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
-        .chartLegend(position: .top, alignment: .leading)
+        .chartLegend(position: .top, alignment: .leading) { people.legend }
         .frame(height: CompareViewConstants.chartHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("How you rate"))
@@ -184,7 +200,7 @@ struct GenreSection: View {
             }
         }
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
-        .chartLegend(position: .top, alignment: .leading)
+        .chartLegend(position: .top, alignment: .leading) { people.legend }
         .frame(height: CompareViewConstants.genreRowHeight * CGFloat(model.genres.count))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Genres"))

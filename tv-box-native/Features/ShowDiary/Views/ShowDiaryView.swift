@@ -42,6 +42,14 @@ struct ShowDiaryView: View {
         }
     }
 
+    /// One Text with the icon inline, so the date wraps under it at the largest sizes instead of clipping beside it.
+    private func rewatchLine(_ rewatch: ShowRewatch) -> some View {
+        let date = Text(rewatch.rewatchedAt, format: .dateTime.month(.wide).day().year())
+        let icon = Text(Image(systemName: ShowDiaryViewConstants.Symbol.rewatch)).foregroundStyle(Palette.accent)
+        return Text("\(icon) Rewatched \(date)")
+            .accessibilityLabel(Text("Rewatched \(date)"))
+    }
+
     private func diary(_ model: ShowDiaryModel) -> some View {
         List {
             Section {
@@ -60,12 +68,7 @@ struct ShowDiaryView: View {
             if !model.rewatches.isEmpty {
                 Section {
                     ForEach(model.rewatches) { rewatch in
-                        Label {
-                            Text("Rewatched \(rewatch.rewatchedAt, format: .dateTime.month(.wide).day().year())")
-                        } icon: {
-                            Image(systemName: ShowDiaryViewConstants.Symbol.rewatch)
-                                .foregroundStyle(Palette.accent)
-                        }
+                        rewatchLine(rewatch)
                     }
                 } header: {
                     SectionTitle("Rewatches")
