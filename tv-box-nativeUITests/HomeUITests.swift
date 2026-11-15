@@ -1,12 +1,6 @@
 import XCTest
 
 final class HomeUITests: XCTestCase {
-    private enum Show {
-        static let bear = 136_315
-        static let shogun = 126_308
-        static let severance = 95_396
-    }
-
     override func setUp() async throws {
         continueAfterFailure = false
     }
@@ -15,7 +9,7 @@ final class HomeUITests: XCTestCase {
     private func launchWatching(_ extraArguments: [String] = []) -> XCUIApplication {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: extraArguments)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Show.bear)].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -28,23 +22,23 @@ final class HomeUITests: XCTestCase {
     func testEachShowInProgressShowsItsNextEpisode() {
         let app = launchWatching()
 
-        XCTAssertTrue(card(app, Show.bear).label.contains("Season 1, Episode 4"))
-        XCTAssertTrue(card(app, Show.bear).label.contains("New Episode"))
-        XCTAssertTrue(card(app, Show.shogun).appears(timeout: UITimeout.element))
-        XCTAssertTrue(card(app, Show.shogun).label.contains("Season 1, Episode 1"))
-        XCTAssertTrue(card(app, Show.severance).label.contains("airs"))
+        XCTAssertTrue(card(app, ShowID.bear).label.contains("Season 1, Episode 4"))
+        XCTAssertTrue(card(app, ShowID.bear).label.contains("New Episode"))
+        XCTAssertTrue(card(app, ShowID.shogun).appears(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, ShowID.shogun).label.contains("Season 1, Episode 1"))
+        XCTAssertTrue(card(app, ShowID.severance).label.contains("airs"))
     }
 
     @MainActor
     func testMarkingTheNextEpisodeMovesTheCardOnAndCanBeUndone() {
         let app = launchWatching()
 
-        app.buttons[AccessibilityID.Home.markNext(Show.bear)].tap()
+        app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].tap()
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
-        XCTAssertTrue(card(app, Show.bear).waitForLabel(containing: "Season 1, Episode 5"))
+        XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
         app.buttons[AccessibilityID.Undo.button].tap()
-        XCTAssertTrue(card(app, Show.bear).waitForLabel(containing: "Season 1, Episode 4"))
+        XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 4"))
     }
 
     @MainActor
@@ -74,12 +68,12 @@ final class HomeUITests: XCTestCase {
     func testRemovingAShowFromNowWatchingCanBeUndone() {
         let app = launchWatching()
 
-        card(app, Show.bear).press(forDuration: UITimeout.longPress)
+        card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
         app.buttons["Remove from Now Watching"].tapWhenReady()
-        XCTAssertTrue(card(app, Show.bear).disappears(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
-        XCTAssertTrue(card(app, Show.bear).appears(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, ShowID.bear).appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -105,7 +99,7 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testSeeAllOpensTheWholeWatchlist() {
+    func testSeeAllOpensTheWholeWatchlistAndRemovesFromIt() {
         let app = launchWatching()
         let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
         app.scroll(to: seeAll)
@@ -113,18 +107,19 @@ final class HomeUITests: XCTestCase {
 
         let grid = app.descendants(matching: .any)[AccessibilityID.Watchlist.screen]
         XCTAssertTrue(grid.appears(timeout: UITimeout.navigation))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.exists)
+        let slowHorses = app.buttons[AccessibilityID.Watchlist.show(ShowID.slowHorses)]
+        XCTAssertTrue(slowHorses.exists)
+        slowHorses.press(forDuration: UITimeout.longPress)
+        app.buttons["Remove from Watchlist"].tapWhenReady()
+
+        XCTAssertTrue(app.element(containing: "Nothing Saved for Later").appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testAListOnHomeOpensItsPage() {
         let app = launchWatching()
-        let lists = app.scrollViews[AccessibilityID.Home.lists]
-        app.scroll(toExisting: lists)
 
-        let weekend = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Weekend Binges")).firstMatch
-        app.scroll(to: weekend)
-        weekend.tap()
+        app.openHomeList("Weekend Binges")
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.navigation))
     }

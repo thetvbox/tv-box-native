@@ -132,7 +132,7 @@ final class ShowDetailUITests: XCTestCase {
     }
 
     @MainActor
-    func testPickingWhereItStreamsSetsItForTheGroup() {
+    func testPickingWhereItStreamsSetsItForTheGroupUntilTMDBsAnswerIsBack() {
         let app = launchOnSeverance()
         let change = app.buttons[AccessibilityID.ShowDetail.streaming]
         app.scroll(to: change)
@@ -143,6 +143,10 @@ final class ShowDetailUITests: XCTestCase {
         app.buttons["Netflix"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Streaming on Netflix").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Set by your group").exists)
+        change.tap()
+        app.buttons["Use TMDB's Answer"].tapWhenReady()
+
+        XCTAssertTrue(app.element(containing: "Streaming on Apple TV+").appears(timeout: UITimeout.element))
     }
 
     @MainActor

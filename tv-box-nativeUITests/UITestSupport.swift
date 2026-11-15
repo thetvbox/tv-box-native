@@ -60,6 +60,11 @@ enum UILaunch {
 
     @MainActor
     static func failing(_ calls: String..., times: Int = 1) -> XCUIApplication {
+        failing(calls, times: times)
+    }
+
+    @MainActor
+    static func failing(_ calls: [String], times: Int = 1) -> XCUIApplication {
         let repeated = calls.flatMap { Array(repeating: [failArgument, $0], count: times) }
         return app(scenario: Scenario.watching, extraArguments: repeated.flatMap(\.self))
     }
@@ -93,10 +98,18 @@ enum UILaunch {
     }
 }
 
+enum ShowID {
+    static let bear = 136_315
+    static let shogun = 126_308
+    static let severance = 95_396
+    static let slowHorses = 95_480
+    static let andor = 83_867
+}
+
 enum Fault {
     static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
     static let adaID = "00000000-0000-4000-8000-00000000ADA0"
-    static let andorID = "83867"
+    static let andorID = String(ShowID.andor)
     static let account = "resolveAccount()"
     static let home = "fetchShowSummaries(userID:)"
     static let markWatched = "upsert(_:)"
@@ -112,6 +125,9 @@ enum Fault {
     static let andor = "showDetail(id:)" + andorID
     static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
     static let notifications = "fetchRecent(userID:limit:)Notifications"
+    static let showProgress = "fetch(userID:showID:limit:)"
+    static let services = "allTvProviders(region:)"
+    static let listMembership = "fetchMembership(userID:showID:)"
 }
 
 extension XCUIApplication {
@@ -196,11 +212,28 @@ extension XCUIApplication {
 
     @MainActor
     func isUncovered(_ element: XCUIElement) -> Bool {
-        guard element.exists, element.isHittable else { return false }
+        guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
         let toast = otherElements[AccessibilityID.Undo.toast]
         let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
         return element.frame.maxY <= (toast.exists ? min(barTop, toast.frame.minY) : barTop)
+    }
+
+    @MainActor
+    func openHomeList(_ name: String) {
+        let lists = scrollViews[AccessibilityID.Home.lists]
+        scroll(toExisting: lists)
+        let list = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        scroll(to: list)
+        list.tap()
+    }
+
+    @MainActor
+    func openProfileList(_ name: String) {
+        showSection("Lists")
+        let list = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        scroll(to: list)
+        list.tap()
     }
 
     @MainActor

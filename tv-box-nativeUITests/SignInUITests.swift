@@ -16,8 +16,9 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testSignInOffersAppleAPasskeyAndEmail() {
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
+    func testSignInOffersAppleAPasskeyThatSaysWhyItFailedAndEmail() {
+        app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.email].exists)
         openEmail()
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.navigation))
@@ -59,12 +60,17 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testAWrongEmailCodeShowsAnError() {
+    func testAWrongEmailCodeShowsAnErrorUntilANewCodeOrEmailIsAskedFor() {
         openEmail()
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.wrongCode)
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
+
+        app.buttons["Resend Code"].tapWhenReady()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].disappears(timeout: UITimeout.element))
+        app.buttons["Use a Different Email"].tapWhenReady()
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.element))
     }
 
     @MainActor

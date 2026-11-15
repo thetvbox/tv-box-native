@@ -8,10 +8,7 @@ final class ListDetailUITests: XCTestCase {
     @MainActor
     private func openList() -> XCUIApplication {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.showSection("Lists")
-        let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch
-        app.scroll(to: list)
-        list.tap()
+        app.openProfileList("Weekend Binges")
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
         return app
     }

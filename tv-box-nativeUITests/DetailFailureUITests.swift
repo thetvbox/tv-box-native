@@ -26,12 +26,8 @@ final class DetailFailureUITests: XCTestCase {
     func testAListRetriesAfterAFailedLoad() {
         let app = UILaunch.failing(Fault.listDetail, times: 2)
         app.waitForHome()
-        let lists = app.scrollViews[AccessibilityID.Home.lists]
-        app.scroll(toExisting: lists)
-        let weekend = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Weekend Binges")).firstMatch
-        app.scroll(to: weekend)
 
-        weekend.tap()
+        app.openHomeList("Weekend Binges")
         app.retry(AccessibilityID.ListDetail.retry)
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))

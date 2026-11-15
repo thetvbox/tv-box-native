@@ -1,0 +1,40 @@
+import XCTest
+
+final class ShowDetailFailureUITests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launchOnSeverance(failing calls: String..., scenario: String = UILaunch.Scenario.watching) -> XCUIApplication {
+        let app = UILaunch.app(scenario: scenario, extraArguments: calls.flatMap { [UILaunch.failArgument, $0] })
+        app.waitForHome()
+        app.openShow()
+        return app
+    }
+
+    @MainActor
+    func testProgressThatFailsToLoadSaysSoWhileTheRestShowsAndRetries() {
+        let app = launchOnSeverance(failing: Fault.showProgress, scenario: UILaunch.Scenario.ready)
+
+        app.retry(AccessibilityID.ShowDetail.retryParts)
+
+        XCTAssertTrue(app.staticTexts[AccessibilityID.ShowDetail.progress].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testTheServiceAndListSheetsSayWhyTheyCouldNotLoadAndRetry() {
+        let app = launchOnSeverance(failing: Fault.services, Fault.services, Fault.listMembership)
+        let change = app.buttons[AccessibilityID.ShowDetail.streaming]
+        app.scroll(to: change)
+
+        change.tap()
+        app.retry(AccessibilityID.ShowDetail.retryProviders)
+        XCTAssertTrue(app.buttons["Netflix"].appears(timeout: UITimeout.element))
+        app.buttons["Close"].tap()
+        app.buttons[AccessibilityID.ShowDetail.lists].tapWhenReady()
+        app.retry(AccessibilityID.ShowDetail.retryLists)
+
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch.exists)
+    }
+}

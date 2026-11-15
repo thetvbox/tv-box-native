@@ -49,10 +49,7 @@ final class SocialAuditUITests: XCTestCase {
     @MainActor
     func testAListPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.showSection("Lists")
-        let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch
-        app.scroll(to: list)
-        list.tap()
+        app.openProfileList("Weekend Binges")
         XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears(timeout: UITimeout.element))
         try audit(app)
     }

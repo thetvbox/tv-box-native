@@ -16,13 +16,21 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheHeaderCountsFollowersAndTheStatsCountRatings() {
+    func testTheHeaderCountsFollowersAndPickingARatingListsItsShows() {
         let app = openProfile()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
         XCTAssertTrue(app.staticTexts["Shows Rated"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.ratings].appears(timeout: UITimeout.element))
+        let chart = app.descendants(matching: .any)[AccessibilityID.Profile.ratings].firstMatch
+        app.scroll(to: chart)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(app.element(containing: " show at ").appears(timeout: UITimeout.element))
+        let poster = app.buttons.matching(NSPredicate(format: "label IN %@", ["Andor", "Severance"])).firstMatch
+        XCTAssertTrue(poster.appears(timeout: UITimeout.element))
+        poster.tap()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -69,7 +77,7 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testANewListIsNamedInAnAlert() {
+    func testANewListIsNamedInAnAlertAndStartsEmpty() {
         let app = openProfile()
         app.showSection("Lists")
 
@@ -77,8 +85,11 @@ final class ProfileUITests: XCTestCase {
         let alert = app.alerts["New List"]
         alert.textFields.firstMatch.tapAndType("Comfort Shows")
         alert.buttons["Create"].tap()
+        let list = row(app, startingWith: "Comfort Shows")
+        XCTAssertTrue(list.appears(timeout: UITimeout.element))
+        list.tap()
 
-        XCTAssertTrue(row(app, startingWith: "Comfort Shows").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "No Shows Yet").appears(timeout: UITimeout.element))
     }
 
     @MainActor

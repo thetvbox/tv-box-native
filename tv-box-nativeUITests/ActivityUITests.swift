@@ -90,7 +90,7 @@ final class ActivityUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)
 
         app.buttons["Following"].tapWhenReady()
-        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
+        app.buttons["Find People"].tapWhenReady()
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Members.screen].appears(timeout: UITimeout.element))
     }

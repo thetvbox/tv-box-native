@@ -34,7 +34,7 @@ final class MemberProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheirShowsOpenTheirDiaryOfTheShow() {
+    func testTheirShowsOpenTheirDiaryOfTheShowWithItsRewatches() {
         let app = UILaunch.adasProfile()
         let andor = row(app, startingWith: "Andor")
         app.scroll(to: andor)
@@ -43,6 +43,7 @@ final class MemberProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Rewatched").exists)
         app.buttons[AccessibilityID.ShowDiary.openShow].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
