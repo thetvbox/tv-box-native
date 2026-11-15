@@ -37,8 +37,7 @@ struct ShowDetailView: View {
             case .failed:
                 failure.detailRow()
             default:
-                ProgressView()
-                    .controlSize(.large)
+                LoadingIndicator()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Metrics.spacingLarge)
                     .detailRow()

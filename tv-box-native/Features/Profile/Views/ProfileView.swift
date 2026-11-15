@@ -51,16 +51,8 @@ struct ProfileView: View {
         .undoToast(model.undo)
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.phase {
-        case .loaded:
-            loaded
-        case .failed:
-            failure
-        default:
-            ProgressView()
-                .controlSize(.large)
-        }
+    private var content: some View {
+        PhasedContent(phase: model.phase, failure: failure) { loaded }
     }
 
     private var loaded: some View {

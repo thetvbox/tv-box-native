@@ -60,15 +60,8 @@ struct HomeView: View {
         .undoToast(model.undo)
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.phase {
-        case .loaded:
-            loaded
-        case .failed:
-            failure
-        default:
-            NowWatchingPlaceholder()
-        }
+    private var content: some View {
+        PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { NowWatchingPlaceholder() }
     }
 
     private var loaded: some View {

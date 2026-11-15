@@ -65,8 +65,7 @@ struct MemberProfileView: View {
                 await load()
             }
         } else {
-            ProgressView()
-                .controlSize(.large)
+            LoadingIndicator()
         }
     }
 

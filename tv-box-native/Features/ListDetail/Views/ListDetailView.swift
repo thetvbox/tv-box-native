@@ -49,8 +49,7 @@ struct ListDetailView: View {
                 await model.load()
             }
         } else {
-            ProgressView()
-                .controlSize(.large)
+            LoadingIndicator()
         }
     }
 

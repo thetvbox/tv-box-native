@@ -194,8 +194,7 @@ struct SearchView: View {
     }
 
     private var loading: some View {
-        ProgressView()
-            .controlSize(.large)
+        LoadingIndicator()
             .frame(maxWidth: .infinity)
             .padding(.top, Metrics.spacingScreenTop)
     }

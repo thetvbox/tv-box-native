@@ -39,17 +39,11 @@ struct ActivityView: View {
         .undoToast(model.undo)
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.phase {
-        case .loaded:
-            loaded
-        case .failed:
-            LoadFailureView(title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
-                await model.load()
-            }
-        default:
-            ActivityPlaceholder()
+    private var content: some View {
+        let failure = LoadFailureView(title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
+            await model.load()
         }
+        return PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { ActivityPlaceholder() }
     }
 
     @ViewBuilder private var loaded: some View {
@@ -132,7 +126,8 @@ struct ActivityView: View {
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle(fitsSegments: true)
+        .adaptivePickerStyle()
+        .fixedSize()
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }

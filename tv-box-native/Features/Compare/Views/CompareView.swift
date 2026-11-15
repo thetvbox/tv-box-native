@@ -37,8 +37,7 @@ struct CompareView: View {
                 await model.load()
             }
         } else {
-            ProgressView()
-                .controlSize(.large)
+            LoadingIndicator()
         }
     }
 

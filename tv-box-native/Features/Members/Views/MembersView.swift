@@ -16,22 +16,17 @@ struct MembersView: View {
             .task { await model.load() }
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.phase {
-        case .loaded:
+    private var content: some View {
+        let failure = LoadFailureView(title: "Couldn't Load Members", message: model.loadError, retryID: AccessibilityID.Members.retry) {
+            await model.load()
+        }
+        return PhasedContent(phase: model.phase, failure: failure) {
             let sections = model.sections(matching: query)
             if sections.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
                 list(sections)
             }
-        case .failed:
-            LoadFailureView(title: "Couldn't Load Members", message: model.loadError, retryID: AccessibilityID.Members.retry) {
-                await model.load()
-            }
-        default:
-            ProgressView()
-                .controlSize(.large)
         }
     }
 

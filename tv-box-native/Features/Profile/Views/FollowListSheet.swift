@@ -36,8 +36,7 @@ struct FollowListSheet: View {
 
     @ViewBuilder private var content: some View {
         if members.phase != .loaded {
-            ProgressView()
-                .controlSize(.large)
+            LoadingIndicator()
         } else if people.isEmpty {
             ContentUnavailableView(
                 list == .followers ? "No Followers Yet" : "Not Following Anyone",
