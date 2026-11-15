@@ -1,13 +1,10 @@
 import Foundation
 
-/// Grid, drift, and timing of the welcome screens' moving background.
-nonisolated enum WelcomeMotion {
+/// Grid, drift, and timing of the drifting mesh backgrounds.
+nonisolated enum MeshMotion {
     static let columns = 3
     static let rows = 3
     static let drift: Float = 0.08
-    static let glowHeight = 0.6
-    /// At accessibility text sizes the hero's text grows into the top of the screen, so the glow stays above it.
-    static let compactGlowHeight = 0.3
     static let speed = 0.25
     static let phaseStep = 1.3
     static let framesPerSecond = 30.0
@@ -28,9 +25,19 @@ nonisolated enum WelcomeMotion {
 
     /// Color set names in the design system's asset catalog.
     enum Asset {
-        static let base = "WelcomeBase"
-        static let blue = "WelcomeGlowBlue"
-        static let violet = "WelcomeGlowViolet"
-        static let teal = "WelcomeGlowTeal"
+        static let base = "MeshBase"
+        static let blue = "GlowBlue"
+        static let violet = "GlowViolet"
+        static let teal = "GlowTeal"
+        static let pink = "GlowPink"
+        static let amber = "GlowAmber"
+        static let mint = "GlowMint"
     }
+}
+
+/// How far down the welcome screens' glow reaches.
+nonisolated enum WelcomeGlow {
+    static let height = 0.6
+    /// At accessibility text sizes the hero's text grows into the top of the screen, so the glow stays above it.
+    static let compactHeight = 0.3
 }
