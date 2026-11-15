@@ -209,6 +209,19 @@ Deno.test('send-apns sends nothing when the phones cannot be looked up', async (
   })
 })
 
+Deno.test('send-apns badges nothing when the unseen count cannot be read', async () => {
+  await withNotification(async (id, recipientId) => {
+    const { error } = await admin.from('apns_devices').insert({ token: 'f'.repeat(64), user_id: recipientId, environment: 'sandbox' })
+    assert(!error, error?.message)
+    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+      await withFetch(failing('HEAD', '/rest/v1/notifications'), async () => {
+        assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 0 })
+      })
+      assertEquals((await pushes[0].json()).aps.badge, 0)
+    })
+  })
+})
+
 Deno.test('send-apns sends nothing to a member without phones', async () => {
   await withNotification(async (id) => {
     await withApple(() => new Response(null, { status: 200 }), async (pushes) => {

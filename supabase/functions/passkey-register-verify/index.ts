@@ -41,7 +41,8 @@ servePost(async (req) => {
     console.error('Registration verification threw', err)
     return jsonResponse({ error: REGISTRATION_FAILED }, 400)
   }
-  if (!verification.verified || !verification.registrationInfo) return jsonResponse({ error: REGISTRATION_FAILED }, 400)
+  // The library adds registrationInfo only to a verified registration.
+  if (!verification.registrationInfo) return jsonResponse({ error: REGISTRATION_FAILED }, 400)
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
   const { error } = await admin.from('webauthn_credentials').insert({

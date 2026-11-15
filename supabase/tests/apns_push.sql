@@ -110,4 +110,44 @@ begin
   raise notice 'PASS a notification inserts cleanly without send_apns_url';
 end $$;
 
+-- With the Edge Functions' URLs in the Vault, a new notification queues a request carrying only its id to the web push
+-- function, and to send-apns when the recipient has an iPhone; one already pushed queues nothing.
+delete from vault.secrets where name in ('send_apns_url', 'send_push_url');
+select vault.create_secret('https://push.test/send-apns', 'send_apns_url');
+select vault.create_secret('https://push.test/send-push', 'send_push_url');
+
+create or replace function pg_temp.queued(address text, notification uuid) returns int language sql as $$
+  select count(*)::int from net.http_request_queue
+  where url = address and convert_from(body, 'UTF8')::jsonb ->> 'id' = notification::text
+$$;
+
+do $$
+declare
+  to_iphone uuid;
+  to_web uuid;
+  already uuid;
+begin
+  insert into public.notifications (user_id, actor_id, actor_username, type)
+  values ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004b2', 'apnstwo', 'follow')
+  returning id into to_iphone;
+  if pg_temp.queued('https://push.test/send-apns', to_iphone) <> 1 or pg_temp.queued('https://push.test/send-push', to_iphone) <> 1 then
+    raise exception 'FAIL a notification for a member with an iPhone was not sent to both push functions once';
+  end if;
+
+  insert into public.notifications (user_id, actor_id, actor_username, type)
+  values ('00000000-0000-0000-0000-0000000004b2', '00000000-0000-0000-0000-0000000004b1', 'apnsone', 'follow')
+  returning id into to_web;
+  if pg_temp.queued('https://push.test/send-apns', to_web) <> 0 or pg_temp.queued('https://push.test/send-push', to_web) <> 1 then
+    raise exception 'FAIL a notification for a member without an iPhone went to send-apns or missed web push';
+  end if;
+
+  insert into public.notifications (user_id, actor_id, actor_username, type, apns_pushed_at, pushed_at)
+  values ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004b2', 'apnstwo', 'follow', now(), now())
+  returning id into already;
+  if pg_temp.queued('https://push.test/send-apns', already) + pg_temp.queued('https://push.test/send-push', already) <> 0 then
+    raise exception 'FAIL a notification already pushed was sent again';
+  end if;
+  raise notice 'PASS new notifications go to the push functions in the Vault, once and only where they can arrive';
+end $$;
+
 rollback;

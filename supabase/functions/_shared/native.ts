@@ -86,13 +86,13 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
 
 /** The caller's address: Cloudflare's own cf-connecting-ip when hosted, else the first forwarded hop on the local stack. */
 export function callerAddress(req: Request): string {
-  return req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  return req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
 }
 
 /** A keyed hash of the caller's network address, used to count that caller's open sign-in challenges. */
 export async function clientKey(req: Request): Promise<string> {
   const address = callerAddress(req)
-  const secret = new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+  const secret = new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address))
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -108,7 +108,8 @@ export async function storeLoginChallenge(admin: SupabaseClient, challenge: stri
     admin.from('passkey_login_challenges').select('id', { count: 'exact', head: true }),
   ])
   if (mine.error || all.error) return 'failed'
-  if ((mine.count ?? 0) >= MAX_OPEN_LOGIN_CHALLENGES_PER_CLIENT || (all.count ?? 0) >= MAX_OPEN_LOGIN_CHALLENGES) return 'limited'
+  // Without an error, an exact head count always comes back.
+  if (mine.count! >= MAX_OPEN_LOGIN_CHALLENGES_PER_CLIENT || all.count! >= MAX_OPEN_LOGIN_CHALLENGES) return 'limited'
   const { data, error } = await admin
     .from('passkey_login_challenges')
     .insert({ challenge, client_key: client, expires_at: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString() })

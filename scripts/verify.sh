@@ -130,6 +130,17 @@ failures() {
     done
 }
 
+# Waits up to a minute for the local Edge Runtime to answer a GET with its 405, checking twice a second.
+functions_ready() {
+    local _
+    for _ in $(seq 120); do
+        [[ "$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" \
+            "$API_URL/functions/v1/delete-account")" == 405 ]] && return 0
+        sleep 0.5
+    done
+    return 1
+}
+
 backend() {
     # Homebrew keeps libpq's psql off the PATH, so use it from its own folder when it's installed that way.
     command -v brew >/dev/null && [ -x "$(brew --prefix libpq 2>/dev/null)/bin/psql" ] && PATH="$(brew --prefix libpq)/bin:$PATH"
@@ -139,13 +150,14 @@ backend() {
     supabase start -x studio,imgproxy,mailpit,logflare,vector
     supabase migration up --local
     eval "$(supabase status -o env)"
-    for sql in supabase/tests/*.sql; do
-        psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
-    done
     mkdir -p "$BUILD_DIR"
+    # The Edge Runtime boots while the SQL tests run, then the run waits only until it answers.
     supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
     trap 'kill $! 2>/dev/null' EXIT
-    sleep 20
+    for sql in supabase/tests/*.sql; do
+        psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$sql"
+    done
+    functions_ready || { cat "$BUILD_DIR/functions.log" >&2; return 1; }
     rm -rf "$BUILD_DIR/deno-coverage"
     SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
         deno test --allow-net --allow-env --allow-read=supabase/functions --coverage="$BUILD_DIR/deno-coverage" supabase/functions/tests/
