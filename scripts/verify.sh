@@ -42,7 +42,8 @@ build() {
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
-# Simulators to run UI tests on at once: one per two performance cores and per 4 GB of memory, at most 8 (UI_WORKERS overrides).
+# Simulators to run UI tests on at once: one per performance core but one, and one per 4 GB of memory, at most 8 (UI_WORKERS
+# overrides). The tests keep every core busy, so more simulators than that only make each test slower.
 ui_workers() {
     if [[ -n "${UI_WORKERS:-}" ]]; then
         echo "$UI_WORKERS"
@@ -51,7 +52,7 @@ ui_workers() {
     local cores memory workers
     cores="$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)"
     memory="$(($(sysctl -n hw.memsize) / 1073741824 / 4))"
-    workers="$((cores / 2))"
+    workers="$((cores - 1))"
     ((workers > memory)) && workers="$memory"
     ((workers > 8)) && workers=8
     ((workers < 1)) && workers=1
@@ -70,29 +71,52 @@ pretty() {
     fi
 }
 
-# Runs the UI tests in parallel; .verify/only-testing narrows the run and UI_SHARD=2/5 runs the second of five class shares.
+# Runs the UI tests on a booted pool of clones of the simulator at once, each taking a share of the classes balanced by how
+# long they last took; .verify/only-testing narrows the run and UI_SHARD=2/5 runs the second of five shares.
 ui() {
-    local bundle="$BUILD_DIR/ui.xcresult" status=0 only=() workers parallel=NO
+    local bundle="$BUILD_DIR/ui.xcresult" status=0 workers entries destinations=() pids=() parts=() selection=() n shard xctestrun
     workers="$(ui_workers)"
-    rm -rf "$bundle"
-    if [[ -s .verify/only-testing ]]; then
-        while IFS= read -r test; do [[ -n "$test" ]] && only+=("-only-testing:$test"); done < .verify/only-testing
-    elif [[ -n "${UI_SHARD:-}" ]]; then
-        while IFS= read -r test; do only+=("$test"); done < <(python3 scripts/ui-shard.py "$UI_SHARD")
-    fi
-    if ((workers > 1)); then
-        parallel=YES
-        # Xcode boots a clone of this simulator for each worker; the clones copy it, so it stays shut down.
-        xcrun simctl shutdown "$SIMULATOR_NAME" 2>/dev/null || true
+    xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
+    [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
+    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult
+    [[ -s .verify/only-testing ]] && selection+=(--only .verify/only-testing)
+    [[ -n "${UI_SHARD:-}" ]] && selection+=("$UI_SHARD")
+    # A narrowed run needs no more simulators than it has classes or tests.
+    entries="$(python3 scripts/ui-shard.py ${selection[@]+"${selection[@]}"} 1/1 | wc -l)"
+    ((workers > entries)) && workers="$((entries > 0 ? entries : 1))"
+    # A pool of clones of the main simulator kept booted between runs; each runs its share straight from the build.
+    for id in $(python3 scripts/simulator-pool.py "$SIMULATOR_NAME" "$workers"); do destinations+=("id=$id"); done
+    ((${#destinations[@]} > 0)) || { echo "No simulators to test on" >&2; return 1; }
+    echo "Running UI tests on ${#destinations[@]} simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
+    for n in $(seq 1 "${#destinations[@]}"); do
+        shard=()
+        while IFS= read -r test; do [[ -n "$test" ]] && shard+=("$test"); done < <(
+            python3 scripts/ui-shard.py --times scripts/ui-test-seconds.json --times "$BUILD_DIR/ui-test-seconds.json" ${selection[@]+"${selection[@]}"} "$n/${#destinations[@]}"
+        )
+        ((${#shard[@]} > 0)) || continue
+        parts+=("$BUILD_DIR/ui-$n.xcresult")
+        # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
+        # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it.
+        (
+            set -o pipefail
+            caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
+                -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" -enableCodeCoverage YES -parallel-testing-enabled NO \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 300 "${shard[@]}" 2>&1 | quiet | pretty
+        ) &
+        pids+=("$!")
+    done
+    for pid in "${pids[@]}"; do wait "$pid" || status=$?; done
+    for n in "${!parts[@]}"; do [[ -d "${parts[n]}" ]] || unset 'parts[n]'; done
+    parts=(${parts[@]+"${parts[@]}"})
+    ((${#parts[@]} > 0)) || { echo "No UI test results were written" >&2; return 1; }
+    # The shares stay for uicoverage, which joins their line coverage itself; the merged bundle serves everything else.
+    if ((${#parts[@]} == 1)); then
+        ditto "${parts[0]}" "$bundle"
     else
-        simulator
+        xcrun xcresulttool merge "${parts[@]}" --output-path "$bundle" >/dev/null
     fi
-    echo "Running UI tests on $workers simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
-    xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
-        -derivedDataPath "$BUILD_DIR/derived" -resultBundlePath "$bundle" -enableCodeCoverage YES \
-        -parallel-testing-enabled "$parallel" -parallel-testing-worker-count "$workers" \
-        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-        ${only[@]+"${only[@]}"} 2>&1 | quiet | pretty || status=$?
+    xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$BUILD_DIR/ui-tests.json"
+    python3 scripts/print-test-timings.py record "$BUILD_DIR/ui-tests.json"
     [ "$status" -eq 0 ] || failures
     return "$status"
 }
@@ -108,9 +132,26 @@ timings() {
     done
 }
 
-# Checks how much of the app's own code the last full UI run reached.
+# Lists the tests of the last UI run that waited on lookups of elements that weren't there, the most time lost first.
+lookups() {
+    local bundle="$BUILD_DIR/ui.xcresult" tests="$BUILD_DIR/ui-tests.json"
+    xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$tests"
+    for id in $(python3 scripts/print-test-timings.py all "$tests"); do
+        xcrun xcresulttool get test-results activities --path "$bundle" --test-id "$id" --compact |
+            python3 scripts/print-test-timings.py lookups "$id"
+    done | sort -rn
+}
+
+# Checks how much of the app's own code the last full UI run reached, joining the lines each simulator's share reached.
 uicoverage() {
-    xcrun xccov view --report --json "$BUILD_DIR/ui.xcresult" | python3 scripts/check-ui-coverage.py "$UI_COVERAGE_MIN"
+    local part archives=() n=0
+    for part in "$BUILD_DIR"/ui-[0-9]*.xcresult; do
+        n=$((n + 1))
+        xcrun xccov view --archive --json "$part" > "$BUILD_DIR/ui-lines-$n.json"
+        archives+=("$BUILD_DIR/ui-lines-$n.json")
+    done
+    xcrun xccov view --report --json "$part" > "$BUILD_DIR/ui-report.json"
+    python3 scripts/check-ui-coverage.py "$UI_COVERAGE_MIN" "$BUILD_DIR/ui-report.json" "${archives[@]}"
 }
 
 # Exports the screenshots and other attachments of the last UI test run into .verify/attachments.
@@ -183,7 +224,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | lookups | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -193,7 +234,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|lookups|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

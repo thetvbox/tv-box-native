@@ -1,5 +1,7 @@
-"""Summarizes a UI test run's timings: `summary` and `slowest` read the tests JSON, `steps` reads one test's activities."""
+"""Summarizes a UI test run's timings: `summary`, `slowest`, `all` and `record` read the tests JSON; `steps` and `lookups` read one
+test's activities."""
 import json
+import pathlib
 import sys
 from collections import defaultdict
 
@@ -43,6 +45,22 @@ def slowest(path):
         print(identifier)
 
 
+def record(path):
+    """Saves each class's seconds per test next to the tests JSON for ui-shard.py, keeping the classes this run left out."""
+    times = pathlib.Path(path).with_name("ui-test-seconds.json")
+    seconds = json.loads(times.read_text()) if times.is_file() else {}
+    ran = defaultdict(list)
+    for suite, _, duration, _ in load_cases(path):
+        ran[suite].append(duration)
+    seconds.update({suite: round(sum(durations) / len(durations), 1) for suite, durations in ran.items()})
+    times.write_text(json.dumps(seconds, indent=2, sort_keys=True))
+
+
+def every(path):
+    for _, _, _, identifier in load_cases(path):
+        print(identifier)
+
+
 def activities(node, depth=0):
     """Yields (depth, start, title) for every activity in a test's timeline."""
     for activity in node.get("activities", node.get("childActivities", [])):
@@ -67,6 +85,25 @@ def steps(test_id):
                 print(f"{at - start:7.2f}s {'  ' * depth}{title}{suffix}")
 
 
+def lookups(test_id):
+    """Prints the seconds a test spent finding elements that weren't there yet, which XCTest retries for a second or more."""
+    data = json.load(sys.stdin)
+    timeline = [step for run in data.get("testRuns", [data])[:1] for step in activities(run)]
+    lost, misses, index = 0.0, 0, 0
+    while index < len(timeline):
+        _, start, title = timeline[index]
+        after = index + 1
+        while after < len(timeline) and "(retry" in timeline[after][2]:
+            after += 1
+        if after > index + 1 and title.startswith("Find"):
+            end = timeline[after][1] if after < len(timeline) else timeline[after - 1][1]
+            lost += end - start
+            misses += 1
+        index = after
+    if misses:
+        print(f"{lost:7.1f}s {misses:3d} missed lookups  {test_id}")
+
+
 if __name__ == "__main__":
     command, argument = sys.argv[1], sys.argv[2]
-    {"summary": summary, "slowest": slowest, "steps": steps}[command](argument)
+    {"summary": summary, "slowest": slowest, "record": record, "all": every, "steps": steps, "lookups": lookups}[command](argument)

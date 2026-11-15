@@ -20,10 +20,12 @@ final class RecapAuditUITests: XCTestCase {
     private func auditPages(of app: XCUIApplication, every swipes: Int, skipping skipped: XCUIAccessibilityAuditType = []) throws {
         try audit(app, skipping: skipped)
         let startOver = app.buttons[AccessibilityID.Recap.startOver]
-        for swipe in 1...UITimeout.swipes * 2 where !startOver.isHittable {
+        // Asking a missing element whether it's hittable makes XCTest look for it again for seconds, so check it exists first.
+        let reachedTheEnd = { startOver.exists && startOver.isHittable }
+        for swipe in 1...UITimeout.swipes * 2 where !reachedTheEnd() {
             app.swipeUp()
-            if swipe.isMultiple(of: swipes) || startOver.isHittable { try audit(app, skipping: skipped) }
+            if swipe.isMultiple(of: swipes) || reachedTheEnd() { try audit(app, skipping: skipped) }
         }
-        XCTAssertTrue(startOver.isHittable)
+        XCTAssertTrue(reachedTheEnd())
     }
 }

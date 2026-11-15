@@ -19,10 +19,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        WatchNextRegistry.register(AppWatchNext(environment: environment))
         UNUserNotificationCenter.current().setNotificationCategories(PushCategory.all)
-        // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and each test spends no time waiting on them.
-        if environment.isOffline { UIView.setAnimationsEnabled(false) }
+        if environment.isOffline {
+            // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and no test waits on them.
+            UIView.setAnimationsEnabled(false)
+        } else {
+            // UI tests leave Siri, Spotlight, and the widgets unanswered, so the system asking for the shows never reloads Home mid-test.
+            WatchNextRegistry.register(AppWatchNext(environment: environment))
+        }
         return true
     }
 

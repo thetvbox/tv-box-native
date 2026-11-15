@@ -241,9 +241,10 @@ extension XCUIApplication {
     func isUncovered(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
-        let toast = otherElements[AccessibilityID.Undo.toast]
         let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
-        return element.frame.maxY <= (toast.exists ? min(barTop, toast.frame.minY) : barTop)
+        // A snapshot rather than exists-then-frame: the undo toast can leave between the two, and its frame would then fail the test.
+        let toastTop = (try? otherElements[AccessibilityID.Undo.toast].snapshot())?.frame.minY ?? barTop
+        return element.frame.maxY <= min(barTop, toastTop)
     }
 
     @MainActor
