@@ -79,11 +79,7 @@ final class HomeHarness {
         }
     }
 
-    static let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }()
+    static let calendar = Calendar.utc
 
     static let severanceShow = TmdbFixtures.showDetail(
         id: severance,

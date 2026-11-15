@@ -4,11 +4,7 @@ import TVBoxData
 import TVBoxTestSupport
 
 struct DiaryBuilderTests {
-    private let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }()
+    private let calendar = Calendar.utc
 
     private func entries(
         ratings: [ShowRating] = [],

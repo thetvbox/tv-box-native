@@ -1,13 +1,10 @@
 import Foundation
 import Testing
+import TVBoxTestSupport
 @testable import TVBoxNotifications
 
 struct NotificationDayTests {
-    private let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }()
+    private let calendar = Calendar.utc
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func notification(hoursAgo: Double) -> AppNotification {

@@ -4,11 +4,7 @@ import TVBoxData
 import TVBoxTestSupport
 
 struct UpNextTests {
-    private let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }()
+    private let calendar = Calendar.utc
 
     private var now: Date {
         calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 13)) ?? .now
