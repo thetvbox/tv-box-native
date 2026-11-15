@@ -1,9 +1,17 @@
-"""Checks the app's line coverage from UI tests: argv is the minimum, one share's xccov report, then every share's archive."""
+"""Checks the app's line coverage from a UI test run and lists every line no test reached.
+
+Usage: check-ui-coverage.py <minimum %> <merged .profdata> <binary> [<binary> ...]
+The run's shares each leave a coverage profile; verify.sh merges them with llvm-profdata, so a line counts as reached when
+any simulator's share reached it. xcresulttool's own merge of result bundles drops lines, so it isn't used here.
+"""
 import json
+import pathlib
+import re
+import subprocess
 import sys
 from collections import defaultdict
 
-APP_SOURCES = ("/tv-box-native/tv-box-native/", "/Sources/TVBoxDesignSystem/")
+APP_SOURCES = (pathlib.Path("tv-box-native"), pathlib.Path("Packages/TVBoxKit/Sources/TVBoxDesignSystem"))
 PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
@@ -16,35 +24,61 @@ DEVICE_ONLY_FILES = (
     "Features/Notifications/SystemRemoteRegistrar.swift",
     "Features/Shell/LocalDeviceAuthenticator.swift",
 )
+# Code only the device runs: the live services, system callbacks, and system sheets a UI test can't answer.
 DEVICE_ONLY_FUNCTIONS = (
     "AppEnvironment.live",
     "DataServices.live",
-    "NotificationLink.init(payload:)",
-    "ShowHandoff.route(from:)",
-    "AppRoutes.continueHandoff(_:)",
-    "AppRoutes.openNotifications(at:)",
+    "NotificationLink.init(payload:",
+    "ShowHandoff.route(from:",
+    "AppRoutes.continueHandoff(",
+    "AppRoutes.openNotifications(at:",
     "SignInView.signInWithAppleButton",
+    "SignInView.offerSavedPasskey",
+    "TVBoxAppIntents.includedPackages",
 )
 
 
-def covered_lines(archives):
-    """Every executable line per file, and the lines any share of the run reached; xcresulttool's own merge loses lines."""
-    executable, reached = defaultdict(set), defaultdict(set)
-    for path in archives:
-        with open(path) as file:
-            for name, lines in json.load(file).items():
-                for line in lines:
-                    if line.get("isExecutable"):
-                        executable[name].add(line["line"])
-                        if line.get("executionCount", 0) > 0:
-                            reached[name].add(line["line"])
-    return executable, reached
+def llvm_cov(arguments, binaries, sources):
+    objects = [binaries[0]] + [argument for binary in binaries[1:] for argument in ("-object", binary)]
+    command = ["xcrun", "llvm-cov", "export", *arguments, *objects, *map(str, sources)]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
 
-def function_lines(function, executable):
-    """Roughly a function's lines: the first of its executable-line count from where it starts, nested closures included."""
-    after = sorted(line for line in executable if line >= function["lineNumber"])
-    return after[: function["executableLines"]]
+def line_counts(profile, binaries, sources):
+    """Each source file's executable lines and how often each ran, as llvm-cov counts lines."""
+    counts, name = defaultdict(dict), ""
+    for line in llvm_cov(["-format=lcov", f"-instr-profile={profile}"], binaries, sources).splitlines():
+        kind, _, value = line.partition(":")
+        if kind == "SF":
+            name = value
+        elif kind == "DA":
+            number, hits = value.split(",")[:2]
+            counts[name][int(number)] = int(hits)
+    return counts
+
+
+def demangled(names):
+    """Swift symbols as readable names, such as `static AppEnvironment.live() -> AppEnvironment`."""
+    symbols = [name.rsplit(":", 1)[-1] for name in names]
+    output = subprocess.run(
+        ["xcrun", "swift-demangle", "--simplified"], input="\n".join(symbols), check=True, capture_output=True, text=True
+    ).stdout
+    return dict(zip(names, output.splitlines()))
+
+
+def excluded_lines(profile, binaries, sources):
+    """The lines of previews and of code only a device runs, from each function's outermost region."""
+    export = json.loads(llvm_cov([f"-instr-profile={profile}", "-skip-expansions"], binaries, sources))
+    functions = export["data"][0]["functions"]
+    names = demangled([function["name"] for function in functions])
+    lines = defaultdict(set)
+    for function in functions:
+        name = names[function["name"]]
+        if not any(marker in name for marker in PREVIEW_MARKERS + DEVICE_ONLY_FUNCTIONS):
+            continue
+        start, _, end = function["regions"][0][:3]
+        lines[function["filenames"][0]].update(range(start, end + 1))
+    return lines
 
 
 def ranges(lines):
@@ -58,38 +92,33 @@ def ranges(lines):
     return ", ".join(f"{start}-{end}" if end > start else f"{start}" for start, end in spans)
 
 
-minimum = float(sys.argv[1])
-with open(sys.argv[2]) as file:
-    report = json.load(file)
-executable, reached = covered_lines(sys.argv[3:])
-
-covered = total = 0
-gaps = []
-for target in report["targets"]:
-    for entry in target["files"]:
-        path = entry["path"]
-        if not any(source in path for source in APP_SOURCES) or path.endswith(DEVICE_ONLY_FILES):
-            continue
-        skipped = PREVIEW_MARKERS + DEVICE_ONLY_FUNCTIONS
-        excluded = {
-            line
-            for function in entry["functions"]
-            if any(marker in function["name"] for marker in skipped)
-            for line in function_lines(function, executable[path])
-        }
-        lines = executable[path] - excluded
-        missed = lines - reached[path]
-        covered += len(lines) - len(missed)
-        total += len(lines)
+def main():
+    minimum, profile, binaries = float(sys.argv[1]), sys.argv[2], sys.argv[3:]
+    sources = sorted(
+        path.resolve()
+        for root in APP_SOURCES
+        for path in root.rglob("*.swift")
+        if not re.search("|".join(map(re.escape, DEVICE_ONLY_FILES)), str(path))
+    )
+    counts = line_counts(profile, binaries, sources)
+    excluded = excluded_lines(profile, binaries, sources)
+    covered = total = 0
+    gaps = []
+    for name, lines in counts.items():
+        counted = {number: hits for number, hits in lines.items() if number not in excluded[name]}
+        missed = [number for number, hits in counted.items() if hits == 0]
+        covered += len(counted) - len(missed)
+        total += len(counted)
         if missed:
-            gaps.append((len(missed), path.split("/tv-box-native/", 1)[1], ranges(missed)))
+            gaps.append((len(missed), str(pathlib.Path(name).relative_to(pathlib.Path.cwd())), ranges(missed)))
+    for uncovered, name, lines in sorted(gaps, key=lambda gap: (-gap[0], gap[1])):
+        print(f"{uncovered:4d} uncovered  {name}  lines {lines}")
+    if total == 0:
+        sys.exit("No app sources found in the coverage profile")
+    percent = 100 * covered / total
+    print(f"App and design system line coverage from UI tests: {percent:.2f}% (minimum {minimum:.2f}%)")
+    sys.exit(0 if percent >= minimum else 1)
 
-for uncovered, name, lines in sorted(gaps, key=lambda gap: (-gap[0], gap[1])):
-    print(f"{uncovered:4d} uncovered  {name}  lines {lines}")
 
-if total == 0:
-    sys.exit("No app sources found in the coverage report")
-
-percent = 100 * covered / total
-print(f"App and design system line coverage from UI tests: {percent:.2f}% (minimum {minimum:.2f}%)")
-sys.exit(0 if percent >= minimum else 1)
+if __name__ == "__main__":
+    main()

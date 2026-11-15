@@ -23,14 +23,9 @@ struct CompareView: View {
             .task { await data.members.directory(for: user.id).load() }
     }
 
+    /// Compare is only offered on someone else's profile and their long-press menu, so it never compares you with yourself.
     @ViewBuilder private var content: some View {
-        if member.id == user.id {
-            ContentUnavailableView(
-                "That's You",
-                systemImage: CompareViewConstants.Symbol.yourself,
-                description: Text("Compare your ratings with someone else's from their profile.")
-            )
-        } else if let model, let comparison = model.comparison {
+        if let model, let comparison = model.comparison {
             compared(comparison, model: model)
         } else if let model, model.phase == .failed {
             LoadFailureView(title: "Couldn't Compare", message: model.loadError, retryID: AccessibilityID.Compare.retry) {
@@ -67,15 +62,16 @@ struct CompareView: View {
         }
     }
 
-    private var theirName: PersonName? {
-        data.members.directory(for: user.id).member(member.id).map(PersonName.init)
+    /// Their full name once the member list has it, and their username until then.
+    private var theirName: PersonName {
+        data.members.directory(for: user.id).member(member.id).map(PersonName.init) ?? PersonName(username: member.username)
     }
 }
 
 /// Your monogram and theirs overlapping like a shared album's people, side by side at the largest text sizes, over both names.
 private struct CompareHeader: View {
     let you: PersonName
-    let them: PersonName?
+    let them: PersonName
     let username: String
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -83,15 +79,8 @@ private struct CompareHeader: View {
         VStack(spacing: Metrics.spacingSmall) {
             HStack(spacing: typeSize.isAccessibilitySize ? Metrics.spacingSmall : -CompareViewConstants.monogramOverlap) {
                 Monogram(name: you, size: CompareViewConstants.monogramSize, textStyle: .title)
-                Group {
-                    if let them {
-                        Monogram(name: them, size: CompareViewConstants.monogramSize, textStyle: .title)
-                    } else {
-                        Circle().fill(Palette.secondaryFill)
-                    }
-                }
-                .frame(width: CompareViewConstants.monogramSize, height: CompareViewConstants.monogramSize)
-                .overlay { Circle().stroke(Palette.companion, lineWidth: CompareViewConstants.ringWidth) }
+                Monogram(name: them, size: CompareViewConstants.monogramSize, textStyle: .title)
+                    .overlay { Circle().stroke(Palette.companion, lineWidth: CompareViewConstants.ringWidth) }
             }
             Text("You & @\(username)")
                 .font(.title3.weight(.semibold))

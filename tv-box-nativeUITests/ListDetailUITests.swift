@@ -18,6 +18,7 @@ final class ListDetailUITests: XCTestCase {
         let app = openList()
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         XCTAssertTrue(andor.appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Short seasons for a lazy weekend.").exists)
 
         andor.press(forDuration: UITimeout.longPress)
         app.buttons["Remove from List"].tapWhenReady()

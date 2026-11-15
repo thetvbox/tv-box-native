@@ -45,6 +45,46 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheDiaryTellsOneNamedEpisodeFromAFewScatteredOnes() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
+        app.openShow("Shōgun")
+        for number in [1, 3] {
+            let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: number)]
+            app.scroll(to: episode)
+            episode.tap()
+            XCTAssertTrue(episode.waitForValue("Watched"))
+        }
+
+        app.openTab("Profile")
+
+        app.scroll(to: row(app, startingWith: "The Bear, Watched Season 1, Episode 4, Dogs"))
+        app.scroll(to: row(app, startingWith: "Shōgun, Watched Season 1, Episodes 1 and 3"))
+    }
+
+    @MainActor
+    func testTheStatTilesOpenHistoryAndTheDiaryAndAFailedRefreshKeepsTheProfile() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.profile, after: 1))
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Finished,")).firstMatch.tap()
+        let order = app.buttons[AccessibilityID.Profile.historyOrder]
+        app.scroll(to: order)
+        XCTAssertTrue(order.label.contains("Finished"))
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Episodes,")).firstMatch.tap()
+        app.scroll(to: row(app, startingWith: "The Bear, Watched"))
+
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.pullToRefresh()
+        XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].exists)
+    }
+
+    @MainActor
     func testHistoryFiltersCanNarrowToNothingAndBeCleared() {
         let app = openProfile()
         app.showSection("History")
@@ -97,8 +137,15 @@ final class ProfileUITests: XCTestCase {
         let app = openProfile()
 
         app.buttons[AccessibilityID.Profile.followers].tap()
+        let ada = app.element(containing: "Ada Lovelace")
+        XCTAssertTrue(ada.appears(timeout: UITimeout.element))
 
-        XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.element))
+        ada.tap()
+        app.showSection("Lists")
+        let list = row(app, startingWith: "Space and Spies")
+        app.scroll(to: list)
+        list.tap()
+        XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
     }
 
     @MainActor

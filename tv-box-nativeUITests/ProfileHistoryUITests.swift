@@ -18,6 +18,15 @@ final class ProfileHistoryUITests: XCTestCase {
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         app.scroll(to: andor)
         XCTAssertTrue(andor.exists)
+
+        app.buttons[AccessibilityID.Profile.historyFilter].tap()
+        let sciFi = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sci-Fi")).firstMatch
+        sciFi.tapWhenReady()
+        sciFi.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
+        app.buttons["Not Rated"].tapWhenReady()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Clear Filters"].appears(timeout: UITimeout.element))
     }
 
     @MainActor

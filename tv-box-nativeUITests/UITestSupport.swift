@@ -42,6 +42,9 @@ enum UILaunch {
     static let liveActivityArgument = "-uitest-live-activity"
     static let recapArgument = "-uitest-recap"
     static let failArgument = "-uitest-fail"
+    static let passArgument = "-uitest-pass"
+    static let slowArgument = "-uitest-slow"
+    static let goneArgument = "-uitest-gone"
     static let validCode = "123456"
     static let wrongCode = "000000"
     static let inviteCode = "tvbox-invite"
@@ -62,6 +65,11 @@ enum UILaunch {
     @MainActor
     static func failing(_ calls: String..., times: Int = 1) -> XCUIApplication {
         failing(calls, times: times)
+    }
+
+    /// Arguments that let `call` through `passes` times and then fail it once, so a loaded screen fails to refresh.
+    static func failArguments(_ call: String, after passes: Int) -> [String] {
+        Array(repeating: [passArgument, call], count: passes).flatMap(\.self) + [failArgument, call]
     }
 
     @MainActor
@@ -139,6 +147,7 @@ enum Fault {
     static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
     static let members = "fetchAll()"
     static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID
+    static let adasRatings = "fetch(userID:limit:)ShowRating" + adaID
     static let showDiary = "fetchOne(userID:showID:)ShowRating"
     static let listDetail = "fetchList(id:)"
     static let trending = "trendingShows()"
@@ -200,6 +209,8 @@ extension XCUIApplication {
     @MainActor
     func openTab(_ title: String) {
         let tab = tabBars.buttons[title]
+        // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
+        if !tab.waitForExistence(timeout: UITimeout.stillness) { swipeDown(velocity: .fast) }
         tab.tapWhenReady()
         if !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation) { tab.tap() }
     }
@@ -268,6 +279,13 @@ extension XCUIApplication {
     func showSection(_ title: String) {
         scroll(to: buttons[title])
         buttons[title].tap()
+    }
+
+    /// Drags the screen's content down from near the top, as a finger pulls a list to refresh it.
+    @MainActor
+    func pullToRefresh() {
+        let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: UITimeout.poll, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
     }
 
     @MainActor

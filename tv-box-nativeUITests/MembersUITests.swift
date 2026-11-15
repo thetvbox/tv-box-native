@@ -23,6 +23,19 @@ final class MembersUITests: XCTestCase {
     }
 
     @MainActor
+    func testMembersThatFailToRefreshStayListedAndSayWhy() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.members, after: 2))
+        app.buttons[AccessibilityID.Profile.members].tap()
+        let grace = app.element(containing: "Grace Hopper")
+        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+
+        app.pullToRefresh()
+
+        XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
+        XCTAssertTrue(grace.exists)
+    }
+
+    @MainActor
     func testComparingWithSomeoneWhoSharesNoRatingsSaysSo() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
         app.buttons[AccessibilityID.Profile.members].tap()

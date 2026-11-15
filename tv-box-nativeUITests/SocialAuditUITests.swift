@@ -9,8 +9,7 @@ final class SocialAuditUITests: XCTestCase {
         UILaunch.darkModeArguments + UILaunch.largestTextArguments
     }
 
-    // As on your own profile, the section picker peeks out under the tab bar at the screen's edge, where the audit reads
-    // its half-hidden segments as clipped text it can't place, so these two leave clipping to the other audits.
+    // As on your own profile, the section picker's half-hidden segments under the tab bar read as clipped text, so these skip it.
     @MainActor
     func testAMembersProfilePassesTheAudit() throws {
         try audit(UILaunch.adasProfile(), skipping: [.dynamicType, .textClipped])

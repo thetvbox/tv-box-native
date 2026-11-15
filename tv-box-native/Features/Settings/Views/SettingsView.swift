@@ -87,11 +87,7 @@ struct SettingsView: View {
     private var passkeySection: some View {
         Section {
             Button {
-                Task {
-                    await account.addPasskey { challenge in
-                        try await PasskeyAuthorizer.registration(for: challenge, using: authorizationController)
-                    }
-                }
+                Task { await account.addPasskey(authorize: PasskeyAuthorizer.registration(using: authorizationController)) }
             } label: {
                 BusyLabel("Add a Passkey", systemImage: SettingsViewConstants.passkeySymbol, isBusy: account.isAddingPasskey)
             }

@@ -29,6 +29,9 @@ nonisolated enum NotificationsConstants {
         static let showID = 95_396
         static let showName = "Severance"
         static let rating = 4.5
+        static let finishedShowID = 83_867
+        static let finishedShowName = "Andor"
+        static let finishedEpisodes = 12
     }
 
     nonisolated enum Schema {

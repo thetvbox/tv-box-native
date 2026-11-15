@@ -13,8 +13,23 @@ enum PasskeyAuthorizer {
         }
     }
 
-    /// With `onlySaved`, iOS shows its passkey sheet only if this device already has a TV Box passkey, and fails quietly otherwise.
+    /// What `AuthModel` calls with the server's challenge to have iOS sign in with a passkey.
     static func assertion(
+        using controller: AuthorizationController,
+        onlySaved: Bool = false
+    ) -> (PasskeyChallenge) async throws -> PasskeyAssertion {
+        { challenge in try await assertion(for: challenge, using: controller, onlySaved: onlySaved) }
+    }
+
+    /// What `AccountSettingsModel` calls with the server's challenge to have iOS make a passkey.
+    static func registration(
+        using controller: AuthorizationController
+    ) -> (PasskeyRegistrationChallenge) async throws -> PasskeyRegistration {
+        { challenge in try await registration(for: challenge, using: controller) }
+    }
+
+    /// With `onlySaved`, iOS shows its passkey sheet only if this device already has a TV Box passkey, and fails quietly otherwise.
+    private static func assertion(
         for challenge: PasskeyChallenge,
         using controller: AuthorizationController,
         onlySaved: Bool = false
@@ -35,7 +50,7 @@ enum PasskeyAuthorizer {
     }
 
     /// Has iOS make a new passkey for the signed-in member, saved to their iCloud Keychain.
-    static func registration(
+    private static func registration(
         for challenge: PasskeyRegistrationChallenge,
         using controller: AuthorizationController
     ) async throws -> PasskeyRegistration {

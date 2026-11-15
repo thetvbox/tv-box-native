@@ -11,6 +11,8 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
+    static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     static let catchUpDrafts = [
         "Mark leads a team",
         "Mark leads a team whose work memories are split from their lives outside.",
@@ -82,12 +84,20 @@ nonisolated enum OfflineConstants {
         static let severanceSeasonRating = 4.5
         static let severanceSeasonRatedHoursAgo = 30.0
         static let shogunEpisodesWatched = 4
+        static let shogunEpisodeNames = ["Anjin", "Servants of Two Masters", "Tomorrow Is Tomorrow", "The Eightfold Fence"]
         static let shogunHoursAgo = 5.0
         static let bearEpisodesWatched = 5
         static let bearHoursAgo = 1.0
         static let severanceStartedHoursAgo = 4.0
         static let slowHorsesRating = 4.5
         static let slowHorsesRatedHoursAgo = 72.0
+        /// Someone who joined after the member list loaded, so their rating shows without a name.
+        static let newcomer = "00000000-0000-4000-8000-0000000000ae"
+        static let newcomerShogunRating = 4.0
+        static let newcomerRatedHoursAgo = 50.0
         static let listHoursAgo = 48.0
+        static let weekendBingesDescription = "Short seasons for a lazy weekend."
+        static let andorSeasonRating = 4.0
+        static let andorSeasonRatedHoursAgo = 20.0
     }
 }

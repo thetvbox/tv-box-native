@@ -23,12 +23,7 @@ struct AppEnvironment {
     let isOffline: Bool
 
     init(mode: LaunchMode = .detect()) {
-        switch mode {
-        case .live:
-            self = Self.live()
-        case .uiTest(let scenario):
-            self = Self.offline(scenario: scenario)
-        }
+        self = if case .uiTest(let scenario) = mode { Self.offline(scenario: scenario) } else { Self.live() }
     }
 
     private init(
@@ -40,6 +35,7 @@ struct AppEnvironment {
         push: PushModel,
         data: DataServices,
         glance: GlanceSync,
+        images: ImagePipeline,
         isOffline: Bool
     ) {
         self.authModel = authModel
@@ -51,8 +47,8 @@ struct AppEnvironment {
         self.data = data
         self.glance = glance
         self.isOffline = isOffline
+        self.images = images
         routes = AppRoutes()
-        images = ImagePipeline()
     }
 
     private static func offline(scenario: UITestScenario) -> AppEnvironment {
@@ -81,6 +77,7 @@ struct AppEnvironment {
             ),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
+            images: ImagePipeline(loader: OfflineArtworkLoader()),
             isOffline: true
         )
     }
@@ -118,6 +115,7 @@ struct AppEnvironment {
                 )
             ),
             glance: GlanceSync(publisher: .live),
+            images: ImagePipeline(),
             isOffline: false
         )
     }

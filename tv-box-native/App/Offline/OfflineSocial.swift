@@ -14,17 +14,17 @@ nonisolated final class OfflineFollowsBackend: FollowsBackend {
     }
 
     func fetchFollowing(userID: UUID) async throws -> [Follow] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return rows.withLock { $0.filter { $0.followerID == userID }.sorted { $0.createdAt > $1.createdAt } }
     }
 
     func fetchFollowers(userID: UUID) async throws -> [Follow] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return rows.withLock { $0.filter { $0.followedID == userID }.sorted { $0.createdAt > $1.createdAt } }
     }
 
     func follow(_ follow: Follow) async throws -> Follow {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         rows.withLock { stored in
             stored.removeAll { $0.followerID == follow.followerID && $0.followedID == follow.followedID }
             stored.append(follow)
@@ -33,12 +33,12 @@ nonisolated final class OfflineFollowsBackend: FollowsBackend {
     }
 
     func unfollow(followerID: UUID, followedID: UUID) async throws {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return rows.withLock { $0.removeAll { $0.followerID == followerID && $0.followedID == followedID } }
     }
 
     func fetchAll(limit: Int) async throws -> [Follow] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return rows.withLock { Array($0.sorted { $0.createdAt > $1.createdAt }.prefix(limit)) }
     }
 }
@@ -49,7 +49,7 @@ nonisolated struct OfflineMembersBackend: MembersBackend {
     let faults: OfflineFaults
 
     func fetchAll() async throws -> [Member] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return members.sorted { $0.username < $1.username }
     }
 }

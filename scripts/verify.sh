@@ -78,7 +78,7 @@ ui() {
     workers="$(ui_workers)"
     xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
     [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
-    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult
+    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/share-*/Build/ProfileData
     [[ -s .verify/only-testing ]] && selection+=(--only .verify/only-testing)
     [[ -n "${UI_SHARD:-}" ]] && selection+=("$UI_SHARD")
     # A narrowed run needs no more simulators than it has classes or tests.
@@ -96,11 +96,13 @@ ui() {
         ((${#shard[@]} > 0)) || continue
         parts+=("$BUILD_DIR/ui-$n.xcresult")
         # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
-        # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it.
+        # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
+        # keeps its coverage profile in its own folder for uicoverage.
         (
             set -o pipefail
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
-                -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" -enableCodeCoverage YES -parallel-testing-enabled NO \
+                -derivedDataPath "$BUILD_DIR/share-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
+                -enableCodeCoverage YES -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance 300 "${shard[@]}" 2>&1 | quiet | pretty
         ) &
         pids+=("$!")
@@ -109,11 +111,11 @@ ui() {
     for n in "${!parts[@]}"; do [[ -d "${parts[n]}" ]] || unset 'parts[n]'; done
     parts=(${parts[@]+"${parts[@]}"})
     ((${#parts[@]} > 0)) || { echo "No UI test results were written" >&2; return 1; }
-    # The shares stay for uicoverage, which joins their line coverage itself; the merged bundle serves everything else.
     if ((${#parts[@]} == 1)); then
-        ditto "${parts[0]}" "$bundle"
+        mv "${parts[0]}" "$bundle"
     else
         xcrun xcresulttool merge "${parts[@]}" --output-path "$bundle" >/dev/null
+        rm -rf "${parts[@]}"
     fi
     xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$BUILD_DIR/ui-tests.json"
     python3 scripts/print-test-timings.py record "$BUILD_DIR/ui-tests.json"
@@ -142,16 +144,14 @@ lookups() {
     done | sort -rn
 }
 
-# Checks how much of the app's own code the last full UI run reached, joining the lines each simulator's share reached.
+# Checks how much of the app's own code the last full UI run reached, from the coverage profiles of every simulator's share.
 uicoverage() {
-    local part archives=() n=0
-    for part in "$BUILD_DIR"/ui-[0-9]*.xcresult; do
-        n=$((n + 1))
-        xcrun xccov view --archive --json "$part" > "$BUILD_DIR/ui-lines-$n.json"
-        archives+=("$BUILD_DIR/ui-lines-$n.json")
+    local app="$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app" binaries=()
+    xcrun llvm-profdata merge -sparse "$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata -o "$BUILD_DIR/ui.profdata"
+    for binary in "$app/$SCHEME" "$app/$SCHEME.debug.dylib"; do
+        if [[ -f "$binary" ]]; then binaries+=("$binary"); fi
     done
-    xcrun xccov view --report --json "$part" > "$BUILD_DIR/ui-report.json"
-    python3 scripts/check-ui-coverage.py "$UI_COVERAGE_MIN" "$BUILD_DIR/ui-report.json" "${archives[@]}"
+    python3 scripts/check-ui-coverage.py "$UI_COVERAGE_MIN" "$BUILD_DIR/ui.profdata" "${binaries[@]}"
 }
 
 # Exports the screenshots and other attachments of the last UI test run into .verify/attachments.

@@ -46,17 +46,10 @@ struct ActivityView: View {
         return PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { ActivityPlaceholder() }
     }
 
+    /// The filters only offer people with something here and genres of what they're watching, so they never hide everything.
     @ViewBuilder private var loaded: some View {
         if model.isEmptyInScope {
             ActivityEmptyState(model: model)
-        } else if model.days.isEmpty, model.watching.isEmpty {
-            ContentUnavailableView {
-                Label("No Matching Activity", systemImage: ActivityViewConstants.Symbol.filter)
-            } description: {
-                Text("Nothing in this view matches those filters.")
-            } actions: {
-                Button("Clear Filters") { model.clearFilters() }
-            }
         } else {
             feed
         }

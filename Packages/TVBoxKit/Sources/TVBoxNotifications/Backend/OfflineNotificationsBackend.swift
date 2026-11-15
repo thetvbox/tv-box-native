@@ -2,7 +2,7 @@ import Foundation
 import TVBoxCore
 import os
 
-/// Two unseen notifications held in memory, so UI tests and previews run offline.
+/// Three unseen notifications held in memory, so UI tests and previews run offline.
 public nonisolated final class OfflineNotificationsBackend: NotificationsBackend {
     private let store: OSAllocatedUnfairLock<[AppNotification]>
     private let faults: OfflineFaults
@@ -29,29 +29,40 @@ public nonisolated final class OfflineNotificationsBackend: NotificationsBackend
                 showName: NotificationsConstants.Offline.showName,
                 rating: NotificationsConstants.Offline.rating,
                 createdAt: now
+            ),
+            AppNotification(
+                id: UUID(),
+                userID: userID,
+                actorID: actorID,
+                actorUsername: NotificationsConstants.Offline.actor,
+                kind: .showFinished,
+                showID: NotificationsConstants.Offline.finishedShowID,
+                showName: NotificationsConstants.Offline.finishedShowName,
+                episodeCount: NotificationsConstants.Offline.finishedEpisodes,
+                createdAt: now
             )
         ])
     }
 
     public func fetchRecent(userID: UUID, limit: Int) async throws -> [AppNotification] {
-        try faults.failIfAsked(NotificationsConstants.offlineFaultKind)
+        try await faults.failIfAsked(NotificationsConstants.offlineFaultKind)
         return store.withLock { Array($0.prefix(limit)) }
     }
 
     public func unseenCount(userID: UUID) async throws -> Int {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return store.withLock { $0.filter { $0.seenAt == nil }.count }
     }
 
     public func markAllSeen(userID: UUID, at date: Date) async throws {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return store.withLock { items in
             items = items.map { $0.seenAt == nil ? $0.seen(at: date) : $0 }
         }
     }
 
     public func deleteSeen(userID: UUID, before date: Date) async throws {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return store.withLock { items in
             items.removeAll { $0.seenAt.map { $0 < date } ?? false }
         }

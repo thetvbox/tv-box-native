@@ -102,7 +102,7 @@ final class SignedInUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
 
-        let bell = app.bell(labelled: "label BEGINSWITH %@", "Notifications, 2 new")
+        let bell = app.bell(labelled: "label BEGINSWITH %@", "Notifications, 3 new")
         XCTAssertTrue(bell.appears(timeout: UITimeout.navigation))
 
         bell.tap()
@@ -118,6 +118,10 @@ final class SignedInUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.bell(labelled: "label BEGINSWITH %@", "Notifications").tapWhenReady()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada started following you")).firstMatch.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "No One Found").appears(timeout: UITimeout.navigation))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.element(containing: "@ada finished Andor · 12 episodes").appears(timeout: UITimeout.navigation))
 
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada rated Severance")).firstMatch.tapWhenReady()
 

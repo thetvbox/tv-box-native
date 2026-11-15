@@ -50,6 +50,5 @@ enum RecapViewConstants {
         static let share = "square.and.arrow.up"
         static let startOver = "arrow.up.to.line"
         static let app = "tv"
-        static let empty = "sparkles.tv"
     }
 }

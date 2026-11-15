@@ -22,22 +22,13 @@ struct SignInView: View {
         .sheet(isPresented: $showingEmail) {
             EmailSignInSheet(authModel: authModel)
         }
-        .task {
-            guard offersSavedPasskey else { return }
-            await authModel.offerSavedPasskey { challenge in
-                try await PasskeyAuthorizer.assertion(for: challenge, using: authorizationController, onlySaved: true)
-            }
-        }
+        .task { await offerSavedPasskey() }
     }
 
     @ViewBuilder private var actions: some View {
         signInWithAppleButton
         GlassActionButton(title: "Sign in with Passkey", systemImage: AppSymbols.passkey, isBusy: authModel.isSigningIn) {
-            Task {
-                await authModel.signInWithPasskey { challenge in
-                    try await PasskeyAuthorizer.assertion(for: challenge, using: authorizationController)
-                }
-            }
+            Task { await authModel.signInWithPasskey(authorize: PasskeyAuthorizer.assertion(using: authorizationController)) }
         }
         .accessibilityIdentifier(AccessibilityID.SignIn.passkey)
         // No envelope glyph: its thin flap lines anti-alias to grey and fail the contrast audit in light mode.
@@ -53,6 +44,12 @@ struct SignInView: View {
         SecondaryTextButton(title: "Privacy Policy", action: onShowPrivacyPolicy)
             .accessibilityIdentifier(AccessibilityID.SignIn.privacyPolicy)
             .padding(.top, Metrics.spacingSmall)
+    }
+
+    /// Puts up iOS's sheet for a passkey already on this device, once; UI tests skip it, as they can't answer that sheet.
+    private func offerSavedPasskey() async {
+        guard offersSavedPasskey else { return }
+        await authModel.offerSavedPasskey(authorize: PasskeyAuthorizer.assertion(using: authorizationController, onlySaved: true))
     }
 
     private var signInWithAppleButton: some View {

@@ -24,45 +24,45 @@ nonisolated struct OfflineCatalog: TmdbService {
     }
 
     func searchShows(query: String) async throws -> [TmdbShowSummary] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return fixture.catalog.filter { $0.name.localizedStandardContains(query) }
     }
 
     func trendingShows() async throws -> [TmdbShowSummary] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return fixture.trending
     }
 
     func tvGenres() async throws -> [TmdbGenre] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return fixture.genres
     }
 
     func showDetail(id: Int) async throws -> TmdbShowDetail {
-        try faults.failIfAsked(String(id))
+        try await faults.failIfAsked(String(id))
         guard let show = fixture.shows[String(id)] else { throw DataError.notFound }
         return show
     }
 
     func seasonDetail(showID: Int, seasonNumber: Int) async throws -> TmdbSeasonDetail {
-        try faults.failIfAsked(String(showID))
+        try await faults.failIfAsked(String(showID))
         guard let season = fixture.seasons[String(showID)]?[String(seasonNumber)] else { throw DataError.notFound }
         return season
     }
 
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         guard let providers = fixture.providers[String(showID)] else { throw DataError.notFound }
         return providers
     }
 
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return fixture.providerList
     }
 
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return fixture.trending
     }
 }
@@ -98,12 +98,12 @@ nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return []
     }
 
     func fetch(showIDs: [Int]) async throws -> [Int: [SeasonSplit]] {
-        try faults.failIfAsked()
+        try await faults.failIfAsked()
         return [:]
     }
 

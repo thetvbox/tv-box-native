@@ -26,8 +26,10 @@ final class HomeMenuUITests: XCTestCase {
         choose("Mark S1, E6 Watched", on: card, in: app)
         XCTAssertTrue(card.waitForLabel(containing: "Season 1, Episode 7"))
         choose("Go to Show", on: card, in: app)
-
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
+
+        app.openTab("Profile")
+        app.scroll(toExisting: app.element(containing: "Date Unknown"))
     }
 
     @MainActor

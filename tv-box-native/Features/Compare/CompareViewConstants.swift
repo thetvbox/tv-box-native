@@ -23,7 +23,6 @@ enum CompareViewConstants {
     static let shareTicks = Array(stride(from: 0.0, through: 1.0, by: shareTickStep))
 
     enum Symbol {
-        static let yourself = "person.crop.circle"
         static let noOverlap = "circle.dashed"
     }
 }

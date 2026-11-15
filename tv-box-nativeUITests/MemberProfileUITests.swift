@@ -19,6 +19,21 @@ final class MemberProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].waitForLabel(containing: "Following"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "1 Follower"))
+
+        app.buttons[AccessibilityID.MemberProfile.follow].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "0 Followers"))
+        app.buttons[AccessibilityID.Profile.following].tap()
+        XCTAssertTrue(app.element(containing: "Tarun Ravipati").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testACompareThatCannotLoadOffersToTryAgain() {
+        let app = UILaunch.adasProfile(extraArguments: UILaunch.failArguments(Fault.adasRatings, after: 1))
+
+        app.buttons[AccessibilityID.MemberProfile.compare].tap()
+        app.retry(AccessibilityID.Compare.retry)
+
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
     }
 
     @MainActor
@@ -44,6 +59,12 @@ final class MemberProfileUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Rewatched").exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let shogun = row(app, startingWith: "Shōgun")
+        app.scroll(to: shogun)
+        shogun.tap()
+        XCTAssertTrue(app.element(containing: "Season 1, Episode 1, Anjin").appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.ShowDiary.openShow].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }

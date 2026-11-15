@@ -25,7 +25,44 @@ final class ActivityUITests: XCTestCase {
         XCTAssertFalse(app.element(containing: "Ada Lovelace").exists)
 
         showEveryone(app)
-        XCTAssertTrue(app.element(containing: "Ada Lovelace followed you").exists)
+        app.scroll(toExisting: app.element(containing: "Ada Lovelace followed you"))
+        app.scroll(toExisting: app.element(containing: "Someone rated Shōgun"))
+    }
+
+    @MainActor
+    func testAFeedThatCannotRefreshKeepsItsRowsAndSaysWhy() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.activity, after: 1))
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+
+        app.pullToRefresh()
+
+        XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
+        XCTAssertTrue(row.exists)
+    }
+
+    @MainActor
+    func testUnfollowingTheOnlyFriendWatchingEmptiesTheFeedUntilYouFollowSomeoneQuieter() {
+        let app = openActivity()
+        app.buttons[AccessibilityID.Activity.seeAllWatching].tapWhenReady()
+        let tile = app.element(containing: "@grace · 5 of 8")
+        XCTAssertTrue(tile.appears(timeout: UITimeout.element))
+
+        tile.press(forDuration: UITimeout.longPress)
+        app.buttons["Unfollow @grace"].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Nobody's Watching Right Now").appears(timeout: UITimeout.element))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Find People"].tapWhenReady()
+        let linus = app.buttons[AccessibilityID.Members.row("linus")]
+        XCTAssertTrue(linus.appears(timeout: UITimeout.element))
+        linus.swipeLeft()
+        app.buttons["Follow"].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForLabel(containing: "Following"))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        XCTAssertTrue(app.element(containing: "Nothing New Yet").appears(timeout: UITimeout.element))
+        app.buttons["See Everyone"].tap()
+        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -61,6 +98,18 @@ final class ActivityUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "4.5").exists)
+    }
+
+    @MainActor
+    func testADiaryOfAShowSomeoneOnlyRatedASeasonOfSaysNothingIsLogged() {
+        let app = openActivity()
+        let row = app.element(containing: "Grace Hopper rated Season 1 of Andor")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["@grace's Diary of Andor"].tapWhenReady()
+
+        XCTAssertTrue(app.element(containing: "Nothing Logged").appears(timeout: UITimeout.element))
     }
 
     @MainActor

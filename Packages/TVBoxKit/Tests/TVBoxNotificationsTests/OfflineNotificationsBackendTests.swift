@@ -5,11 +5,11 @@ import Testing
 struct OfflineNotificationsBackendTests {
     private let userID = UUID()
 
-    @Test func startsWithTwoUnseenNotifications() async throws {
+    @Test func startsWithThreeUnseenNotifications() async throws {
         let backend = OfflineNotificationsBackend(userID: userID)
-        #expect(try await backend.unseenCount(userID: userID) == 2)
+        #expect(try await backend.unseenCount(userID: userID) == 3)
         #expect(try await backend.fetchRecent(userID: userID, limit: 1).count == 1)
-        #expect(try await backend.fetchRecent(userID: userID, limit: 10).map(\.kind) == [.follow, .showRated])
+        #expect(try await backend.fetchRecent(userID: userID, limit: 10).map(\.kind) == [.follow, .showRated, .showFinished])
     }
 
     @Test func markingSeenThenClearingOldOnesEmptiesIt() async throws {
@@ -20,7 +20,7 @@ struct OfflineNotificationsBackendTests {
         #expect(try await backend.unseenCount(userID: userID) == 0)
         try await backend.markAllSeen(userID: userID, at: now.addingTimeInterval(5))
         try await backend.deleteSeen(userID: userID, before: now)
-        #expect(try await backend.fetchRecent(userID: userID, limit: 10).count == 2)
+        #expect(try await backend.fetchRecent(userID: userID, limit: 10).count == 3)
 
         try await backend.deleteSeen(userID: userID, before: now.addingTimeInterval(1))
         #expect(try await backend.fetchRecent(userID: userID, limit: 10).isEmpty)

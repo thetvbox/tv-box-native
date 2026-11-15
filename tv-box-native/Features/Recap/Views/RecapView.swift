@@ -28,16 +28,11 @@ struct RecapView: View {
         .sensoryFeedback(.selection, trigger: model.recap?.year)
     }
 
+    /// Year in Review only opens from a profile with a dated watch or rating, so there's always a year to show.
     @ViewBuilder private var content: some View {
         if let recap = model.recap {
             RecapPager(recap: recap, card: card, chapter: $chapter)
                 .id(recap.year)
-        } else {
-            ContentUnavailableView(
-                "Nothing to Look Back On Yet",
-                systemImage: RecapViewConstants.Symbol.empty,
-                description: Text("Watch, rate, or rewatch a show, and your year appears here.")
-            )
         }
     }
 

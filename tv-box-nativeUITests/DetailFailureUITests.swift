@@ -23,6 +23,16 @@ final class DetailFailureUITests: XCTestCase {
     }
 
     @MainActor
+    func testAListDeletedOnAnotherDeviceSaysItIsGone() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.goneArgument, Fault.listDetail])
+        app.waitForHome()
+
+        app.openHomeList("Weekend Binges")
+
+        XCTAssertTrue(app.element(containing: "List Not Found").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testAListRetriesAfterAFailedLoad() {
         let app = UILaunch.failing(Fault.listDetail, times: 2)
         app.waitForHome()
