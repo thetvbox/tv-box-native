@@ -57,7 +57,9 @@ final class EpisodeUITests: XCTestCase {
         app.buttons["Up to Here"].tapWhenReady()
 
         XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").appears(timeout: UITimeout.element))
-        XCTAssertTrue(episode(app, 1).waitForValue("Watched"))
+        let first = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 1)]
+        app.scroll(to: first, up: false)
+        XCTAssertTrue(first.waitForValue("Watched"))
     }
 
     @MainActor

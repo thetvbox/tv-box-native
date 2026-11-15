@@ -16,7 +16,7 @@ final class ActivityAuditUITests: XCTestCase {
     func testEveryonePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
-        app.buttons[AccessibilityID.Activity.scope].tapWhenReady()
+        app.descendants(matching: .any)[AccessibilityID.Activity.scope].firstMatch.tapWhenReady()
         app.buttons["Everyone"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
         try audit(app)

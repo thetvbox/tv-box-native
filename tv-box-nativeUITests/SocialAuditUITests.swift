@@ -42,7 +42,7 @@ final class SocialAuditUITests: XCTestCase {
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         app.scroll(to: andor)
         andor.tap()
-        XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Rewatched").appears(timeout: UITimeout.element))
         try audit(app)
     }
 
