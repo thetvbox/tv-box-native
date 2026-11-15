@@ -15,6 +15,7 @@ struct ShowHeroView: View {
                 .frame(maxWidth: .infinity)
             identity
         }
+        .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
     }
 
     private var backdrop: some View {

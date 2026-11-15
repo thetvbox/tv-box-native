@@ -33,7 +33,8 @@ struct DataServices {
             overrides: shared.overrides,
             showRatings: shared.showRatings,
             seasonRatings: shared.seasonRatings,
-            region: region
+            region: region,
+            catchUp: OnDeviceCatchUpWriter()
         )
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
@@ -76,7 +77,8 @@ struct DataServices {
             overrides: overrides,
             showRatings: ratings,
             seasonRatings: seasonRatings,
-            region: OfflineConstants.region
+            region: OfflineConstants.region,
+            catchUp: OfflineCatchUpWriter()
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
         let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)

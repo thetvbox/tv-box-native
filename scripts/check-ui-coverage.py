@@ -5,6 +5,8 @@ APP_SOURCES = ("/tv-box-native/tv-box-native/", "/Sources/TVBoxDesignSystem/")
 PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
+    "App/Intents/AppWatchNext.swift",
+    "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
     "Features/Auth/PasskeyAuthorizer.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
     "Features/Notifications/PushEnvironment+Build.swift",
@@ -16,7 +18,8 @@ DEVICE_ONLY_FUNCTIONS = (
     "AppEnvironment.live",
     "DataServices.live",
     "NotificationLink.init(payload:)",
-    "NotificationPayload.init(userInfo:)",
+    "ShowHandoff.route(from:)",
+    "AppRoutes.continueHandoff(_:)",
     "AppRoutes.openNotifications(at:)",
     "SignInView.signInWithAppleButton",
 )

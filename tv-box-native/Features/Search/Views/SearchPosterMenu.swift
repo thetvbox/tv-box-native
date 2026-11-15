@@ -2,7 +2,6 @@ import SwiftUI
 import TVBoxCore
 import TVBoxData
 import TVBoxSearch
-import TVBoxShowDetail
 
 /// What a long press on a search result offers, like the TV app's: save the show for later or take it off, and share it.
 struct SearchPosterMenu: View {

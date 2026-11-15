@@ -78,14 +78,8 @@ struct MainTabView: View {
         .task { await activity.followChanges() }
         .task(id: home.episodesWaiting) { await environment.glance.sync(home) }
         .task(id: home.trackedShows) { await environment.glance.sync(home) }
-        .onContinueUserActivity(ShowHandoff.activityType) { activity in
-            if let route = ShowHandoff.route(from: activity) { environment.routes.openOnHome(route) }
-        }
-        .onOpenURL { url in
-            if let show = GlanceLink.show(from: url) {
-                environment.routes.openOnHome(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
-            }
-        }
+        .onContinueUserActivity(ShowHandoff.activityType, perform: environment.routes.continueHandoff)
+        .onOpenURL(perform: environment.routes.openLink)
         .onChange(of: routes.selectedTab) { _, tab in
             if tab == .activity { activity.beginVisit() }
         }

@@ -133,13 +133,13 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ✅ Show Detail: rating, quick actions, progress, streaming, seasons/episodes, bulk mark, rewatch | `TVBoxShowDetail` | Stretchy hero, glass actions, swipe actions, context menus, `sensoryFeedback`, `ShareLink` (⏳ App Entities in Phase 8) |
 | ✅ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts with selection, segmented sections, filter Form sheet, swipe actions, `ShareLink` |
 | ✅ Members directory and follow management | `TVBoxSocial` | `.searchable`, A–Z section index, swipe and context-menu follow |
-| ✅ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | Profile's layout with Follow and Compare, `ShareLink`, a `Gauge` and Swift Charts side by side, Music-style collages and poster grids, confirmation dialog (⏳ `Transferable` cards in Phase 8) |
+| ✅ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | Profile's layout with Follow and Compare, `ShareLink`, a `Gauge` and Swift Charts side by side, Music-style collages and poster grids, confirmation dialog the show entity shares through `Transferable` |
 | ✅ Year in Review | `TVBoxRecap` | Full-screen story pages on drifting `MeshGradient`s, count-up numbers, Swift Charts, haptics, `toolbarTitleMenu` year picker, zoom transition, `ImageRenderer` card through `ShareLink` |
 | ✅ Credits, privacy link, What's New | `TVBoxShell` + app | Settings › About; What's New sheet once per update |
 
 ### Cross-cutting
 
-- ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with iOS's own permission popup once the account is ready (asked once more of anyone left on quiet delivery), threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet. ⏳ Rich notifications with posters and actions (Phase 8).
+- ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with iOS's own permission popup once the account is ready (asked once more of anyone left on quiet delivery), threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet; a notification service extension that adds the show's poster, and Follow Back and Add to Watchlist buttons that work without opening the app.
 - ✅ TMDB, OMDb, and TVmaze clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
 - ✅ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
 - ⏳ Shared Liquid Glass design system (buttons, fields, cards, capsules, metrics, symbols, theme) — `TVBoxDesignSystem`.
@@ -147,10 +147,11 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 
 ### Native-only
 
-- ⏳ App Intents + Siri: log episode watched, log next episode, what's next; App Shortcuts phrases; Show and Episode entities — `TVBoxIntents`.
-- ⏳ Spotlight indexing of tracked shows.
-- ⏳ Continue Watching widget (small, medium, Lock Screen), a Control Center control, and a Live Activity where it fits.
-- ⏳ Share via `Transferable`; Handoff for Show Detail.
+- ✅ App Intents + Siri: Log Next Episode, Log Episode, Log Up Next, What's Next (with a snippet), and Open Show; App Shortcuts phrases; an indexed, `Transferable` Show entity — `TVBoxIntents`. Intents run in the app (`allowedExecutionTargets`), so widgets and controls need no session of their own.
+- ✅ Spotlight indexing of tracked shows through `IndexedEntity`, cleared on sign-out.
+- ✅ Continue Watching widget (small, medium, large, and the three Lock Screen sizes) with a check that marks the next episode watched, and a Log Up Next control for Control Center, the Lock Screen, and the Action button — `TVBoxWidgets`, reading an App Group snapshot the app writes. No Live Activity: TV Box has no live event to follow, since episodes play in other apps.
+- ✅ Handoff for Show Detail, with the show's entity on screen for Siri and Apple Intelligence; `tvbox://` links from the widgets.
+- ✅ Catch Me Up: a spoiler-free retelling written on the device by Foundation Models from the summaries of the episodes watched, streamed into a sheet with the Apple Intelligence glow.
 
 ### Not ported
 

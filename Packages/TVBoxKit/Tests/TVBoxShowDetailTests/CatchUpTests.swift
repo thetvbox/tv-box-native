@@ -1,0 +1,114 @@
+import Foundation
+import Synchronization
+import Testing
+import TVBoxData
+@testable import TVBoxShowDetail
+import TVBoxTestSupport
+
+final class FakeCatchUpWriter: CatchUpWriter {
+    let drafts: [String]
+    let failure: (any Error)?
+    private let asked = Mutex<[String]>([])
+
+    init(drafts: [String] = ["You met", "You met Mark."], failure: (any Error)? = nil) {
+        self.drafts = drafts
+        self.failure = failure
+    }
+
+    var isAvailable: Bool { true }
+
+    var prompts: [String] { asked.withLock { $0 } }
+
+    func write(prompt: String, instructions: String) -> AsyncThrowingStream<String, any Error> {
+        asked.withLock { $0.append(prompt) }
+        let drafts = drafts
+        let failure = failure
+        return AsyncThrowingStream { continuation in
+            for draft in drafts { continuation.yield(draft) }
+            continuation.finish(throwing: failure)
+        }
+    }
+}
+
+@MainActor
+struct CatchUpTests {
+    private let harness = ShowDetailHarness()
+
+    @Test func catchMeUpIsOfferedOnlyOnceSomethingIsWatchedWhereAModelCanWrite() async {
+        harness.watch(season: 1, episode: 1)
+        let unavailable = harness.model()
+        await unavailable.load()
+        #expect(!unavailable.canCatchUp)
+
+        let writer = FakeCatchUpWriter()
+        let available = harness.model(catchUp: writer)
+        #expect(!available.canCatchUp)
+        await available.load()
+        #expect(available.canCatchUp)
+    }
+
+    @Test func theRetellingStreamsInFromTheWatchedEpisodesOldestFirst() async {
+        harness.watch(season: 2, episode: 1)
+        harness.watch(season: 1, episode: 2)
+        let writer = FakeCatchUpWriter()
+        let model = harness.model(catchUp: writer)
+        await model.load()
+        let catchUp = model.makeCatchUp()
+
+        await catchUp.write()
+
+        #expect(catchUp.phase == .written)
+        #expect(catchUp.text == "You met Mark.")
+        #expect(catchUp.lastEpisode == EpisodeKey(season: 2, episode: 1))
+        #expect(catchUp.showName == "Severance")
+        let prompt = writer.prompts.first ?? ""
+        #expect(prompt.contains("S1 E2 “Episode 2”: No summary."))
+        #expect(prompt.components(separatedBy: "\n").suffix(2).map { String($0.prefix(5)) } == ["S1 E2", "S2 E1"])
+        #expect(!prompt.contains("S1 E1"))
+    }
+
+    @Test func aRetellingThatCantBeWrittenSaysSo() async {
+        harness.watch(season: 1, episode: 1)
+        let failing = harness.model(catchUp: FakeCatchUpWriter(failure: TestError()))
+        await failing.load()
+        let catchUp = failing.makeCatchUp()
+        await catchUp.write()
+        #expect(catchUp.phase == .failed)
+
+        let silent = harness.model(catchUp: FakeCatchUpWriter(drafts: []))
+        await silent.load()
+        let empty = silent.makeCatchUp()
+        await empty.write()
+        #expect(empty.phase == .failed)
+    }
+
+    @Test func nothingWatchedOrSeasonsThatWontLoadFail() async {
+        let model = harness.model(catchUp: FakeCatchUpWriter())
+        await model.load()
+        let nothing = model.makeCatchUp()
+        await nothing.write()
+        #expect(nothing.phase == .failed)
+
+        harness.watch(season: 1, episode: 1)
+        harness.tmdb.configure { $0.seasons = [:] }
+        let unreadable = harness.model(catchUp: FakeCatchUpWriter())
+        await unreadable.load()
+        let catchUp = unreadable.makeCatchUp()
+        await catchUp.write()
+        #expect(catchUp.phase == .failed)
+    }
+
+    @Test func thePromptIncludesTheShowsOverviewWhenThereIsOne() {
+        let prompt = CatchUpPrompt.prompt(showName: "Lost", overview: "A plane crashes.", episodes: [])
+
+        #expect(prompt.contains("About the show: A plane crashes."))
+        #expect(!CatchUpPrompt.instructions.isEmpty)
+        #expect(NoCatchUpWriter().isAvailable == false)
+    }
+
+    @Test func noWriterWritesNothing() async throws {
+        var drafts: [String] = []
+        for try await draft in NoCatchUpWriter().write(prompt: "", instructions: "") { drafts.append(draft) }
+        #expect(drafts.isEmpty)
+    }
+}

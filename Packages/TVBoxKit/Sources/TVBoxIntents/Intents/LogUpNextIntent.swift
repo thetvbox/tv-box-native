@@ -4,6 +4,7 @@ import Foundation
 /// Marks the episode at the top of Up Next watched, with nothing to pick; the Control Center control and Action button use it.
 public struct LogUpNextIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Up Next"
+    // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Marks the episode waiting at the top of Up Next as watched.")
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 

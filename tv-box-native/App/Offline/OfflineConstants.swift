@@ -11,6 +11,11 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    static let catchUpDrafts = [
+        "Mark leads a team",
+        "Mark leads a team whose work memories are split from their lives outside.",
+        "Mark leads a team whose work memories are split from their lives outside. Helly wants out, and the team has started asking why."
+    ]
 
     /// The shows the `watching` scenario starts partway through, rates, or saves for later.
     enum Watching {

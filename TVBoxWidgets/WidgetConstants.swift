@@ -12,7 +12,6 @@ enum WidgetConstants {
     static let tightSpacing: CGFloat = 2
     static let badgeSpacing: CGFloat = 4
     static let scrimOpacity = 0.75
-    static let progressHeight: CGFloat = 4
 
     /// The episode the widget gallery shows before the app has written anything.
     enum Sample {

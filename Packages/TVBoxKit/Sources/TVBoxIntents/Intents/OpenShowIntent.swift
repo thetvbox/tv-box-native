@@ -11,10 +11,6 @@ public struct OpenShowIntent: OpenIntent {
 
     public init() {}
 
-    public init(target: ShowEntity) {
-        self.target = target
-    }
-
     public func perform() async throws -> some IntentResult {
         try await WatchNextRegistry.service().open(target)
         return .result()

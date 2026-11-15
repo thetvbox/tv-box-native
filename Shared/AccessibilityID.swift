@@ -160,6 +160,9 @@ enum AccessibilityID {
         static let retrySeason = "show-detail.retry-season"
         static let retryLists = "show-detail.retry-lists"
         static let retryProviders = "show-detail.retry-providers"
+        static let catchUp = "show-detail.catch-up"
+        static let catchUpText = "show-detail.catch-up-text"
+        static let catchUpAgain = "show-detail.catch-up-again"
 
         /// The watched checkmark of one episode, such as `show-detail.episode.1x3`.
         static func episode(season: Int, number: Int) -> String {

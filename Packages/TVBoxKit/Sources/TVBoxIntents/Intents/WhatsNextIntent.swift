@@ -5,6 +5,7 @@ import SwiftUI
 /// Says which episodes are out and waiting, and shows them with how far through each show the member is.
 public struct WhatsNextIntent: AppIntent {
     public static let title: LocalizedStringResource = "What's Next"
+    // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Lists the episodes out and waiting for you, most recently watched show first.")
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 

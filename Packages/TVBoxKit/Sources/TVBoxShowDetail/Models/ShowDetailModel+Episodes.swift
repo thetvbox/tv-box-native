@@ -82,7 +82,7 @@ extension ShowDetailModel {
         }
     }
 
-    private func loadSeasons(_ numbers: [Int]) async throws -> [TmdbSeasonDetail] {
+    func loadSeasons(_ numbers: [Int]) async throws -> [TmdbSeasonDetail] {
         var loaded: [TmdbSeasonDetail] = []
         for number in numbers {
             if let known = seasonDetails[number] {

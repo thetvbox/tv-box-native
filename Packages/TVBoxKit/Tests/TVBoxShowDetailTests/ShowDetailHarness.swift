@@ -41,7 +41,7 @@ final class ShowDetailHarness {
         }
     }
 
-    func model(now: Date = ShowDetailHarness.today) -> ShowDetailModel {
+    func model(now: Date = ShowDetailHarness.today, catchUp: any CatchUpWriter = NoCatchUpWriter()) -> ShowDetailModel {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
         let services = ShowDetailServices(
             catalog: catalog,
@@ -53,6 +53,7 @@ final class ShowDetailHarness {
             showRatings: ratings,
             seasonRatings: seasonRatings,
             region: Self.region,
+            catchUp: catchUp,
             now: { now }
         )
         return ShowDetailModel(showID: Self.showID, user: user, library: library, services: services)

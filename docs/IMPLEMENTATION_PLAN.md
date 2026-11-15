@@ -14,7 +14,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 | Auth | Passkey + email OTP + Sign in with Apple on Supabase Auth; account-setup state machine from the RN app | Real sessions, JWT refresh |
 | Product direction | iOS native first, parity second (SKILL.md Rule 0) | Owner's standing instruction: the web defines what the app does, never how |
 | Appearance | System (default), Light, and Dark chosen in Settings, opened from Profile | Rule 9 requires all three modes; settings live where iOS apps keep them |
-| Siri and Shortcuts | App Intents read the app's Supabase session from a shared Keychain access group, no personal access token | One identity, nothing to copy or revoke; confirm before Phase 8 |
+| Siri and Shortcuts | App Intents run in the app's own process (`allowedExecutionTargets = .main`, iOS 27) with its Supabase session, no shared Keychain or personal access token | One identity, nothing to copy or revoke; decided in Phase 8 |
 | Push | Direct APNs from a native-owned `send-apns` Edge Function, fired by its own trigger with its own once-only claim (`notifications.apns_pushed_at`); device tokens in the additive `apns_devices` table | Native tokens can't use the Expo relay, and the web's `send-push` keeps working untouched |
 | App lock | Opt-in "Require Face ID" in Settings (off by default), with an app-switcher privacy cover while it's on | How iOS apps such as Notes and WhatsApp do it; forcing a lock on a TV tracker isn't native |
 | Project files | Move targets, entitlements, and capabilities to XcodeGen (`project.yml`) so the `.xcodeproj` is generated | Adding widget and intents targets without opening Xcode; confirm before Phase A.8 |
@@ -244,15 +244,27 @@ As built:
 - Lessons kept in code and tests: a hero word sized with `minimumScaleFactor` makes the audit call its neighbours clipped, so every hero is a counted number and the busiest month's name goes in the heading; text on the mesh uses the primary color, and the share button uses regular glass, since prominent glass over a gradient fails contrast; at the largest text size the audit flags fully visible headings as clipped, so that run skips clipping while the default-size run checks it; Profile's card is one `Text` with an inline symbol so VoiceOver reads exactly what shows, and Profile's default-size audit now skips clipping, as list rows elsewhere do
 - 2026-11-15, local run on the owner's Mac: lint, package tests and coverage (99.79%), the build, the Edge Function tests (100%), the dead-code scan, and the affected UI classes (Recap, Recap audits, Profile, Profile audits, Profile History, Members, Sign In audits) all pass; the full UI suite was not run. Light and dark screenshots of every page were reviewed
 
-### Phase 8 — Native-only capabilities
-- [ ] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show/Episode entities
-- [ ] Spotlight indexing of tracked shows
-- [ ] Continue Watching widget (small, medium, Lock Screen); Control Center control; Live Activity where it fits
+### Phase 8 — Native-only capabilities ✅
+- [x] `TVBoxIntents`: log episode watched, log next episode, what's next; App Shortcuts phrases; Show entity
+- [x] Spotlight indexing of tracked shows
+- [x] Continue Watching widget (small, medium, large, Lock Screen); Control Center control; no Live Activity (nothing live to follow)
 - [x] APNs device tokens, `send-apns`, and permission onboarding (moved into the Phase 0–2 hardening)
-- [ ] Rich notifications: a service extension that adds the show's poster, and actions such as Follow Back
-- [ ] Share via `Transferable`; Handoff
-- [ ] Interactive widgets: mark the next episode watched straight from the Home Screen or Lock Screen widget through an App Intent
-- [ ] On-device Apple Intelligence (Foundation Models) where it adds something real, such as a spoiler-free "catch me up" summary of where you left off
+- [x] Rich notifications: a service extension that adds the show's poster, and actions such as Follow Back
+- [x] Share via `Transferable`; Handoff
+- [x] Interactive widgets: mark the next episode watched straight from the Home Screen widget through an App Intent
+- [x] On-device Apple Intelligence (Foundation Models): a spoiler-free "Catch Me Up" of where you left off
+
+As built:
+- Intents, the Show entity, and the widget snapshot live in `TVBoxIntents`, which keeps Swift's nonisolated default because App Intents' property wrappers can't be nonisolated. Every intent and query sets `allowedExecutionTargets` to `.main` (new in iOS 27), so a widget's check or the control runs in the app, against Home, with the member's own session; the widget extension only reads the App Group
+- The app registers its `WatchNextService` (`AppWatchNext`) as it launches; when the system launches it in the background for an intent, it reads the session first, and a signed-out member hears "Open TV Box and sign in first"
+- Home answers the intents (`HomeModel+Intents`): waiting episodes, every tracked show for picking by name, logging the next episode or one by season and number, each saying what comes next
+- `GlanceSync` writes the snapshot and posters to the App Group whenever Home's waiting episodes change, redraws the widgets only on a change, replaces Spotlight's shows, and refreshes Siri's suggested shows; sign-out clears all three
+- Widgets: the small one fills with the poster and a glass check, medium and large list two and five shows, and the Lock Screen gets a rectangle, a progress ring, and an inline line; they follow tinted and clear Home Screens. Tapping opens the show through a `tvbox://` link
+- Show Detail offers Handoff with the show's `EntityIdentifier`, so Siri and Apple Intelligence know which show is on screen
+- Pushes carry a category and the show's name: follows offer Follow Back, ratings and finishes offer Add to Watchlist, both run in the background. A notification service extension adds the show's poster. The `send-apns` change needs deploying
+- Catch Me Up appears under Progress once an episode is watched on a device with Apple Intelligence: it reads the summaries of the latest dozen watched episodes from the two most recent seasons, tells the model to use only those, and streams the retelling into a sheet whose edge glows in Apple Intelligence's colors until it's done. UI tests use a canned writer, since the simulator has no model
+- The new extensions need their App IDs (`com.thetvbox.ios.widgets`, `com.thetvbox.ios.notification-service`) with the App Group on the developer account before a TestFlight build
+- Lessons kept in code and tests: App Intents metadata takes only literal strings (no `bundle:`), and a notification service extension has no async `didReceive` to override
 
 ### Phase 9 — Hardening and release
 - [ ] Screenshot review of every screen in light, dark, and Increased Contrast, at the default and the largest text sizes, on the smallest and largest iPhones

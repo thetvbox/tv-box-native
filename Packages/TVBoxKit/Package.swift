@@ -69,7 +69,7 @@ let package = Package(
         .target(name: "TVBoxShell", resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(
             name: "TVBoxNotifications",
-            dependencies: ["TVBoxCore", supabase],
+            dependencies: ["TVBoxCore", "TVBoxData", supabase],
             resources: [.process("Resources")],
             swiftSettings: moduleSettings
         ),
@@ -105,7 +105,7 @@ let package = Package(
         .testTarget(name: "TVBoxOnboardingTests", dependencies: ["TVBoxOnboarding", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxAuthTests", dependencies: ["TVBoxAuth", "TVBoxOnboarding", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxShellTests", dependencies: ["TVBoxShell"]),
-        .testTarget(name: "TVBoxNotificationsTests", dependencies: ["TVBoxNotifications", "TVBoxTestSupport"]),
+        .testTarget(name: "TVBoxNotificationsTests", dependencies: ["TVBoxNotifications", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSearchTests", dependencies: ["TVBoxSearch", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxHomeTests", dependencies: ["TVBoxHome", "TVBoxIntents", "TVBoxData", "TVBoxTestSupport"]),

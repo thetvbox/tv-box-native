@@ -21,6 +21,13 @@ enum PreviewSamples {
     static var activity: ActivityModel { members.activity(for: user.id) }
     static var directory: MembersModel { members.directory(for: user.id) }
 
+    /// Catch Me Up for Severance's first season, written by the offline writer.
+    static var catchUp: CatchUpModel {
+        CatchUpModel(showName: "Severance", overview: nil, writer: OfflineCatchUpWriter()) {
+            try await OfflineCatalog().seasonDetail(showID: OfflineConstants.Watching.severance, seasonNumber: 1).episodes
+        }
+    }
+
     static var recap: RecapModel { RecapModel(source: recapSource) }
 
     /// This year's review, with Andor finished and hours to count.

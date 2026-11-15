@@ -4,6 +4,7 @@ import Foundation
 /// Marks the waiting episode of a show watched, from Siri, Shortcuts, a widget, or the Action button; it runs in the app.
 public struct LogNextEpisodeIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Next Episode"
+    // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Marks the next episode of a show you're watching as watched.")
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 

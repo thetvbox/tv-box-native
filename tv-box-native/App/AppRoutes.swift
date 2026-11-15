@@ -1,4 +1,6 @@
+import Foundation
 import Observation
+import TVBoxIntents
 import TVBoxSearch
 
 /// Where the signed-in app is: the tab, Home's and Search's pages, which outlive the app lock, and the sheets a push can open.
@@ -21,6 +23,17 @@ final class AppRoutes {
         showingSettings = false
         notificationsPath = route.map { [$0] } ?? []
         showingNotifications = true
+    }
+
+    /// Opens the show a widget links to, such as `tvbox://show?id=95396&name=Severance`.
+    func openLink(_ url: URL) {
+        guard let show = GlanceLink.show(from: url) else { return }
+        openOnHome(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
+    }
+
+    /// Opens the show the member was looking at on another device.
+    func continueHandoff(_ activity: NSUserActivity) {
+        if let route = ShowHandoff.route(from: activity) { openOnHome(route) }
     }
 
     /// Opens a show on Home, from anywhere in the app.

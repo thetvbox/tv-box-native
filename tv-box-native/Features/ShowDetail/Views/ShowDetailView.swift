@@ -35,7 +35,7 @@ struct ShowDetailView: View {
             case .loaded:
                 loadedRows(proxy)
             case .failed:
-                failure.detailRow()
+                ShowLoadFailure(model: model).detailRow()
             default:
                 LoadingIndicator()
                     .frame(maxWidth: .infinity)
@@ -54,7 +54,6 @@ struct ShowDetailView: View {
             titleShown = shown
         }
         .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
-        .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
         .task {
             guard model.phase == .idle else { return }
             await model.load()
@@ -65,6 +64,7 @@ struct ShowDetailView: View {
             }
         }
         .sheet(isPresented: $showingProviders) { ProviderPickerSheet(model: model) }
+
         .sheet(isPresented: $showingLists) { ListPickerSheet(model: model) }
         .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
         .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
@@ -218,13 +218,10 @@ struct ShowDetailView: View {
         }
     }
 
-    private var failure: some View {
-        LoadFailureView(title: "Couldn't Load This Show", message: model.loadError, retryID: AccessibilityID.ShowDetail.retry) {
-            await model.load()
-        }
-    }
-
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if model.canCatchUp {
+            ToolbarItem(placement: .primaryAction) { CatchUpButton(model: model) }
+        }
         if let url = model.shareURL {
             ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: url, subject: Text(verbatim: route.name), preview: SharePreview(route.name)) {

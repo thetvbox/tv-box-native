@@ -58,7 +58,9 @@ struct IntentsTests {
         service.configure { $0.waiting = [IntentFixtures.severance] }
 
         _ = try await WhatsNextIntent().perform()
-        _ = try await OpenShowIntent(target: IntentFixtures.bear.show).perform()
+        var open = OpenShowIntent()
+        open.target = IntentFixtures.bear.show
+        _ = try await open.perform()
 
         #expect(service.current.opened == [2])
         #expect(ImageRenderer(content: UpNextSnippet(episodes: [IntentFixtures.severance])).cgImage != nil)
