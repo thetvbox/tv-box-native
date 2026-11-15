@@ -126,8 +126,7 @@ struct ActivityView: View {
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle()
-        .fixedSize()
+        .adaptivePickerStyle(hugsSegments: true)
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }
