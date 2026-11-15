@@ -223,7 +223,8 @@ A review of every finished phase against Rule 0, with these changes:
 - Shared pieces replace copies: preview samples, `AdaptiveStack`, the adaptive picker style, one error alert, `LoadFailureView` and `PhasedContent` for every screen's load states, `LoadingIndicator`, one read helper for the stores, the Edge Functions' POST and signed-in checks, and the base64 helpers in APNs
 - Drop Show moved from a menu inside the glass action row, which ignored taps, to Show Detail's toolbar More menu
 - Offline UI tests can fail any call (`-uitest-fail`), and new tests cover every screen's Try Again, a failed save, the rewatch log, and dropping and picking up a show
-- Coverage is measured everywhere: the package, the app under the full UI suite, and the Edge Functions (now 100%, run in-process with stubbed Supabase and APNs failures); the gates live in `scripts/coverage-minimums.env`
+- Coverage is measured everywhere and gated in `scripts/coverage-minimums.env`: the package at 99.79% (gate 99.75%), the app under the full 145-test UI suite at 96.73% (gate 96.5%; push taps and Sign in with Apple's sheet only run on a device), and the Edge Functions at 100%, run in-process with stubbed Supabase and APNs failures
+- The audits found two real issues on the way: the compare charts' legend was too faint, and a rewatch's date clipped at the largest text sizes
 
 ### Phase 7 — Year in Review
 - [ ] Recap stats and Swift Charts visuals, year switcher, shareable card

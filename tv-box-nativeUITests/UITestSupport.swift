@@ -5,7 +5,7 @@ enum UITimeout {
     static let navigation: TimeInterval = 5
     static let swipes = 12
     static let retries = 4
-    static let longPress: TimeInterval = 2
+    static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
     static let poll: TimeInterval = 0.1
 }
