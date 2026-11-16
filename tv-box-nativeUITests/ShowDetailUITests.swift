@@ -169,4 +169,23 @@ final class ShowDetailUITests: XCTestCase {
         list.tap()
         XCTAssertTrue(list.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
     }
+
+    @MainActor
+    func testASeasonTheStreamerSplitsShowsAsTwoSeasons() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tapAndType("Slow Horses")
+        let results = app.otherElements[AccessibilityID.Search.results]
+        // TVmaze lists Slow Horses' six-episode first season as two seasons of three.
+        results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.tapWhenReady()
+
+        let picker = app.buttons[AccessibilityID.ShowDetail.seasonPicker]
+        app.scroll(to: picker)
+        picker.tap()
+        app.buttons["Season 2"].tapWhenReady()
+
+        XCTAssertTrue(episode(app, season: 2, 1).appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Visiting Hours").exists)
+    }
 }

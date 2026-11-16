@@ -106,10 +106,13 @@ struct DataServices {
         let usernames = OfflineSocialSeeds.usernames
         let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
         let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
+        let airing = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Airing.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
+            + (airing ? OfflineAiringSeeds.watched(userID: userID, now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
+            + (airing ? OfflineAiringSeeds.started(userID: userID, now: now) : [])
         return LibraryBackends(
             watched: OfflineWatchedBackend(rows: seeded ? watched : [], faults: faults),
             ratings: ratings,

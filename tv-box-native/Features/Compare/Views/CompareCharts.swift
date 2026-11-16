@@ -157,7 +157,7 @@ private struct OverlapPart: Identifiable {
     let color: Color
 }
 
-/// The genres you two rate most, as each person's share of their rated shows, side by side.
+/// The genres you two rate most, as each person's share of their rated shows, side by side; left out until either has rated.
 struct GenreSection: View {
     let model: CompareModel
     private let people: ComparedPeople
@@ -168,18 +168,12 @@ struct GenreSection: View {
     }
 
     var body: some View {
-        Section {
-            if model.genresPhase != .loaded {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-            } else if model.genres.isEmpty {
-                Text("No genres to compare yet.")
-                    .foregroundStyle(Palette.secondaryText)
-            } else {
+        if !model.genres.isEmpty {
+            Section {
                 chart
+            } header: {
+                SectionTitle("Genres")
             }
-        } header: {
-            SectionTitle("Genres")
         }
     }
 

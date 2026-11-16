@@ -9,7 +9,8 @@ final class ActivityAuditUITests: XCTestCase {
     func testActivityPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
-        try audit(app, skipping: .dynamicType)
+        // The posters' monogram badges read as clippable here; the largest-text audit below checks clipping where it can happen.
+        try audit(app, skipping: [.dynamicType, .textClipped])
     }
 
     @MainActor

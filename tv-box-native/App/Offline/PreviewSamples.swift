@@ -23,7 +23,7 @@ enum PreviewSamples {
 
     /// Catch Me Up for Severance's first season, written by the offline writer.
     static var catchUp: CatchUpModel {
-        CatchUpModel(showName: "Severance", overview: nil, writer: OfflineCatchUpWriter()) {
+        CatchUpModel(showName: "Severance", overview: nil, writer: OfflineCatchUpWriter(faults: OfflineFaults())) {
             try await OfflineCatalog().seasonDetail(showID: OfflineConstants.Watching.severance, seasonNumber: 1).episodes
         }
     }

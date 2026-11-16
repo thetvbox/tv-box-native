@@ -81,7 +81,7 @@ ui() {
     rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/share-*/Build/ProfileData
     [[ -s .verify/only-testing ]] && selection+=(--only .verify/only-testing)
     [[ -n "${UI_SHARD:-}" ]] && selection+=("$UI_SHARD")
-    # A narrowed run needs no more simulators than it has classes or tests.
+    # A narrowed run needs no more simulators than it has tests.
     entries="$(python3 scripts/ui-shard.py ${selection[@]+"${selection[@]}"} 1/1 | wc -l)"
     ((workers > entries)) && workers="$((entries > 0 ? entries : 1))"
     # A pool of clones of the main simulator kept booted between runs; each runs its share straight from the build.
@@ -122,6 +122,9 @@ ui() {
     [ "$status" -eq 0 ] || failures
     return "$status"
 }
+
+# Copies this Mac's measured seconds per UI test into the checked-in seed, so other Macs and CI balance their shares by them.
+seed() { cp "$BUILD_DIR/ui-test-seconds.json" scripts/ui-test-seconds.json; }
 
 # Lists the last UI run's slowest tests and classes, and the steps inside the slowest tests, to keep the suite fast.
 timings() {
@@ -224,7 +227,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | lookups | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | lookups | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -234,7 +237,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|lookups|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|lookups|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

@@ -86,6 +86,18 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testShowsWithNothingDatedSayComingSoonOrAllCaughtUp() {
+        let app = launchWatching([UILaunch.airingArgument])
+
+        XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
+        XCTAssertTrue(card(app, ShowID.lighthouseKeepers).waitForLabel(containing: "Season 1, Episode 3, coming soon"))
+        let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
+        app.scroll(toExisting: comingUp)
+        XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))
+        XCTAssertTrue(comingUp.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
+    }
+
+    @MainActor
     func testAShowOnTheWatchlistOpensWithItsPage() {
         let app = launchWatching()
         let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]

@@ -69,7 +69,7 @@ struct CompareModelTests {
 
         await model.load()
 
-        #expect(model.genresPhase == .loaded)
+        #expect(model.phase == .loaded)
         #expect(model.genres.map(\.genre.name) == ["Drama", "Comedy", "Documentary"])
         #expect(model.genres.first?.mine == 1)
         #expect(model.genres.first?.theirs == 0.5)

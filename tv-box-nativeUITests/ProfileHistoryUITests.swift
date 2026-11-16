@@ -21,8 +21,11 @@ final class ProfileHistoryUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         let sciFi = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sci-Fi")).firstMatch
-        sciFi.tapWhenReady()
-        sciFi.tap()
+        XCTAssertTrue(sciFi.appears())
+        sciFi.switches.firstMatch.tap()
+        XCTAssertTrue(sciFi.waitForValue("1"))
+        sciFi.switches.firstMatch.tap()
+        XCTAssertTrue(sciFi.waitForValue("0"))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
         app.buttons["Done"].tap()

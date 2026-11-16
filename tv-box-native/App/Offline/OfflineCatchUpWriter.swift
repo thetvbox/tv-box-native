@@ -3,7 +3,7 @@ import TVBoxShowDetail
 
 /// A retelling that arrives in a few drafts, so UI tests see Catch Me Up write without a model on the simulator.
 nonisolated struct OfflineCatchUpWriter: CatchUpWriter {
-    var faults = OfflineFaults()
+    let faults: OfflineFaults
 
     var isAvailable: Bool { true }
 

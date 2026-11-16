@@ -1,9 +1,10 @@
-"""Prints one share of the UI tests as -only-testing arguments, balancing the shares by how long each class last took.
+"""Prints one share of the UI tests as -only-testing arguments, balancing the shares by how long each test last took.
 
-`ui-shard.py 2/5` prints the second of five shares of every test class; `ui-shard.py 2/5 1/3` splits that share in three
-and prints the first part. `--only FILE` shares out the classes or tests listed in the file instead, and each `--times FILE`
-gives each class's seconds per test, from scripts/ui-test-seconds.json or the last runs on this Mac, which
-`print-test-timings.py record` writes; a class missing from them counts TYPICAL_TEST_SECONDS a test.
+`ui-shard.py 2/5` prints the second of five shares of every test; `ui-shard.py 2/5 1/3` splits that share in three and prints
+the first part. `--only FILE` shares out the classes or tests listed in the file instead. Each test is shared out on its own,
+so one long class can't hold a share back. Each `--times FILE` gives each test's seconds, and each class's seconds per test
+for tests not timed yet, from scripts/ui-test-seconds.json or the last runs on this Mac, which `print-test-timings.py record`
+writes; a test in neither counts TYPICAL_TEST_SECONDS.
 """
 import argparse
 import json
@@ -15,29 +16,31 @@ TARGET = "tv-box-nativeUITests"
 TYPICAL_TEST_SECONDS = 10
 
 
-def test_counts():
-    """How many tests each UI test class holds."""
-    counts = {}
+def test_names():
+    """Each UI test class's tests, in the order the source lists them."""
+    names = {}
     for path in sorted(TESTS.glob("*.swift")):
         source = path.read_text()
-        for name in re.findall(r"^final class (\w+): XCTestCase", source, re.MULTILINE):
-            counts[name] = len(re.findall(r"func test\w+\(", source))
-    return counts
+        classes = list(re.finditer(r"^final class (\w+): XCTestCase", source, re.MULTILINE))
+        for index, match in enumerate(classes):
+            end = classes[index + 1].start() if index + 1 < len(classes) else len(source)
+            names[match.group(1)] = re.findall(r"func (test\w+)\(", source[match.end():end])
+    return names
 
 
-def entries(only):
-    """The classes, or the classes and single tests listed in `only`, as test identifiers without the target."""
-    if not only:
-        return list(test_counts())
-    lines = (line.strip() for line in pathlib.Path(only).read_text().splitlines())
-    return [line.removeprefix(f"{TARGET}/") for line in lines if line]
+def entries(only, names):
+    """Every test, or the tests of the classes and the single tests listed in `only`, as identifiers without the target."""
+    if only:
+        lines = (line.strip().removeprefix(f"{TARGET}/") for line in pathlib.Path(only).read_text().splitlines())
+        listed = [line for line in lines if line]
+    else:
+        listed = list(names)
+    return [test for entry in listed for test in ([entry] if "/" in entry else [f"{entry}/{name}" for name in names.get(entry, [])])]
 
 
-def weight(entry, counts, times):
-    """A single test weighs its class's seconds per test, and a class that times its number of tests."""
-    name, _, test = entry.partition("/")
-    per_test = times.get(name, TYPICAL_TEST_SECONDS)
-    return per_test if test else per_test * max(counts.get(name, 1), 1)
+def weight(test, times):
+    """A test's own last time, or its class's seconds per test until it has one."""
+    return times.get(test, times.get(test.partition("/")[0], TYPICAL_TEST_SECONDS))
 
 
 def share(items, index, count):
@@ -60,13 +63,12 @@ def main():
     for path in map(pathlib.Path, arguments.times):
         if path.is_file():
             times.update(json.loads(path.read_text()))
-    counts = test_counts()
-    items = [(entry, weight(entry, counts, times)) for entry in entries(arguments.only)]
+    items = [(test, weight(test, times)) for test in entries(arguments.only, test_names())]
     for part in arguments.shares:
         index, count = (int(number) for number in part.split("/"))
         items = share(items, index, count)
-    for entry, _ in items:
-        print(f"-only-testing:{TARGET}/{entry}")
+    for test, _ in sorted(items):
+        print(f"-only-testing:{TARGET}/{test}")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,6 @@ public final class CompareModel {
     public private(set) var loadError: String?
     public private(set) var comparison: RatingComparison?
     public private(set) var genres: [GenreShare] = []
-    public private(set) var genresPhase: LoadPhase = .idle
 
     @ObservationIgnored private let myID: UUID
     @ObservationIgnored private let theirID: UUID
@@ -44,22 +43,21 @@ public final class CompareModel {
             comparison = RatingComparison(mine: myRatings, theirs: theirRatings)
             mineRated = Self.newest(myRatings)
             theirsRated = Self.newest(theirRatings)
-            phase = .loaded
         } catch {
             loadError = DataError.message(for: error)
             phase = .failed
             return
         }
+        // The genres arrive with the rest, so the screen appears whole rather than its genre chart pushing the shows down.
         await loadGenres()
+        phase = .loaded
     }
 
     private func loadGenres() async {
-        genresPhase = .loading
         let details = await catalog.showDetails(ids: Array(Set(mineRated + theirsRated)))
         genres = GenreShare.top(
             mine: mineRated, theirs: theirsRated, genres: details.mapValues(\.genres), count: SocialConstants.comparedGenres
         )
-        genresPhase = .loaded
     }
 
     /// The most recently rated shows, enough to read genres from without asking TMDB about every show ever rated.

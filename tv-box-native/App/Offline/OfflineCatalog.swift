@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import TVBoxCore
 import TVBoxData
 
@@ -51,7 +52,7 @@ nonisolated struct OfflineCatalog: TmdbService {
     }
 
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
-        try await faults.failIfAsked()
+        try await faults.failIfAsked(String(showID))
         guard let providers = fixture.providers[String(showID)] else { throw DataError.notFound }
         return providers
     }
@@ -77,11 +78,12 @@ private nonisolated struct Fixture: Decodable, Sendable {
     var providerList: [TmdbProviderListItem] = []
 }
 
-/// No corrected air dates, IMDb scores from a fixed table, and no season splits, for UI tests.
-nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend {
+/// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
+nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend {
     private let faults: OfflineFaults
+    private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
 
-    init(faults: OfflineFaults = OfflineFaults()) {
+    init(faults: OfflineFaults) {
         self.faults = faults
     }
 
@@ -90,7 +92,7 @@ nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend
     }
 
     func seasonSizes(imdbID: String?) async -> [Int]? {
-        nil
+        imdbID.flatMap { OfflineConstants.streamerSeasonSizes[$0] }
     }
 
     func externalRatings(imdbID: String?) async -> ExternalRatings? {
@@ -99,13 +101,15 @@ nonisolated struct OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {
         try await faults.failIfAsked()
-        return []
+        return recorded.withLock { $0[showID] ?? [] }
     }
 
     func fetch(showIDs: [Int]) async throws -> [Int: [SeasonSplit]] {
         try await faults.failIfAsked()
-        return [:]
+        return recorded.withLock { splits in splits.filter { showIDs.contains($0.key) } }
     }
 
-    func record(showID: Int, splits: [SeasonSplit]) async throws {}
+    func record(showID: Int, splits: [SeasonSplit]) async throws {
+        recorded.withLock { $0[showID, default: []] += splits }
+    }
 }

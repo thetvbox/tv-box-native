@@ -67,8 +67,10 @@ final class SearchUITests: XCTestCase {
 
     @MainActor
     func testPickingAServiceSuggestionShowsItsPopularShows() {
-        // Where each show streams arrives a moment late, so the browse waits on it before narrowing to Hulu.
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.slowArgument, "watchProviders(showID:)"])
+        // Where Slow Horses streams arrives a moment late, so a search under the Hulu filter waits on it before narrowing.
+        let app = UILaunch.app(
+            scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.slowArgument, "watchProviders(showID:)\(ShowID.slowHorses)"]
+        )
         app.waitForHome()
         app.openSearch()
 
@@ -80,6 +82,12 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Popular on Hulu"].exists)
         XCTAssertTrue(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
         XCTAssertFalse(browse.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
+
+        let field = app.searchField()
+        field.tap()
+        field.typeText("Slow")
+        XCTAssertTrue(app.activityIndicators.firstMatch.appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
     }
 
     @MainActor

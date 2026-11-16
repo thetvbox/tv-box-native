@@ -25,7 +25,7 @@ struct CompareView: View {
 
     /// Compare is only offered on someone else's profile and their long-press menu, so it never compares you with yourself.
     @ViewBuilder private var content: some View {
-        if let model, let comparison = model.comparison {
+        if let model, model.phase == .loaded, let comparison = model.comparison {
             compared(comparison, model: model)
         } else if let model, model.phase == .failed {
             LoadFailureView(title: "Couldn't Compare", message: model.loadError, retryID: AccessibilityID.Compare.retry) {

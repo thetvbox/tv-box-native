@@ -297,6 +297,65 @@
    "external_ids": {
     "imdb_id": "tt9253284"
    }
+  },
+  "990100": {
+   "id": 990100,
+   "name": "Lighthouse Keepers",
+   "overview": "Two keepers on a rock in the North Sea, and the ships that pass.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:21",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 4,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 9901001,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 4,
+     "poster_path": null,
+     "air_date": "@daysAgo:21"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990101": {
+   "id": 990101,
+   "name": "The Long Winter",
+   "overview": "A town snowed in until spring.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": null,
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
   }
  },
  "seasons": {
@@ -827,6 +886,56 @@
      }
     ]
    }
+  },
+  "990100": {
+   "1": {
+    "id": 9901001,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "@daysAgo:21",
+    "episodes": [
+     {
+      "id": 99010011,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "The Light",
+      "overview": "Episode 1 of season 1: The Light.",
+      "still_path": null,
+      "air_date": "@daysAgo:21",
+      "runtime": 45
+     },
+     {
+      "id": 99010012,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Fog Signal",
+      "overview": "Episode 2 of season 1: Fog Signal.",
+      "still_path": null,
+      "air_date": "@daysAgo:14",
+      "runtime": 45
+     },
+     {
+      "id": 99010013,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Relief Boat",
+      "overview": "Episode 3 of season 1: Relief Boat.",
+      "still_path": null,
+      "air_date": null,
+      "runtime": 45
+     },
+     {
+      "id": 99010014,
+      "episode_number": 4,
+      "season_number": 1,
+      "name": "The Long Night",
+      "overview": "Episode 4 of season 1: The Long Night.",
+      "still_path": null,
+      "air_date": "2099-06-01",
+      "runtime": 45
+     }
+    ]
+   }
   }
  },
  "providers": {
@@ -900,6 +1009,36 @@
        "provider_name": "Disney Plus",
        "logo_path": null,
        "display_priority": 3
+      }
+     ]
+    }
+   }
+  },
+  "990100": {
+   "id": 990100,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
+      }
+     ]
+    }
+   }
+  },
+  "990101": {
+   "id": 990101,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
       }
      ]
     }

@@ -46,14 +46,16 @@ def slowest(path):
 
 
 def record(path):
-    """Saves each class's seconds per test next to the tests JSON for ui-shard.py, keeping the classes this run left out."""
+    """Saves each test's seconds and each class's seconds per test next to the tests JSON for ui-shard.py, keeping the tests
+    this run left out."""
     times = pathlib.Path(path).with_name("ui-test-seconds.json")
     seconds = json.loads(times.read_text()) if times.is_file() else {}
     ran = defaultdict(list)
-    for suite, _, duration, _ in load_cases(path):
+    for suite, test, duration, _ in load_cases(path):
         ran[suite].append(duration)
+        seconds[f"{suite}/{test.removesuffix('()')}"] = round(duration, 1)
     seconds.update({suite: round(sum(durations) / len(durations), 1) for suite, durations in ran.items()})
-    times.write_text(json.dumps(seconds, indent=2, sort_keys=True))
+    times.write_text(json.dumps(seconds, indent=2, sort_keys=True) + "\n")
 
 
 def every(path):

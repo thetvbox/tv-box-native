@@ -48,8 +48,8 @@ struct DiarySection: View {
             ShowRow(
                 name: entry.showName,
                 posterPath: entry.showPosterPath,
-                detail: DiaryLine(entry: entry).text,
-                spokenDetail: DiaryLine(entry: entry).spoken,
+                detail: Text(DiaryLine(entry: entry).text),
+                spokenDetail: Text(DiaryLine(entry: entry).spoken),
                 rating: entry.rating
             )
         }
@@ -60,53 +60,6 @@ struct DiarySection: View {
 private struct DiaryDay {
     let day: Date
     let entries: [DiaryEntry]
-}
-
-/// What a diary entry says happened: the episodes watched, a rating, or a rewatch, short on screen and in full words for VoiceOver.
-struct DiaryLine {
-    let entry: DiaryEntry
-
-    var text: Text {
-        switch entry.kind {
-        case .rated: Text("Rated")
-        case .rewatched: Text("Rewatched")
-        case .watched: watched
-        }
-    }
-
-    var spoken: Text {
-        switch (entry.kind, entry.episodes) {
-        case (.watched, .single(let key, let name?)):
-            Text("Watched Season \(key.season), Episode \(key.episode), \(name)")
-        case (.watched, .single(let key, nil)):
-            Text("Watched Season \(key.season), Episode \(key.episode)")
-        case (.watched, .range(let season, let first, let last)):
-            Text("Watched Season \(season), Episodes \(first) to \(last)")
-        case (.watched, .scattered(let season, let episodes)):
-            Text("Watched Season \(season), Episodes \(episodes.map(String.init).formatted(.list(type: .and)))")
-        case (.watched, .seasons(let first, let last)):
-            Text("Watched Seasons \(first) to \(last)")
-        default:
-            text
-        }
-    }
-
-    private var watched: Text {
-        switch entry.episodes {
-        case .single(let key, let name?):
-            Text("Watched S\(key.season), E\(key.episode) · \(name)")
-        case .single(let key, nil):
-            Text("Watched S\(key.season), E\(key.episode)")
-        case .range(let season, let first, let last):
-            Text("Watched S\(season), E\(first)–\(last)")
-        case .scattered(let season, let episodes):
-            Text("Watched S\(season), E\(episodes.map(String.init).formatted(.list(type: .and)))")
-        case .seasons(let first, let last):
-            Text("Watched Seasons \(first)–\(last)")
-        case .none:
-            Text("Watched ^[\(entry.episodeCount ?? 0) episode](inflect: true)")
-        }
-    }
 }
 
 #Preview {

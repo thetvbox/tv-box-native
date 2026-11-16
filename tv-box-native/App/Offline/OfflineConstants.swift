@@ -18,6 +18,10 @@ nonisolated enum OfflineConstants {
     static let quietPushArgument = "-uitest-quiet-push"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
+    /// TVmaze's episodes per season where the streamer splits TMDB's seasons: Slow Horses' first season as two of three.
+    static let streamerSeasonSizes = ["tt5875444": Array(repeating: slowHorsesPartSize, count: slowHorsesParts)]
+    static let slowHorsesPartSize = 3
+    static let slowHorsesParts = 2
     static let catchUpDrafts = [
         "Mark leads a team",
         "Mark leads a team whose work memories are split from their lives outside.",
@@ -45,6 +49,17 @@ nonisolated enum OfflineConstants {
         static let secondsPerDay: TimeInterval = 86_400
         static let severanceRating = 5.0
         static let andorRating = 4.5
+    }
+
+    /// What `-uitest-airing` adds to `watching`: a show whose next episode has no date yet, and one announced with no episodes.
+    enum Airing {
+        static let argument = "-uitest-airing"
+        static let lighthouseKeepers = 990_100
+        static let longWinter = 990_101
+        static let lighthouseEpisodes = 4
+        static let lighthouseWatched = 2
+        static let lighthouseHoursAgo = 2.0
+        static let longWinterHoursAgo = 1.0
     }
 
     /// What `-uitest-recap` adds to the `watching` scenario so Year in Review has a finished show, hours, and an earlier year.
@@ -76,7 +91,8 @@ nonisolated enum OfflineConstants {
 
     /// The rating Grace makes while a UI test watches Activity, and how long after Activity starts listening.
     enum Live {
-        static let arrivalSeconds = 3.0
+        /// Long enough after launch that the test is already on the Activity tab when it arrives.
+        static let arrivalSeconds = 8.0
         static let arrivalDelay = Duration.seconds(arrivalSeconds)
         static let rating = 5.0
     }

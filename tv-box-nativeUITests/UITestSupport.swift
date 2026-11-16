@@ -40,6 +40,7 @@ enum UILaunch {
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    static let airingArgument = "-uitest-airing"
     static let recapArgument = "-uitest-recap"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
@@ -133,6 +134,8 @@ enum ShowID {
     static let shogun = 126_308
     static let severance = 95_396
     static let slowHorses = 95_480
+    static let lighthouseKeepers = 990_100
+    static let longWinter = 990_101
     static let andor = 83_867
 }
 
