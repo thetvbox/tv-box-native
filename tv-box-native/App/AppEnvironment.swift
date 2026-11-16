@@ -59,6 +59,7 @@ struct AppEnvironment {
         defaults.set(scenario == .locked, forKey: ShellConstants.appLockKey)
         let appearance = AppearanceStore(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.darkAppearanceArgument) { appearance.choose(.dark) }
+        let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
             profileBackend: backend,
@@ -69,7 +70,7 @@ struct AppEnvironment {
                 badge: SilentAppBadge()
             ),
             push: PushModel(
-                permission: OfflineNotificationPermission(),
+                permission: OfflineNotificationPermission(answer: quietPush ? .provisional : .notDetermined),
                 devices: OfflinePushDeviceBackend(),
                 registrar: SilentRemoteRegistrar(),
                 environment: .sandbox,

@@ -36,13 +36,9 @@ struct AuthHero: View {
             .offset(y: appeared ? 0 : AuthViewConstants.entranceOffset)
         }
         .onAppear {
-            guard !reduceMotion else {
-                appeared = true
-                return
-            }
-            withAnimation(.spring(duration: AuthViewConstants.entranceDuration, bounce: AuthViewConstants.entranceBounce)) {
-                appeared = true
-            }
+            // Under Reduce Motion the hero is simply there, without the spring.
+            let entrance = Animation.spring(duration: AuthViewConstants.entranceDuration, bounce: AuthViewConstants.entranceBounce)
+            withAnimation(reduceMotion ? nil : entrance) { appeared = true }
         }
     }
 }

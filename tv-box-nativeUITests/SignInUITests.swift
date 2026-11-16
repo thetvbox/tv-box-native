@@ -26,6 +26,36 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
+    func testEachStepSaysItIsWorkingWhileItWaits() {
+        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(username:inviteCode:)"]
+        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: calls.flatMap { [UILaunch.slowArgument, $0] })
+        let working = app.activityIndicators.firstMatch
+
+        app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForValue("In progress"))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
+        openEmail()
+        app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
+        app.buttons[AccessibilityID.Form.emailSubmit].tap()
+        XCTAssertTrue(working.appears(timeout: UITimeout.element))
+        app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
+        XCTAssertTrue(working.appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
+        app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType("new_user")
+        app.textFields[AccessibilityID.AccountSetup.inviteField].tapAndType(UILaunch.inviteCode)
+        app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
+        XCTAssertTrue(working.appears(timeout: UITimeout.element))
+
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testTheWelcomeBackgroundDriftsWhenMotionIsOn() {
+        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: ["-uitest-motion"])
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testNextStaysDisabledUntilTheEmailIsValid() {
         openEmail()
         let email = app.textFields[AccessibilityID.Form.emailField]

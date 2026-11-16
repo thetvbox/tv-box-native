@@ -59,7 +59,7 @@ struct RootView: View {
             }
         }
         .tint(Palette.accent)
-        .environment(\.backgroundMotion, !environment.isOffline)
+        .environment(\.backgroundMotion, !environment.isOffline || OfflineConstants.keepsMotion)
         .environment(\.imagePipeline, environment.images)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)

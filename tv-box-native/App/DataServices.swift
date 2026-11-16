@@ -78,7 +78,7 @@ struct DataServices {
             showRatings: ratings,
             seasonRatings: seasonRatings,
             region: OfflineConstants.region,
-            catchUp: OfflineCatchUpWriter()
+            catchUp: OfflineCatchUpWriter(faults: faults)
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
         let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)

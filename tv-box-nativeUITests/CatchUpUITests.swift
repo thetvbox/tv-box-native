@@ -26,6 +26,19 @@ final class CatchUpUITests: XCTestCase {
     }
 
     @MainActor
+    func testACatchUpThatFailsOffersToTryAgain() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, "write(prompt:instructions:)"])
+        app.waitForHome()
+        app.openShow()
+        app.buttons[AccessibilityID.ShowDetail.catchUp].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Couldn't Catch You Up").appears(timeout: UITimeout.element))
+
+        app.buttons["Try Again"].tap()
+
+        XCTAssertTrue(app.element(containing: "Helly wants out").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testAWidgetsLinkOpensTheShow() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()

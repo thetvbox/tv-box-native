@@ -43,8 +43,8 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
 /// Lists and their shows kept in memory for UI tests.
 nonisolated final class OfflineListsBackend: ListsBackend {
     private struct Stored {
-        var lists: [ShowList] = []
-        var items: [ShowListItem] = []
+        var lists: [ShowList]
+        var items: [ShowListItem]
     }
 
     private let state: Mutex<Stored>

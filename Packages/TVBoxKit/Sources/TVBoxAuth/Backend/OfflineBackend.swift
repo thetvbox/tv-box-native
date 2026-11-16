@@ -27,14 +27,19 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = .needsAccount
     }
 
-    public func beginPasskeySignIn() async throws -> PasskeyChallenge { throw AuthBackendError.notConfigured }
+    public func beginPasskeySignIn() async throws -> PasskeyChallenge {
+        try await faults.failIfAsked()
+        throw AuthBackendError.notConfigured
+    }
 
     public func completePasskeySignIn(challengeID: String, assertion: PasskeyAssertion) async throws {
         try await faults.failIfAsked()
         throw AuthBackendError.notConfigured
     }
 
-    public func sendEmailOTP(email: String) async throws {}
+    public func sendEmailOTP(email: String) async throws {
+        try await faults.failIfAsked()
+    }
 
     public func verifyEmailOTP(email: String, code: String) async throws {
         try await faults.failIfAsked()
@@ -53,7 +58,9 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
     }
 
-    public func sendLinkCode(email: String) async throws {}
+    public func sendLinkCode(email: String) async throws {
+        try await faults.failIfAsked()
+    }
 
     public func linkExistingAccount(email: String, code: String) async throws {
         try await faults.failIfAsked()

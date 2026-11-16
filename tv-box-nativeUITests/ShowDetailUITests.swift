@@ -140,7 +140,12 @@ final class ShowDetailUITests: XCTestCase {
 
         change.tap()
         XCTAssertTrue(app.navigationBars["Where to Watch"].appears(timeout: UITimeout.navigation))
-        app.buttons["Netflix"].tapWhenReady()
+        let services = app.searchFields.firstMatch
+        services.tapAndType("Fleabag")
+        XCTAssertTrue(app.element(containing: "No Results").appears(timeout: UITimeout.element))
+        // Searching dismisses the keyboard, whose suggestions can also offer "Netflix".
+        services.clearAndTypeText("Net\n")
+        app.collectionViews.buttons["Netflix"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Streaming on Netflix").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Set by your group").exists)
         change.tap()
@@ -160,5 +165,8 @@ final class ShowDetailUITests: XCTestCase {
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Favorites")).firstMatch
         XCTAssertTrue(list.appears(timeout: UITimeout.element))
         XCTAssertTrue(list.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+
+        list.tap()
+        XCTAssertTrue(list.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
     }
 }

@@ -11,6 +11,11 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
+    static let motionArgument = "-uitest-motion"
+    static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
+    /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
+    static let quietPushArgument = "-uitest-quiet-push"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     static let catchUpDrafts = [
@@ -52,13 +57,16 @@ nonisolated enum OfflineConstants {
         static let andorDaysAgo = [firstEpisodeDaysAgo, secondEpisodeDaysAgo, thirdEpisodeDaysAgo, finaleDaysAgo]
         static let andorRuntimeMinutes = 45
         static let rewatchDaysAgo = 400
+        static let specials = 10
+        static let firstSpecialID = 990_000
+        static let specialRuntimeMinutes = 60
     }
 
     /// The other members of the `watching` scenario's group.
     enum People {
-        static let ada = UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID()
-        static let grace = UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID()
-        static let linus = UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID()
+        static var ada: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID() }
+        static var grace: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID() }
+        static var linus: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID() }
         static let adaUsername = "ada"
         static let graceUsername = "grace"
         static let linusUsername = "linus"

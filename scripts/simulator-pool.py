@@ -1,7 +1,8 @@
 """Keeps a pool of clones of the main simulator booted for UI tests, and prints their identifiers, one per line.
 
 A run reuses the pool rather than cloning and booting fresh simulators as Xcode's parallel testing does: a freshly booted
-simulator spends minutes on background work that slows every test. Each run starts from a fresh install of the app.
+simulator spends minutes on background work that slows every test. So a narrowed run that needs fewer leaves the rest
+booted for the next full run. Each run starts from a fresh install of the app.
 Usage: simulator-pool.py <main simulator name> <how many>
 """
 import json
@@ -48,10 +49,6 @@ def pool(main_name, count):
             # Cloning needs the main simulator shut down; the clone carries its settings, as Xcode's own clones do.
             simctl("shutdown", main["udid"], check=False)
             identifiers.append(simctl("clone", main["udid"], f"{prefix}{number}").strip())
-    # Pool simulators past the count, left from a run with more of them, only take up memory.
-    for name, device in pooled.items():
-        if not (name.isdigit() and int(name) <= count) and device["state"] == "Booted":
-            simctl("shutdown", device["udid"], check=False)
     with ThreadPoolExecutor(count) as executor:
         list(executor.map(ready, identifiers))
     return identifiers

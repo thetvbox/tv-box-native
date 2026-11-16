@@ -61,6 +61,18 @@ final class OnboardingUITests: XCTestCase {
     }
 
     @MainActor
+    func testANameThatFailsToSaveSaysWhyAndSavesOnTheNextTry() {
+        let saveName = "saveName(userID:firstName:lastName:)"
+        app = UILaunch.app(scenario: UILaunch.Scenario.onboarding, extraArguments: [UILaunch.failArgument, saveName])
+        completeTheNameStep()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
+
+        advance.tap()
+
+        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testSkippingTheOptionalDisplayNameFinishesOnboarding() {
         completeTheNameStep()
         completeTheBirthdayStep()

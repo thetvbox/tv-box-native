@@ -109,10 +109,34 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(grid.appears(timeout: UITimeout.navigation))
         let slowHorses = app.buttons[AccessibilityID.Watchlist.show(ShowID.slowHorses)]
         XCTAssertTrue(slowHorses.exists)
+        // The search field tucks under the title until the grid is pulled down.
+        grid.swipeDown()
+        let search = app.searchFields.firstMatch
+        search.tapAndType("Fleabag")
+        XCTAssertTrue(app.element(containing: "No Results").appears(timeout: UITimeout.element))
+        search.clearAndTypeText("Slow")
+        XCTAssertTrue(slowHorses.appears(timeout: UITimeout.element))
         slowHorses.press(forDuration: UITimeout.longPress)
         app.buttons["Remove from Watchlist"].tapWhenReady()
 
         XCTAssertTrue(app.element(containing: "Nothing Saved for Later").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAHomeThatFailsToRefreshKeepsItsShowsAndSaysWhy() {
+        let bearSeason = "seasonDetail(showID:seasonNumber:)\(ShowID.bear)"
+        // The Bear's season is read more than once as Home loads, so every read fails.
+        let bearFails = Array(repeating: [UILaunch.failArgument, bearSeason], count: 3).flatMap(\.self)
+        let arguments = UILaunch.failArguments(Fault.home, after: 1) + bearFails
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        app.waitForHome()
+        let bear = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(bear.waitForLabel(containing: "Couldn't load its episodes"))
+
+        app.pullToRefresh()
+
+        XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
+        XCTAssertTrue(bear.exists)
     }
 
     @MainActor

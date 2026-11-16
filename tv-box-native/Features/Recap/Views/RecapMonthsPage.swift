@@ -9,7 +9,7 @@ struct RecapMonthsPage: View {
     let recap: YearRecap
     let played: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
-    private let calendar = Calendar.localGregorian
+    private var calendar: Calendar { .localGregorian }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingLarge) {

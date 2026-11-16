@@ -10,6 +10,11 @@ final class RecapUITests: XCTestCase {
         let app = UILaunch.recap()
         app.swipeUp()
         XCTAssertTrue(app.recapPage("watching").appears(timeout: UITimeout.element))
+        let finished = app.recapPage("finished")
+        for _ in 0..<UITimeout.swipes where !finished.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.element(containing: "more.").appears(timeout: UITimeout.element))
         let sharing = app.recapPage("sharing")
         for _ in 0..<UITimeout.swipes where !sharing.exists {
             app.swipeUp()
@@ -21,6 +26,15 @@ final class RecapUITests: XCTestCase {
         app.buttons[AccessibilityID.Recap.close].tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Recap.open].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testASingleYearOpensWithItsTitleAndNoYearsToPick() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
+        app.buttons[AccessibilityID.Recap.open].tap()
+
+        XCTAssertTrue(app.recapPage("opening").appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.navigationBars.buttons[RecapSeed.latestYear].exists)
     }
 
     @MainActor

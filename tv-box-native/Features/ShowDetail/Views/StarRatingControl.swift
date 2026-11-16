@@ -30,9 +30,12 @@ struct StarRatingControl: View {
         .accessibilityLabel(label)
         .accessibilityValue(valueText)
         .accessibilityHint("Swipe up or down to change.")
-        .accessibilityAdjustableAction { direction in
-            onChange(RatingScale.adjusted(rating, up: direction == .increment))
-        }
+        .accessibilityAdjustableAction(adjust)
+    }
+
+    /// VoiceOver's swipe up or down moves the rating by half a star.
+    private func adjust(_ direction: AccessibilityAdjustmentDirection) {
+        onChange(RatingScale.adjusted(rating, up: direction == .increment))
     }
 
     /// A sideways slide sets the rating as it goes; a vertical one belongs to the page's scrolling, and a cancelled one rates nothing.

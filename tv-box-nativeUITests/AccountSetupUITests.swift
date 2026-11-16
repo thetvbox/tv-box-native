@@ -50,5 +50,10 @@ final class AccountSetupUITests: XCTestCase {
     func testAWrongLinkCodeShowsAnError() {
         linkExistingAccount(code: UILaunch.wrongCode)
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
+
+        app.buttons[AccessibilityID.Form.resendCode].tap()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].disappears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Form.changeEmail].tap()
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.element))
     }
 }

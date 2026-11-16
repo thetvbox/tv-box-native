@@ -87,6 +87,21 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsOffersToTurnOnNotificationsThatArriveQuietly() {
+        let asked = ["-tvbox.notifications.alertsRequested", "YES"]
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: ["-uitest-quiet-push"] + asked)
+        app.waitForHome()
+        app.openSettings()
+        let notifications = app.buttons[AccessibilityID.Settings.notifications]
+        app.scroll(to: notifications)
+        XCTAssertEqual(notifications.label, "Turn On Notifications")
+
+        notifications.tap()
+
+        XCTAssertTrue(notifications.waitForLabel(containing: "Notification Settings"))
+    }
+
+    @MainActor
     func testALockedAppStaysCoveredUntilItIsUnlocked() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.locked)
         let unlock = app.buttons[AccessibilityID.Lock.unlock]
@@ -115,7 +130,8 @@ final class SignedInUITests: XCTestCase {
 
     @MainActor
     func testANotificationOpensTheShowItIsAbout() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        // The list loads a moment late, so it shows it's loading first.
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.slowArgument, Fault.notifications])
         app.waitForHome()
         app.bell(labelled: "label BEGINSWITH %@", "Notifications").tapWhenReady()
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada started following you")).firstMatch.tapWhenReady()
