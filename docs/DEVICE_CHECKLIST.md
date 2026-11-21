@@ -2,6 +2,15 @@
 
 The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't prove. Run it on a real iPhone with a debug build signed to your team. Tick each line, and write down anything that looks or feels off. A screenshot or screen recording helps.
 
+## The first TestFlight build
+`./scripts/verify.sh archive` makes a Release archive numbered by the time it was made, and `./scripts/verify.sh upload` sends it to App Store Connect, both signed by the Apple account in Xcode's settings. Before the first one:
+- [ ] In Xcode › Settings › Accounts, sign in with the Apple Developer account for team YN93575Y2Z
+- [ ] In App Store Connect, create the app with the bundle ID `com.thetvbox.ios` (name TV Box, primary language English)
+- [ ] On the developer website, make sure these App IDs exist with the App Group `group.com.thetvbox.ios`: `com.thetvbox.ios` (also Push Notifications, Sign in with Apple, Associated Domains), `com.thetvbox.ios.widgets`, and `com.thetvbox.ios.notification-service`. `archive` creates any that are missing, since it may change provisioning
+- [ ] After installing from TestFlight, check a push arrives: TestFlight builds register for production pushes, which `send-apns` sends to production with the same APNs key
+- [ ] In TestFlight, add yourself as an internal tester; the build appears there a few minutes after `upload` finishes processing
+- [ ] The app declares no non-exempt encryption, so App Store Connect won't ask about export compliance for each build
+
 ## Before you start
 - [ ] Install a fresh debug build: delete the app first, so iOS asks every permission question again
 - [ ] Have a second Apple device or iCloud Keychain with a saved TV Box passkey

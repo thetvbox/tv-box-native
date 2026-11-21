@@ -14,6 +14,8 @@ import re
 TESTS = pathlib.Path("tv-box-nativeUITests")
 TARGET = "tv-box-nativeUITests"
 TYPICAL_TEST_SECONDS = 10
+# Classes that run only when named: the screen tour (`verify.sh screens`) and the performance tests (`verify.sh perf`).
+ON_DEMAND = {"ScreenTourUITests", "PerformanceUITests"}
 
 
 def test_names():
@@ -34,7 +36,7 @@ def entries(only, names):
         lines = (line.strip().removeprefix(f"{TARGET}/") for line in pathlib.Path(only).read_text().splitlines())
         listed = [line for line in lines if line]
     else:
-        listed = list(names)
+        listed = [name for name in names if name not in ON_DEMAND]
     return [test for entry in listed for test in ([entry] if "/" in entry else [f"{entry}/{name}" for name in names.get(entry, [])])]
 
 

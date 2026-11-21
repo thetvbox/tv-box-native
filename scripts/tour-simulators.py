@@ -1,0 +1,81 @@
+"""Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, one per line.
+
+Each is named "TV Box Tour <Small|Large> n" and made the first time it's needed, then booted; a run sets its own appearance.
+Usage: tour-simulators.py <small|large> <how many>, or tour-simulators.py shutdown once the tour is done.
+"""
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+APP = "com.thetvbox.ios"
+
+
+def simctl(*arguments, check=True):
+    return subprocess.run(["xcrun", "simctl", *arguments], check=check, capture_output=True, text=True).stdout
+
+
+def newest_ios_runtime():
+    runtimes = json.loads(simctl("list", "runtimes", "--json"))["runtimes"]
+    ios = [runtime for runtime in runtimes if runtime.get("platform") == "iOS" and runtime.get("isAvailable")]
+    return max(ios, key=lambda runtime: tuple(int(part) for part in runtime["version"].split(".")))
+
+
+def screen_rank(name):
+    """Orders iPhones from the smallest screen to the largest by their names, since simulator profiles leave sizes out."""
+    if "SE" in name or "mini" in name:
+        return 0
+    if name.rstrip().endswith("e"):
+        return 1
+    if "Max" in name or "Plus" in name or "Air" in name:
+        return 4 if "Max" in name else 3
+    return 2
+
+
+def device_type(runtime, size):
+    """The newest model of the smallest or the largest iPhone the runtime supports; TOUR_SMALL and TOUR_LARGE can name one."""
+    iphones = [kind for kind in runtime["supportedDeviceTypes"] if kind.get("productFamily") == "iPhone"]
+    chosen = os.environ.get(f"TOUR_{size.upper()}")
+    if chosen:
+        return next(kind for kind in iphones if kind["name"] == chosen)
+    ranked = sorted(iphones, key=lambda kind: (screen_rank(kind["name"]), kind["name"]))
+    return ranked[0] if size == "small" else ranked[-1]
+
+
+def ready(identifier):
+    """Boots a tour simulator that's down, turns Increased Contrast off, and removes the app, so the tour installs it fresh."""
+    simctl("boot", identifier, check=False)
+    simctl("bootstatus", identifier, "-b")
+    simctl("ui", identifier, "increase_contrast", "disabled", check=False)
+    simctl("uninstall", identifier, APP, check=False)
+
+
+def tour_simulators(size, count):
+    runtime = newest_ios_runtime()
+    kind = device_type(runtime, size)
+    print(f"Touring on {kind['name']}", file=sys.stderr)
+    devices = json.loads(simctl("list", "devices", "--json"))["devices"].get(runtime["identifier"], [])
+    existing = {device["name"]: device["udid"] for device in devices if device.get("isAvailable", True)}
+    names = [f"TV Box Tour {size.title()} {number}" for number in range(1, count + 1)]
+    identifiers = [
+        existing.get(name) or simctl("create", name, kind["identifier"], runtime["identifier"]).strip() for name in names
+    ]
+    with ThreadPoolExecutor(count) as executor:
+        list(executor.map(ready, identifiers))
+    return identifiers
+
+
+def shutdown():
+    """Shuts the tour's simulators down, leaving the Mac's memory to the UI test pool."""
+    listing = json.loads(simctl("list", "devices", "--json"))["devices"]
+    for device in (device for devices in listing.values() for device in devices):
+        if device["name"].startswith("TV Box Tour ") and device.get("state") == "Booted":
+            simctl("shutdown", device["udid"], check=False)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "shutdown":
+        shutdown()
+    else:
+        print("\n".join(tour_simulators(sys.argv[1], int(sys.argv[2]))))

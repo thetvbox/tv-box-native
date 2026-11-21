@@ -84,7 +84,9 @@ ui() {
     # A narrowed run needs no more simulators than it has tests.
     entries="$(python3 scripts/ui-shard.py ${selection[@]+"${selection[@]}"} 1/1 | wc -l)"
     ((workers > entries)) && workers="$((entries > 0 ? entries : 1))"
-    # A pool of clones of the main simulator kept booted between runs; each runs its share straight from the build.
+    # A pool of clones of the main simulator kept booted between runs; each runs its share straight from the build. The
+    # screen tour's simulators are shut down first, in case a tour stopped before it could.
+    python3 scripts/tour-simulators.py shutdown
     for id in $(python3 scripts/simulator-pool.py "$SIMULATOR_NAME" "$workers"); do destinations+=("id=$id"); done
     ((${#destinations[@]} > 0)) || { echo "No simulators to test on" >&2; return 1; }
     echo "Running UI tests on ${#destinations[@]} simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
@@ -121,6 +123,90 @@ ui() {
     python3 scripts/print-test-timings.py record "$BUILD_DIR/ui-tests.json"
     [ "$status" -eq 0 ] || failures
     return "$status"
+}
+
+# One run of the screen tour on a simulator: its name, then the appearance, text size, and Increased Contrast it uses.
+tour() {
+    local udid="$1" name="$2" xctestrun="$6" out=".verify/screens/$2"
+    xcrun simctl ui "$udid" increase_contrast "$5"
+    rm -rf "$BUILD_DIR/tour-$name.xcresult" "$out"
+    TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
+        -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
+        -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
+        -only-testing:tv-box-nativeUITests/ScreenTourUITests >"$BUILD_DIR/tour-$name.log" 2>&1 || true
+    xcrun simctl ui "$udid" increase_contrast disabled
+    xcrun xcresulttool export attachments --path "$BUILD_DIR/tour-$name.xcresult" --output-path "$out" >/dev/null
+    python3 scripts/name-attachments.py "$out"
+    echo "$name: $(find "$out" -name 'screen-*' | wc -l | tr -d ' ') screens, $(grep -h 'error:' "$BUILD_DIR/tour-$name.log" | wc -l | tr -d ' ') failed steps"
+}
+
+# Tours every screen on the smallest and largest iPhones, light and dark, at the default and the largest text sizes, and with
+# Increased Contrast, keeping each screen's screenshot, accessibility tree, and audit findings in .verify/screens/<setup>.
+screens() {
+    local xctestrun size ids=() pids=() n=0
+    xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
+    [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
+    [[ -s .verify/only-screens ]] || rm -rf .verify/screens
+    # Each line: size, name, appearance, text size, Increased Contrast.
+    local setups=(
+        "large large-light light default disabled" "large large-dark dark default disabled"
+        "large large-light-largest light largest disabled" "large large-dark-largest dark largest disabled"
+        "large large-light-contrast light default enabled" "large large-dark-contrast dark default enabled"
+        "small small-light light default disabled" "small small-dark dark default disabled"
+        "small small-light-largest light largest disabled" "small small-dark-largest dark largest disabled"
+    )
+    # .verify/only-screens can name the setups to run, one per line.
+    if [[ -s .verify/only-screens ]]; then
+        local wanted=() setup
+        for setup in "${setups[@]}"; do
+            read -r _ name _ <<<"$setup"
+            grep -qx "$name" .verify/only-screens && wanted+=("$setup")
+        done
+        setups=(${wanted[@]+"${wanted[@]}"})
+    fi
+    for size in large small; do
+        printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
+        ids=()
+        while IFS= read -r id; do ids+=("$id"); done < <(
+            python3 scripts/tour-simulators.py "$size" "$(printf '%s\n' "${setups[@]}" | grep -c "^$size ")"
+        )
+        n=0
+        for setup in "${setups[@]}"; do
+            read -r kind name appearance text contrast <<<"$setup"
+            [[ "$kind" == "$size" ]] || continue
+            tour "${ids[n]}" "$name" "$appearance" "$text" "$contrast" "$xctestrun" &
+            pids+=("$!")
+            n=$((n + 1))
+        done
+        for pid in "${pids[@]}"; do wait "$pid"; done
+        pids=()
+    done
+    python3 scripts/tour-simulators.py shutdown
+}
+
+# Times the launch and scrolling (with hitches) of the longest screens on one simulator, then prints each measurement.
+perf() {
+    local xctestrun id bundle="$BUILD_DIR/perf.xcresult"
+    xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
+    [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
+    id="$(python3 scripts/simulator-pool.py "$SIMULATOR_NAME" 1)"
+    rm -rf "$bundle"
+    TEST_RUNNER_TVBOX_PERF=1 caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$id" \
+        -derivedDataPath "$BUILD_DIR/perf" -resultBundlePath "$bundle" -parallel-testing-enabled NO \
+        -only-testing:tv-box-nativeUITests/PerformanceUITests 2>&1 | quiet | pretty
+    xcrun xcresulttool get test-results metrics --path "$bundle" --compact | python3 scripts/print-metrics.py
+}
+
+# Archives a Release build for TestFlight, numbered by the time it was made so every upload is newer than the last.
+archive() {
+    xcodebuild archive -project "$PROJECT" -scheme "$SCHEME" -configuration Release -destination "generic/platform=iOS" \
+        -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty
+}
+
+# Uploads the last archive to App Store Connect for TestFlight, signed for distribution by Xcode's own account.
+upload() {
+    xcodebuild -exportArchive -archivePath "$BUILD_DIR/TVBox.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
+        -exportPath "$BUILD_DIR/export" -allowProvisioningUpdates | pretty
 }
 
 # Copies this Mac's measured seconds per UI test into the checked-in seed, so other Macs and CI balance their shares by them.
@@ -227,7 +313,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | lookups | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -237,7 +323,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|lookups|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|screens|perf|archive|upload|lookups|attachments|icon|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

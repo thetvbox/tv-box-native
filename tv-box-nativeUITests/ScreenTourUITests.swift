@@ -1,0 +1,291 @@
+import XCTest
+
+/// Walks every screen, keeping a screenshot, VoiceOver's accessibility tree, and audit findings of each, for `verify.sh screens`.
+final class ScreenTourUITests: XCTestCase {
+    private enum Tour {
+        static let appearance = "TVBOX_TOUR_APPEARANCE"
+        static let textSize = "TVBOX_TOUR_TEXT"
+        static let dark = "dark"
+        static let largest = "largest"
+        static let screenPrefix = "screen-"
+        static let treePrefix = "tree-"
+        static let auditPrefix = "audit-"
+        static let searchQuery = "s"
+        static let email = "ada@example.com"
+        static let birthdayYear = "1990"
+        static let yearWheel = 2
+    }
+
+    private var settings: [String: String] { ProcessInfo.processInfo.environment }
+
+    override func setUp() async throws {
+        try XCTSkipIf(settings[Tour.appearance] == nil, "The screen tour runs only from verify.sh screens")
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func testSigningIn() {
+        let app = launch(UILaunch.Scenario.signedOut)
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears())
+        capture(app, "01-welcome")
+        app.buttons[AccessibilityID.SignIn.email].tapWhenReady()
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears())
+        capture(app, "02-email")
+        app.textFields[AccessibilityID.Form.emailField].tapAndType(Tour.email)
+        app.buttons[AccessibilityID.Form.emailSubmit].tap()
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.codeField].appears())
+        capture(app, "03-code")
+
+        let policy = launch(UILaunch.Scenario.signedOut)
+        policy.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
+        XCTAssertTrue(policy.navigationBars["Privacy Policy"].appears())
+        capture(policy, "04-privacy-policy")
+    }
+
+    @MainActor
+    func testSettingUpTheAccount() {
+        let app = launch(UILaunch.Scenario.needsAccount)
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears())
+        capture(app, "05-account-choice")
+        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
+        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears())
+        capture(app, "06-create-account")
+        back(app)
+        app.buttons[AccessibilityID.AccountSetup.link].tapWhenReady()
+        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears())
+        capture(app, "07-link-account")
+
+        let onboarding = launch(UILaunch.Scenario.onboarding)
+        XCTAssertTrue(onboarding.textFields[AccessibilityID.Onboarding.firstName].appears())
+        capture(onboarding, "08-onboarding-name")
+        onboarding.textFields[AccessibilityID.Onboarding.firstName].tapAndType("Ada")
+        onboarding.textFields[AccessibilityID.Onboarding.lastName].tapAndType("Lovelace")
+        onboarding.buttons[AccessibilityID.Onboarding.advance].tapWhenReady()
+        XCTAssertTrue(onboarding.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears())
+        capture(onboarding, "09-onboarding-birthday")
+        onboarding.pickerWheels.element(boundBy: Tour.yearWheel).adjust(toPickerWheelValue: Tour.birthdayYear)
+        onboarding.buttons[AccessibilityID.Onboarding.advance].tapWhenReady()
+        XCTAssertTrue(onboarding.textFields[AccessibilityID.Onboarding.displayName].appears())
+        capture(onboarding, "10-onboarding-display-name")
+    }
+
+    @MainActor
+    func testHome() {
+        let empty = launch(UILaunch.Scenario.ready)
+        empty.waitForHome()
+        capture(empty, "11-home-empty")
+
+        let app = launch(UILaunch.Scenario.watching, [UILaunch.airingArgument])
+        app.waitForHome()
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].appears())
+        capture(app, "12-home")
+        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.comingUp])
+        capture(app, "13-home-coming-up")
+        let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
+        app.scroll(to: seeAll)
+        app.swipeUp(velocity: .slow)
+        capture(app, "14-home-watchlist-and-lists")
+        seeAll.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].appears())
+        capture(app, "15-watchlist")
+        back(app)
+
+        let menu = launch(UILaunch.Scenario.watching)
+        menu.waitForHome()
+        menu.buttons[AccessibilityID.Home.card(ShowID.bear)].press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(menu.buttons["Watched On…"].appears())
+        capture(menu, "16-home-card-menu")
+        menu.buttons["Watched On…"].tap()
+        XCTAssertTrue(menu.buttons[AccessibilityID.WatchDate.save].appears())
+        capture(menu, "17-watch-date")
+        menu.buttons[AccessibilityID.WatchDate.save].tap()
+        menu.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
+        XCTAssertTrue(menu.navigationBars["Notifications"].appears())
+        capture(menu, "18-notifications")
+
+        let failed = launch(UILaunch.Scenario.watching, [UILaunch.failArgument, Fault.home])
+        XCTAssertTrue(failed.buttons[AccessibilityID.Home.retry].appears())
+        capture(failed, "19-home-failed")
+    }
+
+    @MainActor
+    func testShowDetail() {
+        let app = launch(UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openShow()
+        capture(app, "20-show")
+        app.scroll(toExisting: app.buttons[AccessibilityID.ShowDetail.streaming])
+        capture(app, "21-show-progress")
+        let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 1)]
+        app.scroll(to: episode)
+        capture(app, "22-show-episodes")
+
+        app.buttons[AccessibilityID.ShowDetail.catchUp].firstMatch.tap()
+        XCTAssertTrue(app.element(containing: "Helly wants out").appears())
+        capture(app, "23-catch-up")
+        app.buttons["Close"].tap()
+
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
+        app.buttons[AccessibilityID.ShowDetail.streaming].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.appears())
+        capture(app, "24-provider-picker")
+        app.buttons["Close"].tap()
+
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false)
+        app.buttons[AccessibilityID.ShowDetail.lists].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears())
+        capture(app, "25-list-picker")
+    }
+
+    @MainActor
+    func testSearch() {
+        let app = launch(UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openSearch()
+        capture(app, "26-search")
+        app.searchField().tapAndType(Tour.searchQuery)
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears())
+        capture(app, "27-search-results")
+        app.buttons[AccessibilityID.Search.filters].firstMatch.tapWhenReady()
+        capture(app, "28-search-filters")
+    }
+
+    @MainActor
+    func testActivity() {
+        let empty = UILaunch.activity(scenario: UILaunch.Scenario.ready, extraArguments: style)
+        capture(empty, "29-activity-empty")
+
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: style)
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears())
+        capture(app, "30-activity")
+        app.buttons[AccessibilityID.Activity.seeAllWatching].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Watching Now"].appears())
+        capture(app, "31-watching-now")
+    }
+
+    @MainActor
+    func testProfile() {
+        let empty = UILaunch.profile(scenario: UILaunch.Scenario.ready, extraArguments: style)
+        capture(empty, "32-profile-empty")
+
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: style)
+        capture(app, "33-profile")
+        app.scroll(to: app.buttons[AccessibilityID.Profile.sections])
+        capture(app, "34-profile-diary")
+        if settings[Tour.textSize] == Tour.largest {
+            // At the largest sizes the sections are a menu rather than segments.
+            app.buttons[AccessibilityID.Profile.sections].tap()
+            app.buttons["History"].tapWhenReady()
+        } else {
+            app.showSection("History")
+        }
+        app.scroll(to: app.buttons[AccessibilityID.Profile.historyFilter])
+        capture(app, "35-profile-history")
+        app.buttons[AccessibilityID.Profile.historyFilter].tap()
+        XCTAssertTrue(app.buttons["Done"].appears())
+        capture(app, "36-history-filters")
+        app.buttons["Done"].tap()
+        app.openProfileList("Weekend Binges")
+        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears())
+        capture(app, "37-list")
+    }
+
+    @MainActor
+    func testPeople() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: style)
+        app.buttons[AccessibilityID.Profile.followers].tap()
+        capture(app, "38-followers")
+        app.buttons["Close"].tap()
+        app.buttons[AccessibilityID.Profile.members].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].appears())
+        capture(app, "39-members")
+        app.element(containing: "Ada Lovelace").tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
+        capture(app, "40-member-profile")
+        app.buttons[AccessibilityID.MemberProfile.compare].tap()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
+        capture(app, "41-compare")
+        back(app)
+        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        app.scroll(to: andor)
+        andor.tap()
+        XCTAssertTrue(app.element(containing: "Rewatched").appears())
+        capture(app, "42-show-diary")
+    }
+
+    @MainActor
+    func testSettings() {
+        let app = launch(UILaunch.Scenario.watching, UILaunch.updatedArguments)
+        app.waitForHome()
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].appears())
+        capture(app, "43-whats-new")
+        app.buttons[AccessibilityID.Settings.whatsNewContinue].tap()
+        app.openSettings()
+        capture(app, "44-settings")
+        let credits = app.buttons[AccessibilityID.Settings.credits]
+        app.scroll(to: credits)
+        capture(app, "45-settings-about")
+        credits.tap()
+        capture(app, "46-credits")
+
+        let locked = launch(UILaunch.Scenario.locked)
+        locked.waitForLockScreen()
+        capture(locked, "47-lock")
+    }
+
+    @MainActor
+    func testYearInReview() {
+        let app = UILaunch.recap(extraArguments: style)
+        capture(app, "48-recap-opening")
+        let sharing = app.recapPage("sharing")
+        for page in 49..<(49 + UITimeout.swipes) where !sharing.exists {
+            app.swipeUp()
+            capture(app, "\(page)-recap")
+        }
+    }
+}
+
+private extension ScreenTourUITests {
+    /// The appearance and text size this run of the tour is for.
+    var style: [String] {
+        (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])
+            + (settings[Tour.textSize] == Tour.largest ? UILaunch.largestTextArguments : [])
+    }
+
+    @MainActor
+    func launch(_ scenario: String, _ extra: [String] = []) -> XCUIApplication {
+        UILaunch.app(scenario: scenario, extraArguments: extra + style)
+    }
+
+    /// Keeps what the screen shows, what VoiceOver reads on it, and what the accessibility audit finds there.
+    @MainActor
+    func capture(_ app: XCUIApplication, _ name: String) {
+        app.waitForStillness()
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = Tour.screenPrefix + name
+        keep(shot)
+        keep(XCTAttachment(string: app.debugDescription), named: Tour.treePrefix + name)
+        let bars = SystemBars(app)
+        var findings: [String] = []
+        do {
+            try app.performAccessibilityAudit(for: AccessibilityAudit.auditedTypes) { issue in
+                if !AccessibilityAudit.isExempt(issue, in: bars) { findings.append(AuditFinding(issue).message + "\n") }
+                return true
+            }
+        } catch {
+            findings.append("The audit couldn't run: \(error)")
+        }
+        keep(XCTAttachment(string: findings.joined()), named: Tour.auditPrefix + name)
+    }
+
+    func keep(_ attachment: XCTAttachment, named name: String? = nil) {
+        if let name { attachment.name = name }
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    func back(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+}
