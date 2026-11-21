@@ -33,8 +33,8 @@ struct ShowProgressView: View {
             if !tracking.isFinished, (tracking.totalEpisodes ?? 0) > 0 {
                 GlassEffectContainer {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Metrics.spacingSmall) { actions }
-                        VStack(alignment: .leading, spacing: Metrics.spacingSmall) { actions }
+                        HStack(spacing: Metrics.spacingSmall) { actions(stretched: false) }
+                        VStack(alignment: .leading, spacing: Metrics.spacingSmall) { actions(stretched: true) }
                     }
                 }
             }
@@ -42,10 +42,12 @@ struct ShowProgressView: View {
         .sensoryFeedback(.success, trigger: tracking.isFinished) { _, finished in finished }
     }
 
-    @ViewBuilder private var actions: some View {
+    /// Up Next and Mark All Watched; stacked, each stretches across so its title has the whole width to wrap in.
+    @ViewBuilder private func actions(stretched: Bool) -> some View {
         if let next = model.nextUp {
             Button(action: onJumpToNextUp) {
                 Label("Up Next: S\(next.seasonNumber), E\(next.episodeNumber)", systemImage: ShowDetailViewConstants.Symbol.nextUp)
+                    .frame(maxWidth: stretched ? .infinity : nil)
             }
             .buttonStyle(.glassProminent)
             .accessibilityLabel(Text("Up Next, Season \(next.seasonNumber), Episode \(next.episodeNumber), \(next.name)"))
@@ -56,7 +58,7 @@ struct ShowProgressView: View {
             WatchDateMenuItems(onPick: { date in Task { await model.markAllWatched(on: date) } }, onChooseDate: onChooseDate)
         } label: {
             Label("Mark All Watched", systemImage: ShowDetailViewConstants.Symbol.markAll)
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: stretched ? .infinity : nil)
         }
         .buttonStyle(.glass)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.markAll)

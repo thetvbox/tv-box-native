@@ -29,24 +29,32 @@ struct OnboardingView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Metrics.spacingLarge) {
-                    page
-                        .id(model.stepIndex)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
-                        .frame(maxWidth: Metrics.formMaxWidth)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, Metrics.spacingLarge)
-                    if typeSize.isAccessibilitySize { actions }
+            ScrollViewReader { scroller in
+                ScrollView {
+                    VStack(spacing: Metrics.spacingLarge) {
+                        page
+                            .id(model.stepIndex)
+                            .transition(
+                                .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity)
+                            )
+                            .frame(maxWidth: Metrics.formMaxWidth)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, Metrics.spacingLarge)
+                        if typeSize.isAccessibilitySize { actions }
+                    }
                 }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            // When the keyboard rises, the fields stay in view above Continue and the symbol scrolls away instead.
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            .background(Color(uiColor: .systemGroupedBackground))
-            // At the largest text sizes the fields fill the space above the keyboard, so Continue follows them instead of covering them.
-            .safeAreaInset(edge: .bottom) {
-                if !typeSize.isAccessibilitySize { actions }
+                .scrollDismissesKeyboard(.interactively)
+                .background(Color(uiColor: .systemGroupedBackground))
+                // At the largest text sizes Continue follows the fields instead of covering them.
+                .safeAreaInset(edge: .bottom) {
+                    if !typeSize.isAccessibilitySize { actions }
+                }
+                // Once the keyboard is up, the fields scroll into view above it and Continue, and the symbol scrolls away.
+                .task {
+                    for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidShowNotification) {
+                        withAnimation(.smooth) { scroller.scrollTo(OnboardingViewConstants.fieldsID, anchor: .bottom) }
+                    }
+                }
             }
             .toolbar { toolbar }
             .motionSensitiveAnimation(.snappy, value: model.stepIndex)
@@ -78,6 +86,7 @@ struct OnboardingView: View {
                     .multilineTextAlignment(.center)
             }
             stepContent
+                .id(OnboardingViewConstants.fieldsID)
             if let message = model.errorMessage {
                 ErrorText(message: message)
                     .accessibilityIdentifier(AccessibilityID.Form.error)

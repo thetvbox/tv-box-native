@@ -7,6 +7,9 @@ struct ListsShelf: View {
     let lists: [ShowListSummary]
     let owner: MemberRoute
 
+    /// Widens with the text size, so the title under each tile wraps by words.
+    @ScaledMetric(relativeTo: .footnote) private var tileWidth = HomeViewConstants.listTileWidth
+
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             HomeSectionHeader("Your Lists")
@@ -41,7 +44,7 @@ struct ListsShelf: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
         }
-        .frame(width: HomeViewConstants.listTileWidth)
+        .frame(width: tileWidth)
         .accessibilityElement(children: .combine)
     }
 }

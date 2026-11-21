@@ -4,6 +4,7 @@ import Foundation
 enum OnboardingViewConstants {
     static let symbolSize: CGFloat = 56
     static let fieldInset: CGFloat = 16
+    static let fieldsID = "onboarding.fields"
 
     enum Symbol {
         static let more = "ellipsis"
