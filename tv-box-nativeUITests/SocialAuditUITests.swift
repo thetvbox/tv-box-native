@@ -47,11 +47,12 @@ final class SocialAuditUITests: XCTestCase {
         try audit(app)
     }
 
+    // The list's poster grid takes fewer columns as text grows, which the audit reads as text that stops growing.
     @MainActor
     func testAListPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
         app.openProfileList("Weekend Binges")
         XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears(timeout: UITimeout.element))
-        try audit(app)
+        try audit(app, skipping: .dynamicType)
     }
 }
