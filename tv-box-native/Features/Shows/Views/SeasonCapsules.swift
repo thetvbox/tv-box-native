@@ -26,7 +26,7 @@ struct SeasonCapsules: View {
     }
 
     private var track: AnyShapeStyle {
-        onArtwork ? AnyShapeStyle(.white.opacity(ShowsViewConstants.artworkTrackOpacity)) : AnyShapeStyle(Palette.secondaryFill)
+        onArtwork ? AnyShapeStyle(.white.opacity(ShowsViewConstants.artworkTrackOpacity)) : AnyShapeStyle(Palette.quietFill)
     }
 
     private var fill: AnyShapeStyle {

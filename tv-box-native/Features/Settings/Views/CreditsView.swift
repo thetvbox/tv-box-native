@@ -40,6 +40,7 @@ struct CreditsView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .accessibilityLabel(Text(title))
         }
     }
 }

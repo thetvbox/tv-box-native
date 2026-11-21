@@ -34,7 +34,9 @@ struct MemberRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Palette.secondaryText)
             } else {
+                // The button takes its width first, so a narrow row wraps the name rather than breaking Follow mid-word.
                 FollowButton(isFollowing: model.isFollowing(member), name: member.username) { toggle() }
+                    .layoutPriority(1)
                     .accessibilityIdentifier(AccessibilityID.Members.follow(member.username))
             }
         }

@@ -3,13 +3,13 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Where the show streams in the member's region, whether the group set it by hand, and a way to correct it.
+/// Where the show streams in the member's region, whether the group set it by hand, and a way to correct it, stacked at the largest sizes.
 struct StreamingRow: View {
     let model: ShowDetailModel
     let onChange: () -> Void
 
     var body: some View {
-        HStack(spacing: Metrics.spacingSmall) {
+        AdaptiveStack {
             ProviderLogo(path: model.provider?.logoPath)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 if let provider = model.provider {
@@ -38,7 +38,7 @@ struct ProviderLogo: View {
     let path: String?
 
     var body: some View {
-        Palette.secondaryFill
+        Palette.quietFill
             .frame(width: ShowDetailViewConstants.logoSize, height: ShowDetailViewConstants.logoSize)
             .overlay {
                 RemoteImage(url: TmdbImage.providerLogo(path)) {

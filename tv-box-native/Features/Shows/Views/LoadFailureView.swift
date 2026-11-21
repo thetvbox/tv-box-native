@@ -15,7 +15,8 @@ struct LoadFailureView: View {
             message.map { Text($0) } ?? Text("Check your connection and try again.")
         } actions: {
             Button("Try Again") { Task { await retry() } }
-                .buttonStyle(.glass)
+                .buttonStyle(.glassProminent)
+                .tint(Palette.prominentFill)
                 .accessibilityIdentifier(retryID)
         }
         .accessibilityElement(children: .contain)

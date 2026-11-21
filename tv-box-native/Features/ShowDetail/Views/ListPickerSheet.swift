@@ -20,6 +20,7 @@ struct ListPickerSheet: View {
                 }
                 .accessibilityAddTraits(model.isOnList(summary.list.id) ? .isSelected : [])
                 .disabled(model.listsError != nil)
+                .solidListRow()
             }
             .overlay {
                 if let message = model.listsError {

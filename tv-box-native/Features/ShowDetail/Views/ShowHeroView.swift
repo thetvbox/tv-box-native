@@ -20,7 +20,7 @@ struct ShowHeroView: View {
 
     private var backdrop: some View {
         let height = ShowDetailViewConstants.heroHeight
-        return Palette.secondaryFill
+        return Palette.quietFill
             .overlay {
                 RemoteImage(url: backdropURL)
             }

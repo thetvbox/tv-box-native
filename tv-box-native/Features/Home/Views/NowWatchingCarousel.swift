@@ -44,7 +44,7 @@ struct NowWatchingPlaceholder: View {
                 HStack(spacing: HomeViewConstants.cardSpacing) {
                     ForEach(0..<HomeViewConstants.placeholderCardCount, id: \.self) { _ in
                         RoundedRectangle(cornerRadius: HomeViewConstants.cardCornerRadius, style: .continuous)
-                            .fill(Palette.secondaryFill)
+                            .fill(Palette.quietFill)
                             .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
                             .carouselPage()
                     }

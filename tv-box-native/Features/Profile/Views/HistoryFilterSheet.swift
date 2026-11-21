@@ -37,7 +37,8 @@ struct HistoryFilterSheet: View {
             }
             .task { await model.loadDetails() }
         }
-        .presentationDetents([.medium, .large])
+        // Seven sections of choices need the whole height, and the full sheet keeps the headers clear of what's behind it.
+        .presentationDetents([.large])
     }
 
     private var ratingSection: some View {

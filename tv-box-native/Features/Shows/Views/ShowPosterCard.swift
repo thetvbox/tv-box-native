@@ -33,7 +33,7 @@ struct ShowPosterCard: View {
         recents: RecentSearches(userID: PreviewSamples.user.id)
     )
     ScrollView {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth))]) {
+        PosterGrid {
             ForEach(model.trending) { ShowPosterCard(show: $0) }
         }
     }

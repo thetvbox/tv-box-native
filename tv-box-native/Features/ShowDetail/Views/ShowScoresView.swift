@@ -33,7 +33,8 @@ struct ShowScoresView: View {
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(score.spoken))
         }
     }
 
@@ -42,23 +43,27 @@ struct ShowScoresView: View {
         if let group = model.groupRating {
             let average = group.average.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
             let source = AttributedString(localized: "Group · ^[\(group.count) rating](inflect: true)")
-            scores.append(Score(value: "\(average)★", source: String(source.characters)))
+            let spoken = AttributedString(localized: "Group rating, \(average) stars from ^[\(group.count) rating](inflect: true)")
+            scores.append(Score(value: "\(average)★", source: String(source.characters), spoken: String(spoken.characters)))
         }
         if let imdb = model.externalRatings?.imdbRating {
             let value = imdb.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
-            scores.append(Score(value: value, source: String(localized: "IMDb")))
+            let spoken = String(localized: "IMDb rating, \(value) out of 10")
+            scores.append(Score(value: value, source: String(localized: "IMDb"), spoken: spoken))
         }
         if let tomatoes = model.externalRatings?.rottenTomatoesScore {
-            scores.append(Score(value: "\(tomatoes)%", source: String(localized: "Rotten Tomatoes")))
+            let spoken = String(localized: "Rotten Tomatoes, \(tomatoes) percent")
+            scores.append(Score(value: "\(tomatoes)%", source: String(localized: "Rotten Tomatoes"), spoken: spoken))
         }
         return scores
     }
 }
 
-/// One score and who gave it.
+/// One score, who gave it, and both read out in full for VoiceOver.
 private struct Score {
     let value: String
     let source: String
+    let spoken: String
 }
 
 #Preview {

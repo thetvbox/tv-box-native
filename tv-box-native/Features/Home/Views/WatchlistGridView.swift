@@ -10,7 +10,7 @@ struct WatchlistGridView: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth), spacing: Metrics.spacingSmall)]) {
+            PosterGrid {
                 ForEach(shown) { item in
                     tile(item)
                 }

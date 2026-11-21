@@ -59,6 +59,8 @@ struct SignInView: View {
             Task { await authModel.handleAppleSignInResult(result.map(AppleCredential.init)) }
         }
         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        // The system button keeps the style it was made with, so a change of appearance makes a new one.
+        .id(colorScheme)
         .frame(height: Metrics.controlHeight)
         .clipShape(Capsule())
     }

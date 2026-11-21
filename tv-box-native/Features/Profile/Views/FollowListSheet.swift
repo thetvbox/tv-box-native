@@ -48,6 +48,7 @@ struct FollowListSheet: View {
         } else {
             List(people) { member in
                 MemberRow(member: member, model: members)
+                    .solidListRow()
             }
         }
     }

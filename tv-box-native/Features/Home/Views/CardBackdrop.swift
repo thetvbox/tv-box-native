@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxData
+import TVBoxDesignSystem
 import TVBoxHome
 
 /// A show's wide artwork, darkened toward the bottom so white text on it stays readable; it drifts as its card scrolls.
@@ -10,7 +11,7 @@ struct CardBackdrop: View {
 
     var body: some View {
         let drift = drifting ? HomeViewConstants.driftDistance : 0
-        Color.black
+        base
             .overlay {
                 RemoteImage(url: url)
                 .scaleEffect(drifting ? HomeViewConstants.driftScale : 1)
@@ -21,6 +22,15 @@ struct CardBackdrop: View {
             .overlay { scrim }
             .clipped()
             .accessibilityHidden(true)
+    }
+
+    /// Black behind artwork on its way, or the app's blue for a show TMDB has no artwork for yet.
+    @ViewBuilder private var base: some View {
+        if let show = card.show, show.backdropPath == nil, show.posterPath == nil {
+            Rectangle().fill(Palette.prominentFill.gradient)
+        } else {
+            Color.black
+        }
     }
 
     private var drifting: Bool {

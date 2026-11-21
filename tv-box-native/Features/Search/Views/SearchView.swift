@@ -160,11 +160,11 @@ struct SearchView: View {
         return Text("Popular on \(services.formatted(.list(type: .and)))")
     }
 
-    /// A section's heading, with the filter menu beside it once there is something to filter.
+    /// A section's heading, with the filter menu beside it once there is something to filter, or below it at the largest sizes.
     private func header(_ title: Text) -> some View {
         @Bindable var routes = routes
         let options = model.options(for: filters)
-        return HStack(alignment: .firstTextBaseline) {
+        return AdaptiveStack(regular: HStackLayout(alignment: .firstTextBaseline)) {
             SectionTitle(title)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
@@ -176,10 +176,7 @@ struct SearchView: View {
     }
 
     private func grid(_ shows: [TmdbShowSummary]) -> some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth), spacing: Metrics.spacingSmall, alignment: .top)],
-            spacing: Metrics.spacingMedium
-        ) {
+        PosterGrid(rowSpacing: Metrics.spacingMedium) {
             ForEach(shows) { show in
                 NavigationLink(value: ShowRoute(show)) {
                     ShowPosterCard(show: show)

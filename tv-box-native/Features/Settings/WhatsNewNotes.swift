@@ -21,24 +21,24 @@ enum WhatsNewNotes {
             symbol: "play.rectangle.on.rectangle.fill"
         ),
         WhatsNewFeature(
-            title: "Up Next on Every Tab",
-            detail: "The next episode waits above the tab bar, like Music's player.",
-            symbol: "rectangle.bottomthird.inset.filled"
+            title: "Catch Me Up",
+            detail: "A spoiler-free retelling of the story so far, written on your iPhone by Apple Intelligence.",
+            symbol: "apple.intelligence"
         ),
         WhatsNewFeature(
-            title: "Search by Service and Genre",
-            detail: "Pick Netflix or Comedy as you type, and the results narrow with live counts.",
-            symbol: "magnifyingglass"
+            title: "Widgets and Siri",
+            detail: "Check off the next episode from the Home Screen, the Lock Screen, Control Center, or Siri.",
+            symbol: "widget.small"
         ),
         WhatsNewFeature(
-            title: "Your Profile",
-            detail: "Stats, a chart of your ratings, a diary of every episode, and your finished shows.",
-            symbol: "chart.bar.fill"
+            title: "Activity",
+            detail: "What your friends are watching and rating, as it happens, with a push when it's about you.",
+            symbol: "person.2.wave.2.fill"
         ),
         WhatsNewFeature(
-            title: "Members",
-            detail: "Find everyone in the group and follow them with a tap or a swipe.",
-            symbol: "person.2.fill"
+            title: "Year in Review",
+            detail: "Your year in TV as full-screen stories, with a card to share.",
+            symbol: "sparkles"
         )
     ]
 }

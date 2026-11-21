@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A bold section title on Home, read by VoiceOver as a heading, with a See All link like the App Store's when there's more.
+/// A bold section title on Home, read by VoiceOver as a heading, with a See All link like the App Store's, below it at the largest sizes.
 struct HomeSectionHeader: View {
     let title: LocalizedStringKey
     var seeAll: PeopleRoute?
@@ -14,7 +14,7 @@ struct HomeSectionHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        AdaptiveStack(regular: HStackLayout(alignment: .firstTextBaseline), accessible: VStackLayout(alignment: .leading, spacing: 0)) {
             Text(title)
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)

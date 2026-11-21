@@ -55,7 +55,7 @@ struct ActivityRow: View {
             if let actor {
                 Monogram(name: PersonName(actor), size: ActivityViewConstants.rowMonogramSize, textStyle: .footnote)
             } else {
-                Circle().fill(Palette.secondaryFill)
+                Circle().fill(Palette.quietFill)
                     .frame(width: ActivityViewConstants.rowMonogramSize, height: ActivityViewConstants.rowMonogramSize)
             }
         }

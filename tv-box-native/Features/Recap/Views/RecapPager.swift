@@ -27,6 +27,8 @@ struct RecapPager: View {
             .scrollPosition(id: $chapter)
             .scrollTargetBehavior(RecapPaging(pages: !typeSize.isAccessibilitySize))
             .scrollIndicators(.hidden)
+            // The glow runs up behind the bar's glass buttons rather than under a band that dims it.
+            .scrollEdgeEffectHidden(true, for: .top)
             .ignoresSafeArea()
             .accessibilityIdentifier(AccessibilityID.Recap.screen)
         }

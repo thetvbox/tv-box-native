@@ -9,6 +9,7 @@ import UIKit
 struct OnboardingView: View {
     @State private var model: OnboardingModel
     @FocusState private var field: Field?
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let authModel: AuthModel
 
     private enum Field {
@@ -29,16 +30,24 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                page
-                    .id(model.stepIndex)
-                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
-                    .frame(maxWidth: Metrics.formMaxWidth)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, Metrics.spacingLarge)
+                VStack(spacing: Metrics.spacingLarge) {
+                    page
+                        .id(model.stepIndex)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
+                        .frame(maxWidth: Metrics.formMaxWidth)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, Metrics.spacingLarge)
+                    if typeSize.isAccessibilitySize { actions }
+                }
             }
             .scrollDismissesKeyboard(.interactively)
+            // When the keyboard rises, the fields stay in view above Continue and the symbol scrolls away instead.
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .background(Color(uiColor: .systemGroupedBackground))
-            .safeAreaInset(edge: .bottom) { actions }
+            // At the largest text sizes the fields fill the space above the keyboard, so Continue follows them instead of covering them.
+            .safeAreaInset(edge: .bottom) {
+                if !typeSize.isAccessibilitySize { actions }
+            }
             .toolbar { toolbar }
             .motionSensitiveAnimation(.snappy, value: model.stepIndex)
             .sensoryFeedback(.selection, trigger: model.stepIndex)

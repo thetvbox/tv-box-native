@@ -11,6 +11,9 @@ public nonisolated enum Palette {
     /// Label on `secondaryFill`: a fixed colour, because hierarchical styles like `.primary` turn vibrant on glass and lose contrast.
     public static let secondaryFillLabel = Color("SecondaryFillLabel", bundle: .module)
 
+    /// A quiet grey a step off the page, behind artwork while it loads and under progress; the system's, so every appearance has one.
+    public static let quietFill = Color(uiColor: .systemGray5)
+
     /// Tint for text and controls on the plain background.
     public static let accent = Color("Accent", bundle: .module)
 

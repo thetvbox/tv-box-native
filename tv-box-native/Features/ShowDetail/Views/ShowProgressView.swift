@@ -56,6 +56,7 @@ struct ShowProgressView: View {
             WatchDateMenuItems(onPick: { date in Task { await model.markAllWatched(on: date) } }, onChooseDate: onChooseDate)
         } label: {
             Label("Mark All Watched", systemImage: ShowDetailViewConstants.Symbol.markAll)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.glass)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.markAll)

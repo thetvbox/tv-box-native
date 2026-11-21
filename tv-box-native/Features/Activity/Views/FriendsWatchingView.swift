@@ -10,7 +10,7 @@ struct FriendsWatchingView: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth), spacing: Metrics.spacingMedium)]) {
+            PosterGrid(spacing: Metrics.spacingMedium) {
                 ForEach(model.watching) { entry in
                     FriendWatchingTile(entry: entry, model: model)
                 }

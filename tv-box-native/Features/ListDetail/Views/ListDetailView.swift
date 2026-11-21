@@ -66,7 +66,7 @@ struct ListDetailView: View {
                             : Text("@\(route.owner.username) hasn't added any shows yet.")
                     )
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: ShowsViewConstants.gridMinimumWidth), spacing: Metrics.spacingSmall)]) {
+                    PosterGrid {
                         ForEach(model.items) { item in
                             tile(item, model: model)
                         }

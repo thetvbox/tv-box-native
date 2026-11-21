@@ -9,7 +9,7 @@ struct PosterImage: View {
     var compact = false
 
     var body: some View {
-        Palette.secondaryFill
+        Palette.quietFill
             .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
             .overlay {
                 RemoteImage(url: TmdbImage.poster(path, size: size)) {
