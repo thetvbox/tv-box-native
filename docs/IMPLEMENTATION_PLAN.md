@@ -262,19 +262,28 @@ As built:
 - `GlanceSync` writes the snapshot and posters to the App Group whenever Home's waiting episodes change, redraws the widgets only on a change, replaces Spotlight's shows, and refreshes Siri's suggested shows; sign-out clears all three
 - Widgets: the small one fills with the poster and a glass check, medium and large list two and five shows, and the Lock Screen gets a rectangle, a progress ring, and an inline line; they follow tinted and clear Home Screens. Tapping opens the show through a `tvbox://` link
 - Show Detail offers Handoff with the show's `EntityIdentifier`, so Siri and Apple Intelligence know which show is on screen
-- Pushes carry a category and the show's name: follows offer Follow Back, ratings and finishes offer Add to Watchlist, both run in the background. A notification service extension adds the show's poster. The `send-apns` change needs deploying
+- Pushes carry a category and the show's name: follows offer Follow Back, ratings and finishes offer Add to Watchlist, both run in the background. A notification service extension adds the show's poster. The `send-apns` change is deployed
 - Catch Me Up appears under Progress once an episode is watched on a device with Apple Intelligence: it reads the summaries of the latest dozen watched episodes from the two most recent seasons, tells the model to use only those, and streams the retelling into a sheet whose edge glows in Apple Intelligence's colors until it's done. UI tests use a canned writer, since the simulator has no model
 - The new extensions need their App IDs (`com.thetvbox.ios.widgets`, `com.thetvbox.ios.notification-service`) with the App Group on the developer account before a TestFlight build
 - Lessons kept in code and tests: App Intents metadata takes only literal strings (no `bundle:`), and a notification service extension has no async `didReceive` to override
 
 ### Phase 9 — Hardening and release
-- [ ] Screenshot review of every screen in light, dark, and Increased Contrast, at the default and the largest text sizes, on the smallest and largest iPhones
-- [ ] A VoiceOver walkthrough of every flow
-- [ ] Accessibility audits on every screen
-- [ ] Instruments and hitch-metric pass for scrolling and animation
-- [ ] Full UI suite green in CI; coverage report reviewed
+- [x] Screenshot review of every screen in light, dark, and Increased Contrast, at the default and the largest text sizes, on the smallest and largest iPhones
+- [x] A VoiceOver walkthrough of every flow, read from each screen's accessibility tree (the hands-on one is in the proof pass)
+- [x] Accessibility audits on every screen
+- [ ] Instruments and hitch-metric pass for scrolling and animation (launch and scroll timings run on the simulator; hitches need the device, in the proof pass)
+- [ ] Full UI suite green in CI; coverage report reviewed (green on the owner's Mac at 100% UI coverage; CI's jobs aren't starting until the GitHub account's billing is fixed)
 - [ ] Strongest-model review when the owner asks for it; fixes applied
-- [ ] TestFlight build
+- [ ] TestFlight build (`verify.sh archive` and `upload` are ready; the account steps are in `docs/DEVICE_CHECKLIST.md`)
+
+As built:
+- `verify.sh screens` tours 53 screens (`ScreenTourUITests`, left out of the regular suite) on the smallest iPhone the newest iOS runs (iPhone 12 mini) and the largest (iPhone 18 Pro Max), in light and dark, at the default and the largest text sizes, and with Increased Contrast: ten setups on their own simulators at once, each keeping a screenshot, the accessibility tree VoiceOver reads, and the audit's findings per screen in `.verify/screens`
+- What the review fixed: artwork placeholders and progress tracks now use the system's quiet grey (`Palette.quietFill`), which was a button fill that went light in dark mode; a Now Watching card for a show with no artwork gets the app's blue instead of black; Sign in with Apple rebuilds when the appearance changes, since it kept its light style in dark mode; poster grids widen their columns with the text size (`PosterGrid`), so titles stop breaking mid-word; Home's and Search's section headers, the streaming row, and Follow buttons no longer hyphenate at the largest sizes or on the small iPhone; onboarding keeps its fields above Continue when the keyboard rises and puts Continue after them at the largest sizes; Year in Review's glow runs up behind the bar's buttons; Try Again is the prominent button; Mark All Watched wraps instead of clipping; the rows of see-through sheets get their own fill so their quieter text keeps its contrast; and the history filters open at full height
+- VoiceOver: show scores read in full ("Group rating, 4.5 stars from 2 ratings", "IMDb rating, 8.7 out of 10"), and the credits' links say where they go
+- New audits (`SheetAuditUITests`) cover the email and code sheets, the list and service pickers, the followers sheet, the history filters, Watching Now, and Credits
+- What's New for 1.0 leads with Now Watching, Catch Me Up, Widgets and Siri, Activity, and Year in Review
+- `verify.sh perf` (`PerformanceUITests`) times the launch to Home and the scrolling of Home, Show Detail, Activity, Profile, and Search on one simulator; on the simulator a debug launch is responsive in about 2.6 s, and hitch metrics only come from a device
+- `verify.sh archive` makes a Release archive numbered by the time, and `upload` sends it to App Store Connect (`Config/ExportOptions.plist`); the app declares no non-exempt encryption
 
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
