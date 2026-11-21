@@ -286,6 +286,40 @@ As built:
 - `verify.sh perf` (`PerformanceUITests`) times the launch to Home and the scrolling of Home, Show Detail, Activity, Profile, and Search on one simulator; on the simulator a debug launch is responsive in about 2.6 s, and hitch metrics only come from a device
 - `verify.sh archive` makes a Release archive numbered by the time, and `upload` sends it to App Store Connect (`Config/ExportOptions.plist`); the app declares no non-exempt encryption
 
+### Phase 10 — Web parity gaps, built the iOS way (planned 2026-11-21)
+Compared page by page against the web app (`thetvbox.github.io`, pages, components, and their tests). Show Detail's episode list is the biggest gap, so it goes first.
+
+Episodes, like the TV app's episode lists:
+- [ ] Every episode gets its 16:9 still (TMDB `still_path`, the smallest size that fills the row at the screen's scale, decoded off the main thread, with a fixed aspect frame so nothing jumps). With no still, the show's backdrop in a quiet tint with the episode number set large in rounded numerals, not a grey box
+- [ ] Layout: still on the left, text on the right; at accessibility text sizes the still goes full width above the text (`AdaptiveStack`)
+- [ ] The runtime sits on the still as a small glass capsule; a watched episode's still dims slightly under a glass checkmark, and tapping the still or checkmark marks it watched (symbol bounce, success haptic)
+- [ ] An "Up Next" glass pill on the next unwatched aired episode, which the list already scrolls to
+- [ ] The synopsis shows for every episode TMDB describes, including upcoming ones (which keep "Airs Friday" and a quieter look); with no synopsis, "No synopsis yet" in a quieter color. Find out why the owner's device shows none: the simulator's offline data does, so check live TMDB answers, the cache, and the `hasAired` dates on a real show
+- [ ] The watched line: "Watched Mar 3" or "Watched, date unknown" (as the web's pill does), from the watch rows' dates
+- [ ] Tapping an episode opens an episode sheet that zooms out of its still (`matchedTransitionSource` and the zoom navigation transition). It shows the large still, the title, the full synopsis, the air date and length, Mark Watched or Watched On… with the system date picker, and which people you follow have watched it, with their dates. Long press gives a context menu whose preview is the large still
+- [ ] Spoiler shield, a Settings toggle with the default up to the owner: stills and synopses of unwatched episodes after Up Next are blurred (`.blur` with a "Tap to Reveal" glass label); Catch Me Up already avoids spoilers
+- [ ] The offline catalog gets bundled stills and real-length synopses so UI tests and the screen tour show the new rows; the scrolling perf test covers a season of stills
+
+Show Detail:
+- [ ] Estimated rating: until the member rates the show, the stars show the average of their season ratings as a ghosted fill, labeled "Estimated from your seasons" (the web shows this)
+- [ ] Who rated what: tapping the group score opens a sheet listing each member's rating with their monogram, highest first (the web's expandable list). Each season header also shows the group's average for that season next to the member's own stars
+- [ ] IMDb and Rotten Tomatoes scores become links that open the show's page in the IMDb app or Safari (universal links through `openURL`)
+- [ ] Genres become glass capsules under the overview; tapping one opens Search filtered by that genre, which the web can't do
+- [ ] The streaming row credits JustWatch, which TMDB's terms require for watch-provider data; JustWatch goes in Credits too
+
+Posters and lists:
+- [ ] The streaming service's logo on posters in Search, History, Watchlist, Lists, and Dropped, as a small glass corner badge (only Now Watching cards have it now), read by VoiceOver as part of the poster's label
+
+Notifications:
+- [ ] Clear All in the notifications list's toolbar menu, confirmed with a destructive confirmation dialog, deleting the member's rows the way the web's `clearAllNotifications` does; swipe to delete one notification
+
+Settings:
+- [ ] Report a Problem: a form sheet (title and description) that sends to the `report-bug` Edge Function the web uses, adding the app version, iOS version, and device model, and ends with a link to the GitHub issue it filed. Shaking the phone offers it too, as many App Store apps do (off with a Settings toggle)
+
+Checked and not gaps: the ratings chart is already interactive (drag to read, the shows below); profile stats already jump to their sections; Search's facets already disable choices with no matches; the web's glass-transparency setting is iOS's Reduce Transparency; its Shortcuts tokens are App Intents here; its "Public view" is the member profile and the share link.
+
+Each item gets success and failure tests, UI tests for its flow, accessibility audits in light and real dark mode at the largest text size, screenshots of the changed screens in both appearances on the small and large iPhones, and `scripts/verify.sh` green with only the affected UI classes run.
+
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
