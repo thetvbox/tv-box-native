@@ -127,13 +127,19 @@ ui() {
 
 # One run of the screen tour on a simulator: its name, then the appearance, text size, and Increased Contrast it uses.
 tour() {
-    local udid="$1" name="$2" xctestrun="$6" out=".verify/screens/$2"
+    local udid="$1" name="$2" xctestrun="$6" out=".verify/screens/$2" tests=() test
+    # .verify/only-tour can name the tour's tests to run, one per line, such as testShowDetail.
+    if [[ -s .verify/only-tour ]]; then
+        while IFS= read -r test; do [[ -n "$test" ]] && tests+=("-only-testing:tv-box-nativeUITests/ScreenTourUITests/$test"); done < .verify/only-tour
+    else
+        tests=("-only-testing:tv-box-nativeUITests/ScreenTourUITests")
+    fi
     xcrun simctl ui "$udid" increase_contrast "$5"
     rm -rf "$BUILD_DIR/tour-$name.xcresult" "$out"
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
         -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
-        -only-testing:tv-box-nativeUITests/ScreenTourUITests >"$BUILD_DIR/tour-$name.log" 2>&1 || true
+        "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || true
     xcrun simctl ui "$udid" increase_contrast disabled
     xcrun xcresulttool export attachments --path "$BUILD_DIR/tour-$name.xcresult" --output-path "$out" >/dev/null
     python3 scripts/name-attachments.py "$out"

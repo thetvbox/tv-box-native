@@ -8,6 +8,7 @@ struct ShowProgressView: View {
     let model: ShowDetailModel
     let onChooseDate: () -> Void
     let onJumpToNextUp: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tracking = model.tracking
@@ -33,7 +34,7 @@ struct ShowProgressView: View {
             if !tracking.isFinished, (tracking.totalEpisodes ?? 0) > 0 {
                 GlassEffectContainer {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Metrics.spacingSmall) { actions(stretched: false) }
+                        HStack(spacing: Metrics.spacingSmall) { actions(stretched: typeSize.isAccessibilitySize) }
                         VStack(alignment: .leading, spacing: Metrics.spacingSmall) { actions(stretched: true) }
                     }
                 }
@@ -42,12 +43,12 @@ struct ShowProgressView: View {
         .sensoryFeedback(.success, trigger: tracking.isFinished) { _, finished in finished }
     }
 
-    /// Up Next and Mark All Watched; stacked, each stretches across so its title has the whole width to wrap in.
+    /// Up Next and Mark All Watched; stacked or at the largest sizes, each stretches across so its title has the whole width to wrap in.
     @ViewBuilder private func actions(stretched: Bool) -> some View {
         if let next = model.nextUp {
             Button(action: onJumpToNextUp) {
                 Label("Up Next: S\(next.seasonNumber), E\(next.episodeNumber)", systemImage: ShowDetailViewConstants.Symbol.nextUp)
-                    .frame(maxWidth: stretched ? .infinity : nil)
+                    .labelStyle(StackedActionLabelStyle(stretched: stretched))
             }
             .buttonStyle(.glassProminent)
             .accessibilityLabel(Text("Up Next, Season \(next.seasonNumber), Episode \(next.episodeNumber), \(next.name)"))
@@ -58,7 +59,7 @@ struct ShowProgressView: View {
             WatchDateMenuItems(onPick: { date in Task { await model.markAllWatched(on: date) } }, onChooseDate: onChooseDate)
         } label: {
             Label("Mark All Watched", systemImage: ShowDetailViewConstants.Symbol.markAll)
-                .frame(maxWidth: stretched ? .infinity : nil)
+                .labelStyle(StackedActionLabelStyle(stretched: stretched))
         }
         .buttonStyle(.glass)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.markAll)
@@ -67,6 +68,20 @@ struct ShowProgressView: View {
     private func summary(_ tracking: ShowTracking) -> LocalizedStringKey {
         guard let total = tracking.totalEpisodes, total > 0 else { return "No episodes yet" }
         return "\(min(tracking.watchedCount, total)) of \(total) episodes watched"
+    }
+}
+
+/// The symbol beside the title, or the title alone across the whole width once the actions stretch.
+private struct StackedActionLabelStyle: LabelStyle {
+    let stretched: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if stretched {
+            configuration.title
+                .frame(maxWidth: .infinity)
+        } else {
+            Label(configuration)
+        }
     }
 }
 
