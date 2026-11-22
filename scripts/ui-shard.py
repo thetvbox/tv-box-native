@@ -10,6 +10,7 @@ import argparse
 import json
 import pathlib
 import re
+import sys
 
 TESTS = pathlib.Path("tv-box-nativeUITests")
 TARGET = "tv-box-nativeUITests"
@@ -37,7 +38,16 @@ def entries(only, names):
         listed = [line for line in lines if line]
     else:
         listed = [name for name in names if name not in ON_DEMAND]
-    return [test for entry in listed for test in ([entry] if "/" in entry else [f"{entry}/{name}" for name in names.get(entry, [])])]
+    unknown = [entry for entry in listed if not known(entry, names)]
+    if unknown:
+        sys.exit(f"No such UI test class or test: {', '.join(unknown)}")
+    return [test for entry in listed for test in ([entry] if "/" in entry else [f"{entry}/{name}" for name in names[entry]])]
+
+
+def known(entry, names):
+    """Whether a listed class, or class/test, is in the UI test sources, so a typo fails the run instead of skipping it."""
+    cls, _, test = entry.partition("/")
+    return cls in names and (not test or test in names[cls])
 
 
 def weight(test, times):

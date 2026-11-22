@@ -125,9 +125,10 @@ ui() {
     return "$status"
 }
 
-# One run of the screen tour on a simulator: its name, then the appearance, text size, and Increased Contrast it uses.
+# One run of the screen tour on a simulator: its name, then the appearance, text size, and Increased Contrast it uses. Fails
+# when the tour does, after putting Increased Contrast back and keeping whatever screens it saved.
 tour() {
-    local udid="$1" name="$2" xctestrun="$6" out=".verify/screens/$2" tests=() test
+    local udid="$1" name="$2" xctestrun="$6" out=".verify/screens/$2" tests=() test status=0
     # .verify/only-tour can name the tour's tests to run, one per line, such as testShowDetail.
     if [[ -s .verify/only-tour ]]; then
         while IFS= read -r test; do [[ -n "$test" ]] && tests+=("-only-testing:tv-box-nativeUITests/ScreenTourUITests/$test"); done < .verify/only-tour
@@ -139,17 +140,22 @@ tour() {
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
         -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
-        "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || true
+        "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || status=$?
     xcrun simctl ui "$udid" increase_contrast disabled
-    xcrun xcresulttool export attachments --path "$BUILD_DIR/tour-$name.xcresult" --output-path "$out" >/dev/null
-    python3 scripts/name-attachments.py "$out"
-    echo "$name: $(find "$out" -name 'screen-*' | wc -l | tr -d ' ') screens, $(grep -h 'error:' "$BUILD_DIR/tour-$name.log" | wc -l | tr -d ' ') failed steps"
+    if [[ -d "$BUILD_DIR/tour-$name.xcresult" ]]; then
+        xcrun xcresulttool export attachments --path "$BUILD_DIR/tour-$name.xcresult" --output-path "$out" >/dev/null
+        python3 scripts/name-attachments.py "$out"
+    else
+        echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
+    fi
+    echo "$name: $(find "$out" -name 'screen-*' 2>/dev/null | wc -l | tr -d ' ') screens, $(grep -h 'error:' "$BUILD_DIR/tour-$name.log" | wc -l | tr -d ' ') failed steps"
+    return "$status"
 }
 
 # Tours every screen on the smallest and largest iPhones, light and dark, at the default and the largest text sizes, and with
 # Increased Contrast, keeping each screen's screenshot, accessibility tree, and audit findings in .verify/screens/<setup>.
 screens() {
-    local xctestrun size ids=() pids=() n=0
+    local xctestrun size ids=() pids=() n=0 failed=0
     xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
     [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
     [[ -s .verify/only-screens ]] || rm -rf .verify/screens
@@ -184,10 +190,11 @@ screens() {
             pids+=("$!")
             n=$((n + 1))
         done
-        for pid in "${pids[@]}"; do wait "$pid"; done
+        for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
         pids=()
     done
     python3 scripts/tour-simulators.py shutdown
+    return "$failed"
 }
 
 # Times the launch and scrolling (with hitches) of the longest screens on one simulator, then prints each measurement.
@@ -283,8 +290,10 @@ backend() {
     for tool in docker supabase deno psql; do
         command -v "$tool" >/dev/null || { echo "Missing $tool; see the Backend tests section of the README." >&2; return 1; }
     done
+    deno lint supabase/functions
     supabase start -x studio,imgproxy,mailpit,logflare,vector
-    supabase migration up --local
+    # A fresh database each run, so an edited migration or rows left by an earlier run can't make the tests pass here only.
+    supabase db reset --local
     eval "$(supabase status -o env)"
     mkdir -p "$BUILD_DIR"
     # The Edge Runtime boots while the SQL tests run, then the run waits only until it answers.

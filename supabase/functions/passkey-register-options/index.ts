@@ -14,7 +14,7 @@ import {
 servePost(async (req) => {
   const caller = await signedInMember(req, 'Sign in to add a passkey.')
   if (caller instanceof Response) return caller
-  const { admin, authUser, user } = caller
+  const { admin, user } = caller
 
   if (!user) return jsonResponse({ error: 'Finish creating your account first.' }, 404)
 
