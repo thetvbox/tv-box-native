@@ -58,8 +58,13 @@ enum UILaunch {
 
     @MainActor
     static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
-        XCUIDevice.shared.appearance = extraArguments.contains(darkModeMarker) ? .dark : .light
         let app = XCUIApplication()
+        let appearance: XCUIDevice.Appearance = extraArguments.contains(darkModeMarker) ? .dark : .light
+        if XCUIDevice.shared.appearance != appearance {
+            // Changing it waits for the last test's app to settle, a full minute when that app was left mid-animation.
+            app.terminate()
+            XCUIDevice.shared.appearance = appearance
+        }
         app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + extraArguments
         app.launch()
         return app
