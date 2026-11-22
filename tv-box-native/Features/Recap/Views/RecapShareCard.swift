@@ -8,8 +8,12 @@ struct RecapShareCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
-            Label("TV Box", systemImage: RecapViewConstants.Symbol.app)
-                .font(.headline)
+            Label {
+                Text("TV Box")
+            } icon: {
+                AppMark(size: RecapViewConstants.shareCardMarkSize)
+            }
+            .font(.headline)
             Spacer()
             Text(recap.year, format: .number.grouping(.never))
                 .font(.system(size: RecapViewConstants.shareCardYearSize, weight: .black))

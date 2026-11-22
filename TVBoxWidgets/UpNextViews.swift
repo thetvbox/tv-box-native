@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import TVBoxDesignSystem
 import TVBoxIntents
 import WidgetKit
 
@@ -42,9 +43,16 @@ struct UpNextListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetConstants.spacing) {
-            Label("Up Next", systemImage: WidgetConstants.Symbol.app)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+            Label {
+                Text("Up Next")
+                    .foregroundStyle(.secondary)
+            } icon: {
+                AppMark.image
+                    .resizable()
+                    .widgetAccentedRenderingMode(.desaturated)
+                    .frame(width: WidgetConstants.markSize, height: WidgetConstants.markSize)
+            }
+            .font(.caption.weight(.semibold))
             ForEach(episodes) { episode in
                 if let link = GlanceLink.url(for: episode.show) {
                     Link(destination: link) { UpNextRow(episode: episode) }

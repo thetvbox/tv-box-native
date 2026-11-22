@@ -11,14 +11,9 @@ struct AuthHero: View {
 
     var body: some View {
         VStack(spacing: Metrics.spacingMedium) {
-            Image(AuthViewConstants.appMarkImage)
-                .resizable()
-                .scaledToFit()
-                .frame(width: AuthViewConstants.appMarkSize, height: AuthViewConstants.appMarkSize)
-                .clipShape(.rect(cornerRadius: AuthViewConstants.appMarkCornerRadius, style: .continuous))
+            AppMark(size: AuthViewConstants.appMarkSize)
                 .shadow(radius: AuthViewConstants.appMarkShadowRadius, y: AuthViewConstants.appMarkShadowOffset)
                 .scaleEffect(appeared ? 1 : AuthViewConstants.entranceScale)
-                .accessibilityHidden(true)
 
             VStack(spacing: Metrics.spacingTiny) {
                 Text(title)

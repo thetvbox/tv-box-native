@@ -99,6 +99,8 @@ targets:
         type: syncedFolder
     dependencies:
       - package: TVBoxKit
+        product: TVBoxDesignSystem
+      - package: TVBoxKit
         product: TVBoxIntents
       - package: TVBoxKit
         product: TVBoxData

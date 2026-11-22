@@ -8,6 +8,7 @@ enum WidgetConstants {
     static let rowPosterHeight: CGFloat = 60
     static let posterCorner: CGFloat = 8
     static let checkSize: CGFloat = 32
+    static let markSize: CGFloat = 16
     static let spacing: CGFloat = 8
     static let tightSpacing: CGFloat = 2
     static let badgeSpacing: CGFloat = 4

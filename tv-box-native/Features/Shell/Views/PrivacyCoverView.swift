@@ -8,11 +8,7 @@ struct PrivacyCoverView: View {
             .fill(.ultraThickMaterial)
             .ignoresSafeArea()
             .overlay {
-                Image(AuthViewConstants.appMarkImage)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: AuthViewConstants.appMarkSize, height: AuthViewConstants.appMarkSize)
-                    .clipShape(.rect(cornerRadius: AuthViewConstants.appMarkCornerRadius, style: .continuous))
+                AppMark(size: AuthViewConstants.appMarkSize)
             }
             .accessibilityHidden(true)
             .accessibilityAddTraits(.isModal)

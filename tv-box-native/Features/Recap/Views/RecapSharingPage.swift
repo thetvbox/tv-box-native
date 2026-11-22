@@ -50,6 +50,6 @@ struct RecapSharingPage: View {
 }
 
 #Preview {
-    RecapSharingPage(year: 2026, card: Image(systemName: RecapViewConstants.Symbol.app), played: true) {}
+    RecapSharingPage(year: 2026, card: AppMark.image, played: true) {}
         .padding()
 }

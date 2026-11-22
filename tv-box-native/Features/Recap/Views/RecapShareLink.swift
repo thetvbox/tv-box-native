@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxDesignSystem
 
 /// Shares the year's card as an image, titled for the share sheet.
 struct RecapShareLink<Label: View>: View {
@@ -15,7 +16,7 @@ struct RecapShareLink<Label: View>: View {
 }
 
 #Preview {
-    RecapShareLink(card: Image(systemName: RecapViewConstants.Symbol.app), year: 2026) {
+    RecapShareLink(card: AppMark.image, year: 2026) {
         Label("Share Your Year", systemImage: RecapViewConstants.Symbol.share)
     }
 }

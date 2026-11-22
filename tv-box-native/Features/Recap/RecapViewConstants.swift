@@ -30,6 +30,7 @@ enum RecapViewConstants {
     static let shareCardWidth: CGFloat = 360
     static let shareCardHeight: CGFloat = 640
     static let shareCardYearSize: CGFloat = 96
+    static let shareCardMarkSize: CGFloat = 28
     static let sharePreviewWidth: CGFloat = 200
     static let sharePreviewTilt = 14.0
     static let shareShadowRadius: CGFloat = 24
@@ -49,6 +50,5 @@ enum RecapViewConstants {
         static let swipe = "chevron.up"
         static let share = "square.and.arrow.up"
         static let startOver = "arrow.up.to.line"
-        static let app = "tv"
     }
 }

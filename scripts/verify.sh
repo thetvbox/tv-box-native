@@ -148,7 +148,8 @@ tour() {
     else
         echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
     fi
-    echo "$name: $(find "$out" -name 'screen-*' 2>/dev/null | wc -l | tr -d ' ') screens, $(grep -h 'error:' "$BUILD_DIR/tour-$name.log" | wc -l | tr -d ' ') failed steps"
+    mkdir -p "$out" && grep -h 'error:' "$BUILD_DIR/tour-$name.log" > "$out/failed-steps.txt" || true
+    echo "$name: $(find "$out" -name 'screen-*' 2>/dev/null | wc -l | tr -d ' ') screens, $(wc -l < "$out/failed-steps.txt" | tr -d ' ') failed steps"
     return "$status"
 }
 
@@ -315,15 +316,19 @@ deadcode() {
     periphery scan --skip-build --index-store-path "$BUILD_DIR/derived/Index.noindex/DataStore" --strict --quiet
 }
 
-# Renders the Liquid Glass app icon in each home-screen appearance into .verify/icon, using Icon Composer's own renderer.
+# Renders the Liquid Glass app icon in each home-screen appearance into .verify/icon, using Icon Composer's own renderer,
+# and redraws the in-app copy of the icon from the same source so the sign-in screen and share card always match it.
 icon() {
-    local ictool rendition
+    local ictool rendition mark=Packages/TVBoxKit/Sources/TVBoxDesignSystem/Resources/Brand.xcassets/AppMark.imageset
     ictool="$(dirname "$(xcode-select -p)")/Applications/Icon Composer.app/Contents/Executables/ictool"
     rm -rf .verify/icon && mkdir -p .verify/icon
     for rendition in Default Dark TintedLight TintedDark ClearLight ClearDark; do
         "$ictool" tv-box-native/AppIcon.icon --export-image --output-file ".verify/icon/$rendition.png" \
             --platform iOS --rendition "$rendition" --width 1024 --height 1024 --scale 1 || return 1
     done
+    # The largest in-app copy is 120 points, so 360 pixels covers a 3x screen.
+    sips -Z 360 .verify/icon/Default.png --out "$mark/AppMark-light.png" >/dev/null || return 1
+    sips -Z 360 .verify/icon/Dark.png --out "$mark/AppMark-dark.png" >/dev/null || return 1
     ls .verify/icon
 }
 
