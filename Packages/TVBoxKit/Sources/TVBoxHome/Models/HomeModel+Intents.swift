@@ -49,8 +49,10 @@ extension HomeModel {
             detail = try await services.catalog.showDetail(id: show.id)
             episode = try await services.catalog.seasonDetail(showID: show.id, seasonNumber: season).episodes
                 .first { $0.episodeNumber == number }
-        } catch {
+        } catch DataError.notFound {
             throw WatchNextError.noSuchEpisode(showName: show.name, season: season, number: number)
+        } catch {
+            throw WatchNextError.saveFailed(message: DataError.message(for: error))
         }
         guard let episode else { throw WatchNextError.noSuchEpisode(showName: detail.name, season: season, number: number) }
         let saved = await library.watched.mark(
@@ -59,7 +61,7 @@ extension HomeModel {
             episodes: [EpisodeInfo(episode)],
             at: WatchDate.now.day(now: services.now())
         )
-        guard saved else { throw WatchNextError.saveFailed(message: library.watched.errorMessage ?? "") }
+        guard saved else { throw WatchNextError.saveFailed(message: library.watched.errorMessage ?? DataError.unknownFailure) }
         await library.resumeWatching(showID: show.id)
         await enrich()
         return marked(detail.name, season: season, number: number, showID: show.id)

@@ -64,6 +64,9 @@ struct RootView: View {
         .environment(\.hidesSpoilers, environment.viewing.hidesSpoilers)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
+        .privacyWindow(appLock.isObscured)
+        .onOpenURL(perform: environment.routes.openLink)
+        .onContinueUserActivity(ShowHandoff.activityType, perform: environment.routes.continueHandoff)
         .task { await authModel.resolveAccount() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             Task { await appLock.sceneChanged(to: phase) }

@@ -67,6 +67,18 @@ struct HomeModelTests {
         #expect(model.cards[0].readyEpisode?.episodeNumber == 1)
     }
 
+    @Test func aSecondTapWhileTheFirstSavesMarksNothingMore() async {
+        let model = await harness.loadedModel()
+        harness.watched.yieldsBeforeSaving = true
+
+        async let first = model.markNextWatched(showID: HomeHarness.severance)
+        async let second = model.markNextWatched(showID: HomeHarness.severance)
+        _ = await (first, second)
+
+        #expect(model.markedCount == 1)
+        #expect(harness.watched.upserted.count == 1)
+    }
+
     @Test func finishingASeasonReadsTheNextOne() async {
         let model = await harness.loadedModel()
 

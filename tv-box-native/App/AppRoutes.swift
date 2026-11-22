@@ -49,6 +49,8 @@ final class AppRoutes {
 
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
+        showingNotifications = false
+        showingSettings = false
         selectedTab = .home
         homePath = [.show(route)]
     }

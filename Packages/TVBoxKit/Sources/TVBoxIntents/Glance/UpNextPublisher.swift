@@ -19,14 +19,17 @@ public struct UpNextPublisher: Sendable {
         self.reloadWidgets = reloadWidgets
     }
 
-    /// Posters come from TMDB over the network, and every widget and control redraws through WidgetCenter.
+    /// Posters come from TMDB over the network, and every widget and control redraws through WidgetCenter and ControlCenter.
     public static let live = UpNextPublisher(
         fetchPoster: { url in
             guard let (data, response) = try? await URLSession.shared.data(from: url),
                   (response as? HTTPURLResponse)?.statusCode == IntentsConstants.okStatus else { return nil }
             return data
         },
-        reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
+        reloadWidgets: {
+            WidgetCenter.shared.reloadAllTimelines()
+            ControlCenter.shared.reloadAllControls()
+        }
     )
 
     /// Saves what the widgets can show, comparing only that much so changes further down the list don't redraw them.

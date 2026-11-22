@@ -22,6 +22,8 @@ public final class HomeModel {
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: HomeServices
     @ObservationIgnored var refreshedAt: Date?
+    /// Shows with a mark still saving, so a quick second tap doesn't mark the episode after it too.
+    @ObservationIgnored var marking: Set<Int> = []
     @ObservationIgnored let logger = Logger(subsystem: HomeConstants.subsystem, category: HomeConstants.logCategory)
 
     public init(library: UserLibrary, services: HomeServices) {
@@ -159,7 +161,6 @@ public final class HomeModel {
         refreshedAt = services.now()
         failedShows = []
         resolvedProviders = []
-        corrections = [:]
         await reloadEpisodes(of: alreadyShown)
         await enrich(rereadingSeasons: true)
     }
@@ -170,9 +171,10 @@ public final class HomeModel {
         ]
         guard phases.contains(.failed) || library.watched.summariesPhase == .failed else { return nil }
         let messages = [
-            library.watched.errorMessage, library.started.errorMessage, library.ratings.errorMessage, library.watchlist.errorMessage
+            library.watched.errorMessage, library.started.errorMessage, library.ratings.errorMessage, library.watchlist.errorMessage,
+            library.dismissed.errorMessage, library.dropped.errorMessage
         ]
-        return messages.compactMap { $0 }.first
+        return messages.compactMap { $0 }.first ?? DataError.unknownFailure
             ?? DataError.message(for: DataError.unreadableResponse)
     }
 

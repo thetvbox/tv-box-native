@@ -5,9 +5,12 @@ extension HomeModel {
     /// Marks a show's waiting episode watched, with an undo, and moves its card on to the next; false if it couldn't.
     @discardableResult
     public func markNextWatched(showID: Int, on date: WatchDate = .now) async -> Bool {
+        guard !marking.contains(showID) else { return true }
         guard let card = cards.first(where: { $0.id == showID }), let episode = card.readyEpisode, let show = card.show else {
             return false
         }
+        marking.insert(showID)
+        defer { marking.remove(showID) }
         let message = String(
             localized: "Marked \(show.name) S\(episode.seasonNumber) E\(episode.episodeNumber) watched",
             bundle: .module

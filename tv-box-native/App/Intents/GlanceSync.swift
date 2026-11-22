@@ -1,4 +1,5 @@
 import AppIntents
+import TVBoxData
 import TVBoxHome
 import TVBoxIntents
 
@@ -13,7 +14,9 @@ final class GlanceSync {
         self.publisher = publisher
     }
 
+    /// Publishes once Home has loaded, so a launch doesn't flash an empty Up Next onto the widgets.
     func sync(_ home: HomeModel) async {
+        guard home.phase == .loaded else { return }
         await publisher.publish(home.episodesWaiting, isSignedIn: true)
         let tracked = home.trackedShows
         guard tracked != indexed else { return }

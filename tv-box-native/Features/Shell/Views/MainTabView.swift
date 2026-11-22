@@ -91,10 +91,9 @@ struct MainTabView: View {
             await refreshActivity(activity)
         }
         .task { await activity.followChanges() }
-        .task(id: home.episodesWaiting) { await environment.glance.sync(home) }
-        .task(id: home.trackedShows) { await environment.glance.sync(home) }
-        .onContinueUserActivity(ShowHandoff.activityType, perform: environment.routes.continueHandoff)
-        .onOpenURL(perform: environment.routes.openLink)
+        // Nil until Home loads, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
+        .task(id: home.phase == .loaded ? home.episodesWaiting : nil) { await environment.glance.sync(home) }
+        .task(id: home.phase == .loaded ? home.trackedShows : nil) { await environment.glance.sync(home) }
         .onChange(of: routes.selectedTab) { _, tab in
             if tab == .activity { activity.beginVisit() }
         }

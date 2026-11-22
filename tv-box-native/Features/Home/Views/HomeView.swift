@@ -46,7 +46,8 @@ struct HomeView: View {
         .environment(\.peopleStack, stack)
         .task { await model.load() }
         .task(id: model.enrichmentKey) { await model.enrich() }
-        .onChange(of: scenePhase) { _, phase in
+        // Initial too: unlocking the app brings Home back already active, and a stale Home should catch up then.
+        .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
             Task { await model.refreshIfStale() }
         }

@@ -8,7 +8,8 @@ extension HomeModel {
         let ids = nowWatching.map(\.showID)
         await loadShows(ids.filter { details[$0] == nil && !failedShows.contains($0) })
         let unloaded = ids.filter { !library.watched.isLoaded(showID: $0) && !failedShows.contains($0) }
-        let uncorrected = ids.compactMap { id in corrections[id] == nil ? details[id] : nil }
+        // A refresh reads the corrections again in place, so cards keep their dates until the new ones arrive.
+        let uncorrected = ids.compactMap { id in rereadingSeasons || corrections[id] == nil ? details[id] : nil }
         let unresolved = ids.filter { !resolvedProviders.contains($0) }
         await withDiscardingTaskGroup { group in
             for id in unloaded { group.addTask { await self.library.watched.load(showID: id) } }

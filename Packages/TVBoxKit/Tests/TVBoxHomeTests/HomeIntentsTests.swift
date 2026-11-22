@@ -83,4 +83,13 @@ struct HomeIntentsTests {
             try await model.logEpisode(of: shogun, season: 1, number: 1)
         }
     }
+
+    @Test func anEpisodeThatCantBeReadSaysWhyRatherThanThatItDoesntExist() async {
+        let model = harness.model()
+        harness.tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
+
+        await #expect(throws: WatchNextError.saveFailed(message: DataError.message(for: URLError(.notConnectedToInternet)))) {
+            try await model.logEpisode(of: bear, season: 1, number: 2)
+        }
+    }
 }
