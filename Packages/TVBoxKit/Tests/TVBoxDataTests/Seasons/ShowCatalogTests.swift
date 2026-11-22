@@ -84,6 +84,19 @@ struct ShowCatalogTests {
         #expect(details[404] == nil)
     }
 
+    @Test func readingManyShowsTellsAShowTmdbDoesNotKnowFromOneThatFailed() async {
+        let tmdb = lupinTmdb()
+        let backend = FakeSeasonSplitBackend(splits: [showID: lupin])
+
+        let known = await catalog(tmdb: tmdb, splits: backend).readDetails(ids: [showID, 404])
+        #expect(known.details[showID] != nil)
+        #expect(known.failed.isEmpty)
+
+        tmdb.configure { $0.thrown = URLError(.timedOut) }
+        let offline = await catalog(tmdb: tmdb, splits: backend).readDetails(ids: [showID])
+        #expect(offline.failed == [showID])
+    }
+
     @Test func aFailedBulkReadFallsBackToOneReadPerShow() async {
         let backend = FakeSeasonSplitBackend(splits: [showID: lupin])
         backend.failBulkReads(with: .notFound)

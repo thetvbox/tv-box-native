@@ -55,7 +55,7 @@ public nonisolated final class TvmazeClient: TvmazeService {
         let items = [URLQueryItem(name: TvmazeAPI.imdbParam, value: imdbID)]
         return APIRequest(
             url: baseURL.appending(path: TvmazeAPI.lookupPath).appending(queryItems: items),
-            cacheKey: [TvmazeAPI.cachePrefix, TvmazeAPI.lookupPath, imdbID].joined(separator: "|"),
+            cacheKey: [TvmazeAPI.cachePrefix, TvmazeAPI.lookupPath, imdbID].joined(separator: NetworkConstants.cacheKeySeparator),
             timeToLive: NetworkConstants.TimeToLive.tvmazeShowID
         )
     }
@@ -64,7 +64,7 @@ public nonisolated final class TvmazeClient: TvmazeService {
         let path = TvmazeAPI.episodesPath(showID)
         return APIRequest(
             url: baseURL.appending(path: path),
-            cacheKey: [TvmazeAPI.cachePrefix, path].joined(separator: "|"),
+            cacheKey: [TvmazeAPI.cachePrefix, path].joined(separator: NetworkConstants.cacheKeySeparator),
             timeToLive: NetworkConstants.TimeToLive.airDates
         )
     }

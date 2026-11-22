@@ -15,7 +15,7 @@ public struct WhatsNextIntent: AppIntent {
         let waiting = try await WatchNextRegistry.service().upNext()
         let shown = Array(waiting.prefix(IntentsConstants.spokenLimit))
         let shows = waiting.map(\.show)
-        return .result(value: shows, dialog: IntentDialog(Self.dialog(for: shown)), view: UpNextSnippet(episodes: shown))
+        return .result(value: shows, dialog: Self.intentDialog(for: shown), view: UpNextSnippet(episodes: shown))
     }
 
     /// "Up next: Severance S2 E5, The Bear S3 E2.", or that nothing is waiting.
@@ -25,5 +25,17 @@ public struct WhatsNextIntent: AppIntent {
         }
         let list = episodes.map { "\($0.showName) \($0.code)" }.formatted(.list(type: .and))
         return LocalizedStringResource("Up next: \(list).", bundle: IntentsText.bundle)
+    }
+
+    /// The same in full words for Siri to say.
+    static func spokenDialog(for episodes: [WaitingEpisode]) -> LocalizedStringResource {
+        guard !episodes.isEmpty else { return dialog(for: episodes) }
+        let list = episodes.map { String(localized: "\($0.showName), season \($0.season), episode \($0.number)", bundle: .module) }
+        return LocalizedStringResource("Up next: \(list.formatted(.list(type: .and))).", bundle: IntentsText.bundle)
+    }
+
+    /// Siri says the full words and shows the short codes.
+    static func intentDialog(for episodes: [WaitingEpisode]) -> IntentDialog {
+        IntentDialog(full: spokenDialog(for: episodes), supporting: dialog(for: episodes))
     }
 }

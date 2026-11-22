@@ -13,4 +13,7 @@ public enum IntentsConstants {
     static let glanceLimit = 6
     /// How many waiting episodes Siri reads out and shows.
     static let spokenLimit = 3
+    static let logSubsystem = "com.thetvbox.ios.intents"
+    static let logCategory = "glance"
+    static let okStatus = 200
 }

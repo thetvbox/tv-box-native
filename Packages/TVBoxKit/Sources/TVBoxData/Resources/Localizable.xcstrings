@@ -1,12 +1,15 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Couldn't undo. %@" : {},
     "Season %lld" : {},
     "Something went wrong. Try again." : {},
     "That item couldn't be found." : {},
     "The response couldn't be read. Try again." : {},
+    "The server couldn't be reached. Try again." : {},
     "The server couldn't complete the request (%lld). Try again." : {},
     "The server sent an unexpected response. Try again." : {},
+    "The server took too long to answer. Try again." : {},
     "This feature isn't set up yet." : {},
     "You appear to be offline. Try again." : {}
   },

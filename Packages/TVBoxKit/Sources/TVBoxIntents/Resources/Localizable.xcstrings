@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@, season %lld, episode %lld" : {},
     "S%lld E%lld" : {}
   },
   "version" : "1.0"

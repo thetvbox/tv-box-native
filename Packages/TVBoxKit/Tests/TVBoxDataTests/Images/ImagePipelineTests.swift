@@ -46,6 +46,20 @@ struct ImagePipelineTests {
         #expect(loader.loads == 1)
     }
 
+    @Test(.timeLimit(.minutes(1))) func aDownloadNobodyWantsAnyMoreStops() async {
+        let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight), delay: .seconds(30))
+        let pipeline = ImagePipeline(loader: loader)
+        let url = url
+
+        let asking = Task { await pipeline.image(for: url, pixelSize: 128) }
+        while loader.loads == 0 { await Task.yield() }
+        asking.cancel()
+
+        #expect(await asking.value == nil)
+        while loader.cancellations == 0 { await Task.yield() }
+        #expect(loader.cancellations == 1)
+    }
+
     @Test func aFailedOrUnreadableImageGivesNothing() async {
         let failing = ImagePipeline(loader: FakeImageLoader(error: DataError.notFound))
         #expect(await failing.image(for: url, pixelSize: 128) == nil)
@@ -87,6 +101,7 @@ private nonisolated final class FakeImageLoader: ImageDataLoader {
     private let result: Result<Data, any Error>
     private let delay: Duration
     private let count = Mutex(0)
+    private let stopped = Mutex(0)
 
     init(data: Data, delay: Duration = .zero) {
         result = .success(data)
@@ -99,10 +114,16 @@ private nonisolated final class FakeImageLoader: ImageDataLoader {
     }
 
     var loads: Int { count.withLock { $0 } }
+    var cancellations: Int { stopped.withLock { $0 } }
 
     func data(for url: URL) async throws -> Data {
         count.withLock { $0 += 1 }
-        try await Task.sleep(for: delay)
+        do {
+            try await Task.sleep(for: delay)
+        } catch {
+            stopped.withLock { $0 += 1 }
+            throw error
+        }
         return try result.get()
     }
 }

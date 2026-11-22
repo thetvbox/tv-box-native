@@ -20,7 +20,7 @@ nonisolated final class SupabaseFollowsBackend: FollowsBackend {
     func fetchAll(limit: Int) async throws -> [Follow] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.follows)
-                .select(count: .exact)
+                .select(count: SupabaseRows.countOption(from: from))
                 .order(DataSchema.Column.createdAt, ascending: false)
                 .order(DataSchema.Column.id)
                 .range(from: from, to: to)

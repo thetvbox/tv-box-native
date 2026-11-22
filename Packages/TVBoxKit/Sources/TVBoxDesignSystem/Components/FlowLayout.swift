@@ -8,19 +8,27 @@ public struct FlowLayout: Layout {
         self.spacing = spacing
     }
 
-    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(for: subviews, width: proposal.width ?? .infinity)
+    /// Each subview's natural size, measured once per layout pass rather than for every line break and placement.
+    public func makeCache(subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
+    public func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
+        cache = makeCache(subviews: subviews)
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
+        let rows = rows(for: subviews, width: proposal.width ?? .infinity, natural: cache)
         let width = rows.map(\.width).max() ?? 0
         let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
         return CGSize(width: width, height: height)
     }
 
-    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var top = bounds.minY
-        for row in rows(for: subviews, width: bounds.width) {
+        for row in rows(for: subviews, width: bounds.width, natural: cache) {
             var leading = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+            for (index, size) in zip(row.indices, row.sizes) {
                 subviews[index].place(at: CGPoint(x: leading, y: top), proposal: ProposedViewSize(size))
                 leading += size.width + spacing
             }
@@ -28,12 +36,13 @@ public struct FlowLayout: Layout {
         }
     }
 
-    /// Groups the subviews into lines no wider than `width`.
-    private func rows(for subviews: Subviews, width: CGFloat) -> [FlowRow] {
+    /// Groups the subviews into lines no wider than `width`, wrapping the text of any one too wide for a line by itself.
+    private func rows(for subviews: Subviews, width: CGFloat, natural: [CGSize]) -> [FlowRow] {
         var rows: [FlowRow] = []
         var current = FlowRow()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let fitted = ProposedViewSize(width: width, height: nil)
+            let size = natural[index].width > width ? subviews[index].sizeThatFits(fitted) : natural[index]
             let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
             if needed > width, !current.indices.isEmpty {
                 rows.append(current)
@@ -42,6 +51,7 @@ public struct FlowLayout: Layout {
             current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
             current.height = max(current.height, size.height)
             current.indices.append(index)
+            current.sizes.append(size)
         }
         if !current.indices.isEmpty { rows.append(current) }
         return rows
@@ -51,6 +61,7 @@ public struct FlowLayout: Layout {
 /// One line of a flow layout: which subviews it holds and how much room they take.
 private struct FlowRow {
     var indices: [Int] = []
+    var sizes: [CGSize] = []
     var width: CGFloat = 0
     var height: CGFloat = 0
 }

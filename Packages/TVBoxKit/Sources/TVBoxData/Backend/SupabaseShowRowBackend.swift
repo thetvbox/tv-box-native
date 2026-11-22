@@ -12,7 +12,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
     public func fetch(userID: UUID, limit: Int) async throws -> [Row] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(Row.tableName)
-                .select(DataSchema.Select.all, count: .exact)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(DataSchema.Column.userID, value: userID)
                 .order(Row.timestampColumn, ascending: false)
                 .order(DataSchema.Column.id)
@@ -39,7 +39,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
     public func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(Row.tableName)
-                .select(DataSchema.Select.withUsername, count: .exact)
+                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
                 .order(Row.timestampColumn, ascending: false)
                 .order(DataSchema.Column.id)
                 .range(from: from, to: to)

@@ -15,10 +15,19 @@ struct ExpiringDiskCacheTests {
         #expect(await test.cache.value(forKey: "key") == nil)
     }
 
-    @Test func anExpiredEntryIsRemovedFromDisk() async throws {
+    @Test func anExpiredEntryStaysForAWhileForWhenTheNetworkIsDown() async {
         let test = TestCache()
         await test.cache.store(payload, forKey: "key", timeToLive: 1)
         test.clock.advance(by: 2)
+
+        #expect(await test.cache.value(forKey: "key") == nil)
+        #expect(await test.cache.staleValue(forKey: "key") == payload)
+    }
+
+    @Test func anEntryPastItsGraceIsRemovedFromDisk() async throws {
+        let test = TestCache()
+        await test.cache.store(payload, forKey: "key", timeToLive: 1)
+        test.clock.advance(by: 2 + NetworkConstants.staleGrace)
         _ = await test.cache.value(forKey: "key")
 
         let files = try FileManager.default.contentsOfDirectory(atPath: test.directory.path)

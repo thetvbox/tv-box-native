@@ -13,9 +13,9 @@ public struct LogUpNextIntent: AppIntent {
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let service = try WatchNextRegistry.service()
         guard let top = try await service.upNext().first else {
-            return .result(dialog: IntentDialog(WhatsNextIntent.dialog(for: [])))
+            return .result(dialog: WhatsNextIntent.intentDialog(for: []))
         }
         let marked = try await service.markNextWatched(top.show)
-        return .result(dialog: IntentDialog(marked.summary))
+        return .result(dialog: marked.dialog)
     }
 }

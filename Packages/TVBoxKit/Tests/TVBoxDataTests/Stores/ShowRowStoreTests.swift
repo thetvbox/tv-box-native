@@ -58,6 +58,21 @@ struct ShowRowStoreTests {
         #expect(backend.upserted.map(\.showID) == [1])
     }
 
+    @Test func aReadThatOverlapsASaveDoesNotUndoIt() async {
+        let (store, backend) = makeStore()
+        let gate = AsyncGate()
+        backend.fetchGate = gate
+
+        let loading = Task { await store.load() }
+        await gate.arrival()
+        await store.save(draft())
+        await gate.open()
+        await loading.value
+
+        #expect(store.contains(showID: 1))
+        #expect(store.phase == .loaded)
+    }
+
     @Test func savingKeepsTheRowTheServerReturned() async {
         let (store, backend) = makeStore()
         let stored = DataFixtures.watchlistItem(show: 1, name: "From server")

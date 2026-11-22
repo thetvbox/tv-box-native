@@ -51,17 +51,30 @@ public nonisolated final class ShowCatalog: Sendable {
 
     /// Many shows at once; a show that fails to load is left out.
     public func showDetails(ids: [Int]) async -> [Int: TmdbShowDetail] {
+        await readDetails(ids: ids).details
+    }
+
+    /// Many shows at once, with the ones that failed to load for a reason other than TMDB not knowing them.
+    public func readDetails(ids: [Int]) async -> ShowDetailsRead {
         await prefetchSplits(showIDs: ids)
-        return await withTaskGroup(of: (Int, TmdbShowDetail?).self) { group in
-            for id in Set(ids) {
-                group.addTask { (id, try? await self.showDetail(id: id)) }
+        let outcomes = await boundedResults(for: Array(Set(ids))) { id -> DetailOutcome? in
+            do {
+                return .found(try await self.showDetail(id: id))
+            } catch DataError.notFound {
+                return .unknown
+            } catch {
+                return .failed
             }
-            var details: [Int: TmdbShowDetail] = [:]
-            for await (id, detail) in group {
-                if let detail { details[id] = detail }
-            }
-            return details
         }
+        var read = ShowDetailsRead()
+        for (id, outcome) in outcomes {
+            switch outcome {
+            case .found(let detail): read.details[id] = detail
+            case .failed: read.failed.insert(id)
+            case .unknown: break
+            }
+        }
+        return read
     }
 
     /// One season's episodes in the app's numbering, cut from TMDB's season when the streamer splits it.
@@ -112,4 +125,17 @@ public nonisolated final class ShowCatalog: Sendable {
 private nonisolated struct CachedSplits: Sendable {
     let splits: [SeasonSplit]
     let storedAt: Date
+}
+
+/// Shows' details read together, and which couldn't be read this time.
+public nonisolated struct ShowDetailsRead: Sendable {
+    public var details: [Int: TmdbShowDetail] = [:]
+    public var failed: Set<Int> = []
+}
+
+/// How reading one show's details went.
+private nonisolated enum DetailOutcome: Sendable {
+    case found(TmdbShowDetail)
+    case unknown
+    case failed
 }

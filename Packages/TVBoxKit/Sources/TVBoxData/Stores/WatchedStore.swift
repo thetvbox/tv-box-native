@@ -8,12 +8,16 @@ public final class WatchedStore {
     public private(set) var episodesByShow: [Int: [EpisodeWatched]] = [:] {
         didSet { revision &+= 1 }
     }
-    /// Goes up whenever any watched episode changes, so a screen can reuse what it worked out until then.
+    /// Goes up whenever any watched episode or total changes, so a screen can reuse what it worked out until then.
     public private(set) var revision = 0
     public private(set) var phaseByShow: [Int: LoadPhase] = [:]
     public private(set) var errorMessage: String?
     public private(set) var summariesPhase: LoadPhase = .idle
-    private var fetchedSummaries: [ShowWatchSummary] = []
+    /// Counts changes made to each show here, so a read that overlapped one doesn't wipe it out.
+    @ObservationIgnored private var writes: [Int: Int] = [:]
+    private var fetchedSummaries: [ShowWatchSummary] = [] {
+        didSet { revision &+= 1 }
+    }
 
     public let undo: UndoSlot
 
@@ -65,8 +69,10 @@ public final class WatchedStore {
         let before = phaseByShow[showID]
         phaseByShow[showID] = .loading
         errorMessage = nil
+        let generation = writes[showID]
         do {
-            episodesByShow[showID] = try await backend.fetch(userID: userID, showID: showID)
+            let fetched = try await backend.fetch(userID: userID, showID: showID)
+            if writes[showID] == generation { episodesByShow[showID] = fetched }
             phaseByShow[showID] = .loaded
         } catch where DataError.isCancellation(error) {
             phaseByShow[showID] = before
@@ -95,9 +101,10 @@ public final class WatchedStore {
         let added = drafts.map(\.key).filter { existing[$0] == nil }
         let succeeded = await apply(showID: show.id, upserts: drafts, deletes: [])
         if succeeded, let undoMessage {
-            undo.offer(undoMessage) { [weak self] in
-                await self?.apply(showID: show.id, upserts: overwritten, deletes: added)
-            }
+            undo.offer(undoMessage, reverse: { [weak self] in
+                guard let self else { return nil }
+                return await apply(showID: show.id, upserts: overwritten, deletes: added) ? nil : errorMessage
+            })
         }
         return succeeded
     }
@@ -111,9 +118,10 @@ public final class WatchedStore {
         guard !removed.isEmpty else { return true }
         let succeeded = await apply(showID: showID, upserts: [], deletes: removed.map(\.key))
         if succeeded, let undoMessage {
-            undo.offer(undoMessage) { [weak self] in
-                await self?.apply(showID: showID, upserts: removed, deletes: [])
-            }
+            undo.offer(undoMessage, reverse: { [weak self] in
+                guard let self else { return nil }
+                return await apply(showID: showID, upserts: removed, deletes: []) ? nil : errorMessage
+            })
         }
         return succeeded
     }
@@ -134,6 +142,7 @@ public final class WatchedStore {
         let affected = Set(deletes).union(upserts.map(\.key))
         let previous = episodes(forShow: showID).filter { affected.contains($0.key) }
         errorMessage = nil
+        writes[showID, default: 0] += 1
         episodesByShow[showID] = upserts + episodes(forShow: showID).filter { !affected.contains($0.key) }
         var saved = false
         do {

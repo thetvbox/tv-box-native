@@ -3,6 +3,8 @@ import Foundation
 /// Fetch sizes shared by the repositories.
 public nonisolated enum DataLimits {
     public static let postgrestMaxRowsPerRequest = 1_000
+    /// How many reads to one service run at once, so a long library doesn't flood TMDB or the radio.
+    public static let concurrentRequests = 6
     public static let activityFetch = 20_000
     public static let groupActivityFetch = 500
     public static let undoSeconds = 8

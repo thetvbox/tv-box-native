@@ -11,8 +11,27 @@ public nonisolated enum DataError: LocalizedError, Equatable {
     /// A message safe to show for any failure, including ones thrown by the network and the database client.
     public static func message(for error: any Error) -> String {
         if let dataError = error as? DataError, let description = dataError.errorDescription { return description }
-        if error is URLError { return String(localized: "You appear to be offline. Try again.", bundle: .module) }
-        return String(localized: "Something went wrong. Try again.", bundle: .module)
+        if let urlError = error as? URLError { return message(for: urlError.code) }
+        return unknownFailure
+    }
+
+    /// The message for a failure nothing more is known about.
+    public static var unknownFailure: String {
+        String(localized: "Something went wrong. Try again.", bundle: .module)
+    }
+
+    /// Offline only when the connection is the problem; a slow or unreachable server says so instead.
+    private static func message(for code: URLError.Code) -> String {
+        switch code {
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+            String(localized: "You appear to be offline. Try again.", bundle: .module)
+        case .timedOut:
+            String(localized: "The server took too long to answer. Try again.", bundle: .module)
+        case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
+            String(localized: "The server couldn't be reached. Try again.", bundle: .module)
+        default:
+            unknownFailure
+        }
     }
 
     /// True when the work was called off, by a task's cancellation or a cancelled request, rather than failing.

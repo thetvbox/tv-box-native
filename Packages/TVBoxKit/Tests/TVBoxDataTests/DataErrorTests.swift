@@ -26,6 +26,14 @@ struct DataErrorTests {
         #expect(!DataError.message(for: TestError()).isEmpty)
     }
 
+    @Test func onlyAMissingConnectionSaysOffline() {
+        let offline = DataError.message(for: URLError(.notConnectedToInternet))
+        #expect(DataError.message(for: URLError(.networkConnectionLost)) == offline)
+        #expect(DataError.message(for: URLError(.timedOut)) != offline)
+        #expect(DataError.message(for: URLError(.cannotFindHost)) != offline)
+        #expect(DataError.message(for: URLError(.badServerResponse)) == DataError.message(for: TestError()))
+    }
+
     @Test func cancelledWorkIsToldApartFromFailures() {
         #expect(DataError.isCancellation(CancellationError()))
         #expect(DataError.isCancellation(URLError(.cancelled)))

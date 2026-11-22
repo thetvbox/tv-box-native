@@ -6,13 +6,21 @@ protocol ReadingStore: AnyObject {
 }
 
 extension ReadingStore {
-    /// Runs a read from loading to loaded, or to failed keeping why.
+    /// What an undo hands back: nothing once it worked, or why the store says it didn't.
+    func reversal(_ succeeded: Bool) -> String? {
+        succeeded ? nil : errorMessage ?? DataError.unknownFailure
+    }
+
+    /// Runs a read from loading to loaded, or to failed keeping why; a cancelled read goes back to where it started.
     func read(_ apply: () async throws -> Void) async {
+        let before = phase
         phase = .loading
         errorMessage = nil
         do {
             try await apply()
             phase = .loaded
+        } catch where DataError.isCancellation(error) {
+            phase = before
         } catch {
             errorMessage = DataError.message(for: error)
             phase = .failed

@@ -42,6 +42,27 @@ struct SupabaseListsBackendTests {
         #expect(coverRequest.query.contains("order=added_at.desc"))
     }
 
+    @Test func aListTheSharedCoverReadCutShortIsReadAlone() async throws {
+        let quiet = UUID()
+        var quietFields = DataFixtures.listFields(id: quiet)
+        quietFields["show_list_items"] = [["count": 2]]
+        let quietJSON = DataFixtures.json(quietFields)
+        let busy = #"{"list_id":"\#(listID.uuidString)","show_poster_path":"/busy.jpg"}"#
+        let full = Array(repeating: busy, count: DataLimits.postgrestMaxRowsPerRequest)
+        let alone = [#"{"list_id":"\#(quiet.uuidString)","show_poster_path":"/quiet.jpg"}"#]
+        let (backend, server) = makeBackend { request in
+            if request.path == "/rest/v1/show_lists" { return .json("[\(self.listJSON(counts: "3")),\(quietJSON)]") }
+            let rows = request.query.contains("limit=\(DataLimits.listCoverCount)") ? alone : full
+            return .json("[\(rows.joined(separator: ","))]")
+        }
+
+        let lists = try await backend.fetchLists(userID: userID)
+
+        #expect(lists.last?.coverPosterPaths == ["/quiet.jpg"])
+        #expect(lists.first?.coverPosterPaths.count == DataLimits.listCoverCount)
+        #expect(server.requests.count == 3)
+    }
+
     @Test func aListWithoutPostersHasAnEmptyCover() async throws {
         let (backend, _) = makeBackend { request in
             request.path == "/rest/v1/show_lists" ? .json("[\(self.listJSON(counts: "0"))]") : .json("[]")

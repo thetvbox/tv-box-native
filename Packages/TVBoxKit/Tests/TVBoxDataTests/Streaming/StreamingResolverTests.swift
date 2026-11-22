@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import TVBoxData
 import TVBoxTestSupport
@@ -86,6 +87,22 @@ struct StreamingResolverTests {
         #expect(setup.tmdb.watchProviderCalls == [1, 1])
         #expect(other.isEmpty)
         #expect(badge(other, 1) == nil)
+    }
+
+    @Test func anAnswerIsWorkedOutAgainOnceItIsOld() async {
+        let tmdb = FakeTmdbService()
+        tmdb.configure { $0.providers = netflix() }
+        let clock = TestClock()
+        let resolver = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend(overrides: [:])) { clock.now }
+
+        _ = await resolver.platforms(for: [1], region: "US")
+        clock.advance(by: 60)
+        _ = await resolver.platforms(for: [1], region: "US")
+        #expect(tmdb.watchProviderCalls == [1])
+
+        clock.advance(by: 86_400)
+        _ = await resolver.platforms(for: [1], region: "US")
+        #expect(tmdb.watchProviderCalls == [1, 1])
     }
 
     @Test func invalidatingForgetsEveryRegionOfAShow() async {

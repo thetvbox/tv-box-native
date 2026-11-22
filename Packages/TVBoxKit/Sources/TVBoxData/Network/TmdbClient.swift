@@ -108,7 +108,8 @@ public nonisolated final class TmdbClient: TmdbService {
         ]
         items += sorted.map { URLQueryItem(name: $0.key, value: $0.value) }
 
-        let cacheKey = ([TmdbAPI.cachePrefix, path] + sorted.map { "\($0.key)=\($0.value)" }).joined(separator: "|")
+        let parts = [TmdbAPI.cachePrefix, path] + sorted.map { "\($0.key)=\($0.value)" }
+        let cacheKey = parts.joined(separator: NetworkConstants.cacheKeySeparator)
         return APIRequest(url: baseURL.appending(path: path).appending(queryItems: items), cacheKey: cacheKey, timeToLive: timeToLive)
     }
 }

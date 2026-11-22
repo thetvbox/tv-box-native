@@ -42,6 +42,11 @@ struct WaitingEpisodeTests {
         #expect(String(localized: more.summary).contains("S2 E5"))
         #expect(String(localized: WhatsNextIntent.dialog(for: [IntentFixtures.severance])).contains("Severance S2 E5"))
         #expect(String(localized: WhatsNextIntent.dialog(for: [])).contains("caught up"))
+        #expect(String(localized: more.spokenSummary).contains("season 2, episode 5"))
+        #expect(String(localized: caughtUp.spokenSummary).contains("season 6, episode 18"))
+        #expect(String(localized: WhatsNextIntent.spokenDialog(for: [IntentFixtures.severance])).contains("Severance, season 2, episode 5"))
+        _ = more.dialog
+        _ = WhatsNextIntent.intentDialog(for: [])
     }
 }
 

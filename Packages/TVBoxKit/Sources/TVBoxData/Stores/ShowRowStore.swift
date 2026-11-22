@@ -5,7 +5,11 @@ import Observation
 @MainActor
 @Observable
 public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
-    public private(set) var rows: [Row] = []
+    public private(set) var rows: [Row] = [] {
+        didSet { revision &+= 1 }
+    }
+    /// Goes up whenever the rows change, so a screen can reuse what it worked out until then.
+    public private(set) var revision = 0
     public internal(set) var phase: LoadPhase = .idle
     public internal(set) var errorMessage: String?
 
@@ -13,6 +17,8 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
 
     private let backend: any ShowRowBackend<Row>
     private let userID: UUID
+    /// Counts changes made here, so a read that overlapped one doesn't wipe it out.
+    @ObservationIgnored private var writes = 0
 
     public init(backend: any ShowRowBackend<Row>, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -32,8 +38,13 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         errorMessage = nil
     }
 
+    /// Reads the rows, keeping what's here instead when a change was made while the read ran.
     public func load() async {
-        await read { rows = try await backend.fetch(userID: userID) }
+        let before = writes
+        await read {
+            let fetched = try await backend.fetch(userID: userID)
+            if writes == before { rows = fetched }
+        }
     }
 
     /// Adds or replaces the row for its show at the top; `undoMessage` offers to reverse the change.
@@ -51,14 +62,18 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
     }
 
     /// Removes the show's row and hands back how to put it back in its place, or nil when there was none or the removal failed.
-    func removeRestorably(showID: Int) async -> (() async -> Void)? {
+    func removeRestorably(showID: Int) async -> UndoReversal? {
         guard let index = rows.firstIndex(where: { $0.showID == showID }) else { return nil }
         let removed = rows[index]
         errorMessage = nil
+        writes += 1
         rows = rows.filter { $0.showID != showID }
         do {
             try await backend.delete(userID: userID, showID: showID)
-            return { [weak self] in await self?.save(removed, at: index, undoMessage: nil) }
+            return { [weak self] in
+                guard let self else { return nil }
+                return reversal(await save(removed, at: index, undoMessage: nil))
+            }
         } catch {
             rows.reinsert(removed, at: index)
             errorMessage = DataError.message(for: error)
@@ -73,6 +88,7 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         let previous = previousIndex.map { rows[$0] }
         let index = position ?? 0
         errorMessage = nil
+        writes += 1
         rows = placing(row, at: index)
         do {
             let stored = try await backend.upsert(row)
@@ -96,12 +112,12 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
     }
 
     private func offerUndoOfSave(message: String, previous: Row?, previousIndex: Int?, showID: Int) {
-        undo.offer(message) { [weak self] in
+        undo.offer(message, reverse: { [weak self] in
+            guard let self else { return nil }
             if let previous {
-                await self?.save(previous, at: previousIndex, undoMessage: nil)
-            } else {
-                await self?.remove(showID: showID)
+                return reversal(await save(previous, at: previousIndex, undoMessage: nil))
             }
-        }
+            return reversal(await remove(showID: showID))
+        })
     }
 }

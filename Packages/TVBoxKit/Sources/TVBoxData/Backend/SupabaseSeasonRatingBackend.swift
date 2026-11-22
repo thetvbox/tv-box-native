@@ -18,7 +18,7 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
     public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.seasonRatings)
-                .select(DataSchema.Select.withUsername, count: .exact)
+                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
                 .order(DataSchema.Column.ratedAt, ascending: false)
                 .order(DataSchema.Column.id)
                 .range(from: from, to: to)

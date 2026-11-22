@@ -68,7 +68,8 @@ public final class ListsStore: ReadingStore {
     /// Adds the show to a list or takes it off; `undoMessage` offers to reverse a removal.
     @discardableResult
     public func toggle(show: ShowRef, onList listID: UUID, at date: Date, undoMessage: String? = nil) async -> Bool {
-        guard pendingToggles.insert(listID).inserted else { return false }
+        // A second tap while the first saves is ignored, not a failure to report.
+        guard pendingToggles.insert(listID).inserted else { return true }
         defer { pendingToggles.remove(listID) }
         let wasMember = membership.contains(listID)
         errorMessage = nil
@@ -77,7 +78,10 @@ public final class ListsStore: ReadingStore {
             if wasMember {
                 try await backend.removeShow(listID: listID, showID: show.id)
                 if let undoMessage {
-                    undo.offer(undoMessage) { [weak self] in await self?.putBack(show: show, onList: listID, at: date) }
+                    undo.offer(undoMessage, reverse: { [weak self] in
+                        guard let self else { return nil }
+                        return reversal(await putBack(show: show, onList: listID, at: date))
+                    })
                 }
             } else {
                 _ = try await backend.addShow(ShowListItem.draft(listID: listID, show: show, at: date))
@@ -91,9 +95,9 @@ public final class ListsStore: ReadingStore {
     }
 
     /// Adds the show back to a list it was removed from, unless it is already back.
-    private func putBack(show: ShowRef, onList listID: UUID, at date: Date) async {
-        guard !membership.contains(listID) else { return }
-        await toggle(show: show, onList: listID, at: date)
+    private func putBack(show: ShowRef, onList listID: UUID, at date: Date) async -> Bool {
+        guard !membership.contains(listID) else { return true }
+        return await toggle(show: show, onList: listID, at: date)
     }
 
     private func setMembership(_ isMember: Bool, ofList listID: UUID) {

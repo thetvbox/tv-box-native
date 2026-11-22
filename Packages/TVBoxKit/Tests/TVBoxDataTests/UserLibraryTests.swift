@@ -96,7 +96,7 @@ struct UserLibraryTests {
         ))
         await library.loadStatuses()
         var markUndone = false
-        library.undo.offer("Marked") { markUndone = true }
+        library.undo.offer("Marked") { markUndone = true; return nil }
         let offer = try #require(library.undo.current?.id)
 
         await library.resumeWatching(showID: 4, joiningUndo: offer)
@@ -116,7 +116,7 @@ struct UserLibraryTests {
             lists: FakeListsBackend(), follows: FakeFollowsBackend()
         ))
         await library.loadStatuses()
-        library.undo.offer("Something else") {}
+        library.undo.offer("Something else") { nil }
         let unrelated = library.undo.current?.id
 
         await library.resumeWatching(showID: 4, joiningUndo: UUID())

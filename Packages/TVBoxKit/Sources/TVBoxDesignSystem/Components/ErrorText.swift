@@ -15,7 +15,7 @@ public struct ErrorText: View {
             .font(.footnote)
             .foregroundStyle(Palette.error)
             .multilineTextAlignment(alignment)
-            .onAppear { AccessibilityNotification.Announcement(message).post() }
+            .onChange(of: message, initial: true) { AccessibilityNotification.Announcement(message).post() }
     }
 }
 

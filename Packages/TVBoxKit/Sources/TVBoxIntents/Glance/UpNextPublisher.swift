@@ -1,4 +1,5 @@
 import Foundation
+import os
 import TVBoxData
 import WidgetKit
 
@@ -20,19 +21,36 @@ public struct UpNextPublisher: Sendable {
 
     /// Posters come from TMDB over the network, and every widget and control redraws through WidgetCenter.
     public static let live = UpNextPublisher(
-        fetchPoster: { url in try? await URLSession.shared.data(from: url).0 },
+        fetchPoster: { url in
+            guard let (data, response) = try? await URLSession.shared.data(from: url),
+                  (response as? HTTPURLResponse)?.statusCode == IntentsConstants.okStatus else { return nil }
+            return data
+        },
         reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
     )
 
+    /// Saves what the widgets can show, comparing only that much so changes further down the list don't redraw them.
     public func publish(_ episodes: [WaitingEpisode], isSignedIn: Bool, now: Date = .now) async {
+        let shown = Array(episodes.prefix(IntentsConstants.glanceLimit))
         let current = store.load()
-        guard current.episodes != episodes || current.isSignedIn != isSignedIn else { return }
-        for episode in episodes.prefix(IntentsConstants.glanceLimit) where !store.hasPoster(showID: episode.showID) {
+        guard current.episodes != shown || current.isSignedIn != isSignedIn else { return }
+        for episode in shown where !store.hasPoster(showID: episode.showID) {
             if let url = TmdbImage.poster(episode.posterPath), let data = await fetchPoster(url) {
-                try? store.savePoster(data, showID: episode.showID)
+                do {
+                    try store.savePoster(data, showID: episode.showID)
+                } catch {
+                    Self.logger.error("A widget poster wasn't saved: \(error.localizedDescription, privacy: .public)")
+                }
             }
         }
-        try? store.save(UpNextSnapshot(episodes: episodes, isSignedIn: isSignedIn, updated: now))
+        do {
+            try store.save(UpNextSnapshot(episodes: shown, isSignedIn: isSignedIn, updated: now))
+        } catch {
+            Self.logger.error("The widget snapshot wasn't saved: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         reloadWidgets()
     }
+
+    private static let logger = Logger(subsystem: IntentsConstants.logSubsystem, category: IntentsConstants.logCategory)
 }

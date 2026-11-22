@@ -16,21 +16,33 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
                 .eq(DataSchema.Column.userID, value: userID)
                 .order(DataSchema.Column.updatedAt, ascending: false)
         )
-        let covers = try await coverPosterPaths(listIDs: rows.map(\.list.id))
+        let counts = Dictionary(rows.map { ($0.list.id, $0.itemCount) }) { first, _ in first }
+        let covers = try await coverPosterPaths(itemCounts: counts)
         return rows.map { ShowListSummary(list: $0.list, itemCount: $0.itemCount, coverPosterPaths: covers[$0.list.id] ?? []) }
     }
 
-    /// The posters of each list's newest shows, read for every list in one request.
-    private func coverPosterPaths(listIDs: [UUID]) async throws -> [UUID: [String?]] {
-        guard !listIDs.isEmpty else { return [:] }
-        let rows: [CoverRow] = try await SupabaseRows.rows(
+    /// The posters of each list's newest shows, read for every list in one request, then alone for lists that request cut short.
+    private func coverPosterPaths(itemCounts: [UUID: Int]) async throws -> [UUID: [String?]] {
+        guard !itemCounts.isEmpty else { return [:] }
+        let rows = try await coverRows(listIDs: Array(itemCounts.keys), limit: DataLimits.postgrestMaxRowsPerRequest)
+        var covers = Dictionary(grouping: rows, by: \.listID).mapValues { Array($0.prefix(DataLimits.listCoverCount).map(\.posterPath)) }
+        guard rows.count >= DataLimits.postgrestMaxRowsPerRequest else { return covers }
+        let short = itemCounts.filter { id, count in covers[id, default: []].count < min(count, DataLimits.listCoverCount) }.map(\.key)
+        let refilled = await boundedResults(for: short) { [self] id in
+            try? await coverRows(listIDs: [id], limit: DataLimits.listCoverCount).map(\.posterPath)
+        }
+        covers.merge(refilled) { _, new in new }
+        return covers
+    }
+
+    private func coverRows(listIDs: [UUID], limit: Int) async throws -> [CoverRow] {
+        try await SupabaseRows.rows(
             client.from(DataSchema.Table.showListItems)
                 .select(DataSchema.Select.listCovers)
                 .in(DataSchema.Column.listID, values: listIDs)
                 .order(DataSchema.Column.addedAt, ascending: false)
-                .limit(DataLimits.postgrestMaxRowsPerRequest)
+                .limit(limit)
         )
-        return Dictionary(grouping: rows, by: \.listID).mapValues { Array($0.prefix(DataLimits.listCoverCount).map(\.posterPath)) }
     }
 
     func fetchList(id: UUID) async throws -> ShowList? {
@@ -113,7 +125,7 @@ private nonisolated struct MembershipRow: Decodable {
     }
 }
 
-private nonisolated struct CoverRow: Decodable {
+private nonisolated struct CoverRow: Decodable, Sendable {
     let listID: UUID
     let posterPath: String?
 

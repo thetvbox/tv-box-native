@@ -94,6 +94,37 @@ struct CachedHTTPClientTests {
         await #expect(throws: URLError.self) { try await client.data(for: request(server)) }
     }
 
+    @Test func anExpiredAnswerCoversForANetworkOrServerOutage() async throws {
+        let failure = Failure()
+        let server = StubServer { _ in
+            if failure.status == 0 { throw URLError(.notConnectedToInternet) }
+            return .json(#"{"hello":"world"}"#, status: failure.status)
+        }
+        let test = TestCache()
+        let client = test.client(session: server.session)
+        _ = try await client.data(for: request(server, ttl: 10))
+        test.clock.advance(by: 11)
+
+        failure.status = 0
+        #expect(try await client.decoded(Greeting.self, for: request(server, ttl: 10)) == Greeting(hello: "world"))
+        failure.status = 503
+        #expect(try await client.decoded(Greeting.self, for: request(server, ttl: 10)) == Greeting(hello: "world"))
+        failure.status = 404
+        await #expect(throws: DataError.notFound) { try await client.data(for: request(server, ttl: 10)) }
+    }
+
+    @Test func aBodyThatDoesNotDecodeIsNotKept() async throws {
+        let body = Failure()
+        body.status = 0
+        let server = StubServer { _ in .json(body.status == 0 ? #"{"nope":1}"# : #"{"hello":"world"}"#) }
+        let client = TestCache().client(session: server.session)
+
+        await #expect(throws: DataError.unreadableResponse) { try await client.decoded(Greeting.self, for: request(server)) }
+        body.status = 1
+        #expect(try await client.decoded(Greeting.self, for: request(server)) == Greeting(hello: "world"))
+        #expect(server.requests.count == 2)
+    }
+
     @Test func decodingReadsTheJSONBody() async throws {
         let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
         let client = TestCache().client(session: server.session)
@@ -118,4 +149,9 @@ struct CachedHTTPClientTests {
         let server = StubServer { _ in .json("{}") }
         #expect(TestCache().client(session: server.session).usesURLCache == (server.session.configuration.urlCache != nil))
     }
+}
+
+/// A status the stub server answers with, changed partway through a test; zero drops the connection.
+private final class Failure: @unchecked Sendable {
+    var status = 200
 }

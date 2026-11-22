@@ -81,15 +81,55 @@ private nonisolated final class ImageMemoryCache: @unchecked Sendable {
     }
 }
 
-/// One download per URL at a time, shared by every view that asks for it meanwhile.
+/// One download per URL at a time, shared by every view that asks for it meanwhile, and called off once none of them still wants it.
 private actor SharedLoads {
-    private var running: [URL: Task<Data, any Error>] = [:]
+    private var running: [URL: SharedLoad] = [:]
 
     func data(for url: URL, load: @escaping @Sendable () async throws -> Data) async throws -> Data {
-        if let task = running[url] { return try await task.value }
-        let task = Task { try await load() }
-        running[url] = task
-        defer { running[url] = nil }
-        return try await task.value
+        let task = join(url, load: load)
+        return try await withTaskCancellationHandler {
+            do {
+                let data = try await task.value
+                leave(url, task)
+                return data
+            } catch {
+                leave(url, task)
+                throw error
+            }
+        } onCancel: {
+            Task { await self.cancelIfAlone(url, task) }
+        }
     }
+
+    private func join(_ url: URL, load: @escaping @Sendable () async throws -> Data) -> Task<Data, any Error> {
+        if let shared = running[url] {
+            running[url]?.waiters += 1
+            return shared.task
+        }
+        let task = Task { try await load() }
+        running[url] = SharedLoad(task: task, waiters: 1)
+        return task
+    }
+
+    private func leave(_ url: URL, _ task: Task<Data, any Error>) {
+        guard let shared = running[url], shared.task == task else { return }
+        if shared.waiters <= 1 {
+            running[url] = nil
+        } else {
+            running[url]?.waiters -= 1
+        }
+    }
+
+    /// Stops the download when the view that gave up was the only one waiting for it.
+    private func cancelIfAlone(_ url: URL, _ task: Task<Data, any Error>) {
+        guard let shared = running[url], shared.task == task, shared.waiters <= 1 else { return }
+        task.cancel()
+        running[url] = nil
+    }
+}
+
+/// A download in flight and how many views are waiting for it.
+private nonisolated struct SharedLoad {
+    let task: Task<Data, any Error>
+    var waiters: Int
 }

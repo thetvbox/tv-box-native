@@ -4,9 +4,13 @@ import Foundation
 nonisolated enum NetworkConstants {
     static let successStatuses = 200..<300
     static let notFoundStatus = 404
+    static let serverErrorStatus = 500
+    /// How long past its expiry an answer is kept to show when the network is down.
+    static let staleGrace: TimeInterval = 604_800
     static let cacheFileExtension = "json"
     static let cacheDirectoryName = "TVBoxData"
     static let unreachablePath = "/dev/null"
+    static let cacheKeySeparator = "|"
 
     nonisolated enum TimeToLive {
         static let sixHours: TimeInterval = 21_600

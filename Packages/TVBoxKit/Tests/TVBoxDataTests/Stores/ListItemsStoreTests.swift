@@ -29,6 +29,21 @@ struct ListItemsStoreTests {
         #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
+    @Test func aCancelledLoadIsNotAFailure() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1)])
+        backend.failure = CancellationError()
+        await store.load()
+        #expect(store.phase == .idle)
+        #expect(store.errorMessage == nil)
+
+        backend.failure = nil
+        await store.load()
+        backend.failure = URLError(.cancelled)
+        await store.load()
+        #expect(store.phase == .loaded)
+        #expect(store.items.count == 1)
+    }
+
     @Test func addingPutsTheShowFirstAndSavesIt() async {
         let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 2)])
         await store.load()
@@ -98,6 +113,19 @@ struct ListItemsStoreTests {
 
         #expect(store.items.map(\.showName) == ["Severance"])
         #expect(backend.addedShows.map(\.showID) == [1])
+    }
+
+    @Test func anUndoThatFailsSaysWhy() async {
+        let (store, backend) = makeStore(items: [DataFixtures.listItem(list: listID, show: 1, name: "Severance")])
+        await store.load()
+        await store.remove(showID: 1, undoMessage: "Removed")
+        backend.failure = URLError(.notConnectedToInternet)
+
+        await store.undo.perform()
+
+        #expect(store.items.isEmpty)
+        #expect(store.undo.current?.canUndo == false)
+        #expect(store.undo.current?.message.contains(DataError.message(for: URLError(.notConnectedToInternet))) == true)
     }
 
     @Test func undoPutsTheShowBackWhereItWasAndTellsWhoeverFollowsTheList() async {

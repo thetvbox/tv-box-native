@@ -37,6 +37,11 @@ nonisolated enum SupabaseRows {
         }
     }
 
+    /// Asks for the total only with the first page, which is all `Pagination` reads it from, sparing the server a count per page.
+    static func countOption(from offset: Int) -> CountOption? {
+        offset == 0 ? .exact : nil
+    }
+
     /// The columns of a row that the client writes, without the server-managed ones; `nullable` columns are sent as null when empty.
     static func payload(of row: some Encodable, nullable: [String] = []) throws -> [String: AnyJSON] {
         let data = try PostgrestClient.Configuration.jsonEncoder.encode(row)

@@ -76,7 +76,9 @@ public final class FollowStore: ReadingStore {
         do {
             try await backend.unfollow(followerID: userID, followedID: memberID)
             if let undoMessage {
-                undo.offer(undoMessage) { [self] in await follow(memberID, at: removed.createdAt) }
+                undo.offer(undoMessage, reverse: { [self] in
+                    await follow(memberID, at: removed.createdAt) ? nil : saveError
+                })
             }
             return true
         } catch {

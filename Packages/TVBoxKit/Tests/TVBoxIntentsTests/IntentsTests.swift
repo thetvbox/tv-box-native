@@ -37,7 +37,7 @@ struct IntentsTests {
 
     @Test func anEpisodeIsLoggedBySeasonAndNumber() async throws {
         let service = service
-        var intent = LogEpisodeIntent()
+        let intent = LogEpisodeIntent()
         intent.show = IntentFixtures.bear.show
         intent.season = 1
         intent.number = 3
@@ -58,7 +58,7 @@ struct IntentsTests {
         service.configure { $0.waiting = [IntentFixtures.severance] }
 
         _ = try await WhatsNextIntent().perform()
-        var open = OpenShowIntent()
+        let open = OpenShowIntent()
         open.target = IntentFixtures.bear.show
         _ = try await open.perform()
 

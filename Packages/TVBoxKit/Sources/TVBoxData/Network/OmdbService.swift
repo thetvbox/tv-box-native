@@ -41,7 +41,7 @@ public nonisolated final class OmdbClient: OmdbService {
         ]
         return APIRequest(
             url: baseURL.appending(queryItems: items),
-            cacheKey: [OmdbAPI.cachePrefix, imdbID].joined(separator: "|"),
+            cacheKey: [OmdbAPI.cachePrefix, imdbID].joined(separator: NetworkConstants.cacheKeySeparator),
             timeToLive: NetworkConstants.TimeToLive.ratings
         )
     }

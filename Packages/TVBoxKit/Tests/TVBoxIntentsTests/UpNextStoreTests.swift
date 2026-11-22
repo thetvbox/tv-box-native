@@ -54,6 +54,21 @@ struct UpNextStoreTests {
         _ = UpNextPublisher.live
     }
 
+    @Test func changesBeyondWhatAWidgetShowsDoNotRedrawIt() async {
+        let reloads = Mutex(0)
+        let publisher = UpNextPublisher(
+            store: UpNextStore(folder: folder),
+            fetchPoster: { _ in nil },
+            reloadWidgets: { reloads.withLock { $0 += 1 } }
+        )
+        let shown = Array(repeating: IntentFixtures.severance, count: IntentsConstants.glanceLimit)
+
+        await publisher.publish(shown + [IntentFixtures.bear], isSignedIn: true)
+        await publisher.publish(shown, isSignedIn: true)
+
+        #expect(reloads.withLock { $0 } == 1)
+    }
+
     @Test func spotlightCanBeFilledAndCleared() async {
         await ShowIndex().replace(with: [IntentFixtures.severance.show])
         await ShowIndex().clear()

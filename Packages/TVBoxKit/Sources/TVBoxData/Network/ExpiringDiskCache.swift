@@ -18,14 +18,26 @@ public actor ExpiringDiskCache {
         ExpiringDiskCache(directory: URL.cachesDirectory.appending(path: NetworkConstants.cacheDirectoryName))
     }
 
+    /// The value until it expires.
     public func value(forKey key: String) -> Data? {
+        guard let entry = entry(forKey: key), entry.expiresAt > now() else { return nil }
+        return entry.payload
+    }
+
+    /// The value even after it expired, for a while, to show when nothing newer can be read.
+    public func staleValue(forKey key: String) -> Data? {
+        entry(forKey: key)?.payload
+    }
+
+    /// The entry for a key, removing it once it is past even the stale grace.
+    private func entry(forKey key: String) -> CacheEntry? {
         let url = fileURL(for: key)
         guard let raw = try? Data(contentsOf: url), let entry = try? JSONDecoder().decode(CacheEntry.self, from: raw) else { return nil }
-        guard entry.expiresAt > now() else {
+        guard entry.expiresAt.addingTimeInterval(NetworkConstants.staleGrace) > now() else {
             removeFile(at: url)
             return nil
         }
-        return entry.payload
+        return entry
     }
 
     public func store(_ data: Data, forKey key: String, timeToLive: TimeInterval) {

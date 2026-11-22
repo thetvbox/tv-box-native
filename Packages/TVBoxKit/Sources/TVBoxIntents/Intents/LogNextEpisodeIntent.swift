@@ -23,6 +23,6 @@ public struct LogNextEpisodeIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let marked = try await WatchNextRegistry.service().markNextWatched(show)
-        return .result(dialog: IntentDialog(marked.summary))
+        return .result(dialog: marked.dialog)
     }
 }

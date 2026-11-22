@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 
 /// What Siri, Shortcuts, Spotlight, and the widgets ask of the signed-in member's library; the app provides it on the main actor.
@@ -46,5 +47,24 @@ extension MarkedEpisode {
             "Marked \(showName) S\(season) E\(number) watched. Next up is S\(next.season) E\(next.number).",
             bundle: IntentsText.bundle
         )
+    }
+
+    /// The same in full words for Siri to say, since "S2 E5" is read out letter by letter.
+    var spokenSummary: LocalizedStringResource {
+        guard let next else {
+            return LocalizedStringResource(
+                "Marked \(showName) season \(season), episode \(number) watched. You're caught up.",
+                bundle: IntentsText.bundle
+            )
+        }
+        return LocalizedStringResource(
+            "Marked \(showName) season \(season), episode \(number) watched. Next up is season \(next.season), episode \(next.number).",
+            bundle: IntentsText.bundle
+        )
+    }
+
+    /// Siri says the full words and shows the short codes.
+    var dialog: IntentDialog {
+        IntentDialog(full: spokenSummary, supporting: summary)
     }
 }

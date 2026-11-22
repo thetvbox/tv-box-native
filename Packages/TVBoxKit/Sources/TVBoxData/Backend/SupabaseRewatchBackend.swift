@@ -22,7 +22,7 @@ nonisolated final class SupabaseRewatchBackend: RewatchBackend {
     func fetchRecent(userID: UUID, limit: Int) async throws -> [ShowRewatch] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.showRewatches)
-                .select(DataSchema.Select.all, count: .exact)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(DataSchema.Column.userID, value: userID)
                 .order(DataSchema.Column.rewatchedAt, ascending: false)
                 .order(DataSchema.Column.id)

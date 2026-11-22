@@ -22,13 +22,15 @@ nonisolated struct ProviderResolution: Equatable, Sendable {
 public actor StreamingResolver {
     private let tmdb: any TmdbService
     private let overrides: any StreamingOverrideBackend
-    /// Answers by region, then by show.
-    private var cache: [String: [Int: ProviderResolution]] = [:]
+    private let now: @Sendable () -> Date
+    /// Answers by region, then by show, with when each was worked out.
+    private var cache: [String: [Int: CachedResolution]] = [:]
     private var invalidations: [Int: Int] = [:]
 
-    public init(tmdb: any TmdbService, overrides: any StreamingOverrideBackend) {
+    public init(tmdb: any TmdbService, overrides: any StreamingOverrideBackend, now: @escaping @Sendable () -> Date = { .now }) {
         self.tmdb = tmdb
         self.overrides = overrides
+        self.now = now
     }
 
     /// One badge-worthy provider per show.
@@ -52,31 +54,24 @@ public actor StreamingResolver {
     /// The answer for each show that has one, read from the cache or worked out now.
     private func resolve(_ showIDs: [Int], region: String) async -> [Int: ProviderResolution] {
         let wanted = Set(showIDs)
-        let missing = wanted.filter { cache[region]?[$0] == nil }
-        let cached = wanted.subtracting(missing).compactMap { id in cache[region]?[id].map { (id, $0) } }
-        var answers = Dictionary(uniqueKeysWithValues: cached)
+        let oldest = now().addingTimeInterval(-NetworkConstants.TimeToLive.providers)
+        let fresh = (cache[region] ?? [:]).filter { wanted.contains($0.key) && $0.value.at > oldest }
+        let missing = wanted.subtracting(fresh.keys)
+        var answers = fresh.mapValues(\.resolution)
         guard !missing.isEmpty else { return answers }
 
         let generations = invalidations
         let read = try? await overrides.fetch(showIDs: Array(missing))
         let found = read ?? [:]
         let tmdb = tmdb
-        let resolved = await withTaskGroup(of: (Int, ProviderResolution?).self) { group in
-            for id in missing {
-                let manual = found[id]
-                group.addTask { (id, try? await Self.resolution(showID: id, region: region, override: manual, tmdb: tmdb)) }
-            }
-            var results: [Int: ProviderResolution] = [:]
-            for await (id, resolution) in group {
-                if let resolution { results[id] = resolution }
-            }
-            return results
+        let resolved = await boundedResults(for: Array(missing)) { id in
+            try? await Self.resolution(showID: id, region: region, override: found[id], tmdb: tmdb)
         }
         for (id, resolution) in resolved { answers[id] = resolution }
         // Without the group's overrides the answer may be wrong, so it is shown but not kept.
         guard read != nil else { return answers }
         for (id, resolution) in resolved where invalidations[id, default: 0] == generations[id, default: 0] {
-            cache[region, default: [:]][id] = resolution
+            cache[region, default: [:]][id] = CachedResolution(resolution: resolution, at: now())
         }
         return answers
     }
@@ -100,4 +95,10 @@ public actor StreamingResolver {
             names: ProviderRules.streamingNames(in: regionData)
         )
     }
+}
+
+/// An answer and when it was worked out, so a group member's correction shows up within the providers' lifetime.
+private nonisolated struct CachedResolution: Sendable {
+    let resolution: ProviderResolution
+    let at: Date
 }

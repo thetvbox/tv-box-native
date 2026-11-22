@@ -41,6 +41,7 @@ public struct GlassActionButton: View {
             }
         }
         .disabled(isBusy)
+        .accessibilityLabel(Text(title))
         .accessibilityValue(isBusy ? Text("In progress", bundle: .module) : Text(verbatim: ""))
     }
 

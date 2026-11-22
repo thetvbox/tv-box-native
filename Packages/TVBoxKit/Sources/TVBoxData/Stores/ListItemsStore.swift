@@ -55,7 +55,7 @@ public final class ListItemsStore: ReadingStore {
         do {
             try await backend.removeShow(listID: listID, showID: showID)
             if let undoMessage {
-                undo.offer(undoMessage) { [self] in await restore(removed) }
+                undo.offer(undoMessage, reverse: { [self] in reversal(await restore(removed)) })
             }
             return true
         } catch {
@@ -65,8 +65,8 @@ public final class ListItemsStore: ReadingStore {
         }
     }
 
-    private func restore(_ item: ShowListItem) async {
+    private func restore(_ item: ShowListItem) async -> Bool {
         let show = ShowRef(id: item.showID, name: item.showName, posterPath: item.showPosterPath)
-        await add(show: show, at: item.addedAt)
+        return await add(show: show, at: item.addedAt)
     }
 }

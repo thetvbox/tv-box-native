@@ -34,7 +34,10 @@ public final class RewatchStore: ReadingStore {
             let stored = try await backend.insert(draft)
             rewatches = [stored] + rewatches.filter { $0.id != draft.id }
             if let undoMessage {
-                undo.offer(undoMessage) { [weak self] in await self?.remove(id: stored.id) }
+                undo.offer(undoMessage, reverse: { [weak self] in
+                    guard let self else { return nil }
+                    return reversal(await remove(id: stored.id))
+                })
             }
             return true
         } catch {
@@ -54,7 +57,10 @@ public final class RewatchStore: ReadingStore {
         do {
             try await backend.delete(id: id)
             if let undoMessage {
-                undo.offer(undoMessage) { [weak self] in await self?.restore(removed) }
+                undo.offer(undoMessage, reverse: { [weak self] in
+                    guard let self else { return nil }
+                    return reversal(await restore(removed))
+                })
             }
             return true
         } catch {
@@ -64,8 +70,8 @@ public final class RewatchStore: ReadingStore {
         }
     }
 
-    private func restore(_ rewatch: ShowRewatch) async {
+    private func restore(_ rewatch: ShowRewatch) async -> Bool {
         let show = ShowRef(id: rewatch.showID, name: rewatch.showName, posterPath: rewatch.showPosterPath)
-        await add(show: show, at: rewatch.rewatchedAt)
+        return await add(show: show, at: rewatch.rewatchedAt)
     }
 }

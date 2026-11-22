@@ -12,7 +12,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.episodeWatched)
-                .select(DataSchema.Select.all, count: .exact)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(DataSchema.Column.userID, value: userID)
                 .eq(DataSchema.Column.showID, value: showID)
                 .order(DataSchema.Column.watchedAt, ascending: false)
@@ -25,7 +25,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             var query = client.from(DataSchema.Table.episodeWatched)
-                .select(DataSchema.Select.all, count: .exact)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(DataSchema.Column.userID, value: userID)
             if datedOnly { query = query.eq(DataSchema.Column.watchedAtUnknown, value: false) }
             return query
@@ -83,7 +83,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.watchSummary)
-                .select(DataSchema.Select.all, count: .exact)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .order(DataSchema.Column.userID)
                 .order(DataSchema.Column.showID)
                 .range(from: from, to: to)

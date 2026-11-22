@@ -5,6 +5,8 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
     public var rows: [Row]
     public var failure: (any Error)?
     public var gate: AsyncGate?
+    /// Holds reads, rather than saves, until it opens.
+    public var fetchGate: AsyncGate?
     public var upsertResult: Row?
 
     public private(set) var upserted: [Row] = []
@@ -15,8 +17,10 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
     }
 
     public func fetch(userID: UUID, limit: Int) async throws -> [Row] {
+        let answer = rows.filter { $0.userID == userID }
+        await fetchGate?.wait()
         if let failure { throw failure }
-        return rows.filter { $0.userID == userID }
+        return answer
     }
 
     public func fetchOne(userID: UUID, showID: Int) async throws -> Row? {

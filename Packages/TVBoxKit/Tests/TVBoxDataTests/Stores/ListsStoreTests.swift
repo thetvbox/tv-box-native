@@ -151,7 +151,8 @@ struct ListsStoreTests {
         async let second = store.toggle(show: show, onList: list.id, at: date)
         let results = await (first, second)
 
-        #expect(results.0 != results.1)
+        #expect(results.0 && results.1)
+        #expect(store.errorMessage == nil)
         #expect(backend.addedShows.count == 1)
         #expect(backend.removedShows.isEmpty)
         #expect(store.membership == [list.id])
