@@ -21,6 +21,7 @@ public nonisolated enum SupabaseSchema {
         public static let passkeyRegisterOptions = "passkey-register-options"
         public static let passkeyRegisterVerify = "passkey-register-verify"
         public static let deleteAccount = "delete-account"
+        public static let reportBug = "report-bug"
     }
 
     public enum Column {

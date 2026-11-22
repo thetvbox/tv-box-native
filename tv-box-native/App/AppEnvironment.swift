@@ -13,8 +13,10 @@ struct AppEnvironment {
     let profileBackend: ProfileBackend
     let appLock: AppLock
     let appearance: AppearanceStore
+    let viewing: ViewingPreferences
     let notifications: NotificationsModel
     let push: PushModel
+    let problemReports: any ProblemReportBackend
     let data: DataServices
     let routes: AppRoutes
     let images: ImagePipeline
@@ -31,8 +33,10 @@ struct AppEnvironment {
         profileBackend: ProfileBackend,
         appLock: AppLock,
         appearance: AppearanceStore,
+        viewing: ViewingPreferences,
         notifications: NotificationsModel,
         push: PushModel,
+        problemReports: any ProblemReportBackend,
         data: DataServices,
         glance: GlanceSync,
         images: ImagePipeline,
@@ -42,8 +46,10 @@ struct AppEnvironment {
         self.profileBackend = profileBackend
         self.appLock = appLock
         self.appearance = appearance
+        self.viewing = viewing
         self.notifications = notifications
         self.push = push
+        self.problemReports = problemReports
         self.data = data
         self.glance = glance
         self.isOffline = isOffline
@@ -59,12 +65,15 @@ struct AppEnvironment {
         defaults.set(scenario == .locked, forKey: ShellConstants.appLockKey)
         let appearance = AppearanceStore(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.darkAppearanceArgument) { appearance.choose(.dark) }
+        let viewing = ViewingPreferences(defaults: defaults)
+        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
             profileBackend: backend,
             appLock: AppLock(authenticator: OfflineDeviceAuthenticator(confirms: scenario != .locked), defaults: defaults),
             appearance: appearance,
+            viewing: viewing,
             notifications: NotificationsModel(
                 backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
                 badge: SilentAppBadge()
@@ -76,6 +85,7 @@ struct AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
+            problemReports: OfflineProblemReportBackend(faults: faults),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
             images: ImagePipeline(loader: OfflineArtworkLoader()),
@@ -97,6 +107,7 @@ struct AppEnvironment {
             profileBackend: SupabaseProfileBackend(client: client),
             appLock: AppLock(authenticator: LocalDeviceAuthenticator()),
             appearance: AppearanceStore(),
+            viewing: ViewingPreferences(),
             notifications: NotificationsModel(backend: SupabaseNotificationsBackend(client: client), badge: NotificationCenterBadge()),
             push: PushModel(
                 permission: SystemNotificationPermission(),
@@ -104,6 +115,7 @@ struct AppEnvironment {
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
             ),
+            problemReports: SupabaseProblemReportBackend(client: client),
             data: .live(
                 library: .supabase(client: client),
                 shared: SharedBackends(

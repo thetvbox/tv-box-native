@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var confirmingSignOut = false
     @State private var confirmingDelete = false
     @State private var signingOut = false
+    @State private var reporting = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.authorizationController) private var authorizationController
@@ -33,8 +34,10 @@ struct SettingsView: View {
                 }
                 passkeySection
                 appearanceSection
+                EpisodeSettingsSection(viewing: environment.viewing)
                 privacySection
                 notificationsSection
+                SupportSettingsSection(viewing: environment.viewing) { reporting = true }
                 aboutSection
                 Section {
                     Button(role: .destructive) {
@@ -79,6 +82,9 @@ struct SettingsView: View {
                 Text("Next time, sign in with Face ID or Touch ID instead of a code.")
             }
             .errorAlert("Something Went Wrong", message: account.errorMessage, dismiss: account.dismissError)
+            .sheet(isPresented: $reporting) {
+                ProblemReportSheet(user: user, backend: environment.problemReports)
+            }
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
         }
     }

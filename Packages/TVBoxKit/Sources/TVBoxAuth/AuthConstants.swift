@@ -13,6 +13,10 @@ public nonisolated enum AuthConstants {
     static let passkeyTransports = ["internal", "hybrid"]
     static let deleteConfirmation = "DELETE"
     static let offlineValidCode = "123456"
+    static let offlineIssueURL = URL(string: "https://github.com/thetvbox/thetvbox.github.io/issues/1")
+    static let reportPage = "iOS app"
+    static let reportTitleLimit = 200
+    static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
     public static let offlineInviteCode = "tvbox-invite"
     static let offlineCodes: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost]

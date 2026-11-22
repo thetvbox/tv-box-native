@@ -22,7 +22,16 @@ enum SettingsViewConstants {
     static let tmdbURL = URL(string: "https://www.themoviedb.org/")
     static let tvmazeURL = URL(string: "https://www.tvmaze.com/")
     static let omdbURL = URL(string: "https://www.omdbapi.com/")
+    static let justWatchURL = URL(string: "https://www.justwatch.com/")
     static let externalLink = "arrow.up.forward.square"
     static let selected = "checkmark.circle.fill"
+    static let reportSymbol = "exclamationmark.bubble"
+    static let reportSentSymbol = "checkmark.bubble.fill"
+    static let sendSymbol = "paperplane.fill"
+    static let spoilerSymbol = "eye.slash"
+    static let shakeSymbol = "iphone.gen3.radiowaves.left.and.right"
+    static let reportMinimumLines = 4
+    static let reportMaximumLines = 12
+    static let shakeNotification = "com.thetvbox.ios.deviceDidShake"
     static let unselected = "circle"
 }
