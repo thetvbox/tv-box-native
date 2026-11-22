@@ -12,6 +12,8 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
         public var failure: DataError?
+        /// Any other error to throw, such as a cancellation, ahead of `failure`.
+        public var thrown: (any Error & Sendable)?
         public var searchGate: AsyncGate?
         public var discoverGate: AsyncGate?
     }
@@ -41,6 +43,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     private func answer<Value: Sendable>(_ read: (Answers) -> Value?) throws -> Value {
         let answers = state.withLock { $0 }
+        if let thrown = answers.thrown { throw thrown }
         if let failure = answers.failure { throw failure }
         guard let value = read(answers) else { throw DataError.notFound }
         return value

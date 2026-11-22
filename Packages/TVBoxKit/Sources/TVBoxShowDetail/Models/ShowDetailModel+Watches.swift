@@ -14,6 +14,9 @@ extension ShowDetailModel {
         return episode.key > next
     }
 
+    /// The member's undo, for a page shown over the tab that usually offers it.
+    public var undo: UndoSlot { library.undo }
+
     /// Who else in the group has watched an episode, for its page.
     public func groupWatches(of episode: TmdbEpisode) -> EpisodeGroupModel {
         EpisodeGroupModel(showID: showID, episode: episode.key, userID: user.id, backend: services.groupWatched)

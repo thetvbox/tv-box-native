@@ -2,10 +2,11 @@ import Foundation
 import TVBoxData
 
 extension ShowDetailModel {
-    /// Marks an episode watched now, or unmarks it.
+    /// Marks an episode watched now, or unmarks it with an undo, since unmarking forgets the day it was watched.
     public func toggleWatched(_ episode: TmdbEpisode) async {
         if watchedKeys.contains(episode.key) {
-            await unmark([episode.key], undoMessage: nil)
+            let message = String(localized: "Unmarked S\(episode.seasonNumber), E\(episode.episodeNumber)", bundle: .module)
+            await unmark([episode.key], undoMessage: message)
         } else {
             await mark([episode], on: .now, undoMessage: nil)
         }
@@ -32,15 +33,17 @@ extension ShowDetailModel {
 
     /// Marks every aired, unwatched episode of the episode's season up to and including it.
     public func markWatchedUpTo(_ episode: TmdbEpisode) async {
-        let earlier = (seasonDetails[episode.seasonNumber]?.episodes ?? [])
-            .filter { $0.episodeNumber <= episode.episodeNumber && !watchedKeys.contains($0.key) && hasAired($0) }
-        await mark(earlier, on: .now, undoMessage: markedMessage(earlier.count))
+        await markNew(unwatchedUpTo(episode), on: .now)
     }
 
-    /// Marks every aired episode of the selected season watched.
+    /// True when marking up to this episode would mark anything, so the action only shows when it does something.
+    public func canMarkWatchedUpTo(_ episode: TmdbEpisode) -> Bool {
+        !unwatchedUpTo(episode).isEmpty
+    }
+
+    /// Marks every aired episode of the selected season watched, keeping the days already noted for watched ones.
     public func markSeasonWatched(on date: WatchDate) async {
-        let aired = airedForBulk(selectedSeasonDetail?.episodes ?? [])
-        await mark(aired, on: date, undoMessage: markedMessage(aired.count))
+        await markNew(airedForBulk(selectedSeasonDetail?.episodes ?? []), on: date)
     }
 
     /// Unmarks every watched episode of the selected season.
@@ -52,11 +55,13 @@ extension ShowDetailModel {
 
     /// Marks every aired episode of every season watched.
     public func markAllWatched(on date: WatchDate) async {
+        guard !isMarkingAll else { return }
+        isMarkingAll = true
+        defer { isMarkingAll = false }
         let numbers = realSeasons.map(\.seasonNumber)
         do {
             let seasons = try await loadSeasons(numbers)
-            let aired = airedForBulk(seasons.flatMap(\.episodes))
-            await mark(aired, on: date, undoMessage: markedMessage(aired.count))
+            await markNew(airedForBulk(seasons.flatMap(\.episodes)), on: date)
         } catch {
             errorMessage = String(localized: "Couldn't load every season's episodes. Try again.", bundle: .module)
         }
@@ -82,22 +87,34 @@ extension ShowDetailModel {
         }
     }
 
+    /// The seasons' episodes, reading the ones not loaded yet side by side, in the order asked.
     func loadSeasons(_ numbers: [Int]) async throws -> [TmdbSeasonDetail] {
-        var loaded: [TmdbSeasonDetail] = []
-        for number in numbers {
-            if let known = seasonDetails[number] {
-                loaded.append(known)
-            } else {
-                let detail = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
+        let missing = numbers.filter { seasonDetails[$0] == nil }
+        let catalog = services.catalog
+        let showID = showID
+        try await withThrowingTaskGroup(of: (Int, TmdbSeasonDetail).self) { group in
+            for number in missing {
+                group.addTask { (number, try await catalog.seasonDetail(showID: showID, seasonNumber: number)) }
+            }
+            for try await (number, detail) in group {
                 seasonDetails[number] = detail
-                loaded.append(detail)
             }
         }
-        return loaded
+        return numbers.compactMap { seasonDetails[$0] }
     }
 
-    private func markedMessage(_ count: Int) -> String {
-        String(localized: "Marked \(count) episodes watched", bundle: .module)
+    private func unwatchedUpTo(_ episode: TmdbEpisode) -> [TmdbEpisode] {
+        let watched = watchedKeys
+        return (seasonDetails[episode.seasonNumber]?.episodes ?? [])
+            .filter { $0.episodeNumber <= episode.episodeNumber && !watched.contains($0.key) && hasAired($0) }
+    }
+
+    /// Marks the aired episodes not yet watched, leaving watched ones and their days alone; nothing new to mark does nothing.
+    private func markNew(_ aired: [TmdbEpisode], on date: WatchDate) async {
+        let watched = watchedKeys
+        let fresh = aired.filter { !watched.contains($0.key) }
+        guard aired.isEmpty || !fresh.isEmpty else { return }
+        await mark(fresh, on: date, undoMessage: String(localized: "Marked \(fresh.count) episodes watched", bundle: .module))
     }
 
     private func mark(_ episodes: [TmdbEpisode], on date: WatchDate, undoMessage: String?) async {
@@ -115,8 +132,8 @@ extension ShowDetailModel {
             dateUnknown: date == .unknown,
             undoMessage: undoMessage
         )
-        report(succeeded, library.watched.errorMessage)
-        guard succeeded else { return }
+        guard report(succeeded, library.watched.errorMessage) else { return }
+        savedMarks += 1
         await library.resumeWatching(showID: showID, joiningUndo: undoMessage == nil ? nil : library.undo.current?.id)
     }
 

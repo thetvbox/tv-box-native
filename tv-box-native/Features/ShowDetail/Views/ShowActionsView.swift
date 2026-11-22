@@ -15,8 +15,7 @@ struct ShowActionsView: View {
                 accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingXSmall)
             ) { buttons }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: model.isOnWatchlist)
-        .sensoryFeedback(.impact(weight: .light), trigger: model.tracking.isNowWatching)
+        .sensoryFeedback(.impact(weight: .light), trigger: model.savedToggles)
     }
 
     @ViewBuilder private var buttons: some View {

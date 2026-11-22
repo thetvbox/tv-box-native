@@ -17,7 +17,7 @@ struct SeasonHeader: View {
                 menu
             }
             if let number = model.selectedSeason {
-                HStack(spacing: Metrics.spacingSmall) {
+                AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
                     Text("Rate this season")
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondaryText)

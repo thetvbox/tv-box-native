@@ -19,12 +19,20 @@ public final class ShowDetailModel {
     public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
     public internal(set) var provider: ResolvedProvider?
     public internal(set) var streamingOverride: StreamingOverride?
-    public internal(set) var providerChoices: [ProviderChoice] = []
+    /// Every service in the region, by name, or nil until they load.
+    public internal(set) var providerChoices: [ProviderChoice]?
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
     public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
     /// The rest of the group's season ratings, for each season's average and who rated what.
     public internal(set) var groupSeasonRatings: [WithUser<SeasonRating>] = []
     public internal(set) var errorMessage: String?
+    /// Counts saved episode marks, so a haptic confirms the member's own marks and not the page loading.
+    public internal(set) var savedMarks = 0
+    /// Counts saved watchlist and Now Watching changes, for the same reason.
+    public internal(set) var savedToggles = 0
+    /// True while Mark All Watched reads the seasons and saves, so it can't start twice.
+    public internal(set) var isMarkingAll = false
+    @ObservationIgnored private var derivation: WatchedDerivation?
     /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
     public internal(set) var partError: String?
     /// Why the member's lists, or which of them hold this show, didn't load, so the list picker doesn't guess.
@@ -53,12 +61,26 @@ public final class ShowDetailModel {
     }
 
     public var watchedKeys: Set<EpisodeKey> {
-        library.watched.watchedKeys(forShow: showID)
+        derived.keys
     }
 
     public var progress: SeasonProgress? {
-        let watchedBySeason = SeasonProgressCalculator.countWatchedBySeason(library.watched.episodes(forShow: showID))
-        return SeasonProgressCalculator.compute(seasons: realSeasons, watchedBySeason: watchedBySeason)
+        derived.progress
+    }
+
+    /// The watched keys and progress, worked out once per change to the watched episodes or the seasons rather than on every read.
+    private var derived: WatchedDerivation {
+        let revision = library.watched.revision
+        let seasons = realSeasons
+        if let cached = derivation, cached.revision == revision, cached.seasons == seasons { return cached }
+        let episodes = library.watched.episodes(forShow: showID)
+        let progress = SeasonProgressCalculator.compute(
+            seasons: seasons,
+            watchedBySeason: SeasonProgressCalculator.countWatchedBySeason(episodes)
+        )
+        let fresh = WatchedDerivation(revision: revision, seasons: seasons, keys: Set(episodes.map(\.key)), progress: progress)
+        derivation = fresh
+        return fresh
     }
 
     public var tracking: ShowTracking {
@@ -115,12 +137,15 @@ public final class ShowDetailModel {
         errorMessage = nil
     }
 
-    /// Loads the show, then the member's progress, the opening season, and everything around it at once.
+    /// Loads the show, then the member's progress, the opening season, and the rest at once; a cancelled load starts over next time.
     public func load() async {
         phase = .loading
         loadError = nil
         do {
             show = try await services.catalog.showDetail(id: showID)
+        } catch where DataError.isCancellation(error) {
+            phase = .idle
+            return
         } catch {
             loadError = DataError.message(for: error)
             phase = .failed
@@ -140,6 +165,7 @@ public final class ShowDetailModel {
             group.addTask { await self.loadLists() }
             group.addTask { await self.syncSeasonSplits() }
         }
+        if Task.isCancelled { phase = .idle }
     }
 
     /// Loads again whatever part of the page failed, leaving what already loaded alone.
@@ -178,6 +204,8 @@ public final class ShowDetailModel {
         seasonError = nil
         do {
             seasonDetails[number] = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
+        } catch where DataError.isCancellation(error) {
+            return
         } catch {
             seasonError = DataError.message(for: error)
         }
@@ -224,22 +252,12 @@ public final class ShowDetailModel {
             notePartFailure(DataError.message(for: error))
         }
     }
+}
 
-    /// The member's lists and which of them already hold this show.
-    public func loadLists() async {
-        listsError = nil
-        if library.lists.phase.needsLoad { await library.lists.load() }
-        guard library.lists.phase != .failed else {
-            listsError = library.lists.errorMessage
-            return
-        }
-        await library.lists.loadMembership(showID: showID)
-        listsError = library.lists.errorMessage
-    }
-
-    /// Shows a failed change's message, if the change failed.
-    func report(_ succeeded: Bool, _ message: String?) {
-        guard !succeeded else { return }
-        errorMessage = message ?? String(localized: "That didn't save. Try again.", bundle: .module)
-    }
+/// What a show page works out from the watched episodes, with the revision and seasons it was worked out for.
+private nonisolated struct WatchedDerivation: Sendable {
+    let revision: Int
+    let seasons: [TmdbSeasonSummary]
+    let keys: Set<EpisodeKey>
+    let progress: SeasonProgress?
 }

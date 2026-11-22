@@ -40,7 +40,6 @@ struct ShowProgressView: View {
                 }
             }
         }
-        .sensoryFeedback(.success, trigger: tracking.isFinished) { _, finished in finished }
     }
 
     /// Up Next and Mark All Watched; stacked or at the largest sizes, each stretches across so its title has the whole width to wrap in.
@@ -62,6 +61,7 @@ struct ShowProgressView: View {
                 .labelStyle(StackedActionLabelStyle(stretched: stretched))
         }
         .buttonStyle(.glass)
+        .disabled(model.isMarkingAll)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.markAll)
     }
 

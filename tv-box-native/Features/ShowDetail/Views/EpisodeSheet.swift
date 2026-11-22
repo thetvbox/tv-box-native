@@ -45,6 +45,8 @@ struct EpisodeSheet: View {
                     Button(role: .close) { dismiss() }
                 }
             }
+            .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
+            .undoToast(model.undo)
             .sheet(isPresented: $choosingDate) {
                 WatchDateSheet(title: "Watched On") { date in
                     Task { await model.markWatched(episode, on: .on(date)) }
@@ -125,7 +127,7 @@ struct EpisodeSheet: View {
             )
             .fontWeight(.semibold)
             .lineLimit(1)
-            .foregroundStyle(isWatched ? Palette.secondaryFillLabel : .white)
+            .foregroundStyle(isWatched ? Palette.secondaryFillLabel : Palette.prominentFillLabel)
             .frame(maxWidth: .infinity)
         }
         .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeMark)

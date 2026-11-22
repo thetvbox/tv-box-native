@@ -33,4 +33,16 @@ extension ShowDetailModel {
         }
         await toggleList(ShowListSummary(list: list, itemCount: 0))
     }
+
+    /// The member's lists and which of them already hold this show.
+    public func loadLists() async {
+        listsError = nil
+        if library.lists.phase.needsLoad { await library.lists.load() }
+        guard library.lists.phase != .failed else {
+            listsError = library.lists.errorMessage
+            return
+        }
+        await library.lists.loadMembership(showID: showID)
+        listsError = library.lists.errorMessage
+    }
 }

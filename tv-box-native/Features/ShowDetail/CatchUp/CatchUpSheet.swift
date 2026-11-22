@@ -6,6 +6,7 @@ import TVBoxShowDetail
 /// The show so far, retold on the device as Apple Intelligence writes it, glowing until it's done.
 struct CatchUpSheet: View {
     let model: CatchUpModel
+    @State private var attempt = 0
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -16,9 +17,9 @@ struct CatchUpSheet: View {
                         ContentUnavailableView {
                             Label("Couldn't Catch You Up", systemImage: CatchUpConstants.symbol)
                         } description: {
-                            Text("Apple Intelligence couldn't retell this show right now.")
+                            failureText
                         } actions: {
-                            Button("Try Again") { Task { await model.write() } }
+                            Button("Try Again") { attempt += 1 }
                                 .buttonStyle(.glass)
                         }
                     } else {
@@ -36,14 +37,23 @@ struct CatchUpSheet: View {
                 }
                 if model.phase == .written {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Write Again", systemImage: CatchUpConstants.againSymbol) { Task { await model.write() } }
+                        Button("Write Again", systemImage: CatchUpConstants.againSymbol) { attempt += 1 }
                             .accessibilityIdentifier(AccessibilityID.ShowDetail.catchUpAgain)
                     }
                 }
             }
         }
-        .task { await model.write() }
+        .task(id: attempt) { await model.write() }
         .sensoryFeedback(.success, trigger: model.phase) { _, phase in phase == .written }
+    }
+
+    /// What went wrong, in words that say what to try.
+    private var failureText: Text {
+        switch model.failure {
+        case .episodesDidNotLoad: Text("The episodes you've watched didn't load. Check your connection and try again.")
+        case .nothingWatched: Text("Mark an episode watched and there'll be a story to catch you up on.")
+        case .writerFailed, nil: Text("Apple Intelligence couldn't retell this show right now.")
+        }
     }
 
     private var retelling: some View {

@@ -76,7 +76,7 @@ struct EpisodeRow: View {
                 Text("Up Next")
                     .font(.caption2.weight(.bold))
                     .textCase(.uppercase)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.prominentFillLabel)
                     .padding(.horizontal, Metrics.spacingXSmall)
                     .padding(.vertical, ShowDetailViewConstants.badgeVerticalPadding)
                     .background(Palette.prominentFill, in: .capsule)

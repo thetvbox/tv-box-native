@@ -32,6 +32,7 @@ struct EpisodeGroupSection: View {
                 ErrorText(message: group.errorMessage ?? "", alignment: .leading)
                 Button("Try Again") { Task { await group.load() } }
                     .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.ShowDetail.retryEpisodeGroup)
             }
         case .idle, .loading:
             ProgressView()

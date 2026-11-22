@@ -74,12 +74,14 @@ struct CatchUpTests {
         let catchUp = failing.makeCatchUp()
         await catchUp.write()
         #expect(catchUp.phase == .failed)
+        #expect(catchUp.failure == .writerFailed)
 
         let silent = harness.model(catchUp: FakeCatchUpWriter(drafts: []))
         await silent.load()
         let empty = silent.makeCatchUp()
         await empty.write()
         #expect(empty.phase == .failed)
+        #expect(empty.failure == .writerFailed)
     }
 
     @Test func nothingWatchedOrSeasonsThatWontLoadFail() async {
@@ -88,14 +90,17 @@ struct CatchUpTests {
         let nothing = model.makeCatchUp()
         await nothing.write()
         #expect(nothing.phase == .failed)
+        #expect(nothing.failure == .nothingWatched)
 
-        harness.watch(season: 1, episode: 1)
-        harness.tmdb.configure { $0.seasons = [:] }
-        let unreadable = harness.model(catchUp: FakeCatchUpWriter())
+        let watching = ShowDetailHarness()
+        watching.watch(season: 1, episode: 1)
+        watching.tmdb.configure { $0.seasons = [:] }
+        let unreadable = watching.model(catchUp: FakeCatchUpWriter())
         await unreadable.load()
         let catchUp = unreadable.makeCatchUp()
         await catchUp.write()
         #expect(catchUp.phase == .failed)
+        #expect(catchUp.failure == .episodesDidNotLoad)
     }
 
     @Test func thePromptIncludesTheShowsOverviewWhenThereIsOne() {

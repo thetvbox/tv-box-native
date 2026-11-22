@@ -13,6 +13,12 @@ public nonisolated enum Palette {
 
     /// A quiet grey a step off the page, behind artwork while it loads and under progress, matching the system's fifth grey.
     public static let quietFill = Color("QuietFill", bundle: .module)
+    /// The label on a prominent fill, white in every appearance and contrast.
+    public static let prominentFillLabel = Color("ProminentFillLabel", bundle: .module)
+    /// A grey that carries a white label, for a swipe action that undoes something.
+    public static let mutedActionFill = Color("MutedActionFill", bundle: .module)
+    /// An indigo that carries a white label, for a second swipe action beside the accent one.
+    public static let indigoActionFill = Color("IndigoActionFill", bundle: .module)
 
     /// Tint for text and controls on the plain background.
     public static let accent = Color("Accent", bundle: .module)

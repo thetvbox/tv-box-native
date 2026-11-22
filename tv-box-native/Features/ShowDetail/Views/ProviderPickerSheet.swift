@@ -54,8 +54,14 @@ struct ProviderPickerSheet: View {
                             .buttonStyle(.glass)
                             .accessibilityIdentifier(AccessibilityID.ShowDetail.retryProviders)
                     }
-                } else if model.providerChoices.isEmpty {
+                } else if model.providerChoices == nil {
                     ProgressView()
+                } else if model.providerChoices?.isEmpty == true {
+                    ContentUnavailableView(
+                        "No Services Listed",
+                        systemImage: ShowDetailViewConstants.Symbol.streaming,
+                        description: Text("TMDB lists no streaming services where you are.")
+                    )
                 } else if choices.isEmpty {
                     ContentUnavailableView.search(text: filter)
                 }
@@ -74,8 +80,9 @@ struct ProviderPickerSheet: View {
 
     private var choices: [ProviderChoice] {
         let query = filter.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return model.providerChoices }
-        return model.providerChoices.filter { $0.name.localizedStandardContains(query) }
+        let all = model.providerChoices ?? []
+        guard !query.isEmpty else { return all }
+        return all.filter { $0.name.localizedStandardContains(query) }
     }
 }
 

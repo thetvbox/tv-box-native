@@ -65,6 +65,7 @@ struct ListPickerSheet: View {
                 Button("Create") {
                     Task { await model.createList(named: newName) }
                 }
+                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .presentationDetents([.medium, .large])

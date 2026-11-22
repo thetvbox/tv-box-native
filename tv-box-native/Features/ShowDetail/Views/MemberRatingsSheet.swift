@@ -39,6 +39,10 @@ struct MemberRatingsSheet: View {
             if rating.isYou {
                 Text("You")
                     .font(.body.weight(.semibold))
+            } else if username.isEmpty {
+                Text("A former member")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
             } else {
                 Text(verbatim: "@\(username)")
                     .font(.body.weight(.semibold))

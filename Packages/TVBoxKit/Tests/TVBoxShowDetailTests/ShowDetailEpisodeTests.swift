@@ -19,6 +19,71 @@ struct ShowDetailEpisodeTests {
         await model.toggleWatched(firstEpisode)
         #expect(model.watchedKeys.isEmpty)
         #expect(harness.watched.deleted.last == [firstEpisode.key])
+        #expect(harness.library.undo.current?.message == "Unmarked S1, E1")
+
+        await harness.library.undo.perform()
+        #expect(model.watchedKeys == [firstEpisode.key])
+        #expect(harness.watched.upserted.last?.first?.watchedAt == ShowDetailHarness.today)
+    }
+
+    @Test func bulkMarksKeepTheDaysAlreadyNotedAndSkipWhatIsAlreadyWatched() async {
+        let harness = ShowDetailHarness()
+        let noted = DataFixtures.date("2024-01-05T12:00:00Z")
+        harness.watched.episodes = [
+            DataFixtures.episode(user: harness.user.id, show: ShowDetailHarness.showID, season: 1, episode: 1, at: "2024-01-05T12:00:00Z")
+        ]
+        let model = await harness.loadedModel()
+        await model.selectSeason(1)
+
+        await model.markSeasonWatched(on: .unknown)
+        #expect(harness.watched.upserted.last?.map(\.episodeNumber) == [2, 3])
+        #expect(harness.library.undo.current?.message == "Marked 2 episodes watched")
+        #expect(model.watches[firstEpisode.key]?.watchedAt == noted)
+
+        await model.markAllWatched(on: .unknown)
+        #expect(harness.watched.upserted.last?.map(\.key) == [EpisodeKey(season: 2, episode: 1)])
+        #expect(model.watches[firstEpisode.key]?.watchedAtUnknown == false)
+    }
+
+    @Test func aBulkMarkWithNothingNewLeftChangesNothingAndSaysNothing() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        await model.selectSeason(1)
+        await model.markSeasonWatched(on: .now)
+        let saves = harness.watched.upserted.count
+
+        await model.markSeasonWatched(on: .now)
+
+        #expect(harness.watched.upserted.count == saves)
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func onlySavedMarksAndTogglesCountForTheHaptic() async {
+        let harness = ShowDetailHarness()
+        harness.watch(season: 1, episode: 2)
+        let model = await harness.loadedModel()
+        #expect(model.savedMarks == 0)
+        #expect(model.savedToggles == 0)
+
+        await model.toggleWatched(firstEpisode)
+        await model.toggleWatchlist()
+        #expect(model.savedMarks == 1)
+        #expect(model.savedToggles == 1)
+
+        harness.watched.failure = TestError()
+        await model.toggleWatched(ShowDetailHarness.seasonOne.episodes[2])
+        #expect(model.savedMarks == 1)
+    }
+
+    @Test func markingUpToAnEpisodeIsOfferedOnlyWhenItWouldMarkSomething() async {
+        let harness = ShowDetailHarness()
+        harness.watch(season: 1, episode: 1)
+        harness.watch(season: 1, episode: 2)
+        let model = await harness.loadedModel()
+        await model.selectSeason(1)
+
+        #expect(!model.canMarkWatchedUpTo(ShowDetailHarness.seasonOne.episodes[1]))
+        #expect(model.canMarkWatchedUpTo(ShowDetailHarness.seasonOne.episodes[2]))
     }
 
     @Test func newProgressTakesTheShowOffTheWatchlistAndOutOfHiddenAndDropped() async {

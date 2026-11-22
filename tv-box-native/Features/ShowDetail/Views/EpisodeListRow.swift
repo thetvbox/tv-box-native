@@ -49,15 +49,15 @@ struct EpisodeListRow: View {
                 ) {
                     Task { await model.toggleWatched(episode) }
                 }
-                .tint(isWatched ? Palette.secondaryText : Palette.accent)
+                .tint(isWatched ? Palette.mutedActionFill : Palette.prominentFill)
             }
         }
         .swipeActions(edge: .trailing) {
-            if hasAired {
+            if hasAired, model.canMarkWatchedUpTo(episode) {
                 Button("Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
                     Task { await model.markWatchedUpTo(episode) }
                 }
-                .tint(.indigo)
+                .tint(Palette.indigoActionFill)
             }
         }
         .contextMenu {
@@ -80,8 +80,10 @@ struct EpisodeListRow: View {
         Button("Watched, Date Unknown", systemImage: ShowDetailViewConstants.Symbol.unknownDate) {
             Task { await model.markWatched(episode, on: .unknown) }
         }
-        Button("Mark Watched Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
-            Task { await model.markWatchedUpTo(episode) }
+        if model.canMarkWatchedUpTo(episode) {
+            Button("Mark Watched Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
+                Task { await model.markWatchedUpTo(episode) }
+            }
         }
     }
 }

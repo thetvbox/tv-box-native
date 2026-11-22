@@ -31,6 +31,7 @@ struct StreamingRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(model.provider == nil ? "Set" : "Change", action: onChange)
                 .buttonStyle(.glass)
+                .accessibilityLabel(model.provider == nil ? Text("Set Streaming Service") : Text("Change Streaming Service"))
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.streaming)
         }
     }

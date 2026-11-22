@@ -11,7 +11,7 @@ struct FollowButton: View {
         Button(action: action) {
             Label(isFollowing ? "Following" : "Follow", systemImage: isFollowing ? symbolFollowing : symbolFollow)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isFollowing ? Palette.secondaryFillLabel : .white)
+                .foregroundStyle(isFollowing ? Palette.secondaryFillLabel : Palette.prominentFillLabel)
                 .contentTransition(.symbolEffect(.replace))
         }
         // Filled, not glass: Liquid Glass belongs to the bars and floating controls, and a solid fill keeps the label's contrast in a row.

@@ -11,6 +11,7 @@ struct StarRatingControl: View {
     let onChange: (Double?) -> Void
     @State private var width: CGFloat = 0
     @State private var dragRating: Double?
+    @State private var taps = 0
 
     var body: some View {
         HStack(spacing: ShowDetailViewConstants.starSpacing) {
@@ -19,10 +20,12 @@ struct StarRatingControl: View {
             }
         }
         .font(font)
+        .frame(minHeight: Metrics.minimumTapTarget)
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onTapGesture { location in
             let chosen = ratingAt(location.x)
+            taps += 1
             onChange(chosen == rating ? nil : chosen)
         }
         .gesture(SidewaysPan { position in
@@ -34,6 +37,7 @@ struct StarRatingControl: View {
             dragRating = nil
         })
         .sensoryFeedback(.selection, trigger: dragRating)
+        .sensoryFeedback(.selection, trigger: taps)
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(valueText)

@@ -38,6 +38,28 @@ struct ShowDetailLoadingTests {
         #expect(try #require(model.shareURL).absoluteString.hasSuffix("/show/7"))
     }
 
+    @Test func aCancelledLoadStartsOverNextTimeRatherThanFailing() async {
+        let harness = ShowDetailHarness()
+        harness.tmdb.configure { $0.thrown = CancellationError() }
+        let model = harness.model()
+
+        await model.load()
+
+        #expect(model.phase == .idle)
+        #expect(model.loadError == nil)
+    }
+
+    @Test func aCancelledSeasonLoadLeavesNoError() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.tmdb.configure { $0.thrown = URLError(.cancelled) }
+
+        await model.selectSeason(2)
+
+        #expect(model.seasonError == nil)
+        #expect(model.seasonDetails[2] == nil)
+    }
+
     @Test func aShowThatFailsToLoadSaysWhy() async {
         let harness = ShowDetailHarness()
         harness.tmdb.configure { $0.failure = .notFound }

@@ -115,7 +115,7 @@ struct UpNextCardView: View {
                 Text("New Episode")
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.prominentFillLabel)
                     .padding(.horizontal, Metrics.spacingXSmall)
                     .padding(.vertical, Metrics.spacingTiny)
                     .glassEffect(.regular.tint(Palette.prominentFill), in: .capsule)

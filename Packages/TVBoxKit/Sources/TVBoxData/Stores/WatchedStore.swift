@@ -5,7 +5,11 @@ import Observation
 @MainActor
 @Observable
 public final class WatchedStore {
-    public private(set) var episodesByShow: [Int: [EpisodeWatched]] = [:]
+    public private(set) var episodesByShow: [Int: [EpisodeWatched]] = [:] {
+        didSet { revision &+= 1 }
+    }
+    /// Goes up whenever any watched episode changes, so a screen can reuse what it worked out until then.
+    public private(set) var revision = 0
     public private(set) var phaseByShow: [Int: LoadPhase] = [:]
     public private(set) var errorMessage: String?
     public private(set) var summariesPhase: LoadPhase = .idle

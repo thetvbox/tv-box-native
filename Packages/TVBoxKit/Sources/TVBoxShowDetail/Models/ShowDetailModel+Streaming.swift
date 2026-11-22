@@ -18,11 +18,15 @@ extension ShowDetailModel {
 
     /// Every provider in the member's region, most popular first, to pick the right one from.
     public func loadProviderChoices() async {
-        guard providerChoices.isEmpty else { return }
+        guard providerChoices == nil else { return }
         providerChoicesError = nil
         do {
+            var seen = Set<String>()
             providerChoices = try await services.tmdb.allTvProviders(region: services.region)
+                .filter { seen.insert($0.providerName).inserted }
                 .map { ProviderChoice(id: $0.providerID, name: $0.providerName, logoPath: $0.logoPath) }
+        } catch where DataError.isCancellation(error) {
+            return
         } catch {
             providerChoicesError = DataError.message(for: error)
         }

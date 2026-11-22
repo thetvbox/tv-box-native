@@ -14,7 +14,7 @@ struct ShowDetailStreamingTests {
         harness.tmdb.configure { $0.providerList = [] }
         await model.loadProviderChoices()
 
-        #expect(model.providerChoices.map(\.name) == ["Apple TV+", "Netflix"])
+        #expect(model.providerChoices?.map(\.name) == ["Apple TV+", "Netflix"])
     }
 
     @Test func providerChoicesThatFailToLoadSayWhy() async {
@@ -24,14 +24,14 @@ struct ShowDetailStreamingTests {
 
         await model.loadProviderChoices()
 
-        #expect(model.providerChoices.isEmpty)
+        #expect(model.providerChoices == nil)
         #expect(model.providerChoicesError != nil)
         #expect(model.errorMessage == nil)
 
         harness.tmdb.configure { $0.failure = nil }
         await model.loadProviderChoices()
 
-        #expect(!model.providerChoices.isEmpty)
+        #expect(model.providerChoices?.isEmpty == false)
         #expect(model.providerChoicesError == nil)
     }
 

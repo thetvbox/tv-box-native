@@ -46,6 +46,7 @@ struct ShowDetailView: View {
             }
         }
         .listStyle(.plain)
+        .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
         .ignoresSafeArea(edges: .top)
         .navigationTitle(titleShown ? model.show?.name ?? route.name : "")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,7 +74,7 @@ struct ShowDetailView: View {
                 .navigationTransition(.zoom(sourceID: episode.key, in: stills))
         }
         .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
-        .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
+        .sensoryFeedback(.success, trigger: model.savedMarks)
         .sensoryFeedback(.selection, trigger: jumpedTo)
     }
 
@@ -109,6 +110,7 @@ struct ShowDetailView: View {
                 .detailRow()
             ForEach(model.rewatches) { rewatch in
                 RewatchRow(rewatch: rewatch)
+                    .accessibilityIdentifier(AccessibilityID.ShowDetail.rewatch)
                     .swipeActions { deleteButton(rewatch) }
                     .contextMenu { deleteButton(rewatch) }
             }

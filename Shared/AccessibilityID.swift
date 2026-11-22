@@ -168,6 +168,8 @@ enum AccessibilityID {
         static let episodeMark = "show-detail.episode-mark"
         static let episodeDate = "show-detail.episode-date"
         static let episodeGroup = "show-detail.episode-group"
+        static let retryEpisodeGroup = "show-detail.retry-episode-group"
+        static let rewatch = "show-detail.rewatch"
         static let groupScore = "show-detail.group-score"
         static let memberRatings = "show-detail.member-ratings"
         static let estimatedRating = "show-detail.estimated-rating"
