@@ -4,6 +4,8 @@ import {
   alertFor,
   apnsURL,
   categoryFor,
+  currentProviderToken,
+  forgetProviderToken,
   isGoneToken,
   type NotificationRow,
   payloadFor,
@@ -74,13 +76,11 @@ Deno.test('each environment has its own host', () => {
   assertEquals(apnsURL('sandbox', 'ab'), 'https://api.sandbox.push.apple.com/3/device/ab')
 })
 
-Deno.test('only a gone or wrong token is forgotten', () => {
-  assert(isGoneToken(410, 'Unregistered'))
-  assert(isGoneToken(400, 'BadDeviceToken'))
-  assert(isGoneToken(400, 'DeviceTokenNotForTopic'))
-  assert(!isGoneToken(400, 'PayloadTooLarge'))
-  assert(!isGoneToken(429, 'TooManyRequests'))
-  assert(!isGoneToken(500, undefined))
+Deno.test('only a phone Apple says is gone is forgotten', () => {
+  assert(isGoneToken(410))
+  assert(!isGoneToken(400))
+  assert(!isGoneToken(429))
+  assert(!isGoneToken(500))
 })
 
 async function signingKey() {
@@ -111,6 +111,20 @@ Deno.test('the provider token is ES256-signed by the auth key, with escaped line
     new TextEncoder().encode(`${header}.${claims}`),
   )
   assert(verified)
+})
+
+Deno.test('the provider token is reused for 40 minutes, then remade, and remade at once after Apple expires it', async () => {
+  const { pem } = await signingKey()
+  const issuedAt = 1_800_000_000
+  const first = await currentProviderToken(pem, 'KEY123', 'TEAM456', issuedAt)
+  assertEquals(await currentProviderToken(pem, 'KEY123', 'TEAM456', issuedAt + 39 * 60), first)
+
+  const later = await currentProviderToken(pem, 'KEY123', 'TEAM456', issuedAt + 40 * 60)
+  assertEquals(decodeSegment(later.split('.')[1]).iat, issuedAt + 40 * 60)
+
+  forgetProviderToken()
+  const fresh = await currentProviderToken(pem, 'KEY123', 'TEAM456', issuedAt + 41 * 60)
+  assertEquals(decodeSegment(fresh.split('.')[1]).iat, issuedAt + 41 * 60)
 })
 
 async function callSendApns(init: RequestInit): Promise<Response> {
@@ -170,26 +184,35 @@ Deno.test('send-apns answers only POSTs that name a notification', async () => {
   const missing = await callSendApns({ method: 'POST', body: JSON.stringify({}) })
   assertEquals(missing.status, 400)
   await missing.body?.cancel()
-  const unknown = await callSendApns({ method: 'POST', body: JSON.stringify({ id: crypto.randomUUID() }) })
-  assertEquals(unknown.status, 404)
-  await unknown.body?.cancel()
+  await withApple(() => new Response(null, { status: 200 }), async () => {
+    const unknown = await callSendApns({ method: 'POST', body: JSON.stringify({ id: crypto.randomUUID() }) })
+    assertEquals(unknown.status, 404)
+    await unknown.body?.cancel()
+  })
 })
 
-Deno.test('send-apns claims a notification once, and sends nothing without APNs keys', async () => {
+Deno.test('send-apns leaves a notification unsent without APNs keys, then claims it once they are set', async () => {
   await withNotification(async (id) => {
-    const first = await sendTo(id)
-    assertEquals(first.status, 200)
-    assertEquals(await first.json(), { sent: 0, removed: 0 })
-    const again = await sendTo(id)
-    assertEquals(again.status, 404)
-    await again.body?.cancel()
+    const unset = await sendTo(id)
+    assertEquals(unset.status, 503)
+    await unset.body?.cancel()
+    await withApple(() => new Response(null, { status: 200 }), async () => {
+      const first = await sendTo(id)
+      assertEquals(first.status, 200)
+      assertEquals(await first.json(), { sent: 0, removed: 0 })
+      const again = await sendTo(id)
+      assertEquals(again.status, 404)
+      await again.body?.cancel()
+    })
   })
 })
 
 Deno.test('send-apns treats an id that is not a uuid as no notification', async () => {
-  const res = await sendTo('not-a-uuid')
-  assertEquals(res.status, 404)
-  await res.body?.cancel()
+  await withApple(() => new Response(null, { status: 200 }), async () => {
+    const res = await sendTo('not-a-uuid')
+    assertEquals(res.status, 404)
+    await res.body?.cancel()
+  })
 })
 
 Deno.test('send-apns answers a body that is not JSON as naming no notification', async () => {
@@ -198,13 +221,16 @@ Deno.test('send-apns answers a body that is not JSON as naming no notification',
   await res.body?.cancel()
 })
 
-Deno.test('send-apns sends nothing when the phones cannot be looked up', async () => {
-  await withNotification(async (id) => {
+Deno.test('send-apns sends nothing when the phones cannot be looked up, and can send it later', async () => {
+  await withNotification(async (id, recipientId) => {
+    const { error } = await admin.from('apns_devices').insert({ token: '9'.repeat(64), user_id: recipientId, environment: 'sandbox' })
+    assert(!error, error?.message)
     await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
       await withFetch(failing('GET', '/rest/v1/apns_devices'), async () => {
         assertEquals(await (await sendTo(id)).json(), { sent: 0, removed: 0 })
       })
       assertEquals(pushes.length, 0)
+      assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 0 })
     })
   })
 })
@@ -232,12 +258,20 @@ Deno.test('send-apns sends nothing to a member without phones', async () => {
 })
 
 Deno.test('send-apns pushes to each phone and forgets only the ones Apple says are gone', async () => {
-  const tokens = { ok: 'a'.repeat(64), gone: 'b'.repeat(64), wrong: 'c'.repeat(64), busy: 'd'.repeat(64), down: 'e'.repeat(64) }
+  const tokens = {
+    ok: 'a'.repeat(64),
+    gone: 'b'.repeat(64),
+    wrong: 'c'.repeat(64),
+    busy: 'd'.repeat(64),
+    down: 'e'.repeat(64),
+    expired: '1'.repeat(64),
+  }
   const answers: Record<string, () => Response> = {
     [tokens.ok]: () => new Response(null, { status: 200 }),
     [tokens.gone]: () => Response.json({ reason: 'Unregistered' }, { status: 410 }),
     [tokens.wrong]: () => Response.json({ reason: 'BadDeviceToken' }, { status: 400 }),
     [tokens.busy]: () => new Response('not json', { status: 429 }),
+    [tokens.expired]: () => Response.json({ reason: 'ExpiredProviderToken' }, { status: 403 }),
     [tokens.down]: () => {
       throw new TypeError('connection reset')
     },
@@ -252,8 +286,8 @@ Deno.test('send-apns pushes to each phone and forgets only the ones Apple says a
     assert(!error, error?.message)
 
     await withApple((token) => answers[token](), async (pushes) => {
-      assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 2 })
-      assertEquals(pushes.length, 5)
+      assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 1 })
+      assertEquals(pushes.length, 6)
       const sandbox = pushes.find((push) => push.url.endsWith(tokens.ok))!
       assertEquals(new URL(sandbox.url).hostname, 'api.sandbox.push.apple.com')
       assert(sandbox.headers.get('authorization')!.startsWith('bearer '))
@@ -264,6 +298,9 @@ Deno.test('send-apns pushes to each phone and forgets only the ones Apple says a
     })
 
     const { data: left } = await admin.from('apns_devices').select('token').eq('user_id', recipientId)
-    assertEquals(new Set(left!.map((device) => device.token)), new Set([tokens.ok, tokens.busy, tokens.down]))
+    assertEquals(
+      new Set(left!.map((device) => device.token)),
+      new Set([tokens.ok, tokens.wrong, tokens.busy, tokens.down, tokens.expired]),
+    )
   })
 })

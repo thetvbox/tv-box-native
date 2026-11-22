@@ -41,9 +41,23 @@ export type SignedInMember = { admin: SupabaseClient; authUser: User; user: AppU
 /** The caller's login and account, or the 401 to return when the request isn't signed in. */
 export async function signedInMember(req: Request, signInError: string): Promise<SignedInMember | Response> {
   const admin = serviceClient()
-  const authUser = await authUserFromToken(admin, bearerToken(req))
+  const token = bearerToken(req)
+  const authUser = await authUserFromToken(admin, token)
   if (!authUser) return jsonResponse({ error: signInError }, 401)
-  return { admin, authUser, user: await appUserForAuthUser(admin, authUser.id) }
+  const user = (await appUserForAuthUser(admin, authUser.id)) ?? (await claimedAccount(admin, token!))
+  return { admin, authUser, user }
+}
+
+/** An older web account found only by the login's verified email, linked the way the database's own claim does it. */
+async function claimedAccount(admin: SupabaseClient, token: string): Promise<AppUserRow | null> {
+  const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data: id } = await caller.rpc('claim_account_by_email')
+  if (typeof id !== 'string') return null
+  const { data } = await admin.from('users').select('*').eq('id', id).maybeSingle()
+  return data as AppUserRow | null
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown> | null> {
@@ -177,12 +191,25 @@ export async function linkedUserId(admin: SupabaseClient, authUserId: string): P
   return data?.user_id ?? null
 }
 
-/** Email of a login already tied to this account, or null when the account has no login yet. */
-export async function linkedLoginEmail(admin: SupabaseClient, user: AppUserRow): Promise<string | null> {
+/** Every login already tied to this account, linked or from before links existed. */
+async function loginIds(admin: SupabaseClient, user: AppUserRow): Promise<string[]> {
   const { data: links } = await admin.from('user_auth_links').select('auth_user_id').eq('user_id', user.id)
   const legacyId = typeof user.auth_user_id === 'string' ? [user.auth_user_id] : []
-  const authIds = [...(links ?? []).map((link) => link.auth_user_id as string), ...legacyId]
-  for (const authId of authIds) {
+  return [...(links ?? []).map((link) => link.auth_user_id as string), ...legacyId]
+}
+
+/** Whether every login on the account uses this email, so a login proving the email may join it; true when it has none. */
+export async function loginsShareEmail(admin: SupabaseClient, user: AppUserRow, email: string): Promise<boolean> {
+  for (const authId of await loginIds(admin, user)) {
+    const { data } = await admin.auth.admin.getUserById(authId)
+    if (data.user?.email?.toLowerCase() !== email.toLowerCase()) return false
+  }
+  return true
+}
+
+/** Email of a login already tied to this account, or null when the account has no login yet. */
+export async function linkedLoginEmail(admin: SupabaseClient, user: AppUserRow): Promise<string | null> {
+  for (const authId of await loginIds(admin, user)) {
     const { data } = await admin.auth.admin.getUserById(authId)
     if (data.user?.email) return data.user.email
   }

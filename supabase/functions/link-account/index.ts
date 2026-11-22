@@ -7,6 +7,7 @@ import {
   jsonResponse,
   linkAuthIdentity,
   linkedUserId,
+  loginsShareEmail,
   readJson,
   servePost,
   serviceClient,
@@ -30,6 +31,10 @@ servePost(async (req) => {
     // Accounts made on the web before emails were lowercased keep their original case, so match the way the unique index does.
     const pattern = secondary.email.replace(/[\\%_]/g, (character) => `\\${character}`)
     const { data } = await admin.from('users').select('*').ilike('email', pattern).maybeSingle()
+    // As the database's own claim does: an email match joins an account only if its logins all use that email too.
+    if (data && !(await loginsShareEmail(admin, data, secondary.email))) {
+      return jsonResponse({ error: 'That email belongs to an account another sign-in already uses.' }, 409)
+    }
     target = data
   }
   if (!target) return jsonResponse({ error: 'No account found for that email.' }, 404)

@@ -2,7 +2,15 @@
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
-import { type ApnsEnvironment, apnsURL, isGoneToken, type NotificationRow, payloadFor, providerToken } from '../_shared/apns.ts'
+import {
+  type ApnsEnvironment,
+  apnsURL,
+  currentProviderToken,
+  forgetProviderToken,
+  isGoneToken,
+  type NotificationRow,
+  payloadFor,
+} from '../_shared/apns.ts'
 
 // How long after a notification is created it can still be pushed.
 const PUSH_WINDOW_MS = 5 * 60 * 1000
@@ -27,6 +35,11 @@ async function claim(supabase: SupabaseClient, id: string): Promise<Notification
   return (data as NotificationRow | null) ?? null
 }
 
+/** Hands a claimed notification back, so a passing failure before anything was sent doesn't lose its push for good. */
+async function release(supabase: SupabaseClient, id: string): Promise<void> {
+  await supabase.from('notifications').update({ apns_pushed_at: null }).eq('id', id)
+}
+
 async function unseenCount(supabase: SupabaseClient, userId: string): Promise<number> {
   const { count } = await supabase
     .from('notifications')
@@ -40,17 +53,18 @@ servePost(async (req) => {
   const id = (await readJson(req))?.id
   if (typeof id !== 'string' || !id) return jsonResponse({ error: 'A notification id is required' }, 400)
 
-  const supabase = serviceClient()
-  const notification = await claim(supabase, id)
-  if (!notification) return jsonResponse({ error: 'No recent, unsent notification with that id' }, 404)
-
+  // Checked before claiming, so a missing secret leaves the notification unsent rather than marked as pushed.
   const p8 = Deno.env.get('APNS_KEY_P8')
   const keyId = Deno.env.get('APNS_KEY_ID')
   const teamId = Deno.env.get('APNS_TEAM_ID')
   if (!p8 || !keyId || !teamId) {
     console.error('APNs credentials are not set; no push sent')
-    return jsonResponse({ sent: 0, removed: 0 }, 200)
+    return jsonResponse({ error: 'APNs is not set up' }, 503)
   }
+
+  const supabase = serviceClient()
+  const notification = await claim(supabase, id)
+  if (!notification) return jsonResponse({ error: 'No recent, unsent notification with that id' }, 404)
 
   const { data: devices, error } = await supabase
     .from('apns_devices')
@@ -58,12 +72,13 @@ servePost(async (req) => {
     .eq('user_id', notification.user_id)
   if (error) {
     console.error('Device lookup failed', error.message)
+    await release(supabase, id)
     return jsonResponse({ sent: 0, removed: 0 }, 200)
   }
   if (!devices || devices.length === 0) return jsonResponse({ sent: 0, removed: 0 }, 200)
 
   const payload = JSON.stringify(payloadFor(notification, await unseenCount(supabase, notification.user_id)))
-  const authorization = `bearer ${await providerToken(p8, keyId, teamId, Math.floor(Date.now() / 1000))}`
+  const authorization = `bearer ${await currentProviderToken(p8, keyId, teamId, Math.floor(Date.now() / 1000))}`
   const topic = Deno.env.get('APNS_TOPIC') ?? DEFAULT_TOPIC
 
   let sent = 0
@@ -86,7 +101,8 @@ servePost(async (req) => {
         return
       }
       const reason = ((await res.json().catch(() => ({}))) as { reason?: string }).reason
-      if (isGoneToken(res.status, reason)) gone.push(device.token)
+      if (isGoneToken(res.status)) gone.push(device.token)
+      else if (reason === 'ExpiredProviderToken') forgetProviderToken()
       else console.error('APNs refused a push', res.status, reason)
     } catch (err) {
       console.error('APNs request failed', err)

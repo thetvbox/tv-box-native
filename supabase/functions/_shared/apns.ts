@@ -70,9 +70,30 @@ export function payloadFor(n: NotificationRow, badge: number): Record<string, un
   }
 }
 
-/** A 410, or a 400 saying the token is wrong for this app, means the phone no longer takes pushes. */
-export function isGoneToken(status: number, reason: string | undefined): boolean {
-  return status === 410 || (status === 400 && (reason === 'BadDeviceToken' || reason === 'DeviceTokenNotForTopic'))
+/**
+ * Only a 410 means the phone no longer takes pushes. A bad or wrong-topic token more often means a mistyped topic or a
+ * build signed for the other environment, which would otherwise wipe every phone, so those are logged and kept.
+ */
+export function isGoneToken(status: number): boolean {
+  return status === 410
+}
+
+/** Apple asks for a provider token to be reused for at least 20 minutes and accepts one for an hour. */
+const TOKEN_REUSE_SECONDS = 40 * 60
+let reusable: { key: string; issuedAt: number; token: string } | undefined
+
+/** The provider token made in the last 40 minutes for this key, or a new one, so warm workers don't trip Apple's 429. */
+export async function currentProviderToken(p8: string, keyId: string, teamId: string, now: number): Promise<string> {
+  const key = `${teamId}.${keyId}.${p8}`
+  if (reusable && reusable.key === key && now - reusable.issuedAt < TOKEN_REUSE_SECONDS) return reusable.token
+  const token = await providerToken(p8, keyId, teamId, now)
+  reusable = { key, issuedAt: now, token }
+  return token
+}
+
+/** Drops the reused token after Apple calls it expired, so the next push makes a fresh one. */
+export function forgetProviderToken(): void {
+  reusable = undefined
 }
 
 function base64UrlJSON(value: unknown): string {

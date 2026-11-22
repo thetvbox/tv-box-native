@@ -428,6 +428,41 @@ Deno.test('link-account finds a web account whose email was saved in mixed case'
   assertEquals(result.body.user.id, data.id)
 })
 
+Deno.test('link-account will not join an account by email when it already has a login with another email', async () => {
+  const { user } = await createAccount('taken', { withAuthIdentity: false })
+  const ownerEmail = uniqueEmail('owner')
+  const ownerId = await createAuthUser(ownerEmail)
+  const { error } = await admin.from('user_auth_links').insert({ auth_user_id: ownerId, user_id: user.id, provider: 'apple' })
+  assert(!error, error?.message)
+  await createAuthUser(user.email)
+  const claimer = await sessionToken(user.email)
+  const relay = uniqueEmail('relay')
+  await createAuthUser(relay)
+  const primary = await sessionToken(relay)
+
+  const result = await callFunction('link-account', { secondary_access_token: claimer.token }, primary.token)
+
+  assertEquals(result.status, 409)
+  const { data: link } = await admin.from('user_auth_links').select('user_id').eq('auth_user_id', primary.authUserId).maybeSingle()
+  assertEquals(link, null)
+})
+
+Deno.test('delete-account removes an older web account found only by its email', async () => {
+  const email = uniqueEmail('legacy')
+  const { data, error } = await admin.from('users')
+    .insert({ email, username: `legacy_${crypto.randomUUID().slice(0, 6)}` }).select('id').single()
+  assert(!error, error?.message)
+  created.userIds.push(data.id)
+  await createAuthUser(email)
+  const { token } = await sessionToken(email)
+
+  const result = await callFunction('delete-account', { confirm: 'DELETE' }, token)
+
+  assertEquals(result.status, 200)
+  const { data: gone } = await admin.from('users').select('id').eq('id', data.id).maybeSingle()
+  assertEquals(gone, null)
+})
+
 Deno.test('delete-account refuses a call without a session or without the confirmation', async () => {
   const { user } = await createAccount('delkeep', { withAuthIdentity: true })
   const { token } = await sessionToken(user.email)
