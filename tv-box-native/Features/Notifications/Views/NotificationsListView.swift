@@ -10,6 +10,7 @@ struct NotificationsListView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var stack: PeopleStack
+    @State private var confirmingClear = false
     @Environment(\.dismiss) private var dismiss
 
     init(notifications: NotificationsModel, user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -27,10 +28,22 @@ struct NotificationsListView: View {
                 .navigationTitle("Notifications")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    if !notifications.items.isEmpty {
+                        ToolbarItem(placement: .topBarLeading) { moreMenu }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { dismiss() }
                     }
                 }
+                .confirmationDialog("Clear All Notifications?", isPresented: $confirmingClear, titleVisibility: .visible) {
+                    Button("Clear All", role: .destructive) {
+                        Task { await notifications.clearAll(userID: userID) }
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Notifications.confirmClear)
+                } message: {
+                    Text("They're removed on every device, the website included.")
+                }
+                .errorAlert("Couldn't Clear", message: notifications.changeError, dismiss: notifications.dismissChangeError)
                 .peopleDestinations(user: user, data: data)
         }
         .environment(\.peopleStack, stack)
@@ -75,6 +88,11 @@ struct NotificationsListView: View {
                                 NotificationRow(notification: notification)
                             }
                             .accessibilityIdentifier(AccessibilityID.Notifications.row(notification.id))
+                            .swipeActions {
+                                Button("Delete", systemImage: NotificationsViewConstants.delete, role: .destructive) {
+                                    Task { await notifications.delete(notification, userID: userID) }
+                                }
+                            }
                         }
                     } header: {
                         SectionTitle(title(for: day))
@@ -84,6 +102,16 @@ struct NotificationsListView: View {
             .refreshable { await notifications.open(userID: userID) }
             .accessibilityIdentifier(AccessibilityID.Notifications.list)
         }
+    }
+
+    /// Clearing everything is rare and can't be undone, so it waits in the ellipsis menu behind a confirmation.
+    private var moreMenu: some View {
+        Menu {
+            Button("Clear All", systemImage: NotificationsViewConstants.delete, role: .destructive) { confirmingClear = true }
+        } label: {
+            Label("More", systemImage: NotificationsViewConstants.more)
+        }
+        .accessibilityIdentifier(AccessibilityID.Notifications.more)
     }
 
     private func title(for day: NotificationDay) -> Text {

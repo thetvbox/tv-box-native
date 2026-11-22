@@ -26,6 +26,17 @@ struct OfflineNotificationsBackendTests {
         #expect(try await backend.fetchRecent(userID: userID, limit: 10).isEmpty)
     }
 
+    @Test func deletingOneThenClearingTheRestEmptiesIt() async throws {
+        let backend = OfflineNotificationsBackend(userID: userID)
+        let first = try #require(try await backend.fetchRecent(userID: userID, limit: 1).first)
+
+        try await backend.delete(userID: userID, ids: [first.id])
+        #expect(try await backend.fetchRecent(userID: userID, limit: 10).count == 2)
+
+        try await backend.deleteAll(userID: userID)
+        #expect(try await backend.fetchRecent(userID: userID, limit: 10).isEmpty)
+    }
+
     @Test func theSilentBadgeAcceptsAnyCount() async {
         await SilentAppBadge().setCount(3)
     }

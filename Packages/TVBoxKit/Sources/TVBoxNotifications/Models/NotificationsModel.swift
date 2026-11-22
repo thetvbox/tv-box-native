@@ -10,6 +10,8 @@ public final class NotificationsModel {
     public private(set) var items: [AppNotification] = []
     public private(set) var isLoading = false
     public private(set) var errorMessage: String?
+    /// Why clearing or deleting didn't go through; the notifications are back on the list.
+    public private(set) var changeError: String?
 
     @ObservationIgnored private let backend: any NotificationsBackend
     @ObservationIgnored private let badge: any AppBadge
@@ -67,6 +69,39 @@ public final class NotificationsModel {
         } catch {
             logger.error("Marking notifications seen failed: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    /// Deletes one notification, putting it back if the server didn't hear.
+    public func delete(_ notification: AppNotification, userID: UUID) async {
+        let before = items
+        items.removeAll { $0.id == notification.id }
+        do {
+            try await backend.delete(userID: userID, ids: [notification.id])
+        } catch {
+            undoChange(to: before, error)
+        }
+    }
+
+    /// Deletes every notification, putting them back if the server didn't hear.
+    public func clearAll(userID: UUID) async {
+        let before = items
+        items = []
+        do {
+            try await backend.deleteAll(userID: userID)
+            await show(count: 0)
+        } catch {
+            undoChange(to: before, error)
+        }
+    }
+
+    public func dismissChangeError() {
+        changeError = nil
+    }
+
+    private func undoChange(to items: [AppNotification], _ error: any Error) {
+        logger.error("Clearing notifications failed: \(error.localizedDescription, privacy: .public)")
+        self.items = items
+        changeError = String(localized: "Couldn't clear that. Check your connection and try again.", bundle: .module)
     }
 
     /// Forgets everything when the member signs out.

@@ -67,6 +67,27 @@ struct SupabaseNotificationsBackendTests {
         #expect(request.decodedQuery.contains("seen_at=lt.1970-01-01T00:00:00Z"))
     }
 
+    @Test func deletingRemovesTheChosenRowsOfTheMember() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        let id = UUID()
+        try await backend.delete(userID: userID, ids: [id])
+
+        let request = try #require(server.requests.first)
+        #expect(request.method == "DELETE")
+        #expect(request.query.contains("user_id=eq."))
+        #expect(request.decodedQuery.lowercased().contains("id=in.(\(id.uuidString.lowercased()))"))
+    }
+
+    @Test func clearingAllRemovesEveryRowOfTheMember() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        try await backend.deleteAll(userID: userID)
+
+        let request = try #require(server.requests.first)
+        #expect(request.method == "DELETE")
+        #expect(request.query.contains("user_id=eq."))
+        #expect(!request.query.contains("seen_at"))
+    }
+
     @Test func aServerErrorSurfaces() async {
         let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
         await #expect(throws: (any Error).self) { try await backend.fetchRecent(userID: userID, limit: 1) }

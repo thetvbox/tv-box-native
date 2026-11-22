@@ -67,6 +67,17 @@ public nonisolated final class OfflineNotificationsBackend: NotificationsBackend
             items.removeAll { $0.seenAt.map { $0 < date } ?? false }
         }
     }
+
+    public func delete(userID: UUID, ids: [UUID]) async throws {
+        try await faults.failIfAsked()
+        let removed = Set(ids)
+        store.withLock { $0.removeAll { removed.contains($0.id) } }
+    }
+
+    public func deleteAll(userID: UUID) async throws {
+        try await faults.failIfAsked()
+        store.withLock { $0.removeAll() }
+    }
 }
 
 /// A badge that goes nowhere, for UI tests and previews.

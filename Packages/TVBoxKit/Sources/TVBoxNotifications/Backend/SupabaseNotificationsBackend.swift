@@ -46,6 +46,21 @@ public nonisolated final class SupabaseNotificationsBackend: NotificationsBacken
             .lt(Schema.seenAt, value: date.ISO8601Format())
             .execute()
     }
+
+    public func delete(userID: UUID, ids: [UUID]) async throws {
+        try await client.from(Schema.table)
+            .delete(returning: .minimal)
+            .eq(Schema.userID, value: userID)
+            .in(Schema.id, values: ids)
+            .execute()
+    }
+
+    public func deleteAll(userID: UUID) async throws {
+        try await client.from(Schema.table)
+            .delete(returning: .minimal)
+            .eq(Schema.userID, value: userID)
+            .execute()
+    }
 }
 
 private nonisolated struct SeenAt: Encodable, Sendable {

@@ -123,6 +123,51 @@ struct NotificationsModelTests {
         #expect(model.days.flatMap(\.items).count == 1)
     }
 
+    @Test func deletingOneTakesItOffTheList() async {
+        let first = notification()
+        let backend = FakeNotificationsBackend(unseen: 0, items: [first, notification()])
+        let model = makeModel(backend)
+        await model.open(userID: userID)
+
+        await model.delete(first, userID: userID)
+
+        #expect(model.items.count == 1)
+        #expect(!model.items.contains(first))
+        #expect(backend.deletedIDs == [first.id])
+        #expect(model.changeError == nil)
+    }
+
+    @Test func clearingAllEmptiesTheListAndTheBadge() async {
+        let badge = FakeBadge()
+        let backend = FakeNotificationsBackend(unseen: 0, items: [notification(), notification()])
+        let model = makeModel(backend, badge: badge)
+        await model.open(userID: userID)
+
+        await model.clearAll(userID: userID)
+
+        #expect(model.items.isEmpty)
+        #expect(backend.deletedIDs.count == 2)
+        #expect(badge.counts.last == 0)
+    }
+
+    @Test func aFailedDeleteOrClearPutsTheNotificationsBackAndSaysSo() async {
+        let first = notification()
+        let backend = FakeNotificationsBackend(unseen: 0, items: [first])
+        let model = makeModel(backend)
+        await model.open(userID: userID)
+        backend.deletesFail = true
+
+        await model.delete(first, userID: userID)
+        #expect(model.items == [first])
+        #expect(model.changeError != nil)
+        model.dismissChangeError()
+        #expect(model.changeError == nil)
+
+        await model.clearAll(userID: userID)
+        #expect(model.items == [first])
+        #expect(model.changeError != nil)
+    }
+
     private func notification() -> AppNotification {
         AppNotification(id: UUID(), userID: userID, actorID: UUID(), actorUsername: "ada", kind: .follow, createdAt: openedAt)
     }
@@ -136,6 +181,8 @@ private final class FakeNotificationsBackend: NotificationsBackend {
         var markFails = false
         var seenAt: Date?
         var deletedBefore: Date?
+        var deletedIDs: [UUID] = []
+        var deletesFail = false
         var fetchLimit: Int?
         var heldCount: CheckedContinuation<Void, Never>?
         var countAsked: CheckedContinuation<Void, Never>?
@@ -159,6 +206,12 @@ private final class FakeNotificationsBackend: NotificationsBackend {
         set { state.withLock { $0.markFails = newValue } }
     }
 
+    var deletesFail: Bool {
+        get { state.withLock { $0.deletesFail } }
+        set { state.withLock { $0.deletesFail = newValue } }
+    }
+
+    var deletedIDs: [UUID] { state.withLock { $0.deletedIDs } }
     var seenAt: Date? { state.withLock { $0.seenAt } }
     var deletedBefore: Date? { state.withLock { $0.deletedBefore } }
     var fetchLimit: Int? { state.withLock { $0.fetchLimit } }
@@ -198,6 +251,22 @@ private final class FakeNotificationsBackend: NotificationsBackend {
 
     func deleteSeen(userID: UUID, before date: Date) async throws {
         state.withLock { $0.deletedBefore = date }
+    }
+
+    func delete(userID: UUID, ids: [UUID]) async throws {
+        try state.withLock { state in
+            if state.deletesFail { throw TestFailure.offline }
+            state.deletedIDs += ids
+            state.items.removeAll { ids.contains($0.id) }
+        }
+    }
+
+    func deleteAll(userID: UUID) async throws {
+        try state.withLock { state in
+            if state.deletesFail { throw TestFailure.offline }
+            state.deletedIDs += state.items.map(\.id)
+            state.items = []
+        }
     }
 
     func waitForCountRequest() async {
