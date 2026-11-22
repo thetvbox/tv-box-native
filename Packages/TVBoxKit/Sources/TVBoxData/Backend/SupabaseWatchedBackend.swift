@@ -35,6 +35,18 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         }
     }
 
+    /// Every member's watch of one episode with their usernames, most recent first.
+    func fetchEpisodeAllUsers(showID: Int, episode: EpisodeKey) async throws -> [WithUser<EpisodeWatched>] {
+        try await SupabaseRows.rows(
+            client.from(DataSchema.Table.episodeWatched)
+                .select(DataSchema.Select.withUsername)
+                .eq(DataSchema.Column.showID, value: showID)
+                .eq(DataSchema.Column.seasonNumber, value: episode.season)
+                .eq(DataSchema.Column.episodeNumber, value: episode.episode)
+                .order(DataSchema.Column.watchedAt, ascending: false)
+        )
+    }
+
     func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {
         guard !rows.isEmpty else { return [] }
         let payloads = try rows.map { try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns) }

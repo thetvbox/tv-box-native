@@ -68,8 +68,6 @@ final class ShowLogUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openShow("Shōgun")
-        app.cells.buttons["More"].firstMatch.tapWhenReady()
-        app.cells.buttons["Less"].firstMatch.tapWhenReady()
         app.buttons[AccessibilityID.ShowDetail.more].tapWhenReady()
         app.buttons["Drop Show"].tapWhenReady()
         XCTAssertTrue(app.buttons["Drop Show"].disappears(timeout: UITimeout.element))

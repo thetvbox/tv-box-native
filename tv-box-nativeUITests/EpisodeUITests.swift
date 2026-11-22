@@ -63,6 +63,43 @@ final class EpisodeUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnEpisodesPageMarksItWatchedAndShowsWhoElseWatchedIt() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openShow("Shōgun")
+        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 1)]
+        app.scroll(to: details)
+        details.tap()
+
+        let sheet = app.descendants(matching: .any)[AccessibilityID.ShowDetail.episodeSheet]
+        XCTAssertTrue(sheet.appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "@ada").appears(timeout: UITimeout.element))
+        let mark = app.buttons[AccessibilityID.ShowDetail.episodeMark]
+        let marked = mark.label == "Mark Watched" ? "Unmark" : "Mark Watched"
+        mark.tap()
+        XCTAssertTrue(mark.waits(for: \.label, toBe: marked, timeout: UITimeout.element))
+        app.buttons["Close"].tap()
+
+        XCTAssertTrue(sheet.disappears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testHiddenSpoilersRevealOnTheFirstTapAndOpenOnTheNext() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
+        app.waitForHome()
+        app.openShow()
+        let third = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 3)]
+        app.scroll(to: third)
+        XCTAssertTrue(third.label.contains("Synopsis hidden to avoid spoilers"))
+
+        third.tap()
+        XCTAssertTrue(UIWait.until(UITimeout.element) { !third.label.contains("Synopsis hidden") })
+        third.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.episodeSheet].appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
     func testASeasonIsRatedBySlidingClearedAndMarkedThenUnmarked() {
         let app = launchOnSeverance()
         let rating = app.descendants(matching: .any)[AccessibilityID.ShowDetail.seasonRating]

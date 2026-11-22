@@ -52,6 +52,7 @@ final class ShowDetailHarness {
             overrides: overrides,
             showRatings: ratings,
             seasonRatings: seasonRatings,
+            groupWatched: watched,
             region: Self.region,
             catchUp: catchUp,
             now: { now }

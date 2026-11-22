@@ -16,8 +16,13 @@ nonisolated enum OfflineConstants {
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
+    static let hideSpoilersArgument = "-uitest-hide-spoilers"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
+    /// A 16 by 9 pixel blue-to-violet PNG, the still every offline episode address answers with.
+    static let stillPNG = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAXUlEQVR42o2PUQ7AIAhDab2PR9qJdma6D7eADhOTfgA+bEG/brpR"
+        + "aA4KTeAoUhtDgXCjEHJUrb1y456zxKWniZMhuJhD60L10y7eGZfi1b6fLX7xeHRotp1uWE0KPQ+rkRIqMjNkAAAAAElFTkSuQmCC"
+    static let stillPathPrefix = "/offline-still"
     /// TVmaze's episodes per season where the streamer splits TMDB's seasons: Slow Horses' first season as two of three.
     static let streamerSeasonSizes = ["tt5875444": Array(repeating: slowHorsesPartSize, count: slowHorsesParts)]
     static let slowHorsesPartSize = 3

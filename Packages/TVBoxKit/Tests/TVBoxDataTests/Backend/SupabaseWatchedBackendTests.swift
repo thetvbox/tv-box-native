@@ -30,6 +30,22 @@ struct SupabaseWatchedBackendTests {
         #expect(request.decodedQuery.contains("order=watched_at.desc.nullslast,season_number.desc.nullslast,episode_number.desc.nullslast"))
     }
 
+    @Test func everyonesWatchOfOneEpisodeComesWithTheirUsernames() async throws {
+        let (backend, server) = makeBackend { _ in
+            .json(#"[{"users":{"username":"grace"},"#.appending(String(self.episodeJSON(show: 3, season: 2, episode: 4).dropFirst())) + "]")
+        }
+        let rows = try await backend.fetchEpisodeAllUsers(showID: 3, episode: EpisodeKey(season: 2, episode: 4))
+
+        #expect(rows.first?.username == "grace")
+        #expect(rows.first?.row.key == EpisodeKey(season: 2, episode: 4))
+        let query = try #require(server.requests.first?.decodedQuery)
+        #expect(query.contains("select=*,users(username)"))
+        #expect(query.contains("show_id=eq.3"))
+        #expect(query.contains("season_number=eq.2"))
+        #expect(query.contains("episode_number=eq.4"))
+        #expect(!query.contains("user_id=eq."))
+    }
+
     @Test func fetchingRecentCanLeaveOutUndatedEpisodes() async throws {
         let (backend, server) = makeBackend { _ in .page([self.episodeJSON()], total: 1) }
         _ = try await backend.fetchRecent(userID: userID, datedOnly: true)

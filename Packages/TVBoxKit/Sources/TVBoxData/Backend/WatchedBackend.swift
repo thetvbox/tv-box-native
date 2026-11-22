@@ -4,6 +4,7 @@ import Foundation
 public nonisolated protocol WatchedBackend: Sendable {
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched]
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched]
+    func fetchEpisodeAllUsers(showID: Int, episode: EpisodeKey) async throws -> [WithUser<EpisodeWatched>]
     func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched]
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary]

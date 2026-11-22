@@ -61,6 +61,7 @@ struct RootView: View {
         .tint(Palette.accent)
         .environment(\.backgroundMotion, !environment.isOffline || OfflineConstants.keepsMotion)
         .environment(\.imagePipeline, environment.images)
+        .environment(\.hidesSpoilers, environment.viewing.hidesSpoilers)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
         .task { await authModel.resolveAccount() }

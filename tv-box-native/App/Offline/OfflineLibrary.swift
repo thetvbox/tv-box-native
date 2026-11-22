@@ -38,10 +38,12 @@ nonisolated enum OfflineRows {
 /// Watched episodes kept in memory for UI tests.
 nonisolated final class OfflineWatchedBackend: WatchedBackend {
     private let rows: Mutex<[EpisodeWatched]>
+    private let usernames: [UUID: String]
     private let faults: OfflineFaults
 
-    init(rows: [EpisodeWatched] = [], faults: OfflineFaults = OfflineFaults()) {
+    init(rows: [EpisodeWatched] = [], usernames: [UUID: String] = [:], faults: OfflineFaults = OfflineFaults()) {
         self.faults = faults
+        self.usernames = usernames
         self.rows = Mutex(rows)
     }
 
@@ -53,6 +55,13 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
         try await faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID && (!datedOnly || !$0.watchedAtUnknown) } }
+    }
+
+    func fetchEpisodeAllUsers(showID: Int, episode: EpisodeKey) async throws -> [WithUser<EpisodeWatched>] {
+        try await faults.failIfAsked()
+        return rows.withLock { stored in
+            stored.filter { $0.showID == showID && $0.key == episode }.map { WithUser(row: $0, username: usernames[$0.userID]) }
+        }
     }
 
     func upsert(_ upserts: [EpisodeWatched]) async throws -> [EpisodeWatched] {

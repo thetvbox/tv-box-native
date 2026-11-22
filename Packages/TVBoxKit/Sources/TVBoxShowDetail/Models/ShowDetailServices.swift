@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// What Show Detail reads from besides the member's own library: the catalog, scores, streaming, and the group's ratings.
+/// What Show Detail reads from besides the member's own library: the catalog, scores, streaming, and the group's ratings and watches.
 public nonisolated struct ShowDetailServices: Sendable {
     let catalog: ShowCatalog
     let tmdb: any TmdbService
@@ -11,6 +11,7 @@ public nonisolated struct ShowDetailServices: Sendable {
     let overrides: any StreamingOverrideBackend
     let showRatings: any ShowRowBackend<ShowRating>
     let seasonRatings: any SeasonRatingBackend
+    let groupWatched: any WatchedBackend
     let region: String
     let catchUp: any CatchUpWriter
     let now: @Sendable () -> Date
@@ -24,6 +25,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         overrides: any StreamingOverrideBackend,
         showRatings: any ShowRowBackend<ShowRating>,
         seasonRatings: any SeasonRatingBackend,
+        groupWatched: any WatchedBackend,
         region: String,
         catchUp: any CatchUpWriter = NoCatchUpWriter(),
         now: @escaping @Sendable () -> Date = { .now }
@@ -36,6 +38,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         self.overrides = overrides
         self.showRatings = showRatings
         self.seasonRatings = seasonRatings
+        self.groupWatched = groupWatched
         self.region = region
         self.catchUp = catchUp
         self.now = now
