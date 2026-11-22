@@ -315,10 +315,15 @@ deadcode() {
     periphery scan --skip-build --index-store-path "$BUILD_DIR/derived/Index.noindex/DataStore" --strict --quiet
 }
 
-# Copies the app icon images actool rendered for the last build into .verify/icon, to check the Liquid Glass icon.
+# Renders the Liquid Glass app icon in each home-screen appearance into .verify/icon, using Icon Composer's own renderer.
 icon() {
-    mkdir -p .verify/icon
-    find "$BUILD_DIR/derived/Build/Products" -path '*tv-box-native.app/AppIcon*.png' -exec cp {} .verify/icon/ \;
+    local ictool rendition
+    ictool="$(dirname "$(xcode-select -p)")/Applications/Icon Composer.app/Contents/Executables/ictool"
+    rm -rf .verify/icon && mkdir -p .verify/icon
+    for rendition in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+        "$ictool" tv-box-native/AppIcon.icon --export-image --output-file ".verify/icon/$rendition.png" \
+            --platform iOS --rendition "$rendition" --width 1024 --height 1024 --scale 1 || return 1
+    done
     ls .verify/icon
 }
 

@@ -1,30 +1,88 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "srgb:0.29412,0.33333,0.40784,1.00000",
-      "srgb:0.09412,0.10588,0.13333,1.00000"
-    ],
-    "orientation" : {
-      "start" : {
-        "x" : 0.5,
-        "y" : 0
-      },
-      "stop" : {
-        "x" : 0.5,
-        "y" : 1
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.30980,0.61569,1.00000,1.00000",
+          "srgb:0.07843,0.31373,0.84706,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 1
+          }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.15686,0.19608,0.27843,1.00000",
+          "srgb:0.03922,0.05098,0.08627,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 1
+          }
+        }
       }
     }
-  },
+  ],
   "groups" : [
     {
       "layers" : [
         {
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:0.10000,1.00000"
+              }
+            }
+          ],
           "glass" : true,
-          "image-name" : "2-play.svg",
+          "image-name" : "play.svg",
           "name" : "Play"
         }
       ],
       "name" : "Play",
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.1
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name-specializations" : [
+            {
+              "value" : "tv-light.svg"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "tv-dark.svg"
+            }
+          ],
+          "name" : "TV"
+        }
+      ],
+      "name" : "TV",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
@@ -33,25 +91,6 @@
       "translucency" : {
         "enabled" : true,
         "value" : 0.2
-      }
-    },
-    {
-      "layers" : [
-        {
-          "glass" : false,
-          "image-name" : "1-screen.svg",
-          "name" : "Screen"
-        }
-      ],
-      "name" : "Screen",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.3
-      },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0
       }
     }
   ],

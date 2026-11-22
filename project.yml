@@ -64,6 +64,7 @@ targets:
     info:
       path: Config/App-Info.plist
       properties:
+        CFBundleDisplayName: TV Box
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSUserActivityTypes: [com.thetvbox.ios.show]
