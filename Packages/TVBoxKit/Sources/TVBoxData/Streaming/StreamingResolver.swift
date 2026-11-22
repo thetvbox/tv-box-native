@@ -6,6 +6,12 @@ public nonisolated struct ResolvedProvider: Equatable, Sendable {
     public let logoPath: String?
 }
 
+/// Where each of some shows streams: the badge-worthy provider and every service's name, from one lookup.
+public nonisolated struct StreamingLookup: Equatable, Sendable {
+    public let badges: [Int: ResolvedProvider]
+    public let names: [Int: Set<String>]
+}
+
 /// Everything known about where one show streams in a region.
 nonisolated struct ProviderResolution: Equatable, Sendable {
     let best: ResolvedProvider?
@@ -31,10 +37,10 @@ public actor StreamingResolver {
         return answers.compactMapValues(\.best)
     }
 
-    /// Every provider each show streams on, for "is this on Netflix" filtering; a show that couldn't be answered is left out to ask again.
-    public func platformNames(for showIDs: [Int], region: String) async -> [Int: Set<String>] {
+    /// The badge and every provider name for each show, for badges and "is this on Netflix" filtering; unanswered shows are left out.
+    public func lookup(_ showIDs: [Int], region: String) async -> StreamingLookup {
         let answers = await resolve(showIDs, region: region)
-        return answers.mapValues(\.names)
+        return StreamingLookup(badges: answers.compactMapValues(\.best), names: answers.mapValues(\.names))
     }
 
     /// Forgets every cached answer for a show, in all regions.

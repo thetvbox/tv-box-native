@@ -9,11 +9,18 @@ struct ShowRow: View {
     let detail: Text
     var spokenDetail: Text?
     var rating: Double?
+    var provider: ResolvedProvider?
 
     var body: some View {
         HStack(spacing: Metrics.spacingSmall) {
             PosterImage(path: posterPath, size: .w154, compact: true)
                 .frame(width: ProfileViewConstants.rowPosterWidth)
+                .overlay(alignment: .bottomTrailing) {
+                    if let provider {
+                        ProviderBadge(provider: provider, size: ShowsViewConstants.rowBadgeSize)
+                            .padding(ShowsViewConstants.rowBadgeInset)
+                    }
+                }
             AdaptiveStack(accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)) {
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(name)
@@ -39,9 +46,10 @@ struct ShowRow: View {
     }
 
     private var spokenLabel: Text {
-        let line = Text("\(Text(name)), \(spokenDetail ?? detail)")
-        guard let rating else { return line }
-        return Text("\(line), \(rating, format: .number) stars")
+        var line = Text("\(Text(name)), \(spokenDetail ?? detail)")
+        if let rating { line = Text("\(line), \(rating, format: .number) stars") }
+        guard let provider else { return line }
+        return Text("\(line), streaming on \(provider.name)")
     }
 }
 

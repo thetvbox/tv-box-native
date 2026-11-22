@@ -13,6 +13,14 @@ enum ShowsViewConstants {
     static let yearLength = 4
     static let artworkTrackOpacity = 0.35
     static let placeholderSymbol = "tv"
+    static let badgeSize: CGFloat = 24
+    static let rowBadgeSize: CGFloat = 18
+    static let badgeCornerRatio: CGFloat = 0.25
+    static let badgeEdgeOpacity = 0.35
+    static let badgeShadowOpacity = 0.25
+    static let badgeShadowRadius: CGFloat = 2
+    static let badgeInset: CGFloat = 6
+    static let rowBadgeInset: CGFloat = 3
     static let undoSymbol = "arrow.uturn.backward"
 
     enum Symbol {

@@ -104,7 +104,10 @@ struct HistorySection: View {
 
     private func row(_ show: ShowActivity) -> some View {
         NavigationLink(value: owner.route(for: ShowRoute(id: show.showID, name: show.showName, posterPath: show.showPosterPath))) {
-            ShowRow(name: show.showName, posterPath: show.showPosterPath, detail: detail(show), rating: show.rating)
+            ShowRow(
+                name: show.showName, posterPath: show.showPosterPath, detail: detail(show), rating: show.rating,
+                provider: model.providers[show.showID]
+            )
         }
     }
 

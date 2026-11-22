@@ -132,14 +132,14 @@ public final class ProfileModel {
         }
     }
 
-    /// Learns where each finished show streams, for the service order and filter.
+    /// Learns where each finished, saved, and dropped show streams, for the service order, filter, and badges.
     private func loadProviders() async {
-        let ids = history.map(\.showID).filter { platformNames[$0] == nil }
+        let shown = history.map(\.showID) + watchlist.map(\.showID) + dropped.map(\.showID)
+        let ids = Array(Set(shown)).filter { platformNames[$0] == nil }.sorted()
         guard !ids.isEmpty else { return }
-        async let best = services.streaming.platforms(for: ids, region: services.region)
-        async let names = services.streaming.platformNames(for: ids, region: services.region)
-        providers.merge(await best) { _, new in new }
-        platformNames.merge(await names) { _, new in new }
+        let found = await services.streaming.lookup(ids, region: services.region)
+        providers.merge(found.badges) { _, new in new }
+        platformNames.merge(found.names) { _, new in new }
     }
 
     /// Reads TMDB's details of the finished shows once, for the genre, decade, country, language, and status filters.

@@ -47,6 +47,7 @@ struct ProfileModelTests {
         tmdb.configure { answers in
             let appleTV = TmdbFixtures.provider(350, "Apple TV+")
             answers.providers[1] = TmdbFixtures.watchProviders(showID: 1, regions: ["US": ["flatrate": [appleTV]]])
+            answers.providers[7] = TmdbFixtures.watchProviders(showID: 7, regions: ["US": ["flatrate": [appleTV]]])
             answers.details[1] = TmdbFixtures.showDetail(id: 1, name: "Severance")
         }
     }
@@ -70,6 +71,8 @@ struct ProfileModelTests {
         #expect(model.followingIDs.count == 1)
         #expect(model.followerIDs.count == 2)
         #expect(model.providers[1]?.name == "Apple TV+")
+        #expect(model.providers[7]?.name == "Apple TV+")
+        #expect(model.providers[8] == nil)
         #expect(model.platformNames[1] == ["Apple TV+"])
         #expect(model.latestActiveYear == 2026)
         #expect(model.yearInReview().recap?.episodesWatched == 1)

@@ -34,7 +34,6 @@ enum HomeViewConstants {
     static let neighborScale = 0.94
     static let markButtonSize: CGFloat = 48
     static let logoSize: CGFloat = 30
-    static let logoCornerRadius: CGFloat = 8
     static let groupCornerRadius: CGFloat = 22
     static let previewWidth: CGFloat = 320
     static let previewOverviewLines = 4

@@ -66,6 +66,8 @@ struct SearchFilteringTests {
 
         #expect(!model.isResolvingPlatforms(for: [.platform("Hulu")]))
         #expect(model.shows(filteredBy: [.platform("Hulu")]).map(\.name) == ["The Bear"])
+        let bear = model.shows(filteredBy: [.platform("Hulu")]).first?.id ?? 0
+        #expect(model.badges[bear]?.name == "Hulu")
         #expect(model.options(for: []).platforms.map(\.facet.name) == ["Apple TV+", "Hulu"])
         #expect(tmdb.watchProviderCalls.count == 2)
     }

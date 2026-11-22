@@ -24,7 +24,8 @@ struct WatchlistSection: View {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
-                        detail: Text("Added \(item.addedAt, format: .dateTime.month(.abbreviated).day().year())")
+                        detail: Text("Added \(item.addedAt, format: .dateTime.month(.abbreviated).day().year())"),
+                        provider: model.providers[item.showID]
                     )
                 }
                 .swipeActions {
@@ -60,7 +61,8 @@ struct DroppedSection: View {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
-                        detail: Text("Dropped \(item.droppedAt, format: .dateTime.month(.abbreviated).day().year())")
+                        detail: Text("Dropped \(item.droppedAt, format: .dateTime.month(.abbreviated).day().year())"),
+                        provider: model.providers[item.showID]
                     )
                 }
                 .swipeActions {

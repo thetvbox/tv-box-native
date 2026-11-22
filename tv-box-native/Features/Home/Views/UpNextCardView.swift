@@ -122,7 +122,7 @@ struct UpNextCardView: View {
             }
             Spacer(minLength: 0)
             if let provider = card.provider {
-                ProviderBadge(provider: provider)
+                ProviderBadge(provider: provider, size: HomeViewConstants.logoSize)
             }
         }
         .padding(Metrics.spacingSmall)
@@ -173,19 +173,6 @@ struct UpNextCardView: View {
             await actions.mark(card.id, date)
             marking = false
         }
-    }
-}
-
-/// A streaming service's logo in the corner of a card, named for VoiceOver.
-private struct ProviderBadge: View {
-    let provider: ResolvedProvider
-
-    var body: some View {
-        RemoteImage(url: TmdbImage.providerLogo(provider.logoPath))
-            .frame(width: HomeViewConstants.logoSize, height: HomeViewConstants.logoSize)
-            .clipShape(.rect(cornerRadius: HomeViewConstants.logoCornerRadius, style: .continuous))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Streaming on \(provider.name)"))
     }
 }
 

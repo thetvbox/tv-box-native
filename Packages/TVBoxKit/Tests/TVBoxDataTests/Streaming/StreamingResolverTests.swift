@@ -56,7 +56,7 @@ struct StreamingResolverTests {
         let setup = makeSetup(providers: netflix(), overrides: [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")])
 
         let platforms = await setup.resolver.platforms(for: [1], region: "US")
-        let names = await setup.resolver.platformNames(for: [1], region: "US")
+        let names = await setup.resolver.lookup([1], region: "US").names
 
         #expect(badge(platforms, 1)?.name == "Criterion")
         #expect(names[1] == ["Criterion"])
@@ -68,16 +68,17 @@ struct StreamingResolverTests {
             1: providers(for: 1, flatrate: [TmdbFixtures.provider(8, "Netflix"), TmdbFixtures.provider(9, "Max")])
         ])
 
-        let names = await setup.resolver.platformNames(for: [1], region: "US")
+        let lookup = await setup.resolver.lookup([1], region: "US")
 
-        #expect(names[1] == ["Netflix", "Max"])
+        #expect(lookup.names[1] == ["Netflix", "Max"])
+        #expect(lookup.badges[1] != nil)
     }
 
     @Test func answersAreRememberedPerRegion() async {
         let setup = makeSetup(providers: netflix())
 
         _ = await setup.resolver.platforms(for: [1], region: "US")
-        _ = await setup.resolver.platformNames(for: [1], region: "US")
+        _ = await setup.resolver.lookup([1], region: "US").names
         #expect(setup.tmdb.watchProviderCalls == [1])
         #expect(setup.backend.fetchedBatches.count == 1)
 
@@ -127,7 +128,7 @@ struct StreamingResolverTests {
     @Test func aShowWithoutAnAnswerIsLeftOutOfTheNames() async {
         let setup = makeSetup()
 
-        let names = await setup.resolver.platformNames(for: [1], region: "US")
+        let names = await setup.resolver.lookup([1], region: "US").names
 
         #expect(names[1] == nil)
     }

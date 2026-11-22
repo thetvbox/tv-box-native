@@ -4,13 +4,22 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// A poster with the show's name and first year under it, read by VoiceOver as one item.
+/// A poster with where it streams in its corner and the show's name and first year under it, read by VoiceOver as one item.
 struct ShowPosterCard: View {
     let show: TmdbShowSummary
+    var provider: ResolvedProvider?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             PosterImage(path: show.posterPath)
+                .overlay(alignment: .bottomTrailing) {
+                    if let provider {
+                        ProviderBadge(provider: provider)
+                            .padding(ShowsViewConstants.badgeInset)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .motionSensitiveAnimation(.snappy, value: provider?.name)
             Text(show.name)
                 .font(.footnote.weight(.semibold))
             if let year {

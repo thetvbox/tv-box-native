@@ -179,7 +179,7 @@ struct SearchView: View {
         PosterGrid(rowSpacing: Metrics.spacingMedium) {
             ForEach(shows) { show in
                 NavigationLink(value: ShowRoute(show)) {
-                    ShowPosterCard(show: show)
+                    ShowPosterCard(show: show, provider: model.badges[show.id])
                         .matchedTransitionSource(id: show.id, in: zoom)
                 }
                 .buttonStyle(.plain)

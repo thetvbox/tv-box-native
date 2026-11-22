@@ -20,6 +20,8 @@ public final class SearchModel {
     public private(set) var browsed: [TmdbShowSummary] = []
     public private(set) var browsePhase: LoadPhase = .idle
     public private(set) var platformNames: [Int: Set<String>] = [:]
+    /// The service each show on screen streams on, for the badge on its poster.
+    public private(set) var badges: [Int: ResolvedProvider] = [:]
     public let recents: RecentSearches
 
     @ObservationIgnored private let services: SearchServices
@@ -101,13 +103,14 @@ public final class SearchModel {
         }
     }
 
-    /// Learns where each show on screen streams, for the service filters.
+    /// Learns where each show on screen streams, for the service filters and the badges on the posters.
     public func resolvePlatforms() async {
         let missing = pool.map(\.id).filter { platformNames[$0] == nil }
         guard !missing.isEmpty else { return }
-        let found = await services.streaming.platformNames(for: missing, region: services.region)
+        let found = await services.streaming.lookup(missing, region: services.region)
         guard !Task.isCancelled else { return }
-        platformNames.merge(found) { _, new in new }
+        platformNames.merge(found.names) { _, new in new }
+        badges.merge(found.badges) { _, new in new }
     }
 
     /// Browses TMDB's popular shows for the filters when nothing is typed, reaching the whole catalog; only the newest answer lands.
