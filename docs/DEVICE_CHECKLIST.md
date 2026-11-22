@@ -10,6 +10,7 @@ The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't 
 - [ ] After installing from TestFlight, check a push arrives: TestFlight builds register for production pushes, which `send-apns` sends to production with the same APNs key
 - [ ] In TestFlight, add yourself as an internal tester; the build appears there a few minutes after `upload` finishes processing
 - [ ] The app declares no non-exempt encryption, so App Store Connect won't ask about export compliance for each build
+- [ ] `https://thetvbox.github.io/.well-known/apple-app-site-association` is live, served without redirects, and lists `YN93575Y2Z.com.thetvbox.ios` under `webcredentials`; without it, passkeys fail on every device
 
 ## Before you start
 - [ ] Install a fresh debug build: delete the app first, so iOS asks every permission question again
@@ -76,6 +77,24 @@ The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't 
 ## What's New and Credits
 - [ ] After updating from a build with older notes, What's New appears once and Continue closes it; a fresh install doesn't show it
 - [ ] Settings › About opens What's New and Credits, and each credit opens its website
+
+## Phases 6 to 10
+- [ ] Widgets: Home Screen small, medium, and large, and the Lock Screen widgets show Up Next with posters; the check on a widget marks the episode without opening the app; nothing overflows at the largest text size
+- [ ] Control Center and the Action button: the TV Box control opens Up Next, and updates after you mark an episode in the app
+- [ ] Siri: "What's next in TV Box" and "Log the next episode in TV Box" answer in full words ("season 2, episode 5") and show the short code
+- [ ] Spotlight finds your shows; signing out removes them
+- [ ] Pushes: a rating push shows the poster; Follow Back and Add to Watchlist work from the notification without opening the app
+- [ ] Catch Me Up writes a recap with Apple Intelligence on a supported iPhone, and says why when it can't
+- [ ] Handoff: a show open on the iPhone appears on the Mac or iPad, and opening it there lands on the same show
+- [ ] Activity updates live when a friend marks an episode on the web
+- [ ] Year in Review plays through, and its share card shows your year
+- [ ] Spoiler shield: unwatched episodes' stills and synopses are blurred until tapped
+- [ ] Shake to Report opens Report a Problem; closing it with words typed asks first
+- [ ] Settings: Add Passkey offers the system sheet and won't make a second passkey on the same iPhone
+- [ ] Sign Out stops pushes to this iPhone and leaves you signed in on the web
+- [ ] Delete Account removes the account; signing in again with the same email finds no account
+- [ ] Lock the app, open a sheet (Settings, say), leave the app: the app switcher shows the privacy cover over the sheet too
+- [ ] With the lock on, tap a widget: after Face ID the app opens on that show
 
 ## Accessibility (hands-on)
 - [ ] VoiceOver: walk every screen above; every control says what it is and does, Home's cards and the Diary read "Season 2, Episode 3" rather than "S2, E3", the Ratings chart reads "4.5 stars, 3 shows", and Undo is announced
