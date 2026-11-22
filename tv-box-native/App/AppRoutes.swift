@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxData
 import TVBoxIntents
 import TVBoxSearch
 
@@ -34,6 +35,16 @@ final class AppRoutes {
     /// Opens the show the member was looking at on another device.
     func continueHandoff(_ activity: NSUserActivity) {
         if let route = ShowHandoff.route(from: activity) { openOnHome(route) }
+    }
+
+    /// Opens Search filtered to one genre, from anywhere in the app.
+    func browse(_ genre: TmdbGenre) {
+        showingNotifications = false
+        showingSettings = false
+        searchQuery = ""
+        searchTokens = [.genre(genre)]
+        searchPath = []
+        selectedTab = .search
     }
 
     /// Opens a show on Home, from anywhere in the app.

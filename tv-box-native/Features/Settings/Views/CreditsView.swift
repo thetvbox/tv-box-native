@@ -22,6 +22,14 @@ struct CreditsView: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             Section {
+                credit("JustWatch", url: SettingsViewConstants.justWatchURL)
+            } header: {
+                SectionTitle("Where Shows Stream")
+            } footer: {
+                Text("Streaming services come from JustWatch, through TMDB.")
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            Section {
                 credit("The OMDb API", url: SettingsViewConstants.omdbURL)
             } header: {
                 SectionTitle("IMDb and Rotten Tomatoes Scores")

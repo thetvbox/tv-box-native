@@ -22,6 +22,8 @@ public final class ShowDetailModel {
     public internal(set) var providerChoices: [ProviderChoice] = []
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
     public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
+    /// The rest of the group's season ratings, for each season's average and who rated what.
+    public internal(set) var groupSeasonRatings: [WithUser<SeasonRating>] = []
     public internal(set) var errorMessage: String?
     /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
     public internal(set) var partError: String?
@@ -74,7 +76,7 @@ public final class ShowDetailModel {
     }
 
     public var groupRating: GroupRating? {
-        GroupRating.combining(groupRatings, mine: library.ratings.row(forShow: showID), userID: user.id)
+        GroupRating.combining(groupRatings, mine: myRating, userID: user.id, rating: \.rating, owner: \.userID)
     }
 
     public var isOnWatchlist: Bool {
@@ -213,8 +215,10 @@ public final class ShowDetailModel {
             async let group = services.showRatings.fetchForShow(showID: showID)
             async let seasons = services.seasonRatings.fetchForShow(showID: showID)
             groupRatings = try await group
-            let mine = try await seasons.map(\.row).filter { $0.userID == user.id }
+            let everyone = try await seasons
+            let mine = everyone.map(\.row).filter { $0.userID == user.id }
             seasonRatings = Dictionary(mine.map { ($0.seasonNumber, $0) }) { first, _ in first }
+            groupSeasonRatings = everyone.filter { $0.row.userID != user.id }
         } catch {
             logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
             notePartFailure(DataError.message(for: error))

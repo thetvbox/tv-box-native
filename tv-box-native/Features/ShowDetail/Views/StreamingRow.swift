@@ -24,6 +24,9 @@ struct StreamingRow: View {
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                 }
+                Text("Data from JustWatch")
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(model.provider == nil ? "Set" : "Change", action: onChange)

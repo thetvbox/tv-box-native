@@ -75,13 +75,12 @@ struct ShowHeroView: View {
         .padding(.vertical, Metrics.spacingSmall)
     }
 
-    /// The first year, the leading genres, and the number of seasons, joined by middle dots.
+    /// The first year and the number of seasons, joined by a middle dot; the genres are tags under the overview.
     private var facts: String? {
         guard let show else { return nil }
         let year = show.firstAirDate.map { String($0.prefix(ShowsViewConstants.yearLength)) }
-        let genres = show.genres.prefix(ShowDetailViewConstants.genreLimit).map(\.name)
         let seasons = String(AttributedString(localized: "^[\(show.numberOfSeasons) Season](inflect: true)").characters)
-        let parts = ([year].compactMap { $0 } + genres + [seasons]).filter { !$0.isEmpty }
+        let parts = ([year].compactMap { $0 } + [seasons]).filter { !$0.isEmpty }
         return parts.joined(separator: " · ")
     }
 }

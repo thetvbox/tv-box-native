@@ -14,6 +14,8 @@ struct ShowDetailView: View {
     @State private var titleShown = false
     @State private var overviewExpanded = false
     @State private var jumpedTo: EpisodeKey?
+    @State private var openedEpisode: TmdbEpisode?
+    @Namespace private var stills
 
     init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
         self.route = route
@@ -66,6 +68,10 @@ struct ShowDetailView: View {
         .sheet(isPresented: $showingProviders) { ProviderPickerSheet(model: model) }
 
         .sheet(isPresented: $showingLists) { ListPickerSheet(model: model) }
+        .sheet(item: $openedEpisode) { episode in
+            EpisodeSheet(model: model, episode: episode)
+                .navigationTransition(.zoom(sourceID: episode.key, in: stills))
+        }
         .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
         .sensoryFeedback(.success, trigger: model.watchedKeys.count) { old, new in new > old }
         .sensoryFeedback(.selection, trigger: jumpedTo)
@@ -85,10 +91,13 @@ struct ShowDetailView: View {
         VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
             ShowActionsView(model: model) { showingLists = true }
             overview
-            ShowScoresView(model: model)
         }
         .padding(.top, Metrics.spacingXSmall)
         .detailRow()
+        GenreChips(genres: model.show?.genres ?? [])
+            .detailRow()
+        ShowScoresView(model: model)
+            .detailRow()
         ShowProgressView(model: model) {
             prompt = .allEpisodes
         } onJumpToNextUp: {
@@ -129,77 +138,43 @@ struct ShowDetailView: View {
         }
     }
 
+    /// The selected season's episodes, always one `ForEach` so the list never swaps a placeholder row for a run of rows.
     @ViewBuilder private var episodes: some View {
-        if let season = model.selectedSeasonDetail {
-            let watched = model.watchedKeys
-            ForEach(season.episodes) { episode in
-                episodeRow(episode, isWatched: watched.contains(episode.key))
-                    .id(episode.key)
+        let watches = model.watches
+        let watched = Set(watches.keys)
+        let next = model.nextUp?.key
+        ForEach(model.selectedSeasonDetail?.episodes ?? []) { episode in
+            EpisodeListRow(
+                model: model,
+                episode: episode,
+                watch: watches[episode.key],
+                isNextUp: episode.key == next,
+                mightSpoil: model.mightSpoil(episode, after: next, watched: watched),
+                stills: stills
+            ) { episode in
+                prompt = .episode(episode)
+            } onOpen: { episode in
+                openedEpisode = episode
             }
-        } else if let error = model.seasonError {
-            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                ErrorText(message: error)
-                Button("Try Again") {
-                    guard let number = model.selectedSeason else { return }
-                    Task { await model.selectSeason(number) }
+            .id(episode.key)
+        }
+        if model.selectedSeasonDetail == nil {
+            if let error = model.seasonError {
+                VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                    ErrorText(message: error)
+                    Button("Try Again") {
+                        guard let number = model.selectedSeason else { return }
+                        Task { await model.selectSeason(number) }
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier(AccessibilityID.ShowDetail.retrySeason)
                 }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(AccessibilityID.ShowDetail.retrySeason)
-            }
-            .detailRow()
-        } else {
-            ProgressView()
-                .frame(maxWidth: .infinity)
                 .detailRow()
-        }
-    }
-
-    private func episodeRow(_ episode: TmdbEpisode, isWatched: Bool) -> some View {
-        let hasAired = model.hasAired(episode)
-        return EpisodeRow(episode: episode, isWatched: isWatched, hasAired: hasAired, airDate: model.airDate(of: episode)) {
-            Task { await model.toggleWatched(episode) }
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            if hasAired {
-                Button(
-                    isWatched ? "Unwatch" : "Watched",
-                    systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.watched
-                ) {
-                    Task { await model.toggleWatched(episode) }
-                }
-                .tint(isWatched ? Palette.secondaryText : Palette.accent)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .detailRow()
             }
-        }
-        .swipeActions(edge: .trailing) {
-            if hasAired {
-                Button("Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
-                    Task { await model.markWatchedUpTo(episode) }
-                }
-                .tint(.indigo)
-            }
-        }
-        .contextMenu {
-            if hasAired { episodeMenu(episode, isWatched: isWatched) }
-        }
-    }
-
-    @ViewBuilder
-    private func episodeMenu(_ episode: TmdbEpisode, isWatched: Bool) -> some View {
-        if isWatched {
-            Button("Mark Unwatched", systemImage: ShowDetailViewConstants.Symbol.unmark) {
-                Task { await model.toggleWatched(episode) }
-            }
-        } else {
-            Button("Mark Watched", systemImage: ShowDetailViewConstants.Symbol.watched) {
-                Task { await model.markWatched(episode, on: .now) }
-            }
-        }
-        Button("Watched On…", systemImage: ShowDetailViewConstants.Symbol.calendar) { prompt = .episode(episode) }
-        Button("Watched, Date Unknown", systemImage: ShowDetailViewConstants.Symbol.unknownDate) {
-            Task { await model.markWatched(episode, on: .unknown) }
-        }
-        Button("Mark Watched Up to Here", systemImage: ShowDetailViewConstants.Symbol.upToHere) {
-            Task { await model.markWatchedUpTo(episode) }
         }
     }
 

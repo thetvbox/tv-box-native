@@ -12,6 +12,8 @@ struct MainTabView: View {
     let user: AppUser
     let environment: AppEnvironment
     @State private var whatsNew: WhatsNewStore
+    @State private var offeringReport = false
+    @State private var reporting = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(user: AppUser, environment: AppEnvironment) {
@@ -46,6 +48,7 @@ struct MainTabView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(\.appRoutes, environment.routes)
         .tabViewBottomAccessory(isEnabled: home.upNext != nil) {
             if let card = home.upNext, let episode = card.readyEpisode {
                 UpNextAccessory(card: card, episode: episode) {
@@ -67,6 +70,18 @@ struct MainTabView: View {
             WhatsNewView { whatsNew.dismiss() }
                 .interactiveDismissDisabled()
                 .privacyCovered(environment.appLock.isObscured)
+        }
+        .sheet(isPresented: $reporting) {
+            ProblemReportSheet(user: user, backend: environment.problemReports)
+                .privacyCovered(environment.appLock.isObscured)
+        }
+        .confirmationDialog("Report a Problem?", isPresented: $offeringReport, titleVisibility: .visible) {
+            Button("Report a Problem") { reporting = true }
+        } message: {
+            Text("You shook your iPhone. You can turn this off in Settings.")
+        }
+        .onShake {
+            if environment.viewing.reportsOnShake { offeringReport = true }
         }
         .task { whatsNew.appeared() }
         .task(id: scenePhase) {

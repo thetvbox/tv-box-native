@@ -33,6 +33,7 @@ struct DataServices {
             overrides: shared.overrides,
             showRatings: shared.showRatings,
             seasonRatings: shared.seasonRatings,
+            groupWatched: library.watched,
             region: region,
             catchUp: OnDeviceCatchUpWriter()
         )
@@ -68,6 +69,7 @@ struct DataServices {
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
+        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
@@ -77,11 +79,11 @@ struct DataServices {
             overrides: overrides,
             showRatings: ratings,
             seasonRatings: seasonRatings,
+            groupWatched: library.watched,
             region: OfflineConstants.region,
             catchUp: OfflineCatchUpWriter(faults: faults)
         )
         let home = HomeServices(catalog: catalog, tvmaze: scores, streaming: streaming, region: OfflineConstants.region)
-        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
         let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
@@ -114,7 +116,7 @@ struct DataServices {
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
             + (airing ? OfflineAiringSeeds.started(userID: userID, now: now) : [])
         return LibraryBackends(
-            watched: OfflineWatchedBackend(rows: seeded ? watched : [], faults: faults),
+            watched: OfflineWatchedBackend(rows: seeded ? watched : [], usernames: usernames, faults: faults),
             ratings: ratings,
             watchlist: OfflineShowRowBackend<WatchlistItem>(
                 rows: seeded ? OfflineSeeds.watchlist(userID: userID, now: now) : [], usernames: usernames, faults: faults
