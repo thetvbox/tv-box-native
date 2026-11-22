@@ -207,6 +207,14 @@ struct ActivityModelTests {
         #expect(showNames(model) == ["Andor"])
     }
 
+    @Test func aCancelledFirstLoadStartsOverNextTime() async {
+        ratings.failure = CancellationError()
+        let model = await loadedModel()
+
+        #expect(model.phase == .idle)
+        #expect(model.loadError == nil)
+    }
+
     @Test func membersAreFoundByIDAndCanBeFollowedAndUnfollowedWithAnUndo() async throws {
         let model = await loadedModel()
         let ada = try #require(model.member(adaID))

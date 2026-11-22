@@ -72,6 +72,19 @@ struct SearchFilteringTests {
         #expect(tmdb.watchProviderCalls.count == 2)
     }
 
+    @Test func aServiceLookupThatFailsDoesNotLeaveTheFilterWaiting() async {
+        let model = makeModel()
+        await model.loadTrending()
+        tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
+
+        await model.resolvePlatforms()
+
+        #expect(!model.isResolvingPlatforms(for: [.platform("Hulu")]))
+        tmdb.configure { $0.thrown = nil }
+        await model.resolvePlatforms()
+        #expect(model.shows(filteredBy: [.platform("Hulu")]).map(\.name) == ["The Bear"])
+    }
+
     @Test func filteringWithNothingTypedBrowsesTheCatalog() async {
         let model = makeModel()
         await model.loadFacets()

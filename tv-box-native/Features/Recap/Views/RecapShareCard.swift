@@ -21,7 +21,12 @@ struct RecapShareCard: View {
             Grid(alignment: .leading, horizontalSpacing: Metrics.spacingExtraLarge, verticalSpacing: Metrics.spacingMedium) {
                 GridRow {
                     stat(recap.episodesWatched, "Episodes")
-                    stat(recap.hoursWatched, "Hours")
+                    // Episodes without lengths leave no hours to count, so the card shows how many shows instead.
+                    if recap.hoursWatched > 0 {
+                        stat(recap.hoursWatched, "Hours")
+                    } else {
+                        stat(recap.showsWatched, "Shows")
+                    }
                 }
                 GridRow {
                     stat(recap.finished.count, "Finished")

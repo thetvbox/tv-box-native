@@ -85,6 +85,8 @@ public final class ActivityModel {
             chooseScopeOnce()
             prune()
             await loadGenres()
+        case .failure(let error) where DataError.isCancellation(error):
+            if phase == .loading { phase = .idle }
         case .failure(let error):
             loadError = DataError.message(for: error)
             phase.fail()

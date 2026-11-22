@@ -38,6 +38,8 @@ private struct ComparedPeople {
 struct RatingsSideBySideChart: View {
     let comparison: RatingComparison
     private let people: ComparedPeople
+    /// Taller at larger text sizes, so the legend and star labels leave the bars room.
+    @ScaledMetric(relativeTo: .caption) private var height = CompareViewConstants.chartHeight
 
     init(comparison: RatingComparison, them username: String) {
         self.comparison = comparison
@@ -64,7 +66,7 @@ struct RatingsSideBySideChart: View {
         .chartYAxis(.hidden)
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
         .chartLegend(position: .top, alignment: .leading) { people.legend }
-        .frame(height: CompareViewConstants.chartHeight)
+        .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("How you rate"))
         .accessibilityValue(spoken)
@@ -72,10 +74,11 @@ struct RatingsSideBySideChart: View {
 
     /// Each person's average, since bars this narrow are too small to explore one by one.
     private var spoken: Text {
-        let mine = comparison.mine.average ?? 0
-        let theirs = comparison.theirs.average ?? 0
         let precision = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
-        return Text("You average \(mine, format: precision) stars, \(people.them) averages \(theirs, format: precision) stars")
+        let mine = comparison.mine.average.map { Text("You average \($0, format: precision) stars") } ?? Text("You haven't rated any")
+        let theirs = comparison.theirs.average.map { Text("\(people.them) averages \($0, format: precision) stars") }
+            ?? Text("\(people.them) hasn't rated any")
+        return Text("\(mine), \(theirs)")
     }
 
     /// One person's bar at one rating, beside the other person's: a width ratio only works on a category axis, and stars are numbers.
@@ -161,6 +164,8 @@ private struct OverlapPart: Identifiable {
 struct GenreSection: View {
     let model: CompareModel
     private let people: ComparedPeople
+    /// Each genre's row grows with the text size, so its name and the legend never crowd the bars.
+    @ScaledMetric(relativeTo: .caption) private var rowHeight = CompareViewConstants.genreRowHeight
 
     init(model: CompareModel, them username: String) {
         self.model = model
@@ -195,7 +200,7 @@ struct GenreSection: View {
         }
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
         .chartLegend(position: .top, alignment: .leading) { people.legend }
-        .frame(height: CompareViewConstants.genreRowHeight * CGFloat(model.genres.count))
+        .frame(height: rowHeight * CGFloat(model.genres.count))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Genres"))
         .accessibilityValue(spoken)

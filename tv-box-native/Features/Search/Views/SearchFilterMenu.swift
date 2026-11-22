@@ -13,7 +13,7 @@ struct SearchFilterMenu: View {
             section("Streaming On", options.platforms)
             section("Genre", options.genres)
             if !filters.isEmpty {
-                Button("Clear Filters", systemImage: SearchViewConstants.Symbol.clear, role: .destructive) {
+                Button("Clear Filters", systemImage: SearchViewConstants.Symbol.clear) {
                     filters = []
                 }
                 .menuActionDismissBehavior(.enabled)

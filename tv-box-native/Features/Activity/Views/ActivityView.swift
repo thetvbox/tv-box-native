@@ -75,11 +75,14 @@ struct ActivityView: View {
                             Image(systemName: ActivityViewConstants.Symbol.chevron)
                                 .font(.headline)
                                 .foregroundStyle(Palette.secondaryText)
+                                .accessibilityHidden(true)
                         }
                         .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityHint(Text("Shows everything friends are watching."))
                     .accessibilityIdentifier(AccessibilityID.Activity.seeAllWatching)
                 }
                 .listRowInsets(EdgeInsets())

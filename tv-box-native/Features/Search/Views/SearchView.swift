@@ -108,7 +108,7 @@ struct SearchView: View {
             ContentUnavailableView.search(text: model.searchedQuery)
         case .loaded:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                header(Text("^[\(model.results.count) Show](inflect: true)"))
+                header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
                 filtered(identifier: AccessibilityID.Search.results)
             }
         default:

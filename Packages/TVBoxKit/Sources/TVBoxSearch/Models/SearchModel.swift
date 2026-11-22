@@ -22,6 +22,8 @@ public final class SearchModel {
     public private(set) var platformNames: [Int: Set<String>] = [:]
     /// The service each show on screen streams on, for the badge on its poster.
     public private(set) var badges: [Int: ResolvedProvider] = [:]
+    /// Shows already asked about, answered or not, so a lookup that failed doesn't leave a service filter waiting forever.
+    private var lookedUp: Set<Int> = []
     public let recents: RecentSearches
 
     @ObservationIgnored private let services: SearchServices
@@ -29,7 +31,7 @@ public final class SearchModel {
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private let sleep: Sleeper
     @ObservationIgnored private var providers: [TmdbProviderListItem] = []
-    @ObservationIgnored private var latestQuery = ""
+    @ObservationIgnored private var searches = 0
     @ObservationIgnored private var inFlight: Task<[TmdbShowSummary], any Error>?
     @ObservationIgnored private var latestBrowse: [String] = []
 
@@ -69,7 +71,8 @@ public final class SearchModel {
 
     /// True while a service filter waits to learn where some of the shows stream.
     public func isResolvingPlatforms(for filters: [SearchFacet]) -> Bool {
-        filters.contains { if case .platform = $0 { true } else { false } } && pool.contains { platformNames[$0.id] == nil }
+        filters.contains { if case .platform = $0 { true } else { false } }
+            && pool.contains { platformNames[$0.id] == nil && !lookedUp.contains($0.id) }
     }
 
     /// Loads this week's trending shows once.
@@ -79,6 +82,8 @@ public final class SearchModel {
         do {
             trending = try await services.tmdb.trendingShows()
             trendingPhase = .loaded
+        } catch where DataError.isCancellation(error) {
+            trendingPhase = .idle
         } catch {
             errorMessage = DataError.message(for: error)
             trendingPhase = .failed
@@ -111,6 +116,7 @@ public final class SearchModel {
         guard !Task.isCancelled else { return }
         platformNames.merge(found.names) { _, new in new }
         badges.merge(found.badges) { _, new in new }
+        lookedUp.formUnion(missing)
     }
 
     /// Browses TMDB's popular shows for the filters when nothing is typed, reaching the whole catalog; only the newest answer lands.
@@ -145,10 +151,11 @@ public final class SearchModel {
         }
     }
 
-    /// Searches once typing pauses; only the newest query's answer lands, even if the view's task is cancelled while TMDB answers.
+    /// Searches once typing pauses; only the newest search's answer lands, even if the view's task is cancelled while TMDB answers.
     public func search(_ text: String) async {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        latestQuery = query
+        searches += 1
+        let search = searches
         inFlight?.cancel()
         guard !query.isEmpty else {
             searchedQuery = ""
@@ -157,7 +164,7 @@ public final class SearchModel {
             return
         }
         do { try await sleep(pause) } catch { return }
-        guard query == latestQuery else { return }
+        guard search == searches else { return }
         searchedQuery = query
         resultsPhase = .loading
         errorMessage = nil
@@ -165,11 +172,13 @@ public final class SearchModel {
         let request = Task { try await tmdb.searchShows(query: query) }
         inFlight = request
         let answer = await request.result
-        guard query == latestQuery else { return }
+        guard search == searches else { return }
         switch answer {
         case .success(let found):
             results = found
             resultsPhase = .loaded
+        case .failure(let error) where DataError.isCancellation(error):
+            resultsPhase = .idle
         case .failure(let error):
             errorMessage = DataError.message(for: error)
             resultsPhase = .failed

@@ -94,6 +94,37 @@ struct SearchModelTests {
         #expect(model.results.count == 2)
     }
 
+    @Test func anOldAnswerIsDroppedEvenWhenTheSameWordsAreSearchedAgain() async {
+        let gate = AsyncGate()
+        tmdb.configure { answers in
+            answers.shows = shows
+            answers.searchGate = gate
+        }
+        let model = makeModel()
+
+        let stale = Task { await model.search("sev") }
+        await gate.arrival()
+        await model.search("bear")
+        await model.search("sev")
+        tmdb.configure { $0.failure = .notFound }
+        await gate.open()
+        await stale.value
+
+        #expect(model.searchedQuery == "sev")
+        #expect(model.resultsPhase == .loaded)
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func trendingCancelledOnTheWayIsLoadedAgainNotFailed() async {
+        tmdb.configure { $0.thrown = CancellationError() }
+        let model = makeModel()
+
+        await model.loadTrending()
+
+        #expect(model.trendingPhase == .idle)
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func aFailureThatArrivesAfterANewerQueryIsDropped() async {
         let gate = AsyncGate()
         tmdb.configure { answers in
