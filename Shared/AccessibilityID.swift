@@ -164,9 +164,31 @@ enum AccessibilityID {
         static let catchUpText = "show-detail.catch-up-text"
         static let catchUpAgain = "show-detail.catch-up-again"
 
+        static let episodeSheet = "show-detail.episode-sheet"
+        static let episodeMark = "show-detail.episode-mark"
+        static let episodeDate = "show-detail.episode-date"
+        static let episodeGroup = "show-detail.episode-group"
+        static let groupScore = "show-detail.group-score"
+        static let memberRatings = "show-detail.member-ratings"
+        static let estimatedRating = "show-detail.estimated-rating"
+        static let seasonGroupRating = "show-detail.season-group-rating"
+        static let genres = "show-detail.genres"
+        static let imdb = "show-detail.imdb"
+        static let rottenTomatoes = "show-detail.rotten-tomatoes"
+
         /// The watched checkmark of one episode, such as `show-detail.episode.1x3`.
         static func episode(season: Int, number: Int) -> String {
             "show-detail.episode.\(season)x\(number)"
+        }
+
+        /// The rest of one episode's row, which opens its page, such as `show-detail.episode-details.1x3`.
+        static func episodeDetails(season: Int, number: Int) -> String {
+            "show-detail.episode-details.\(season)x\(number)"
+        }
+
+        /// One genre under the overview, such as `show-detail.genre.18`.
+        static func genre(_ id: Int) -> String {
+            "show-detail.genre.\(id)"
         }
     }
 
@@ -242,6 +264,14 @@ enum AccessibilityID {
         static let whatsNew = "settings.whats-new"
         static let whatsNewContinue = "settings.whats-new.continue"
         static let credits = "settings.credits"
+        static let hideSpoilers = "settings.hide-spoilers"
+        static let reportProblem = "settings.report-problem"
+        static let reportOnShake = "settings.report-on-shake"
+        static let reportSheet = "settings.report.sheet"
+        static let reportTitle = "settings.report.title"
+        static let reportDetails = "settings.report.details"
+        static let reportSend = "settings.report.send"
+        static let reportLink = "settings.report.link"
     }
 
     enum Watchlist {
@@ -257,6 +287,8 @@ enum AccessibilityID {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
         static let retry = "notifications.retry"
+        static let more = "notifications.more"
+        static let confirmClear = "notifications.confirm-clear"
 
         /// One notification in the list, by its ID.
         static func row(_ id: UUID) -> String {

@@ -4,6 +4,7 @@ enum UITimeout {
     static let element: TimeInterval = 10
     static let navigation: TimeInterval = 5
     static let swipes = 12
+    static let tabBarSwipes = 3
     static let retries = 4
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
@@ -42,6 +43,7 @@ enum UILaunch {
     static let liveActivityArgument = "-uitest-live-activity"
     static let airingArgument = "-uitest-airing"
     static let recapArgument = "-uitest-recap"
+    static let hideSpoilersArgument = "-uitest-hide-spoilers"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"
@@ -162,6 +164,7 @@ enum Fault {
     static let showProgress = "fetch(userID:showID:limit:)"
     static let services = "allTvProviders(region:)"
     static let listMembership = "fetchMembership(userID:showID:)"
+    static let report = "send(_:)"
 }
 
 extension XCUIApplication {
@@ -213,7 +216,11 @@ extension XCUIApplication {
     func openTab(_ title: String) {
         let tab = tabBars.buttons[title]
         // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
-        if !tab.waitForExistence(timeout: UITimeout.stillness) { swipeDown(velocity: .fast) }
+        var swipes = 0
+        while !tab.waitForExistence(timeout: UITimeout.stillness), swipes < UITimeout.tabBarSwipes {
+            swipeDown(velocity: .fast)
+            swipes += 1
+        }
         tab.tapWhenReady()
         if !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation) { tab.tap() }
     }

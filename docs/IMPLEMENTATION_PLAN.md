@@ -286,39 +286,34 @@ As built:
 - `verify.sh perf` (`PerformanceUITests`) times the launch to Home and the scrolling of Home, Show Detail, Activity, Profile, and Search on one simulator; on the simulator a debug launch is responsive in about 2.6 s, and hitch metrics only come from a device
 - `verify.sh archive` makes a Release archive numbered by the time, and `upload` sends it to App Store Connect (`Config/ExportOptions.plist`); the app declares no non-exempt encryption
 
-### Phase 10 — Web parity gaps, built the iOS way (planned 2026-11-21)
-Compared page by page against the web app (`thetvbox.github.io`, pages, components, and their tests). Show Detail's episode list is the biggest gap, so it goes first.
+### Phase 10 — Web parity gaps, built the iOS way ✅
+Compared page by page against the web app (`thetvbox.github.io`, pages, components, and their tests). Show Detail's episode list was the biggest gap, so it went first.
 
-Episodes, like the TV app's episode lists:
-- [ ] Every episode gets its 16:9 still (TMDB `still_path`, the smallest size that fills the row at the screen's scale, decoded off the main thread, with a fixed aspect frame so nothing jumps). With no still, the show's backdrop in a quiet tint with the episode number set large in rounded numerals, not a grey box
-- [ ] Layout: still on the left, text on the right; at accessibility text sizes the still goes full width above the text (`AdaptiveStack`)
-- [ ] The runtime sits on the still as a small glass capsule; a watched episode's still dims slightly under a glass checkmark, and tapping the still or checkmark marks it watched (symbol bounce, success haptic)
-- [ ] An "Up Next" glass pill on the next unwatched aired episode, which the list already scrolls to
-- [ ] The synopsis shows for every episode TMDB describes, including upcoming ones (which keep "Airs Friday" and a quieter look); with no synopsis, "No synopsis yet" in a quieter color. Find out why the owner's device shows none: the simulator's offline data does, so check live TMDB answers, the cache, and the `hasAired` dates on a real show
-- [ ] The watched line: "Watched Mar 3" or "Watched, date unknown" (as the web's pill does), from the watch rows' dates
-- [ ] Tapping an episode opens an episode sheet that zooms out of its still (`matchedTransitionSource` and the zoom navigation transition). It shows the large still, the title, the full synopsis, the air date and length, Mark Watched or Watched On… with the system date picker, and which people you follow have watched it, with their dates. Long press gives a context menu whose preview is the large still
-- [ ] Spoiler shield, a Settings toggle with the default up to the owner: stills and synopses of unwatched episodes after Up Next are blurred (`.blur` with a "Tap to Reveal" glass label); Catch Me Up already avoids spoilers
-- [ ] The offline catalog gets bundled stills and real-length synopses so UI tests and the screen tour show the new rows; the scrolling perf test covers a season of stills
+- [x] Episodes like the TV app lists them: a 16:9 still, number, name, dates, a few lines of synopsis, and the watched date
+- [x] An episode page that zooms out of its still, with marking, dates, the whole synopsis, and who in the group watched it
+- [x] Spoiler shield, off by default, in Settings › Episodes
+- [x] Estimated show rating, who rated the show and each season, the season's group average
+- [x] IMDb and Rotten Tomatoes scores link out; genres open Search filtered to them; JustWatch credited
+- [x] Streaming logos on posters in Search, and on History, Watchlist, and Dropped rows
+- [x] Notifications: swipe to delete one, Clear All after a confirmation
+- [x] Report a Problem from Settings or by shaking the phone
 
-Show Detail:
-- [ ] Estimated rating: until the member rates the show, the stars show the average of their season ratings as a ghosted fill, labeled "Estimated from your seasons" (the web shows this)
-- [ ] Who rated what: tapping the group score opens a sheet listing each member's rating with their monogram, highest first (the web's expandable list). Each season header also shows the group's average for that season next to the member's own stars
-- [ ] IMDb and Rotten Tomatoes scores become links that open the show's page in the IMDb app or Safari (universal links through `openURL`)
-- [ ] Genres become glass capsules under the overview; tapping one opens Search filtered by that genre, which the web can't do
-- [ ] The streaming row credits JustWatch, which TMDB's terms require for watch-provider data; JustWatch goes in Credits too
-
-Posters and lists:
-- [ ] The streaming service's logo on posters in Search, History, Watchlist, Lists, and Dropped, as a small glass corner badge (only Now Watching cards have it now), read by VoiceOver as part of the poster's label
-
-Notifications:
-- [ ] Clear All in the notifications list's toolbar menu, confirmed with a destructive confirmation dialog, deleting the member's rows the way the web's `clearAllNotifications` does; swipe to delete one notification
-
-Settings:
-- [ ] Report a Problem: a form sheet (title and description) that sends to the `report-bug` Edge Function the web uses, adding the app version, iOS version, and device model, and ends with a link to the GitHub issue it filed. Shaking the phone offers it too, as many App Store apps do (off with a Settings toggle)
+As built:
+- Each episode row has its still on the left (`EpisodeStill`, through `RemoteImage` at the drawn size), with the length on a dark glass capsule, a white check once watched (and the still dimmed), and, with no still, the show's faded backdrop under the episode's number in large rounded numerals. Beside it: "Episode 3" with an Up Next pill on the next one to watch, the name, "Aired Feb 18, 2022" or "Airs Friday" in the member's own calendar (TMDB's dates are read as local days, so a premiere no longer shows a day early west of UTC), and "Watched Mar 3, 2025" or "Watched, date unknown". Three lines of synopsis follow across the row, upcoming episodes included, or "No synopsis yet." At accessibility sizes the still goes full width above the text
+- The watched check sits at the row's trailing edge like a reminder's circle rather than on the still, so the row's own button (which opens the page) and the check never overlap for touch or VoiceOver; the row keeps its swipe actions and context menu
+- The episode page (`EpisodeSheet`) zooms out of the row's still (`matchedTransitionSource` and `.zoom`), shows the still large, the season and episode, the name, "Aired … · 52 min", Mark Watched or Unmark beside a menu for another day (the system date picker) or no day, the whole synopsis (selectable), and "Watched by the Group": everyone else who watched it with their monogram and day, newest first, from a new `fetchEpisodeAllUsers` query on `episode_watched`. Its buttons use filled glass so the labels keep their contrast on the sheet
+- Spoiler shield (`ViewingPreferences.hidesSpoilers`, Settings › Episodes, off by default): stills and synopses of unwatched episodes after Up Next are blurred behind a "Tap to Reveal" glass label; the first tap reveals one, the next opens it. VoiceOver hears "Synopsis hidden to avoid spoilers"
+- Until the member rates the show, the stars show the average of their season ratings in grey ("Not rated, estimated at 4 of 5 stars"), with "About 4 stars from 1 season rating. Rate the show to make it yours." The group score opens "Group Ratings", a sheet of everyone's rating with monograms, highest first and the member's own as "You"; each season shows "Group average 4.5★ from 1 rating", opening that season's list. IMDb opens the show's IMDb page (the app when installed), Rotten Tomatoes its search
+- Genres are tags under the overview that wrap onto new lines (`FlowLayout`) and open Search with that genre as the filter token, from anywhere, sheets closed (`AppRoutes.browse`). The streaming row says "Data from JustWatch", and Credits has a Where Shows Stream section
+- Posters in Search, and History, Watchlist, and Dropped rows, carry the service's logo in a corner (`ProviderBadge`, shared with Home's cards); VoiceOver reads "streaming on Apple TV+" in the row. `StreamingResolver.lookup` answers the badge and the filter names from one read, so Search no longer asks twice
+- Notifications: swipe a notification to delete it; the ellipsis menu's Clear All asks first and deletes every row; a failure puts them back with an alert. Undo is left out on purpose: re-inserting rows would push them again
+- Report a Problem (Settings › Support, or shake the phone, which offers it in a confirmation dialog; off with Shake to Report): a title and what happened, sent to the deployed `report-bug` Edge Function with the username, app version, and model and iOS version, ending on "Thanks for Reporting" with a link to the GitHub issue
+- Fixed along the way: sliding across the stars (the show's and each season's) used a SwiftUI drag that also caught vertical drags, so a page drag starting on the stars didn't scroll. The stars now use a UIKit pan that only begins sideways (`SidewaysPan`); taps and slides rate as before
+- The offline catalog gives every aired episode a still (a small wide gradient) and a longer synopsis, leaves The Bear's finale with neither and Andor's last without a still, and `-uitest-hide-spoilers` turns the shield on
+- Considered and not built: a long-press preview of the large still (the row's own lift reads fine), streaming logos on list collages (each list shows a cover, not posters)
+- 2026-11-21, on the owner's Mac: lint, package tests and coverage, the build, the dead-code scan, and the affected UI classes (Episode, Show Detail, Show Log, Show Ratings, Support, Sheet audits, Signed In, Settings audits, Search and its audits, Profile, Profile History, Profile audits, Home and its audits, Catch Up and its audits, Show Detail failures, Detail failures, Member Profile, Social audits) pass; the full UI suite was not run
 
 Checked and not gaps: the ratings chart is already interactive (drag to read, the shows below); profile stats already jump to their sections; Search's facets already disable choices with no matches; the web's glass-transparency setting is iOS's Reduce Transparency; its Shortcuts tokens are App Intents here; its "Public view" is the member profile and the share link.
-
-Each item gets success and failure tests, UI tests for its flow, accessibility audits in light and real dark mode at the largest text size, screenshots of the changed screens in both appearances on the small and large iPhones, and `scripts/verify.sh` green with only the affected UI classes run.
 
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.

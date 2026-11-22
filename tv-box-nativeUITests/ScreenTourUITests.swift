@@ -116,16 +116,26 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "20-show")
         app.scroll(toExisting: app.buttons[AccessibilityID.ShowDetail.streaming])
         capture(app, "21-show-progress")
-        let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 1)]
-        app.scroll(to: episode)
+        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
+        app.scroll(to: details)
         capture(app, "22-show-episodes")
+        details.tap()
+        XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
+        capture(app, "22a-episode-sheet")
+        app.buttons["Close"].tap()
+        let group = app.buttons[AccessibilityID.ShowDetail.groupScore]
+        app.scroll(to: group, up: false)
+        group.tap()
+        XCTAssertTrue(app.navigationBars["Group Ratings"].appears())
+        capture(app, "22b-group-ratings")
+        app.buttons["Close"].tap()
 
         app.buttons[AccessibilityID.ShowDetail.catchUp].firstMatch.tap()
         XCTAssertTrue(app.element(containing: "Helly wants out").appears())
         capture(app, "23-catch-up")
         app.buttons["Close"].tap()
 
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming])
         app.buttons[AccessibilityID.ShowDetail.streaming].tap()
         XCTAssertTrue(app.searchFields.firstMatch.appears())
         capture(app, "24-provider-picker")
@@ -227,6 +237,12 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "45-settings-about")
         credits.tap()
         capture(app, "46-credits")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let report = app.buttons[AccessibilityID.Settings.reportProblem]
+        app.scroll(to: report, up: false)
+        report.tap()
+        XCTAssertTrue(app.textFields[AccessibilityID.Settings.reportTitle].appears())
+        capture(app, "46a-report-problem")
 
         let locked = launch(UILaunch.Scenario.locked)
         locked.waitForLockScreen()

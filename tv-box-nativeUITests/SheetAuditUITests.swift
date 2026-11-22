@@ -59,6 +59,37 @@ final class SheetAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheEpisodePageAndWhoRatedTheShowPassTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
+        app.waitForHome()
+        app.openShow()
+        let group = app.buttons[AccessibilityID.ShowDetail.groupScore]
+        app.scroll(to: group)
+        group.tap()
+        XCTAssertTrue(app.navigationBars["Group Ratings"].appears(timeout: UITimeout.navigation))
+        try audit(app, skipping: .textClipped)
+        app.buttons["Close"].tap()
+
+        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
+        app.scroll(to: details)
+        details.tap()
+        XCTAssertTrue(app.element(containing: "Watched by the Group").appears(timeout: UITimeout.navigation))
+        try audit(app, skipping: .textClipped)
+    }
+
+    @MainActor
+    func testReportingAProblemPassesTheAuditAtTheLargestTextSize() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.largestTextArguments)
+        app.waitForHome()
+        app.openSettings()
+        let report = app.buttons[AccessibilityID.Settings.reportProblem]
+        app.scroll(to: report)
+        report.tap()
+        XCTAssertTrue(app.textFields[AccessibilityID.Settings.reportTitle].appears(timeout: UITimeout.navigation))
+        try audit(app, skipping: .textClipped)
+    }
+
+    @MainActor
     func testWatchingNowAndCreditsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: darkLargest)
         let seeAll = app.buttons[AccessibilityID.Activity.seeAllWatching]
