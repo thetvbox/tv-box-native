@@ -2,19 +2,20 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Five stars rated in half steps by tapping or sliding a finger across; tapping the current rating clears it.
+/// Five half-step stars set by a tap or a sideways slide, leaving vertical drags to the page; an estimate shows in grey.
 struct StarRatingControl: View {
     let label: Text
     let rating: Double?
+    var estimate: Double?
     var font: Font = .title2
     let onChange: (Double?) -> Void
     @State private var width: CGFloat = 0
-    @GestureState private var dragRating: Double?
+    @State private var dragRating: Double?
 
     var body: some View {
         HStack(spacing: ShowDetailViewConstants.starSpacing) {
             ForEach(0..<RatingScale.starCount, id: \.self) { index in
-                star(RatingScale.fill(ofStar: index, for: dragRating ?? rating))
+                star(RatingScale.fill(ofStar: index, for: dragRating ?? rating ?? estimate))
             }
         }
         .font(font)
@@ -24,7 +25,14 @@ struct StarRatingControl: View {
             let chosen = ratingAt(location.x)
             onChange(chosen == rating ? nil : chosen)
         }
-        .simultaneousGesture(slide)
+        .gesture(SidewaysPan { position in
+            dragRating = ratingAt(position)
+        } onEnd: { position in
+            dragRating = nil
+            onChange(ratingAt(position))
+        } onCancel: {
+            dragRating = nil
+        })
         .sensoryFeedback(.selection, trigger: dragRating)
         .accessibilityElement()
         .accessibilityLabel(label)
@@ -38,30 +46,13 @@ struct StarRatingControl: View {
         onChange(RatingScale.adjusted(rating, up: direction == .increment))
     }
 
-    /// A sideways slide sets the rating as it goes; a vertical one belongs to the page's scrolling, and a cancelled one rates nothing.
-    private var slide: some Gesture {
-        DragGesture(minimumDistance: ShowDetailViewConstants.ratingTapSlop)
-            .updating($dragRating) { value, state, _ in
-                guard isSideways(value) else { return }
-                state = ratingAt(value.location.x)
-            }
-            .onEnded { value in
-                guard isSideways(value) else { return }
-                onChange(ratingAt(value.location.x))
-            }
-    }
-
-    private func isSideways(_ value: DragGesture.Value) -> Bool {
-        abs(value.translation.width) > abs(value.translation.height)
-    }
-
     private func ratingAt(_ position: CGFloat) -> Double {
         RatingScale.rating(atFraction: width > 0 ? position / width : 0)
     }
 
     private func star(_ fill: StarFill) -> some View {
         Image(systemName: symbol(fill))
-            .foregroundStyle(fill == .empty ? Palette.secondaryText : Palette.accent)
+            .foregroundStyle(fill == .empty || showsEstimate ? Palette.secondaryText : Palette.accent)
             .contentTransition(.symbolEffect(.replace))
     }
 
@@ -73,7 +64,15 @@ struct StarRatingControl: View {
         }
     }
 
+    private var showsEstimate: Bool {
+        dragRating == nil && rating == nil && estimate != nil
+    }
+
     private var valueText: Text {
+        if rating == nil, let estimate {
+            let stars = estimate.formatted(.number.precision(.fractionLength(0...ShowDetailViewConstants.ratingFractionDigits)))
+            return Text("Not rated, estimated at \(stars) of 5 stars")
+        }
         guard let rating else { return Text("Not rated") }
         let stars = rating.formatted(.number.precision(.fractionLength(0...ShowDetailViewConstants.ratingFractionDigits)))
         return Text("\(stars) of 5 stars")
