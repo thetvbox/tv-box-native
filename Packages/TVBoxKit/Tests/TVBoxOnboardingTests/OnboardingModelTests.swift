@@ -1,7 +1,7 @@
 import Foundation
 import Testing
-@testable import TVBoxOnboarding
 import TVBoxCore
+@testable import TVBoxOnboarding
 import TVBoxTestSupport
 
 @MainActor
@@ -164,9 +164,16 @@ struct OnboardingModelTests {
         await model.advance()
 
         #expect(model.currentStep == .name)
-        #expect(model.errorMessage == "boom")
+        #expect(model.errorMessage?.contains("Couldn't save your profile") == true)
         #expect(finished.calls == 0)
         #expect(!model.isSaving)
+
+        backend.failure = URLError(.notConnectedToInternet)
+        await model.advance()
+        #expect(model.errorMessage?.contains("offline") == true)
+        backend.failure = BackendError.server("Saving your profile isn't set up yet.")
+        await model.advance()
+        #expect(model.errorMessage == "Saving your profile isn't set up yet.")
     }
 
     @Test func goBackReturnsToThePreviousStepAndClearsTheError() async {

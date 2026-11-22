@@ -17,6 +17,11 @@ struct AuthConstantsTests {
         #expect(AuthConstants.isValidEmail(email))
     }
 
+    @Test func anAddressIsTrimmedAndLowercased() {
+        #expect(AuthConstants.normalizedEmail("  Ada@Example.COM \n") == "ada@example.com")
+        #expect(AuthConstants.isValidEmail(" ada@example.com "))
+    }
+
     @Test(arguments: ["", "no-at-sign", "a@b", "a b@c.de"])
     func rejectsInvalidEmails(_ email: String) {
         #expect(!AuthConstants.isValidEmail(email))

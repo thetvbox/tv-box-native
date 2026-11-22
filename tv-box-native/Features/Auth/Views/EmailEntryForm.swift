@@ -21,10 +21,10 @@ struct EmailEntryForm: View {
                     .autocorrectionDisabled()
                     .submitLabel(.continue)
                     .focused($focused)
-                    .onSubmit { if canSubmit { onSubmit() } }
+                    .onSubmit(submit)
                     .accessibilityIdentifier(AccessibilityID.Form.emailField)
             } footer: {
-                FormFooter(text: footer, error: error)
+                FormFooter(text: footer, error: error ?? hint)
             }
         }
         .toolbar {
@@ -32,7 +32,7 @@ struct EmailEntryForm: View {
                 if isBusy {
                     ProgressView()
                 } else {
-                    Button("Next", action: onSubmit)
+                    Button("Next", action: submit)
                         .disabled(!canSubmit)
                         .accessibilityIdentifier(AccessibilityID.Form.emailSubmit)
                 }
@@ -43,6 +43,18 @@ struct EmailEntryForm: View {
 
     private var canSubmit: Bool {
         AuthConstants.isValidEmail(email) && !isBusy
+    }
+
+    /// Why Next is greyed out, once the member has typed an address and moved on from it.
+    private var hint: String? {
+        guard !focused, !email.isEmpty, !AuthConstants.isValidEmail(email) else { return nil }
+        return String(localized: "Enter an email address like name@example.com.")
+    }
+
+    private func submit() {
+        guard canSubmit else { return }
+        email = AuthConstants.normalizedEmail(email)
+        onSubmit()
     }
 }
 

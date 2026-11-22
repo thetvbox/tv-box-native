@@ -25,6 +25,15 @@ struct SupabaseAccountSettingsBackendTests {
         #expect(server.requests.first?.path == "/functions/v1/passkey-register-options")
     }
 
+    @Test func passkeysAlreadySavedAreExcluded() async throws {
+        let json = #"{"options":{"challenge":"AQID","user":{"id":"BAU","name":"ada"},"excludeCredentials":[{"id":"-_8"},{"id":"!!!"}]}}"#
+        let (backend, _) = makeBackend { _ in .json(json) }
+
+        let challenge = try await backend.beginPasskeyRegistration()
+
+        #expect(challenge.excludedCredentialIDs == [Data([251, 255])])
+    }
+
     @Test func aMalformedRegistrationChallengeIsRejected() async {
         let (backend, _) = makeBackend { _ in .json(#"{"options":{"challenge":"AQID","user":{"id":"!!!","name":"ada"}}}"#) }
         await #expect(throws: BackendError.self) { _ = try await backend.beginPasskeyRegistration() }

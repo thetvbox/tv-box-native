@@ -1,15 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Couldn't save your profile. Try again." : {
-
-    },
-    "Saving your profile isn't set up yet." : {
-
-    },
-    "You must be at least %lld to use TV Box." : {
-
-    }
+    "Couldn't save your profile. Try again." : {},
+    "Saving your profile isn't set up yet." : {},
+    "You must be at least %lld to use TV Box." : {},
+    "You're offline. Check your connection and try again." : {}
   },
   "version" : "1.0"
 }

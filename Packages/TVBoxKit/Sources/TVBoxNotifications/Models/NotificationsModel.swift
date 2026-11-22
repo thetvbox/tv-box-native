@@ -12,6 +12,8 @@ public final class NotificationsModel {
     public private(set) var errorMessage: String?
     /// Why clearing or deleting didn't go through; the notifications are back on the list.
     public private(set) var changeError: String?
+    /// Why pulling to refresh failed while the list already showed, which keeps what it had.
+    public private(set) var refreshError: String?
 
     @ObservationIgnored private let backend: any NotificationsBackend
     @ObservationIgnored private let badge: any AppBadge
@@ -52,7 +54,8 @@ public final class NotificationsModel {
             items = try await backend.fetchRecent(userID: userID, limit: NotificationsConstants.fetchLimit)
         } catch {
             logger.error("Loading notifications failed: \(error.localizedDescription, privacy: .public)")
-            if items.isEmpty { errorMessage = String(localized: "Couldn't load your notifications. Try again.", bundle: .module) }
+            let message = String(localized: "Couldn't load your notifications. Try again.", bundle: .module)
+            if items.isEmpty { errorMessage = message } else { refreshError = message }
             return
         }
         await markSeen(userID: userID)
@@ -96,6 +99,10 @@ public final class NotificationsModel {
 
     public func dismissChangeError() {
         changeError = nil
+    }
+
+    public func dismissRefreshError() {
+        refreshError = nil
     }
 
     private func undoChange(to items: [AppNotification], _ error: any Error) {

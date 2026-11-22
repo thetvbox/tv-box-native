@@ -27,15 +27,21 @@ struct SignInView: View {
 
     @ViewBuilder private var actions: some View {
         signInWithAppleButton
-        GlassActionButton(title: "Sign in with Passkey", systemImage: AppSymbols.passkey, isBusy: authModel.isSigningIn) {
+        GlassActionButton(
+            title: "Sign in with Passkey",
+            systemImage: AppSymbols.passkey,
+            isBusy: authModel.signingInWith == .passkey
+        ) {
             Task { await authModel.signInWithPasskey(authorize: PasskeyAuthorizer.assertion(using: authorizationController)) }
         }
+        .disabled(authModel.isSigningIn)
         .accessibilityIdentifier(AccessibilityID.SignIn.passkey)
         // No envelope glyph: its thin flap lines anti-alias to grey and fail the contrast audit in light mode.
         GlassActionButton(title: "Continue with Email") {
             authModel.dismissSignInError()
             showingEmail = true
         }
+        .disabled(authModel.isSigningIn)
         .accessibilityIdentifier(AccessibilityID.SignIn.email)
         if let error = authModel.signInError, !showingEmail {
             ErrorText(message: error)
@@ -63,6 +69,15 @@ struct SignInView: View {
         .id(colorScheme)
         .frame(height: Metrics.controlHeight)
         .clipShape(Capsule())
+        .overlay {
+            if authModel.signingInWith == .apple {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.regularMaterial, in: .capsule)
+            }
+        }
+        .disabled(authModel.isSigningIn)
+        .accessibilityIdentifier(AccessibilityID.SignIn.apple)
     }
 }
 

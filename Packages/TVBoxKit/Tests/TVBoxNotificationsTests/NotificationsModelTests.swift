@@ -88,6 +88,9 @@ struct NotificationsModelTests {
 
         #expect(model.items.count == 1)
         #expect(model.errorMessage == nil)
+        #expect(model.refreshError != nil)
+        model.dismissRefreshError()
+        #expect(model.refreshError == nil)
     }
 
     @Test func aCountThatArrivesAfterOpeningIsDropped() async {

@@ -141,9 +141,14 @@ struct OnboardingView: View {
 
     private var actions: some View {
         VStack(spacing: Metrics.spacingXSmall) {
-            GlassActionButton(title: model.isLastStep ? "Finish" : "Continue", style: .prominent, action: advanceIfPossible)
-                .disabled(!model.canContinue)
-                .accessibilityIdentifier(AccessibilityID.Onboarding.advance)
+            GlassActionButton(
+                title: model.isLastStep ? "Finish" : "Continue",
+                style: .prominent,
+                isBusy: model.isSaving,
+                action: advanceIfPossible
+            )
+            .disabled(!model.canContinue)
+            .accessibilityIdentifier(AccessibilityID.Onboarding.advance)
             if !model.currentStep.isRequired {
                 SecondaryTextButton(title: "Skip") {
                     Task { await model.skip() }

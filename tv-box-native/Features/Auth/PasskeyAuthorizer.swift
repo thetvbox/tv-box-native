@@ -60,6 +60,9 @@ enum PasskeyAuthorizer {
             name: challenge.userName,
             userID: challenge.userID
         )
+        request.excludedCredentials = challenge.excludedCredentialIDs.map {
+            ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0)
+        }
 
         let result = try await controller.performRequest(request)
         guard case .passkeyRegistration(let credential) = result, let attestation = credential.rawAttestationObject else {

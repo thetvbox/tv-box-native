@@ -26,6 +26,7 @@ struct EmailSignInSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(AccessibilityID.SignIn.emailClose)
                 }
             }
             .navigationDestination(for: String.self) { address in
@@ -47,6 +48,8 @@ struct EmailSignInSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // An email error belongs to this sheet, not the welcome screen it closes back to.
+        .onDisappear { authModel.dismissSignInError() }
     }
 
     private func sendCode() async {

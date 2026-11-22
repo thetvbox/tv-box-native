@@ -30,7 +30,12 @@ public nonisolated enum AuthConstants {
     }
 
     public static func isValidEmail(_ value: String) -> Bool {
-        value.wholeMatch(of: emailPattern) != nil
+        normalizedEmail(value).wholeMatch(of: emailPattern) != nil
+    }
+
+    /// The address without the spaces autofill and pasting leave around it, in lowercase, as accounts store it.
+    public static func normalizedEmail(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     public static func isValidUsername(_ value: String) -> Bool {

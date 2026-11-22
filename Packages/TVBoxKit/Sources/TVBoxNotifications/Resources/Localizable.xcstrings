@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Add to Watchlist" : {},
+    "Couldn't clear that. Check your connection and try again." : {},
     "Couldn't load your notifications. Try again." : {},
     "Follow Back" : {}
   },

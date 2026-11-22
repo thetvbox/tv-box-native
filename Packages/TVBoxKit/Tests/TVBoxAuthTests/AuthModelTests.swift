@@ -280,6 +280,24 @@ extension AuthModelTests {
         #expect(backend.completedPasskeyChallengeIDs.isEmpty)
     }
 
+    @Test func aSecondSignInWhileOneRunsIsIgnored() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+        var innerAsked = false
+        var method: SignInMethod?
+
+        await model.signInWithPasskey { _ in
+            method = model.signingInWith
+            await model.signInWithPasskey { _ in
+                innerAsked = true
+                throw TestError()
+            }
+            throw TestError()
+        }
+
+        #expect(method == .passkey)
+        #expect(!innerAsked)
+    }
+
     @Test func aSignInShowsItIsWorkingAndAnOldErrorCanBeCleared() async {
         let model = AuthModel(backend: FakeAuthBackend())
         var busyWhileAsking = false
@@ -291,6 +309,7 @@ extension AuthModelTests {
 
         #expect(busyWhileAsking)
         #expect(!model.isSigningIn)
+        #expect(model.signingInWith == nil)
         #expect(model.signInError != nil)
         model.dismissSignInError()
         #expect(model.signInError == nil)

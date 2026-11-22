@@ -21,9 +21,10 @@ public final class SupabaseSessionBackend: SessionBackend {
             return .signedOut
         }
 
-        var userID: UUID? = try await client.rpc(SupabaseSchema.RPC.currentAppUserID).execute().value
+        // Claiming first links an older web account found only by its email, so the server's functions find it too.
+        var userID: UUID? = try await client.rpc(SupabaseSchema.RPC.claimAccountByEmail).execute().value
         if userID == nil {
-            userID = try await client.rpc(SupabaseSchema.RPC.claimAccountByEmail).execute().value
+            userID = try await client.rpc(SupabaseSchema.RPC.currentAppUserID).execute().value
         }
         guard let userID else { return .needsAccount }
 
@@ -37,7 +38,8 @@ public final class SupabaseSessionBackend: SessionBackend {
         return .account(user)
     }
 
+    /// Ends this device's session only, leaving the member signed in on the web and their other devices.
     public func signOut() async throws {
-        try await client.auth.signOut()
+        try await client.auth.signOut(scope: .local)
     }
 }

@@ -33,6 +33,7 @@ struct LinkOrCreateView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
+        .onChange(of: path) { model.dismissError() }
     }
 
     @ViewBuilder

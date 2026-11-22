@@ -75,6 +75,11 @@ nonisolated struct PasskeyRegistrationOptionsResponse: Decodable {
     struct Options: Decodable {
         let challenge: String
         let user: PasskeyUserEntity
+        let excludeCredentials: [ExcludedCredential]?
+    }
+
+    struct ExcludedCredential: Decodable {
+        let id: String
     }
 
     let options: Options

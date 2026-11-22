@@ -1,8 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ has no season %lld, episode %lld." : {},
     "%@, season %lld, episode %lld" : {},
-    "S%lld E%lld" : {}
+    "Couldn't save that: %@" : {},
+    "Marked %@ S%lld E%lld watched. Next up is S%lld E%lld." : {},
+    "Marked %@ S%lld E%lld watched. You're caught up." : {},
+    "Marked %@ season %lld, episode %lld watched. Next up is season %lld, episode %lld." : {},
+    "Marked %@ season %lld, episode %lld watched. You're caught up." : {},
+    "Nothing's waiting. You're all caught up." : {},
+    "Open TV Box and sign in first." : {},
+    "S%lld E%lld" : {},
+    "There's no episode of %@ out and waiting." : {},
+    "Up next: %@." : {}
   },
   "version" : "1.0"
 }

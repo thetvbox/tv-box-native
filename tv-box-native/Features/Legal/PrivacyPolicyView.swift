@@ -100,6 +100,13 @@ struct PrivacyPolicyView: View {
                 "Apple",
                 "is involved only if you choose to sign in with Sign in with Apple or a passkey, through Apple's standard sign-in flow."
             )
+            bullet(
+                "GitHub",
+                """
+                    receives a problem report only when you send one from Settings: what you wrote, your username, \
+                    the screen you were on, and your app version and device, filed as an issue the app's developer reads.
+                    """
+            )
             Text("We don't share your data with advertisers, data brokers, or anyone outside of running the app itself.")
                 .padding(.top, Metrics.spacingTiny)
         }

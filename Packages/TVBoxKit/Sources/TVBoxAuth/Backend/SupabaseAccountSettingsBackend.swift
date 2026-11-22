@@ -19,7 +19,13 @@ public final class SupabaseAccountSettingsBackend: AccountSettingsBackend {
               let userID = Data(base64URLEncoded: response.options.user.id) else {
             throw BackendError.server(String(localized: "The passkey challenge was malformed. Try again.", bundle: .module))
         }
-        return PasskeyRegistrationChallenge(challenge: challenge, userID: userID, userName: response.options.user.name)
+        let excluded = (response.options.excludeCredentials ?? []).compactMap { Data(base64URLEncoded: $0.id) }
+        return PasskeyRegistrationChallenge(
+            challenge: challenge,
+            userID: userID,
+            userName: response.options.user.name,
+            excludedCredentialIDs: excluded
+        )
     }
 
     public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {

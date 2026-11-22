@@ -7,6 +7,7 @@ import TVBoxDesignSystem
 struct ProblemReportSheet: View {
     @State private var model: ProblemReportModel
     @FocusState private var focus: Field?
+    @State private var confirmingDiscard = false
     @Environment(\.dismiss) private var dismiss
 
     init(user: AppUser, backend: any ProblemReportBackend) {
@@ -31,8 +32,12 @@ struct ProblemReportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .errorAlert("Couldn't Send", message: model.errorMessage, dismiss: model.dismissError)
+            .confirmationDialog("Discard This Report?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("Discard Report", role: .destructive) { dismiss() }
+                    .accessibilityIdentifier(AccessibilityID.Settings.reportDiscard)
+            }
         }
-        .interactiveDismissDisabled(model.isSending || (model.filedIssue == nil && !model.details.isEmpty))
+        .interactiveDismissDisabled(model.isSending || hasDraft)
         .sensoryFeedback(.success, trigger: model.filedIssue) { _, issue in issue != nil }
         .accessibilityIdentifier(AccessibilityID.Settings.reportSheet)
     }
@@ -74,7 +79,11 @@ struct ProblemReportSheet: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if model.filedIssue == nil {
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) { dismiss() }
+                Button(role: .cancel) {
+                    if hasDraft { confirmingDiscard = true } else { dismiss() }
+                }
+                .disabled(model.isSending)
+                .accessibilityIdentifier(AccessibilityID.Settings.reportCancel)
             }
             ToolbarItem(placement: .confirmationAction) {
                 if model.isSending {
@@ -93,6 +102,12 @@ struct ProblemReportSheet: View {
                 Button(role: .confirm) { dismiss() }
             }
         }
+    }
+
+    /// Words typed into either field and not sent yet, which closing the sheet would lose.
+    private var hasDraft: Bool {
+        guard model.filedIssue == nil else { return false }
+        return [model.title, model.details].contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     private enum Field {

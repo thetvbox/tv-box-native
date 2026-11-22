@@ -155,8 +155,14 @@ struct SettingsView: View {
         } header: {
             SectionTitle("Privacy")
         } footer: {
-            Text("TV Box asks for it each time you open the app, and hides your shows in the app switcher.")
-                .foregroundStyle(Palette.secondaryText)
+            Group {
+                if environment.appLock.isAvailable {
+                    Text("TV Box asks for it each time you open the app, and hides your shows in the app switcher.")
+                } else {
+                    Text("Set a passcode for this iPhone in the Settings app to lock TV Box.")
+                }
+            }
+            .foregroundStyle(Palette.secondaryText)
         }
     }
 

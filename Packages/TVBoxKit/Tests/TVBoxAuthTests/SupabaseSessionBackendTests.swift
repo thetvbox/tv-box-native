@@ -25,7 +25,11 @@ struct SupabaseSessionBackendTests {
 
     @Test func aLinkedSessionResolvesToItsAccount() async throws {
         let backend = try await signedInBackend { request in
-            request.path == currentUserRPC ? .json(StubJSON.userIDValue()) : .json(StubJSON.appUser())
+            switch request.path {
+            case claimRPC: .json("null")
+            case currentUserRPC: .json(StubJSON.userIDValue())
+            default: .json(StubJSON.appUser())
+            }
         }
         guard case .account(let user) = try await backend.resolveAccount() else {
             Issue.record("Expected an account")
@@ -35,19 +39,20 @@ struct SupabaseSessionBackendTests {
         #expect(user.id == StubJSON.userID)
     }
 
-    @Test func anUnlinkedSessionClaimsTheAccountMatchingItsEmail() async throws {
-        let backend = try await signedInBackend { request in
+    @Test func anUnlinkedSessionClaimsTheAccountMatchingItsEmailFirst() async throws {
+        let (server, client) = try await StubServer.signedIn { request in
             switch request.path {
             case currentUserRPC: .json("null")
             case claimRPC: .json(StubJSON.userIDValue())
             default: .json(StubJSON.appUser())
             }
         }
-        guard case .account(let user) = try await backend.resolveAccount() else {
+        guard case .account(let user) = try await SupabaseSessionBackend(client: client).resolveAccount() else {
             Issue.record("Expected a claimed account")
             return
         }
         #expect(user.id == StubJSON.userID)
+        #expect(!server.requests.contains { $0.path == currentUserRPC })
     }
 
     @Test func aSessionWithNoMatchingAccountNeedsOne() async throws {
@@ -64,5 +69,6 @@ struct SupabaseSessionBackendTests {
         let (server, client) = try await StubServer.signedIn { _ in .empty(status: 204) }
         try await SupabaseSessionBackend(client: client).signOut()
         #expect(server.requests.last?.path == "/auth/v1/logout")
+        #expect(server.requests.last?.query.contains("scope=local") == true)
     }
 }

@@ -133,6 +133,8 @@ struct AccountSetupModelTests {
 
         #expect(model.errorMessage == AuthBackendError.emailAlreadyRegistered.errorDescription)
         #expect(counter.calls == 0)
+        model.dismissError()
+        #expect(model.errorMessage == nil)
     }
 
     @Test func linkFlowSendsCodeThenLinksAndCompletes() async {

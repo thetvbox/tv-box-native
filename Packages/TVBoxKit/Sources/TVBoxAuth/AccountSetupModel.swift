@@ -87,6 +87,11 @@ public final class AccountSetupModel {
         if linked { await onCompleted() }
     }
 
+    /// Clears an error left by another form, so each one opens clean.
+    public func dismissError() {
+        errorMessage = nil
+    }
+
     /// Runs a backend action while tracking busy state and errors.
     private func perform(_ action: () async throws -> Bool) async -> Bool {
         isBusy = true

@@ -25,10 +25,9 @@ struct CodeEntryForm: View {
                     .font(.title2.monospacedDigit().weight(.semibold))
                     .multilineTextAlignment(.center)
                     .focused($focused)
-                    .disabled(isBusy)
                     .accessibilityIdentifier(AccessibilityID.Form.codeField)
                     .onChange(of: code) { _, newValue in submitIfComplete(newValue) }
-                    // Digits typed while the email sends go in once it's sent; a wrong code puts the cursor back.
+                    // The field stays editable while busy so the keyboard stays up; digits typed meanwhile go in once it's done.
                     .onChange(of: isBusy) { _, busy in
                         guard !busy else { return }
                         focused = true

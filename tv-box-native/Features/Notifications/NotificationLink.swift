@@ -9,7 +9,7 @@ enum NotificationLink: Equatable {
     /// Read from a push's payload, which names the show by ID and the person by username.
     init?(payload: NotificationPayload) {
         if let showID = payload.showID {
-            self = .show(ShowRoute(id: showID, name: "", posterPath: payload.posterPath))
+            self = .show(ShowRoute(id: showID, name: payload.showName ?? "", posterPath: payload.posterPath))
         } else if let actor = payload.actor, !actor.isEmpty {
             self = .member(username: actor)
         } else {

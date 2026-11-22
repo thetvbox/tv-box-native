@@ -11,8 +11,11 @@
     "Removed from Watchlist" : {},
     "Rewatch deleted" : {},
     "Rewatch logged" : {},
+    "Some of this show didn't load." : {},
+    "Someone" : {},
     "That didn't save. Try again." : {},
-    "Unmarked %lld episodes" : {}
+    "Unmarked %lld episodes" : {},
+    "Unmarked S%lld, E%lld" : {}
   },
   "version" : "1.0"
 }

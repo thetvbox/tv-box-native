@@ -23,6 +23,7 @@ struct NotificationRow: View {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(spokenSummary)
                 Text(notification.createdAt.formatted(.relative(presentation: .named)))
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
@@ -54,8 +55,15 @@ struct NotificationRow: View {
             return "**@\(actor)** rated \(show) · \(stars)★"
         case .showFinished:
             guard let episodes = notification.episodeCount, episodes > 0 else { return "**@\(actor)** finished \(show)" }
-            return "**@\(actor)** finished \(show) · \(episodes) episodes"
+            return "**@\(actor)** finished \(show) · ^[\(episodes) episode](inflect: true)"
         }
+    }
+
+    /// The summary as VoiceOver should say it, with the rating in words rather than a star glyph.
+    private var spokenSummary: Text {
+        guard notification.kind == .showRated, let rating = notification.rating else { return Text(summary) }
+        let stars = rating.formatted(.number.precision(.fractionLength(0...NotificationsViewConstants.ratingFractionDigits)))
+        return Text("@\(notification.actorUsername) rated \(notification.showName ?? ""), \(stars) stars")
     }
 }
 

@@ -44,6 +44,10 @@ struct NotificationsListView: View {
                     Text("They're removed on every device, the website included.")
                 }
                 .errorAlert("Couldn't Clear", message: notifications.changeError, dismiss: notifications.dismissChangeError)
+                .background {
+                    Color.clear
+                        .errorAlert("Couldn't Refresh", message: notifications.refreshError, dismiss: notifications.dismissRefreshError)
+                }
                 .peopleDestinations(user: user, data: data)
         }
         .environment(\.peopleStack, stack)

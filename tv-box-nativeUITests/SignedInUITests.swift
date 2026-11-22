@@ -122,7 +122,7 @@ final class SignedInUITests: XCTestCase {
 
         bell.tap()
         XCTAssertTrue(app.element(containing: "@ada started following you").appears(timeout: UITimeout.navigation))
-        XCTAssertTrue(app.element(containing: "@ada rated Severance · 4.5★").exists)
+        XCTAssertTrue(app.element(containing: "@ada rated Severance, 4.5 stars").exists)
 
         app.buttons["Close"].tap()
         XCTAssertTrue(app.bell(labelled: "label == %@", "Notifications").appears(timeout: UITimeout.navigation))

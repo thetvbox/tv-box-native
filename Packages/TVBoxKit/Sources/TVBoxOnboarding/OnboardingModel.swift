@@ -85,8 +85,16 @@ public final class OnboardingModel {
                 stepIndex += 1
             }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.message(for: error)
         }
+    }
+
+    /// Our own messages as they are; a dropped connection or a database error in words a member understands.
+    private static func message(for error: any Error) -> String {
+        if let error = error as? OnboardingError, let message = error.errorDescription { return message }
+        if let error = error as? BackendError, let message = error.errorDescription { return message }
+        if error is URLError { return String(localized: "You're offline. Check your connection and try again.", bundle: .module) }
+        return String(localized: "Couldn't save your profile. Try again.", bundle: .module)
     }
 
     private func saveCurrentStep() async throws {

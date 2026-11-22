@@ -20,9 +20,13 @@ final class SignInUITests: XCTestCase {
         app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.email].exists)
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.SignIn.apple].firstMatch.exists)
         openEmail()
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons[AccessibilityID.Form.emailSubmit].exists)
+        app.buttons[AccessibilityID.SignIn.emailClose].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.staticTexts[AccessibilityID.Form.error].exists)
     }
 
     @MainActor

@@ -44,4 +44,22 @@ final class SupportUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Thanks for Reporting").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: AccessibilityID.Settings.reportLink).firstMatch.exists)
     }
+
+    @MainActor
+    func testClosingAReportWithWordsInItAsksFirst() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+        let report = app.buttons[AccessibilityID.Settings.reportProblem]
+        app.scroll(to: report)
+        report.tap()
+
+        app.textFields[AccessibilityID.Settings.reportTitle].tapAndType("Search froze")
+        app.buttons[AccessibilityID.Settings.reportCancel].tap()
+        let discard = app.buttons.matching(identifier: AccessibilityID.Settings.reportDiscard).firstMatch
+        discard.tapWhenReady()
+
+        let sheet = app.descendants(matching: .any)[AccessibilityID.Settings.reportSheet].firstMatch
+        XCTAssertTrue(sheet.disappears(timeout: UITimeout.element))
+    }
 }

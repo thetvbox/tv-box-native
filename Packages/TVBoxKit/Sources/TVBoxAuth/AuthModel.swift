@@ -10,8 +10,8 @@ import TVBoxOnboarding
 public final class AuthModel {
     public private(set) var phase: AuthPhase = .loading
     public private(set) var signInError: String?
-    /// True while a sign-in is talking to the server, so its button can show it's working.
-    public private(set) var isSigningIn = false
+    /// The way a sign-in is under way, so its own button shows it's working and the others wait.
+    public private(set) var signingInWith: SignInMethod?
 
     private let session: SessionBackend
     private let signIn: SignInBackend
@@ -35,8 +35,11 @@ public final class AuthModel {
         appleSignIn.prepare(request)
     }
 
+    /// True while any sign-in is talking to the server.
+    public var isSigningIn: Bool { signingInWith != nil }
+
     public func handleAppleSignInResult(_ result: Result<AppleCredential, Error>) async {
-        await attemptSignIn {
+        await attemptSignIn(.apple) {
             guard let payload = try appleSignIn.payload(from: result) else { return false }
             try await signIn.signInWithApple(idToken: payload.idToken, rawNonce: payload.rawNonce, fullName: payload.fullName)
             return true
@@ -57,7 +60,7 @@ public final class AuthModel {
     }
 
     public func verifyEmailOTP(email: String, code: String) async {
-        await attemptSignIn {
+        await attemptSignIn(.email) {
             try await signIn.verifyEmailOTP(email: email, code: code)
             return true
         }
@@ -65,7 +68,7 @@ public final class AuthModel {
 
     /// Signs in with a passkey assertion from the supplied authorizer.
     public func signInWithPasskey(authorize: (PasskeyChallenge) async throws -> PasskeyAssertion) async {
-        await attemptSignIn {
+        await attemptSignIn(.passkey) {
             let challenge = try await signIn.beginPasskeySignIn()
             let assertion = try await authorize(challenge)
             try await signIn.completePasskeySignIn(challengeID: challenge.id, assertion: assertion)
@@ -86,7 +89,7 @@ public final class AuthModel {
         } catch {
             return
         }
-        await attemptSignIn {
+        await attemptSignIn(.passkey) {
             try await signIn.completePasskeySignIn(challengeID: challenge.id, assertion: assertion)
             return true
         }
@@ -143,11 +146,12 @@ public final class AuthModel {
         signInError = nil
     }
 
-    /// Runs one sign-in attempt and re-resolves the account on success.
-    private func attemptSignIn(_ attempt: () async throws -> Bool) async {
+    /// Runs one sign-in attempt and re-resolves the account on success; a second tap while one runs is ignored.
+    private func attemptSignIn(_ method: SignInMethod, _ attempt: () async throws -> Bool) async {
+        guard signingInWith == nil else { return }
         signInError = nil
-        isSigningIn = true
-        defer { isSigningIn = false }
+        signingInWith = method
+        defer { signingInWith = nil }
         do {
             guard try await attempt() else { return }
             await resolveAccount()
@@ -157,4 +161,11 @@ public final class AuthModel {
             signInError = AuthErrorMessage.message(for: error)
         }
     }
+}
+
+/// The ways to sign in.
+public enum SignInMethod: Sendable {
+    case apple
+    case passkey
+    case email
 }

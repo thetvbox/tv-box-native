@@ -31,11 +31,14 @@ public nonisolated struct PasskeyRegistrationChallenge: Equatable, Sendable {
     public let challenge: Data
     public let userID: Data
     public let userName: String
+    /// The member's passkeys already saved, so iOS doesn't make a second one in the same keychain.
+    public let excludedCredentialIDs: [Data]
 
-    public init(challenge: Data, userID: Data, userName: String) {
+    public init(challenge: Data, userID: Data, userName: String, excludedCredentialIDs: [Data] = []) {
         self.challenge = challenge
         self.userID = userID
         self.userName = userName
+        self.excludedCredentialIDs = excludedCredentialIDs
     }
 }
 

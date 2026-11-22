@@ -6,6 +6,8 @@ enum AccessibilityID {
         static let passkey = "sign-in.passkey"
         static let email = "sign-in.email"
         static let privacyPolicy = "sign-in.privacy-policy"
+        static let apple = "sign-in.apple"
+        static let emailClose = "sign-in.email-close"
     }
 
     enum Form {
@@ -259,6 +261,8 @@ enum AccessibilityID {
         static let reportTitle = "settings.report.title"
         static let reportDetails = "settings.report.details"
         static let reportSend = "settings.report.send"
+        static let reportDiscard = "settings.report.discard"
+        static let reportCancel = "settings.report.cancel"
         static let reportLink = "settings.report.link"
     }
 

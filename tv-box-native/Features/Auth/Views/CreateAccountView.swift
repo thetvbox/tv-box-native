@@ -54,7 +54,13 @@ struct CreateAccountView: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: model.availability)
+        .sensoryFeedback(trigger: model.availability) { _, new in
+            switch new {
+            case .available: .success
+            case .taken: .warning
+            default: nil
+            }
+        }
         .onAppear { field = .username }
     }
 
