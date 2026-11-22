@@ -93,6 +93,17 @@ jobs:
       - name: UI tests, shard ${{ matrix.shard }} of ${{ env.UI_SHARDS }}
         run: UI_SHARD="${{ matrix.shard }}/${{ env.UI_SHARDS }}" ./scripts/verify.sh ui
 
+      # Each shard covers only part of the app, so the coverage gate runs once all of them have finished.
+      - name: Merge this shard's UI coverage
+        run: xcrun llvm-profdata merge -sparse "$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata -o "ui-${{ matrix.shard }}.profdata"
+
+      - name: Keep this shard's UI coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-coverage-${{ matrix.shard }}
+          path: ui-${{ matrix.shard }}.profdata
+          retention-days: 1
+
       - name: Export UI test screenshots
         if: failure()
         run: ./scripts/verify.sh attachments || true
@@ -118,6 +129,43 @@ jobs:
           path: .verify/attachments
           if-no-files-found: ignore
           retention-days: 7
+
+  ui-coverage:
+    needs: ui
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Fetch the built app and tests
+        uses: actions/download-artifact@v8
+        with:
+          name: ui-build
+
+      - name: Unpack the built app and tests
+        run: mkdir -p "$BUILD_DIR/derived/Build" && tar -xzf ui-build.tgz -C "$BUILD_DIR/derived/Build"
+
+      - name: Fetch every shard's UI coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ui-coverage-*
+          merge-multiple: true
+          path: ui-coverage
+
+      # Laid out the way a local run leaves them, so the same uicoverage step checks the merged profile.
+      - name: Check the UI coverage minimum across every shard
+        run: |
+          for profile in ui-coverage/*.profdata; do
+            shard="$(basename "$profile" .profdata)"
+            mkdir -p "$BUILD_DIR/share-$shard/Build/ProfileData/ci"
+            mv "$profile" "$BUILD_DIR/share-$shard/Build/ProfileData/ci/Coverage.profdata"
+          done
+          ./scripts/verify.sh uicoverage
 
   backend:
     runs-on: ubuntu-latest
