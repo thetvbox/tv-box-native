@@ -99,6 +99,8 @@ struct HistorySection: View {
             Text("No finished shows match those filters.")
         } actions: {
             Button("Clear Filters") { filter = HistoryFilter() }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier(AccessibilityID.Profile.clearFilters)
         }
     }
 

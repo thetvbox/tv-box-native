@@ -58,7 +58,7 @@ struct NotificationsListView: View {
     private var content: some View {
         if let message = notifications.errorMessage {
             ContentUnavailableView {
-                Label("Couldn't load notifications", systemImage: AppSymbols.warning)
+                Label("Couldn't Load Notifications", systemImage: AppSymbols.warning)
             } description: {
                 Text(message)
             } actions: {

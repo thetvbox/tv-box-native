@@ -22,6 +22,13 @@ struct HistoryFilterSheet: View {
                 choices("Status", facets.statuses, \.statuses) { Text($0) }
                 if model.detailsPhase == .loading {
                     Section { ProgressView("Reading your shows…") }
+                } else if model.detailsPhase == .failed {
+                    Section {
+                        Label("Some shows didn't load, so these filters may leave them out.", systemImage: AppSymbols.warning)
+                            .foregroundStyle(Palette.secondaryText)
+                        Button("Try Again") { Task { await model.loadDetails() } }
+                            .accessibilityIdentifier(AccessibilityID.Profile.retryDetails)
+                    }
                 }
             }
             .navigationTitle("Filters")
@@ -30,9 +37,12 @@ struct HistoryFilterSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Clear") { filter = HistoryFilter() }
                         .disabled(!filter.isActive)
+                        .accessibilityLabel(Text("Clear Filters"))
+                        .accessibilityIdentifier(AccessibilityID.Profile.filterClear)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) { dismiss() }
+                        .accessibilityIdentifier(AccessibilityID.Profile.filterDone)
                 }
             }
             .task { await model.loadDetails() }

@@ -63,6 +63,21 @@ public final class ListDetailModel {
         }
     }
 
+    /// Reads the list and its shows again in place, keeping what's shown if the read fails; a first load runs as usual.
+    public func refresh() async {
+        guard phase == .loaded, list != nil else { return await load() }
+        do {
+            guard let found = try await backend.fetchList(id: listID), found.userID == ownerID else {
+                list = nil
+                return
+            }
+            list = found
+            await store.load()
+        } catch {
+            return
+        }
+    }
+
     /// Takes a show off the list, with an undo.
     public func remove(_ item: ShowListItem) async {
         guard isOwner, let list else { return }

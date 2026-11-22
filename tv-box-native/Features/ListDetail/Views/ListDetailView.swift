@@ -20,8 +20,13 @@ struct ListDetailView: View {
             .accessibilityIdentifier(AccessibilityID.ListDetail.screen)
             .toolbar { toolbar }
             .task {
-                if model == nil { model = data.members.listDetail(route, viewer: user.id) }
-                await model?.load()
+                if let model {
+                    await model.refresh()
+                } else {
+                    let fresh = data.members.listDetail(route, viewer: user.id)
+                    model = fresh
+                    await fresh.load()
+                }
             }
             .confirmationDialog(
                 Text("Delete \(model?.list?.name ?? route.name)?"),
@@ -77,6 +82,7 @@ struct ListDetailView: View {
             .padding(.horizontal, Metrics.spacingMedium)
             .padding(.bottom, Metrics.spacingLarge)
         }
+        .refreshable { await model.refresh() }
     }
 
     private func tile(_ item: ShowListItem, model: ListDetailModel) -> some View {
@@ -116,7 +122,7 @@ struct ListDetailView: View {
     }
 
     private var shareLink: URL? {
-        URL(string: ProfileViewConstants.profileLinkBase + route.owner.username + ListDetailViewConstants.listsPath + route.id.uuidString)
+        WebLink.list(route.id, owner: route.owner.username)
     }
 
     /// Deletes the list and goes back to the owner's profile, which already shows its Lists.

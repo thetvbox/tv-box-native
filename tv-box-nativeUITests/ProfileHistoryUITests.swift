@@ -28,8 +28,8 @@ final class ProfileHistoryUITests: XCTestCase {
         XCTAssertTrue(sciFi.waitForValue("0"))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Clear Filters"].appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Profile.filterDone].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.clearFilters].appears(timeout: UITimeout.element))
     }
 
     @MainActor

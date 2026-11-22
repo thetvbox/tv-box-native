@@ -85,10 +85,11 @@ struct ProfileView: View {
             .accessibilityIdentifier(AccessibilityID.Profile.members)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if let link = URL(string: ProfileViewConstants.profileLinkBase + user.username) {
+            if let link = WebLink.profile(user.username) {
                 ShareLink(item: link, subject: Text(PersonName(user).full)) {
                     Label("Share Profile", systemImage: ProfileViewConstants.Symbol.share)
                 }
+                .accessibilityIdentifier(AccessibilityID.Profile.share)
             }
             Button("Settings", systemImage: ShellViewConstants.Symbol.settings) {
                 routes.showingSettings = true

@@ -31,6 +31,18 @@ struct MembersModelTests {
         #expect(sections.first?.id == "A")
     }
 
+    @Test func membersFileUnderTheNameTheirRowShows() async {
+        let amy = DataFixtures.member(username: "zed", displayName: "Amy")
+        backend.members = [ben, amy, ada]
+        let (model, _) = makeModel()
+
+        await model.load()
+
+        let sections = model.sections(matching: "")
+        #expect(sections.map(\.letter) == ["A", "B"])
+        #expect(sections.first?.members.map(\.username) == ["ada", "zed"])
+    }
+
     @Test func searchMatchesUsernamesAndNames() async {
         backend.members = [ada, ben, anna]
         let (model, _) = makeModel()

@@ -13,7 +13,6 @@ enum ProfileViewConstants {
     static let rowPosterWidth: CGFloat = 44
     static let collageWidth: CGFloat = 56
     static let shelfPosterWidth: CGFloat = 72
-    static let profileLinkBase = "https://thetvbox.github.io/#/u/"
     static let lowestMinimumRating = 3.0
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
@@ -34,5 +33,6 @@ enum ProfileViewConstants {
         static let episodes = "play.rectangle.on.rectangle"
         static let hours = "clock"
         static let share = "square.and.arrow.up"
+        static let clearSelection = "xmark.circle.fill"
     }
 }

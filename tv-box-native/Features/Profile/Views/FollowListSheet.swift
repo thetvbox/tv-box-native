@@ -12,6 +12,8 @@ struct FollowListSheet: View {
     let user: AppUser
     let data: DataServices
     @State private var path = SheetPath()
+    /// Everyone listed since the sheet opened, so unfollowing someone here leaves their row to follow them back.
+    @State private var shown: [UUID] = []
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -27,6 +29,9 @@ struct FollowListSheet: View {
                 }
                 .peopleDestinations(user: user, data: data)
                 .task { await members.load() }
+                .onChange(of: people.map(\.id), initial: true) { _, ids in
+                    shown += ids.filter { !shown.contains($0) }
+                }
                 .undoToast(data.members.library(for: user.id).undo)
                 .followSaveErrorAlert(members)
         }
@@ -35,9 +40,13 @@ struct FollowListSheet: View {
     }
 
     @ViewBuilder private var content: some View {
-        if members.phase != .loaded {
+        if members.phase == .failed {
+            LoadFailureView(title: "Couldn't Load Members", message: members.loadError, retryID: AccessibilityID.Profile.retryFollowList) {
+                await members.load()
+            }
+        } else if members.phase != .loaded {
             LoadingIndicator()
-        } else if people.isEmpty {
+        } else if listed.isEmpty {
             ContentUnavailableView(
                 list == .followers ? "No Followers Yet" : "Not Following Anyone",
                 systemImage: PeopleViewConstants.Symbol.members,
@@ -46,11 +55,18 @@ struct FollowListSheet: View {
                     : Text("Follow people from Members to see what they watch.")
             )
         } else {
-            List(people) { member in
+            List(listed) { member in
                 MemberRow(member: member, model: members)
                     .solidListRow()
             }
         }
+    }
+}
+
+extension FollowListSheet {
+    /// Everyone listed since the sheet opened, in the order they first appeared.
+    fileprivate var listed: [Member] {
+        shown.isEmpty ? people : members.people(shown)
     }
 }
 

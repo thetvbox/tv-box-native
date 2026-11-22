@@ -15,7 +15,7 @@ struct RatingChart: View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             header
             // Only ratings in use get a bar; the fixed scale keeps each one over its star.
-            Chart(distribution.buckets.filter { !$0.shows.isEmpty }) { bucket in
+            Chart(filled) { bucket in
                 bar(bucket)
             }
             .chartXScale(domain: domain)
@@ -31,6 +31,11 @@ struct RatingChart: View {
             .chartYAxis(.hidden)
             .chartXSelection(value: $selection)
             .frame(height: ProfileViewConstants.chartHeight)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Ratings"))
+            .accessibilityValue(spokenReading)
+            .accessibilityHint(Text("Swipe up or down to pick a rating and list its shows."))
+            .accessibilityAdjustableAction(step)
             .accessibilityIdentifier(AccessibilityID.Profile.ratings)
             if let bucket = selected, !bucket.shows.isEmpty {
                 shelf(bucket)
@@ -51,10 +56,14 @@ struct RatingChart: View {
                 title
                 Spacer()
                 reading
+                clearButton
             }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 title
-                reading
+                HStack(alignment: .firstTextBaseline) {
+                    reading
+                    clearButton
+                }
             }
         }
     }
@@ -65,15 +74,47 @@ struct RatingChart: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder private var reading: some View {
+    private var reading: some View {
+        spokenReading
+            .font(.subheadline.weight(.semibold))
+            .contentTransition(.numericText())
+    }
+
+    private var spokenReading: Text {
         if let bucket = selected {
-            Text("^[\(bucket.shows.count) show](inflect: true) at \(bucket.rating, format: .number) stars")
-                .font(.subheadline.weight(.semibold))
-                .contentTransition(.numericText())
-        } else if let average = distribution.average {
-            Text("\(average, format: .number.precision(.fractionLength(1))) average")
-                .font(.subheadline.weight(.semibold))
+            return Text("^[\(bucket.shows.count) show](inflect: true) at \(bucket.rating, format: .number) stars")
         }
+        guard let average = distribution.average else { return Text(verbatim: "") }
+        return Text("\(average, format: .number.precision(.fractionLength(1))) average")
+    }
+
+    /// Lets go of the picked rating, bringing back the average and every bar.
+    @ViewBuilder private var clearButton: some View {
+        if pinned != nil {
+            Button("Clear Selection", systemImage: ProfileViewConstants.Symbol.clearSelection) {
+                selection = nil
+                pinned = nil
+            }
+            .labelStyle(.iconOnly)
+            .foregroundStyle(Palette.secondaryText)
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier(AccessibilityID.Profile.clearRating)
+        }
+    }
+
+    /// VoiceOver's swipe up or down moves through the ratings in use.
+    private func step(_ direction: AccessibilityAdjustmentDirection) {
+        let ratings = filled.map(\.rating)
+        guard !ratings.isEmpty else { return }
+        let current = selected.flatMap { ratings.firstIndex(of: $0.rating) }
+        let next: Int
+        switch (direction, current) {
+        case (.increment, let index?): next = min(index + 1, ratings.count - 1)
+        case (.decrement, let index?): next = max(index - 1, 0)
+        case (.decrement, nil): next = ratings.count - 1
+        default: next = 0
+        }
+        pinned = ratings[next]
     }
 
     /// One rating's bar, spanning part of its half-star step; a width ratio only works on a category axis, and stars are numbers here.
@@ -110,10 +151,15 @@ struct RatingChart: View {
         .scrollIndicators(.hidden)
     }
 
-    /// The bucket nearest where the finger is, or last was, on the chart.
+    /// The ratings that hold at least one show.
+    private var filled: [RatingBucket] {
+        distribution.buckets.filter { !$0.shows.isEmpty }
+    }
+
+    /// The rating with shows nearest where the finger is, or last was, on the chart.
     private var selected: RatingBucket? {
         guard let point = selection ?? pinned else { return nil }
-        return distribution.buckets.min { abs($0.rating - point) < abs($1.rating - point) }
+        return filled.min { abs($0.rating - point) < abs($1.rating - point) }
     }
 
     private var domain: ClosedRange<Double> {

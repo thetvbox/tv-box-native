@@ -80,7 +80,7 @@ public final class MembersModel {
         follows.followsYou(member.id)
     }
 
-    /// Members whose username or name contains the search, grouped by first letter, the member first in their own letter.
+    /// Members whose username or name contains the search, grouped and sorted by the name each row shows, like Contacts.
     public func sections(matching query: String) -> [MemberSection] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let matching = members.filter { member in
@@ -89,7 +89,7 @@ public final class MembersModel {
         let grouped = Dictionary(grouping: matching) { Self.letter(for: $0) }
         return grouped.keys.sorted(by: Self.sectionOrder).map { letter in
             MemberSection(letter: letter, members: (grouped[letter] ?? []).sorted {
-                $0.username.localizedStandardCompare($1.username) == .orderedAscending
+                $0.nameForDisplay.localizedStandardCompare($1.nameForDisplay) == .orderedAscending
             })
         }
     }
@@ -133,7 +133,7 @@ public final class MembersModel {
     }
 
     private static func letter(for member: Member) -> String {
-        guard let first = member.username.first, first.isLetter else { return SocialConstants.otherSection }
+        guard let first = member.nameForDisplay.first, first.isLetter else { return SocialConstants.otherSection }
         return String(first).uppercased()
     }
 

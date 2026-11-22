@@ -43,6 +43,31 @@ struct ListDetailModelTests {
         #expect(!model.isMissing)
     }
 
+    @Test func refreshingPicksUpShowsAddedElsewhereAndKeepsThemWhenAReadFails() async {
+        let lists = backend()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+
+        lists.items.append(DataFixtures.listItem(list: list.id, show: 3, name: "Dark"))
+        await model.refresh()
+        #expect(model.items.count == 3)
+
+        lists.failure = URLError(.notConnectedToInternet)
+        await model.refresh()
+        #expect(model.phase == .loaded)
+        #expect(model.items.count == 3)
+        #expect(model.loadError == nil)
+    }
+
+    @Test func refreshingBeforeALoadLoads() async {
+        let (model, _) = makeModel(backend: backend())
+
+        await model.refresh()
+
+        #expect(model.phase == .loaded)
+        #expect(model.items.count == 2)
+    }
+
     @Test func aListThatIsNotThatMembersIsTreatedAsMissing() async {
         let (model, _) = makeModel(backend: backend(), ownerID: ada)
         await model.load()

@@ -23,7 +23,7 @@ struct MemberProfileView: View {
             .accessibilityIdentifier(AccessibilityID.MemberProfile.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if let link = URL(string: ProfileViewConstants.profileLinkBase + route.username) {
+                    if let link = WebLink.profile(route.username) {
                         ShareLink(item: link, subject: Text(verbatim: "@\(route.username)")) {
                             Label("Share Profile", systemImage: ProfileViewConstants.Symbol.share)
                         }
@@ -35,6 +35,9 @@ struct MemberProfileView: View {
             .sheet(item: $followList) { list in
                 FollowListSheet(list: list, people: people(in: list), members: directory, user: user, data: data)
             }
+            .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
+            .background { Color.clear.followSaveErrorAlert(directory) }
+            .undoToast(data.members.library(for: user.id).undo)
     }
 
     private var directory: MembersModel {

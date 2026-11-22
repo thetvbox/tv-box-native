@@ -203,20 +203,6 @@ enum AccessibilityID {
         static let button = "undo.button"
     }
 
-    enum Profile {
-        static let screen = "profile.screen"
-        static let settings = "profile.settings"
-        static let members = "profile.members"
-        static let followers = "profile.followers"
-        static let following = "profile.following"
-        static let sections = "profile.sections"
-        static let ratings = "profile.ratings"
-        static let newList = "profile.new-list"
-        static let historyOrder = "profile.history-order"
-        static let historyFilter = "profile.history-filter"
-        static let retry = "profile.retry"
-    }
-
     enum Recap {
         static let open = "recap.open"
         static let screen = "recap.screen"

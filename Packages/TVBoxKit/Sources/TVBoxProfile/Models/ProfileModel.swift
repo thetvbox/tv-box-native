@@ -17,6 +17,7 @@ public final class ProfileModel {
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
+    @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
@@ -37,13 +38,17 @@ public final class ProfileModel {
         RatingDistribution(ratings: library.ratings.rows)
     }
 
-    /// Shows the member is done with: finished, or rated without tracking episodes.
+    /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
     public var history: [ShowActivity] {
-        ShowActivityFilters.watchHistory(ShowActivitySummary.summarize(
+        let revisions = [library.ratings.revision, library.watched.revision, library.started.revision]
+        if let cached = historyCache, cached.revisions == revisions { return cached.shows }
+        let shows = ShowActivityFilters.watchHistory(ShowActivitySummary.summarize(
             ratings: library.ratings.rows,
             summaries: library.watched.summaries,
             started: library.started.rows
         ))
+        historyCache = (revisions, shows)
+        return shows
     }
 
     /// The latest year with dated activity, which Year in Review opens on; nil before anything dated is tracked.
@@ -142,13 +147,14 @@ public final class ProfileModel {
         platformNames.merge(found.names) { _, new in new }
     }
 
-    /// Reads TMDB's details of the finished shows once, for the genre, decade, country, language, and status filters.
+    /// Reads TMDB's details of the finished shows once, for the history filters; fails when any couldn't be read.
     public func loadDetails() async {
         guard detailsPhase.needsLoad else { return }
         detailsPhase = .loading
         let ids = history.map(\.showID).filter { details[$0] == nil }
-        details.merge(await services.catalog.showDetails(ids: ids)) { _, new in new }
-        detailsPhase = .loaded
+        let read = await services.catalog.readDetails(ids: ids)
+        details.merge(read.details) { _, new in new }
+        detailsPhase = read.failed.isEmpty ? .loaded : .failed
     }
 
     public func dismissSaveError() {

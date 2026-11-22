@@ -26,6 +26,7 @@ final class ProfileUITests: XCTestCase {
         app.scroll(to: chart)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(app.element(containing: " show at ").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.clearRating].exists)
         let poster = app.buttons.matching(NSPredicate(format: "label IN %@", ["Andor", "Severance"])).firstMatch
         XCTAssertTrue(poster.appears(timeout: UITimeout.element))
         poster.tap()
@@ -93,9 +94,9 @@ final class ProfileUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
-        app.buttons["Done"].tap()
+        app.buttons[AccessibilityID.Profile.filterDone].tap()
 
-        let clear = app.buttons["Clear Filters"]
+        let clear = app.buttons[AccessibilityID.Profile.clearFilters]
         app.scroll(to: clear)
         clear.tap()
         app.scroll(to: row(app, startingWith: "Andor"))

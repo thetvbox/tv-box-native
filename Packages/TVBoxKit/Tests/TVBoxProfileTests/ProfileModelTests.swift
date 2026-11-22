@@ -135,6 +135,20 @@ struct ProfileModelTests {
         #expect(model.detailsPhase == .idle)
     }
 
+    @Test func detailsThatFailToLoadCanBeTriedAgain() async {
+        seed()
+        let model = makeModel()
+        await model.load()
+        tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
+
+        await model.loadDetails()
+        #expect(model.detailsPhase == .failed)
+
+        tmdb.configure { $0.thrown = nil }
+        await model.loadDetails()
+        #expect(model.detailsPhase == .loaded)
+    }
+
     @Test func theWatchlistAndDroppedCanBeTrimmedWithAnUndo() async {
         seed()
         let model = makeModel()

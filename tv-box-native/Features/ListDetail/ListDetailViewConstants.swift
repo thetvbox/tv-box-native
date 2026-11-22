@@ -1,10 +1,9 @@
 import Foundation
 
-/// Sizes, link paths, and SF Symbols of List Detail.
+/// Sizes and SF Symbols of List Detail.
 enum ListDetailViewConstants {
     static let collageWidth: CGFloat = 180
     static let collageShadow: CGFloat = 16
-    static let listsPath = "/lists/"
     static let zoomPrefix = "list-"
 
     enum Symbol {

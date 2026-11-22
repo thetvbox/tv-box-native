@@ -14,6 +14,7 @@ struct MembersView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Name or username"))
             .accessibilityIdentifier(AccessibilityID.Members.screen)
             .task { await model.load() }
+            .followSaveErrorAlert(model)
     }
 
     private var content: some View {
