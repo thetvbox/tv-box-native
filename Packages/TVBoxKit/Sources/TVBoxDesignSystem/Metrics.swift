@@ -17,7 +17,7 @@ public enum Metrics {
     public static let spacingBullet: CGFloat = 6
 
     public static let chipHeight: CGFloat = 34
-    public static let chipHorizontalPadding: CGFloat = 14
+    public static let chipHorizontalPadding: CGFloat = 12
     public static let badgeHorizontalPadding: CGFloat = 7
     public static let badgeVerticalPadding: CGFloat = 3
     public static let pressedOpacity = 0.6

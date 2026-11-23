@@ -8,6 +8,7 @@ struct UpNextCardView: View {
     let card: UpNextCard
     let zoom: Namespace.ID
     let actions: UpNextActions
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) {
@@ -48,9 +49,12 @@ struct UpNextCardView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            Text("Continue Watching")
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
+            // At accessibility sizes the card's height goes to the name and episode instead.
+            if !typeSize.isAccessibilitySize {
+                Text("Continue Watching")
+                    .font(.caption.weight(.semibold))
+                    .textCase(.uppercase)
+            }
             Text(card.name)
                 .font(.title2.weight(.bold))
                 .lineLimit(HomeViewConstants.nameLineLimit)

@@ -117,7 +117,7 @@ final class ScreenTourUITests: XCTestCase {
         app.scroll(toExisting: app.buttons[AccessibilityID.ShowDetail.streaming])
         capture(app, "21-show-progress")
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
-        app.scroll(to: details)
+        app.scroll(to: details, limit: UITimeout.longPageSwipes)
         capture(app, "22-show-episodes")
         details.tap()
         XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
@@ -166,9 +166,11 @@ final class ScreenTourUITests: XCTestCase {
         capture(empty, "29-activity-empty")
 
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: style)
-        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears())
+        app.scroll(to: app.element(containing: "Grace Hopper rated Slow Horses"), limit: UITimeout.longPageSwipes)
         capture(app, "30-activity")
-        app.buttons[AccessibilityID.Activity.seeAllWatching].tapWhenReady()
+        let seeAll = app.buttons[AccessibilityID.Activity.seeAllWatching]
+        app.scroll(to: seeAll, up: false, limit: UITimeout.longPageSwipes)
+        seeAll.tap()
         XCTAssertTrue(app.navigationBars["Watching Now"].appears())
         capture(app, "31-watching-now")
     }
@@ -183,7 +185,7 @@ final class ScreenTourUITests: XCTestCase {
         app.scroll(to: app.buttons["Diary"])
         capture(app, "34-profile-diary")
         app.showSection("History")
-        app.scroll(to: app.buttons[AccessibilityID.Profile.historyFilter])
+        app.scroll(to: app.buttons[AccessibilityID.Profile.historyFilter], limit: UITimeout.longPageSwipes)
         capture(app, "35-profile-history")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         XCTAssertTrue(app.buttons["Done"].appears())

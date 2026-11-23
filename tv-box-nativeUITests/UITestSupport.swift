@@ -4,6 +4,7 @@ enum UITimeout {
     static let element: TimeInterval = 10
     static let navigation: TimeInterval = 5
     static let swipes = 12
+    static let longPageSwipes = 30
     static let tabBarSwipes = 3
     static let retries = 4
     static let longPress: TimeInterval = 1
@@ -254,9 +255,9 @@ extension XCUIApplication {
     }
 
     @MainActor
-    func scroll(to element: XCUIElement, up: Bool = true) {
+    func scroll(to element: XCUIElement, up: Bool = true, limit: Int = UITimeout.swipes) {
         var swipes = 0
-        while !isUncovered(element), swipes < UITimeout.swipes {
+        while !isUncovered(element), swipes < limit {
             if up { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
             swipes += 1
         }
