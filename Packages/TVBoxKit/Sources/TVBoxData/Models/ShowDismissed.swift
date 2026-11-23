@@ -4,6 +4,7 @@ import Foundation
 public nonisolated struct ShowDismissed: TrackedShowRow {
     public static let tableName = DataSchema.Table.showDismissed
     public static let timestampColumn = DataSchema.Column.dismissedAt
+    public static let nullableColumns: [String] = []
 
     public let id: UUID
     public let userID: UUID

@@ -90,6 +90,19 @@ struct SupabaseShowRowBackendTests {
         #expect(!request.body.contains("created_at"))
     }
 
+    @Test func hidingAShowSendsOnlyColumnsItsTableHas() async throws {
+        let stored = DataFixtures.json([
+            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": 4, "dismissed_at": DataFixtures.defaultDate
+        ])
+        let server = StubServer { _ in .json(stored) }
+        let backend = SupabaseShowRowBackend<ShowDismissed>(client: server.makeClient())
+        _ = try await backend.upsert(ShowDismissed.draft(userID: userID, showID: 4, at: Date(timeIntervalSince1970: 0)))
+
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/show_watching_dismissed")
+        #expect(!request.body.contains("show_poster_path"))
+    }
+
     @Test func deletingTargetsTheUsersRowForTheShow() async throws {
         let (backend, server) = makeBackend { _ in .empty(status: 204) }
         try await backend.delete(userID: userID, showID: 5)
