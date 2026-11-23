@@ -10,7 +10,7 @@ enum ShowDetailViewConstants {
     static let titleRevealOffset: CGFloat = 260
     static let overviewLineLimit = 4
     static let overviewExpandableLength = 220
-    static let episodeOverviewLineLimit = 3
+    static let episodeNameLineLimit = 2
     static let stillWidthUnits: CGFloat = 16
     static let stillHeightUnits: CGFloat = 9
     static let stillAspectRatio = stillWidthUnits / stillHeightUnits
@@ -19,10 +19,8 @@ enum ShowDetailViewConstants {
     static let sheetStillCornerRadius: CGFloat = 22
     static let watchedStillOpacity = 0.6
     static let spoilerBlurRadius: CGFloat = 14
-    static let spoilerTextBlurRadius: CGFloat = 6
     static let placeholderBackdropOpacity = 0.35
     static let groupMonogramSize: CGFloat = 36
-    static let badgeVerticalPadding: CGFloat = 2
     static let logoSize: CGFloat = 44
     static let logoCornerRadius: CGFloat = 10
     static let starSpacing: CGFloat = 6
@@ -49,6 +47,8 @@ enum ShowDetailViewConstants {
         static let watchlistOn = "bookmark.fill"
         static let lists = "text.badge.plus"
         static let more = "ellipsis"
+        static let seasonActions = "ellipsis.circle"
+        static let seasonChooser = "chevron.down"
         static let drop = "xmark.bin"
         static let pickUp = "arrow.uturn.backward.circle"
         static let markAll = "checkmark.circle.badge.plus"

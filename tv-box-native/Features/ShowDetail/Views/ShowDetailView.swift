@@ -96,9 +96,12 @@ struct ShowDetailView: View {
         .padding(.top, Metrics.spacingXSmall)
         .detailRow()
         GenreChips(genres: model.show?.genres ?? [])
+            .listRowInsets(EdgeInsets())
             .detailRow()
+        sectionHeader("Ratings")
         ShowScoresView(model: model)
             .detailRow()
+        sectionHeader("Progress")
         ShowProgressView(model: model) {
             prompt = .allEpisodes
         } onJumpToNextUp: {
@@ -115,13 +118,22 @@ struct ShowDetailView: View {
                     .contextMenu { deleteButton(rewatch) }
             }
         }
+        sectionHeader("Where to Watch")
         StreamingRow(model: model) { showingProviders = true }
             .detailRow()
         if !model.realSeasons.isEmpty {
             SeasonHeader(model: model) { prompt = .season }
+                .padding(.top, Metrics.spacingLarge)
                 .detailRow()
             episodes
         }
+    }
+
+    /// A section's bold title with room above it, so the page reads as titled parts like the TV app's.
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+        SectionHeader(Text(title))
+            .padding(.top, Metrics.spacingLarge)
+            .detailRow()
     }
 
     @ViewBuilder private var overview: some View {

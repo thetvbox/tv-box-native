@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// An episode's wide still with its length on glass, dimmed once watched and blurred while it could spoil.
+/// An episode's wide still, dimmed once watched and blurred while it could spoil.
 struct EpisodeStill: View {
     let episode: TmdbEpisode
     let backdropPath: String?
@@ -23,8 +23,6 @@ struct EpisodeStill: View {
                     .opacity(isWatched ? 1 - ShowDetailViewConstants.watchedStillOpacity : 0)
             }
             .blur(radius: isHidden ? ShowDetailViewConstants.spoilerBlurRadius : 0, opaque: true)
-            .overlay(alignment: .topLeading) { watchedMark }
-            .overlay(alignment: .bottomTrailing) { length }
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .motionSensitiveAnimation(.snappy, value: isWatched)
             .motionSensitiveAnimation(.smooth, value: isHidden)
@@ -40,30 +38,6 @@ struct EpisodeStill: View {
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(Palette.secondaryText)
                 .minimumScaleFactor(ShowDetailViewConstants.actionMinimumScale)
-        }
-    }
-
-    @ViewBuilder private var watchedMark: some View {
-        if isWatched {
-            Image(systemName: ShowDetailViewConstants.Symbol.watched)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(Metrics.spacingTiny)
-                .transition(.scale.combined(with: .opacity))
-        }
-    }
-
-    @ViewBuilder private var length: some View {
-        if let runtime = episode.runtime {
-            Text(EpisodeFormat.shortLength(minutes: runtime))
-                .font(.caption2.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .padding(.horizontal, Metrics.spacingXSmall)
-                .padding(.vertical, ShowDetailViewConstants.badgeVerticalPadding)
-                .glassEffect(.regular, in: .capsule)
-                .environment(\.colorScheme, .dark)
-                .padding(Metrics.spacingTiny)
         }
     }
 }

@@ -9,7 +9,7 @@ extension ShowDetailModel {
         let tracking = tracking
         if tracking.isNowWatching {
             let hidden = ShowDismissed.draft(userID: user.id, showID: showID, at: services.now())
-            let message = String(localized: "Removed from Now Watching", bundle: .module)
+            let message = String(localized: "Removed from Up Next", bundle: .module)
             confirm(report(await library.dismissed.save(hidden, undoMessage: message), library.dismissed.errorMessage))
         } else if tracking.isDismissed {
             confirm(report(await library.dismissed.remove(showID: showID), library.dismissed.errorMessage))

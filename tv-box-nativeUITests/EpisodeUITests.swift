@@ -84,19 +84,19 @@ final class EpisodeUITests: XCTestCase {
     }
 
     @MainActor
-    func testHiddenSpoilersRevealOnTheFirstTapAndOpenOnTheNext() {
+    func testAHiddenSpoilerOpensItsPageWithTheSynopsisHeldBack() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
         app.waitForHome()
         app.openShow()
         let third = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 3)]
         app.scroll(to: third)
-        XCTAssertTrue(third.label.contains("Synopsis hidden to avoid spoilers"))
 
         third.tap()
-        XCTAssertTrue(UIWait.until(UITimeout.element) { !third.label.contains("Synopsis hidden") })
-        third.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.episodeSheet].appears(timeout: UITimeout.navigation))
+        let reveal = app.buttons[AccessibilityID.ShowDetail.revealSynopsis]
+        XCTAssertTrue(reveal.appears(timeout: UITimeout.navigation))
+        reveal.tap()
+        XCTAssertTrue(reveal.disappears(timeout: UITimeout.element))
     }
 
     @MainActor

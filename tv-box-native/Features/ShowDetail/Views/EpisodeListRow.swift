@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// One episode's row in the season list, with swipe and menu actions; a hidden spoiler reveals on the first tap, and the next opens it.
+/// One episode's row in the season list, with swipe and menu actions, its still blurred while it could spoil.
 struct EpisodeListRow: View {
     let model: ShowDetailModel
     let episode: TmdbEpisode
@@ -14,10 +14,9 @@ struct EpisodeListRow: View {
     let onChooseDate: (TmdbEpisode) -> Void
     let onOpen: (TmdbEpisode) -> Void
     @Environment(\.hidesSpoilers) private var hidesSpoilers
-    @State private var revealed = false
 
     var body: some View {
-        row(hidden: hidesSpoilers && mightSpoil && !revealed)
+        row(hidden: hidesSpoilers && mightSpoil)
     }
 
     private func row(hidden: Bool) -> some View {
@@ -35,11 +34,7 @@ struct EpisodeListRow: View {
         ) {
             Task { await model.toggleWatched(episode) }
         } onOpen: {
-            if hidden {
-                revealed = true
-            } else {
-                onOpen(episode)
-            }
+            onOpen(episode)
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if hasAired {

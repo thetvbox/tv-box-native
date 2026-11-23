@@ -9,7 +9,9 @@ struct EpisodeSheet: View {
     let episode: TmdbEpisode
     @State private var group: EpisodeGroupModel
     @State private var choosingDate = false
+    @State private var revealed = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.hidesSpoilers) private var hidesSpoilers
 
     init(model: ShowDetailModel, episode: TmdbEpisode) {
         self.model = model
@@ -28,7 +30,8 @@ struct EpisodeSheet: View {
                         backdropPath: model.show?.backdropPath,
                         size: .w780,
                         cornerRadius: ShowDetailViewConstants.sheetStillCornerRadius,
-                        isWatched: watch != nil
+                        isWatched: watch != nil,
+                        isHidden: isHidden
                     )
                     heading(watch: watch, hasAired: hasAired)
                     if hasAired { actions(isWatched: watch != nil) }
@@ -46,6 +49,7 @@ struct EpisodeSheet: View {
                 }
             }
             .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
+            .sensoryFeedback(.success, trigger: model.savedMarks)
             .undoToast(model.undo)
             .sheet(isPresented: $choosingDate) {
                 WatchDateSheet(title: "Watched On") { date in
@@ -133,17 +137,37 @@ struct EpisodeSheet: View {
         .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeMark)
     }
 
+    /// The whole synopsis, held behind a reveal button while it could spoil what hasn't been watched yet.
     @ViewBuilder private var synopsis: some View {
         if let overview = episode.overview, !overview.isEmpty {
-            Text(overview)
-                .font(.body)
-                .textSelection(.enabled)
+            if isHidden {
+                Button {
+                    revealed = true
+                } label: {
+                    Label("Synopsis hidden to avoid spoilers. Tap to Reveal", systemImage: ShowDetailViewConstants.Symbol.spoiler)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.revealSynopsis)
+            } else {
+                Text(overview)
+                    .font(.body)
+                    .textSelection(.enabled)
+            }
         } else {
             Text("No synopsis yet.")
                 .font(.body)
                 .italic()
                 .foregroundStyle(Palette.secondaryText)
         }
+    }
+
+    /// True while spoilers are hidden and the episode comes after the next one up, until revealed.
+    private var isHidden: Bool {
+        guard hidesSpoilers, !revealed else { return false }
+        return model.mightSpoil(episode, after: model.nextUp?.key, watched: Set(model.watches.keys))
     }
 }
 

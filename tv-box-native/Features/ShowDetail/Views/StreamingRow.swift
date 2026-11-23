@@ -14,23 +14,22 @@ struct StreamingRow: View {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 if let provider = model.provider {
                     Text("Streaming on \(provider.name)")
-                        .font(.body.weight(.semibold))
+                        .textRole(.rowTitle)
                 } else {
                     Text("Not streaming where you are")
-                        .font(.body.weight(.semibold))
+                        .textRole(.rowTitle)
                 }
                 if model.streamingOverride != nil {
                     Label("Set by your group", systemImage: ShowDetailViewConstants.Symbol.group)
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
+                        .textRole(.meta)
+                } else {
+                    Text("Data from JustWatch")
+                        .textRole(.meta)
                 }
-                Text("Data from JustWatch")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(model.provider == nil ? "Set" : "Change", action: onChange)
-                .buttonStyle(.glass)
+                .buttonStyle(.chip)
                 .accessibilityLabel(model.provider == nil ? Text("Set Streaming Service") : Text("Change Streaming Service"))
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.streaming)
         }
@@ -40,17 +39,19 @@ struct StreamingRow: View {
 /// A streaming service's square logo, or a TV glyph when there is none.
 struct ProviderLogo: View {
     let path: String?
+    var size = ShowDetailViewConstants.logoSize
+    var cornerRadius = ShowDetailViewConstants.logoCornerRadius
 
     var body: some View {
         Palette.quietFill
-            .frame(width: ShowDetailViewConstants.logoSize, height: ShowDetailViewConstants.logoSize)
+            .frame(width: size, height: size)
             .overlay {
                 RemoteImage(url: TmdbImage.providerLogo(path)) {
                     Image(systemName: ShowDetailViewConstants.Symbol.streaming)
                         .foregroundStyle(Palette.secondaryText)
                 }
             }
-            .clipShape(.rect(cornerRadius: ShowDetailViewConstants.logoCornerRadius, style: .continuous))
+            .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .accessibilityHidden(true)
     }
 }

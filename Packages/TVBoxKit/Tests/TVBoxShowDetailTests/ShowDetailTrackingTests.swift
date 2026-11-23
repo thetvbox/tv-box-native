@@ -26,7 +26,7 @@ struct ShowDetailTrackingTests {
 
         await model.toggleNowWatching()
         #expect(model.tracking.isDismissed)
-        #expect(harness.library.undo.current?.message == "Removed from Now Watching")
+        #expect(harness.library.undo.current?.message == "Removed from Up Next")
 
         harness.library.undo.dismiss()
         await model.toggleNowWatching()

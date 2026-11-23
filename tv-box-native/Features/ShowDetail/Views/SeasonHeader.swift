@@ -19,8 +19,7 @@ struct SeasonHeader: View {
             if let number = model.selectedSeason {
                 AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
                     Text("Rate this season")
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.secondaryText)
+                        .textRole(.rowDetail)
                     StarRatingControl(
                         label: Text("Season \(number) rating"),
                         rating: model.seasonRatings[number]?.rating,
@@ -62,16 +61,34 @@ struct SeasonHeader: View {
         .accessibilityIdentifier(AccessibilityID.ShowDetail.seasonGroupRating)
     }
 
+    /// The season's name as the section's title, opening a menu of the others, like a season switcher in the TV app.
     private var picker: some View {
-        Picker("Season", selection: selection) {
-            ForEach(model.realSeasons) { season in
-                Text(season.name).tag(Optional(season.seasonNumber))
+        Menu {
+            Picker("Season", selection: selection) {
+                ForEach(model.realSeasons) { season in
+                    Text(season.name).tag(Optional(season.seasonNumber))
+                }
             }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                Text(selectedName)
+                    .textRole(.sectionTitle)
+                Image(systemName: ShowDetailViewConstants.Symbol.seasonChooser)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.accent)
+            }
+            .frame(minHeight: Metrics.minimumTapTarget)
+            .contentShape(.rect)
         }
-        .pickerStyle(.menu)
-        .font(.headline)
-        .buttonStyle(.glass)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Season"))
+        .accessibilityValue(Text(selectedName))
+        .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.seasonPicker)
+    }
+
+    private var selectedName: String {
+        model.realSeasons.first { $0.seasonNumber == model.selectedSeason }?.name ?? String(localized: "Episodes")
     }
 
     private var selection: Binding<Int?> {
@@ -94,10 +111,13 @@ struct SeasonHeader: View {
                 Task { await model.unmarkSeason() }
             }
         } label: {
-            Label("Season Actions", systemImage: ShowDetailViewConstants.Symbol.more)
+            Label("Season Actions", systemImage: ShowDetailViewConstants.Symbol.seasonActions)
                 .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(minWidth: Metrics.minimumTapTarget, minHeight: Metrics.minimumTapTarget)
+                .contentShape(.rect)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.borderless)
         .disabled(model.selectedSeasonDetail == nil)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.seasonMenu)
     }

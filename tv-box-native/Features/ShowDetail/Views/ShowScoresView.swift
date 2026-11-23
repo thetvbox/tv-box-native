@@ -11,8 +11,8 @@ struct ShowScoresView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
             VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-                SectionTitle("Your Rating")
-                    .font(.subheadline.weight(.semibold))
+                Text("Your Rating")
+                    .textRole(.rowDetail)
                 StarRatingControl(label: Text("Your rating"), rating: model.myRating, estimate: model.estimatedRating?.average) { rating in
                     Task { await model.rate(rating) }
                 }
@@ -33,8 +33,7 @@ struct ShowScoresView: View {
     private func estimateNote(_ estimate: EstimatedRating) -> some View {
         let average = estimate.average.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
         return Text("About \(average) stars from ^[\(estimate.seasonCount) season rating](inflect: true). Rate the show to make it yours.")
-            .font(.footnote)
-            .foregroundStyle(Palette.secondaryText)
+            .textRole(.meta)
             .accessibilityIdentifier(AccessibilityID.ShowDetail.estimatedRating)
     }
 
@@ -90,9 +89,7 @@ private struct ScoreCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             Text(verbatim: value)
-                .font(.title3.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(Color.primary)
+                .textRole(.statValue)
             HStack(spacing: Metrics.spacingTiny) {
                 Text(verbatim: source)
                 if let symbol {
@@ -101,8 +98,7 @@ private struct ScoreCell: View {
                         .fontWeight(.semibold)
                 }
             }
-            .font(.caption)
-            .foregroundStyle(Palette.secondaryText)
+            .textRole(.meta)
         }
         .contentShape(.rect)
     }

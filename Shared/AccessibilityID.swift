@@ -62,8 +62,6 @@ enum AccessibilityID {
         }
         static let findShow = "home.find-show"
         static let retry = "home.retry"
-        static let upNext = "home.up-next"
-        static let upNextMark = "home.up-next.mark"
 
         /// One show's card in Now Watching, such as `home.card.136315`.
         static func card(_ showID: Int) -> String {
@@ -167,6 +165,7 @@ enum AccessibilityID {
         static let catchUpAgain = "show-detail.catch-up-again"
 
         static let episodeSheet = "show-detail.episode-sheet"
+        static let revealSynopsis = "show-detail.episode-sheet.reveal"
         static let episodeMark = "show-detail.episode-mark"
         static let episodeDate = "show-detail.episode-date"
         static let episodeGroup = "show-detail.episode-group"
