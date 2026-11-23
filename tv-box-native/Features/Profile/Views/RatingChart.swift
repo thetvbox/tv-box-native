@@ -14,9 +14,14 @@ struct RatingChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             header
-            // Only ratings in use get a bar; the fixed scale keeps each one over its star.
-            Chart(filled) { bucket in
-                bar(bucket)
+            // Every half star gets a faint slot so the spread reads at a glance; ratings in use fill theirs.
+            Chart {
+                ForEach(steps, id: \.self) { rating in
+                    slot(rating)
+                }
+                ForEach(filled) { bucket in
+                    bar(bucket)
+                }
             }
             .chartXScale(domain: domain)
             .chartXAxis {
@@ -69,8 +74,8 @@ struct RatingChart: View {
     }
 
     private var title: some View {
-        SectionTitle("Ratings")
-            .font(.headline)
+        Text("Ratings")
+            .textRole(.sectionTitle)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -117,6 +122,18 @@ struct RatingChart: View {
         pinned = ratings[next]
     }
 
+    /// A rating's empty slot, as tall as the tallest bar, behind where its bar would be.
+    private func slot(_ rating: Double) -> some ChartContent {
+        RectangleMark(
+            xStart: .value("Rating", rating - ProfileViewConstants.chartBarHalfWidth),
+            xEnd: .value("Rating", rating + ProfileViewConstants.chartBarHalfWidth),
+            yStart: .value("Shows", 0),
+            yEnd: .value("Shows", tallest)
+        )
+        .cornerRadius(ProfileViewConstants.chartCornerRadius)
+        .foregroundStyle(Palette.quietFill)
+    }
+
     /// One rating's bar, spanning part of its half-star step; a width ratio only works on a category axis, and stars are numbers here.
     private func bar(_ bucket: RatingBucket) -> some ChartContent {
         let start = bucket.rating - ProfileViewConstants.chartBarHalfWidth
@@ -149,6 +166,16 @@ struct RatingChart: View {
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// Every half star from the lowest rating to five.
+    private var steps: [Double] {
+        Array(stride(from: DataLimits.ratingStep, through: DataLimits.maximumRating, by: DataLimits.ratingStep))
+    }
+
+    /// The most shows at any one rating, the height of every slot.
+    private var tallest: Int {
+        filled.map(\.shows.count).max() ?? 1
     }
 
     /// The ratings that hold at least one show.

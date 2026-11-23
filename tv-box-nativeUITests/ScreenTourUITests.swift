@@ -180,15 +180,9 @@ final class ScreenTourUITests: XCTestCase {
 
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: style)
         capture(app, "33-profile")
-        app.scroll(to: app.buttons[AccessibilityID.Profile.sections])
+        app.scroll(to: app.buttons["Diary"])
         capture(app, "34-profile-diary")
-        if settings[Tour.textSize] == Tour.largest {
-            // At the largest sizes the sections are a menu rather than segments.
-            app.buttons[AccessibilityID.Profile.sections].tap()
-            app.buttons["History"].tapWhenReady()
-        } else {
-            app.showSection("History")
-        }
+        app.showSection("History")
         app.scroll(to: app.buttons[AccessibilityID.Profile.historyFilter])
         capture(app, "35-profile-history")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()

@@ -71,16 +71,16 @@ struct ProfileBody<Header: View>: View {
         }
     }
 
-    /// Segments like the App Store's, turning into a menu once the largest text sizes would squeeze five labels.
+    /// The sections as a row of chips, the open one filled.
     private var sectionPicker: some View {
-        Picker("Section", selection: $section) {
-            Text("Diary").tag(ProfileSection.diary)
-            Text("History").tag(ProfileSection.history)
-            Text("Watchlist").tag(ProfileSection.watchlist)
-            Text("Dropped").tag(ProfileSection.dropped)
-            Text("Lists").tag(ProfileSection.lists)
+        ChipRow {
+            ForEach(ProfileSection.allCases, id: \.self) { choice in
+                Button { section = choice } label: { Text(choice.title) }
+                    .buttonStyle(.chip(isSelected: section == choice))
+            }
         }
-        .adaptivePickerStyle()
+        .sensoryFeedback(.selection, trigger: section)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.sections)
     }
 

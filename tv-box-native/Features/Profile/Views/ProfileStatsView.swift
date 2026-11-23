@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The four headline numbers, two by two or one per row at the largest text sizes; Finished opens History and Episodes the Diary.
+/// The four headline numbers, two by two or one per row at the largest text sizes; shows open History, episodes and hours the Diary.
 struct ProfileStatsView: View {
     let stats: ProfileStats
     let onOpen: (ProfileSection) -> Void
@@ -26,7 +26,7 @@ struct ProfileStatsView: View {
     }
 
     private var rated: some View {
-        tile(stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows)
+        tile(stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows) { onOpen(.history) }
     }
 
     private var finished: some View {
@@ -38,37 +38,36 @@ struct ProfileStatsView: View {
     }
 
     private var hours: some View {
-        tile(stats.hoursWatched, "Hours", symbol: ProfileViewConstants.Symbol.hours)
+        tile(stats.hoursWatched, "Hours", symbol: ProfileViewConstants.Symbol.hours) { onOpen(.diary) }
     }
 
-    @ViewBuilder
-    private func tile(_ value: Int, _ title: LocalizedStringKey, symbol: String, action: (() -> Void)? = nil) -> some View {
-        if let action {
-            Button(action: action) { tileContent(value, title, symbol: symbol) }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("\(Text(title)), \(value)"))
-                .accessibilityAddTraits(.isButton)
-        } else {
-            tileContent(value, title, symbol: symbol)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("\(Text(title)), \(value)"))
-        }
+    private func tile(_ value: Int, _ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { tileContent(value, title, symbol: symbol) }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(Text(title)), \(value)"))
+            .accessibilityAddTraits(.isButton)
     }
 
     private func tileContent(_ value: Int, _ title: LocalizedStringKey, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            Label(title, systemImage: symbol)
-                .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
-                .font(.subheadline)
-                .foregroundStyle(Palette.secondaryText)
+            HStack(alignment: .firstTextBaseline) {
+                Label(title, systemImage: symbol)
+                    .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
+                    .textRole(.statLabel)
+                Spacer(minLength: 0)
+                Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.secondaryText)
+            }
             Text(value, format: .number)
-                .font(.title.weight(.bold))
+                .textRole(.statValue)
                 .contentTransition(.numericText(value: Double(value)))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Metrics.spacingSmall)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.controlCornerRadius, style: .continuous))
+        .background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+        .contentShape(.rect)
     }
 }
 

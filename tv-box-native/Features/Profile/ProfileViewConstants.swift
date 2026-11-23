@@ -17,6 +17,7 @@ enum ProfileViewConstants {
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
     enum Symbol {
+        static let disclosure = "chevron.forward"
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let order = "arrow.up.arrow.down"

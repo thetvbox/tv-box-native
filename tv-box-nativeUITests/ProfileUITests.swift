@@ -21,7 +21,7 @@ final class ProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
-        XCTAssertTrue(app.staticTexts["Shows Rated"].exists)
+        XCTAssertTrue(app.element(containing: "Shows Rated").exists)
         let chart = app.descendants(matching: .any)[AccessibilityID.Profile.ratings].firstMatch
         app.scroll(to: chart)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: UITimeout.longPress)
