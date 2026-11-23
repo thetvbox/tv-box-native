@@ -1,30 +1,30 @@
 import SwiftUI
 
 /// Lays views out left to right, wrapping onto a new line when the next one wouldn't fit, like tags.
-public struct FlowLayout: Layout {
+struct FlowLayout: Layout {
     private let spacing: CGFloat
 
-    public init(spacing: CGFloat) {
+    init(spacing: CGFloat) {
         self.spacing = spacing
     }
 
     /// Each subview's natural size, measured once per layout pass rather than for every line break and placement.
-    public func makeCache(subviews: Subviews) -> [CGSize] {
+    func makeCache(subviews: Subviews) -> [CGSize] {
         subviews.map { $0.sizeThatFits(.unspecified) }
     }
 
-    public func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
+    func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
         cache = makeCache(subviews: subviews)
     }
 
-    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
         let rows = rows(for: subviews, width: proposal.width ?? .infinity, natural: cache)
         let width = rows.map(\.width).max() ?? 0
         let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
         return CGSize(width: width, height: height)
     }
 
-    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var top = bounds.minY
         for row in rows(for: subviews, width: bounds.width, natural: cache) {
             var leading = bounds.minX

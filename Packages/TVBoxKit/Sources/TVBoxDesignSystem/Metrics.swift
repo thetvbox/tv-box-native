@@ -16,6 +16,14 @@ public enum Metrics {
     public static let spacingReadingInset: CGFloat = 20
     public static let spacingBullet: CGFloat = 6
 
+    public static let chipHeight: CGFloat = 34
+    public static let chipHorizontalPadding: CGFloat = 14
+    public static let badgeHorizontalPadding: CGFloat = 7
+    public static let badgeVerticalPadding: CGFloat = 3
+    public static let pressedOpacity = 0.6
+    public static let cardCornerRadius: CGFloat = 16
+    public static let posterCornerRadius: CGFloat = 10
+
     public static let formMaxWidth: CGFloat = 440
     public static let progressCapsuleHeight: CGFloat = 4
     public static let progressCapsuleSpacing: CGFloat = 6

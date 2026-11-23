@@ -28,6 +28,13 @@ public nonisolated enum Palette {
 
     /// Text one step quieter than the primary label.
     public static let secondaryText = Color("SecondaryText", bundle: .module)
+    /// A card on a grouped page, matching the system's grouped cells in each appearance.
+    #if canImport(UIKit)
+    public static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    #else
+    // The package's tests also build on the Mac, which has no grouped cells.
+    public static let card = Color(nsColor: .controlBackgroundColor)
+    #endif
 
     public static let error = Color("Error", bundle: .module)
     public static let success = Color("Success", bundle: .module)
