@@ -36,7 +36,7 @@ extension HomeModel {
     /// Takes a show out of Now Watching until the member watches more of it, with an undo.
     public func hide(showID: Int) async {
         let hidden = ShowDismissed.draft(userID: library.userID, showID: showID, at: services.now())
-        let message = String(localized: "Removed from Now Watching", bundle: .module)
+        let message = String(localized: "Removed from Up Next", bundle: .module)
         guard await library.dismissed.save(hidden, undoMessage: message) else {
             report(library.dismissed.errorMessage)
             return

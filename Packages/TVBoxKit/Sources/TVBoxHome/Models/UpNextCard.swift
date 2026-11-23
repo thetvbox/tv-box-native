@@ -22,6 +22,20 @@ public nonisolated struct UpNextCard: Identifiable, Equatable, Sendable {
         return nil
     }
 
+    /// True while the show has an episode out to watch, or Home is still working out where the member is in it.
+    public var isUpNext: Bool {
+        switch status {
+        case .ready, nil: true
+        case .airs, .caughtUp: false
+        }
+    }
+
+    /// True when the next episode has a day it airs.
+    public var hasAirDate: Bool {
+        if case .airs(_, on: .some) = status { return true }
+        return false
+    }
+
     /// True when the next episode aired in the last week.
     public var hasNewEpisode: Bool {
         if case .ready(_, isNew: true) = status { return true }

@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show's wide artwork, darkened toward the bottom so white text on it stays readable; it drifts as its card scrolls.
+/// A show's wide artwork, darkened toward the bottom so white text on it stays readable; it drifts as the page scrolls.
 struct CardBackdrop: View {
     let card: UpNextCard
     var drifts = true
@@ -15,8 +15,8 @@ struct CardBackdrop: View {
             .overlay {
                 RemoteImage(url: url)
                 .scaleEffect(drifting ? HomeViewConstants.driftScale : 1)
-                .scrollTransition(axis: .horizontal) { content, phase in
-                    content.offset(x: phase.value * -drift)
+                .scrollTransition(axis: .vertical) { content, phase in
+                    content.offset(y: phase.value * -drift)
                 }
             }
             .overlay { scrim }

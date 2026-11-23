@@ -26,7 +26,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(card(app, ShowID.bear).label.contains("New Episode"))
         XCTAssertTrue(card(app, ShowID.shogun).appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, ShowID.shogun).label.contains("Season 1, Episode 1"))
-        XCTAssertTrue(card(app, ShowID.severance).label.contains("airs"))
+        XCTAssertFalse(card(app, ShowID.severance).exists, "A show whose next episode has a date waits in Coming Up instead")
     }
 
     @MainActor
@@ -42,26 +42,25 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheUpNextBarMarksTheNextEpisodeFromAnyTab() {
+    func testEveryShowWithAnEpisodeWaitingHasItsOwnCheck() {
         let app = launchWatching()
-        app.openTab("Profile")
+        let shogun = card(app, ShowID.shogun)
+        app.scroll(to: shogun)
 
-        let upNext = app.buttons[AccessibilityID.Home.upNext]
-        XCTAssertTrue(upNext.appears(timeout: UITimeout.element))
-        XCTAssertTrue(upNext.label.contains("The Bear"))
-        app.buttons[AccessibilityID.Home.upNextMark].tap()
-        XCTAssertTrue(upNext.waitForLabel(containing: "Episode 5"))
+        app.buttons[AccessibilityID.Home.markNext(ShowID.shogun)].tap()
+
+        XCTAssertTrue(shogun.waitForLabel(containing: "Season 1, Episode 2"))
     }
 
     @MainActor
-    func testTheUpNextBarOpensTheShow() {
+    func testARowOpensItsShow() {
         let app = launchWatching()
-        app.openTab("Profile")
+        let shogun = card(app, ShowID.shogun)
+        app.scroll(to: shogun)
 
-        app.buttons[AccessibilityID.Home.upNext].tapWhenReady()
+        shogun.tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
     }
 
     @MainActor
@@ -69,7 +68,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching()
 
         card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
-        app.buttons["Remove from Now Watching"].tapWhenReady()
+        app.buttons["Remove from Up Next"].tapWhenReady()
         XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
@@ -86,11 +85,11 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testShowsWithNothingDatedSayComingSoonOrAllCaughtUp() {
+    func testCaughtUpShowsWaitAndDatedOnesAppearOnlyInComingUp() {
         let app = launchWatching([UILaunch.airingArgument])
 
         XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
-        XCTAssertTrue(card(app, ShowID.lighthouseKeepers).waitForLabel(containing: "Season 1, Episode 3, coming soon"))
+        XCTAssertFalse(card(app, ShowID.lighthouseKeepers).exists)
         let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
         app.scroll(toExisting: comingUp)
         XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))
@@ -164,7 +163,7 @@ final class HomeUITests: XCTestCase {
     func testAnEmptyHomeOffersToFindAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
-        XCTAssertFalse(app.buttons[AccessibilityID.Home.upNext].exists)
+        XCTAssertFalse(app.otherElements[AccessibilityID.Home.nowWatching].exists)
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 

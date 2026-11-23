@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Marked %@ S%lld E%lld watched" : {},
-    "Removed from Now Watching" : {},
+    "Removed from Up Next" : {},
     "Removed from Watchlist" : {},
     "That didn't save. Try again." : {}
   },

@@ -53,9 +53,20 @@ public final class HomeModel {
         nowWatching.map(card(for:))
     }
 
-    /// The most recently watched show with an episode out and waiting.
-    public var upNext: UpNextCard? {
-        cards.first { $0.readyEpisode != nil }
+    /// The show Home features at the top: the most recently watched one with an episode waiting, or still loading.
+    public var featured: UpNextCard? {
+        cards.first(where: \.isUpNext)
+    }
+
+    /// Every other show with an episode waiting, or still loading, most recently watched first.
+    public var upNextRows: [UpNextCard] {
+        Array(cards.filter(\.isUpNext).dropFirst())
+    }
+
+    /// Shows caught up, or waiting on an episode nobody has dated; any with a dated episode coming are in `upcoming` instead.
+    public var waiting: [UpNextCard] {
+        let dated = Set(upcoming.map(\.showID))
+        return cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
     }
 
     /// The next episode still to air of each show in progress, soonest first.
@@ -175,7 +186,6 @@ public final class HomeModel {
             library.dismissed.errorMessage, library.dropped.errorMessage
         ]
         return messages.compactMap { $0 }.first ?? DataError.unknownFailure
-            ?? DataError.message(for: DataError.unreadableResponse)
     }
 
     private func reloadEpisodes(of showIDs: Set<Int>) async {

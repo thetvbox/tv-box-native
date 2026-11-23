@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The Home tab: a greeting, the shows in progress as wide cards with their next episode, what airs soon, and the watchlist.
+/// The Home tab: the show watched last as a wide card, every other show's next episode as a row, what airs soon, and the watchlist.
 struct HomeView: View {
     let user: AppUser
     let model: HomeModel
@@ -62,7 +62,7 @@ struct HomeView: View {
     }
 
     private var content: some View {
-        PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { NowWatchingPlaceholder() }
+        PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { HomePlaceholder() }
     }
 
     private var loaded: some View {
@@ -71,15 +71,25 @@ struct HomeView: View {
                 ErrorText(message: message, alignment: .leading)
                     .padding(.horizontal, Metrics.spacingMedium)
             }
-            let cards = model.cards
-            if cards.isEmpty {
+            if model.cards.isEmpty {
                 empty
             } else {
-                NowWatchingCarousel(cards: cards, zoom: zoom, actions: actions)
+                if let featured = model.featured {
+                    UpNextCardView(card: featured, zoom: zoom, actions: actions)
+                        .padding(.horizontal, Metrics.spacingMedium)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier(AccessibilityID.Home.nowWatching)
+                }
+                if !model.upNextRows.isEmpty {
+                    UpNextSection(title: "Up Next", cards: model.upNextRows, zoom: zoom, actions: actions)
+                }
             }
             let upcoming = model.upcoming
             if !upcoming.isEmpty {
                 ComingUpSection(episodes: upcoming)
+            }
+            if !model.waiting.isEmpty {
+                UpNextSection(title: "Waiting for New Episodes", cards: model.waiting, zoom: zoom, actions: actions)
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {
@@ -92,6 +102,7 @@ struct HomeView: View {
                 ListsShelf(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
             }
         }
+        .motionSensitiveAnimation(.snappy, value: model.cards.map(\.id))
     }
 
     private var actions: UpNextActions {

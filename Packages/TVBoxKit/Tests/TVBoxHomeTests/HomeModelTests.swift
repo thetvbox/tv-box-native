@@ -36,9 +36,23 @@ struct HomeModelTests {
         #expect(!shogun.hasNewEpisode)
     }
 
-    @Test func upNextIsTheMostRecentShowWithAnEpisodeOut() async {
+    @Test func theFeaturedShowIsTheMostRecentWithAnEpisodeOut() async {
         let model = await harness.loadedModel()
-        #expect(model.upNext?.id == HomeHarness.severance)
+        #expect(model.featured?.id == HomeHarness.severance)
+    }
+
+    @Test func eachShowInProgressAppearsInExactlyOneSection() async {
+        let model = await harness.loadedModel()
+        let featured = model.featured.map { [$0.id] } ?? []
+        let rows = model.upNextRows.map(\.id)
+        let waiting = model.waiting.map(\.id)
+        let upcoming = Set(model.upcoming.map(\.showID))
+        let dated = model.cards.filter { !$0.isUpNext && ($0.hasAirDate || upcoming.contains($0.id)) }.map(\.id)
+
+        #expect(Set(featured + rows + waiting + dated) == Set(model.cards.map(\.id)))
+        #expect((featured + rows + waiting + dated).count == model.cards.count)
+        #expect(model.upNextRows.allSatisfy { $0.isUpNext })
+        #expect(model.waiting.allSatisfy { !$0.isUpNext && !$0.hasAirDate && !upcoming.contains($0.id) })
     }
 
     @Test func upcomingListsTheNextEpisodeStillToAirSoonestFirst() async {
@@ -59,7 +73,7 @@ struct HomeModelTests {
 
         #expect(model.markedCount == 1)
         #expect(model.cards[0].status == .airs(HomeHarness.severanceTwo.episodes[1], on: DataFixtures.date("2026-06-20T00:00:00Z")))
-        #expect(model.upNext?.id == HomeHarness.bear)
+        #expect(model.featured?.id == HomeHarness.bear)
         #expect(model.undo.current?.message == "Marked Severance S2 E1 watched")
         #expect(harness.watched.upserted.last?.first?.watchedAt == HomeHarness.today)
 
@@ -116,7 +130,7 @@ struct HomeModelTests {
 
         await model.hide(showID: HomeHarness.bear)
         #expect(!model.cards.contains { $0.id == HomeHarness.bear })
-        #expect(model.undo.current?.message == "Removed from Now Watching")
+        #expect(model.undo.current?.message == "Removed from Up Next")
 
         await model.undo.perform()
         #expect(model.cards.contains { $0.id == HomeHarness.bear })

@@ -19,11 +19,10 @@ struct ComingUpSection: View {
                     .buttonStyle(.plain)
                     if upcoming.id != episodes.last?.id {
                         Divider()
-                            .padding(.leading, Metrics.spacingMedium + HomeViewConstants.rowPosterWidth + Metrics.spacingSmall)
+                            .padding(.leading, HomeViewConstants.rowPosterWidth + Metrics.spacingSmall)
                     }
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: HomeViewConstants.groupCornerRadius, style: .continuous))
             .padding(.horizontal, Metrics.spacingMedium)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.comingUp)
@@ -38,16 +37,14 @@ struct ComingUpSection: View {
             }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(upcoming.showName)
-                    .font(.headline)
+                    .textRole(.rowTitle)
                 EpisodeLine(episode: upcoming.episode)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
+                    .textRole(.rowDetail)
                 if typeSize.isAccessibilitySize { airDay(upcoming) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !typeSize.isAccessibilitySize { airDay(upcoming) }
         }
-        .padding(.horizontal, Metrics.spacingMedium)
         .padding(.vertical, Metrics.spacingSmall)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)

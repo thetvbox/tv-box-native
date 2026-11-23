@@ -49,15 +49,6 @@ struct MainTabView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .environment(\.appRoutes, environment.routes)
-        .tabViewBottomAccessory(isEnabled: home.upNext != nil) {
-            if let card = home.upNext, let episode = card.readyEpisode {
-                UpNextAccessory(card: card, episode: episode) {
-                    environment.routes.openOnHome(ShowRoute(card))
-                } onMark: {
-                    await home.markNextWatched(showID: card.id)
-                }
-            }
-        }
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, user: user, data: environment.data, routes: environment.routes)
                 .privacyCovered(environment.appLock.isObscured)

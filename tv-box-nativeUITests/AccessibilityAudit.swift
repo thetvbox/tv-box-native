@@ -111,9 +111,7 @@ struct SystemBars {
     @MainActor
     init(_ app: XCUIApplication) {
         screen = app.windows.firstMatch.frame
-        let tabBar = Self.frame(of: app.tabBars.firstMatch)
-        let upNext = Self.frame(of: app.buttons[AccessibilityID.Home.upNext])
-        tab = tabBar.isEmpty || upNext.isEmpty ? tabBar : tabBar.union(upNext)
+        tab = Self.frame(of: app.tabBars.firstMatch)
         navigation = Self.frame(of: app.navigationBars.firstMatch)
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
         let input = app.otherElements[Self.inputView]

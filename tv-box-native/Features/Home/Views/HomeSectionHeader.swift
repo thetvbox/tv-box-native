@@ -14,15 +14,11 @@ struct HomeSectionHeader: View {
     }
 
     var body: some View {
-        AdaptiveStack(regular: HStackLayout(alignment: .firstTextBaseline), accessible: VStackLayout(alignment: .leading, spacing: 0)) {
-            Text(title)
-                .font(.title2.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Metrics.spacingSmall)
+        SectionHeader(Text(title)) {
             if let seeAll {
                 NavigationLink(value: seeAll) {
                     Text("See All")
-                        .font(.body.weight(.semibold))
+                        .font(.body)
                         .frame(minHeight: Metrics.minimumTapTarget)
                         .contentShape(.rect)
                 }
