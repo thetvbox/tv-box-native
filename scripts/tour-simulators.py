@@ -1,7 +1,7 @@
 """Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, one per line.
 
 Each is named "TV Box Tour <Small|Large> n" and made the first time it's needed, then booted; a run sets its own appearance.
-Usage: tour-simulators.py <small|large> <how many>, or tour-simulators.py shutdown once the tour is done.
+Usage: tour-simulators.py <small|large> <how many>; shutdown-all before each size; shutdown once the tour is done.
 """
 import json
 import os
@@ -10,15 +10,25 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 APP = "com.thetvbox.ios"
+FOLDABLE_WORDS = ("Duo", "Fold", "Flip")
 
 
 def simctl(*arguments, check=True):
     return subprocess.run(["xcrun", "simctl", *arguments], check=check, capture_output=True, text=True).stdout
 
 
+def phones(runtime):
+    """The iPhones a runtime runs, leaving out foldables, which open to a wide screen with a sidebar instead of a tab bar."""
+    return [
+        kind for kind in runtime["supportedDeviceTypes"]
+        if kind.get("productFamily") == "iPhone" and not any(word in kind["name"] for word in FOLDABLE_WORDS)
+    ]
+
+
 def newest_ios_runtime():
+    """The newest iOS that runs a regular iPhone; a runtime made only for a foldable is skipped."""
     runtimes = json.loads(simctl("list", "runtimes", "--json"))["runtimes"]
-    ios = [runtime for runtime in runtimes if runtime.get("platform") == "iOS" and runtime.get("isAvailable")]
+    ios = [runtime for runtime in runtimes if runtime.get("platform") == "iOS" and runtime.get("isAvailable") and phones(runtime)]
     return max(ios, key=lambda runtime: tuple(int(part) for part in runtime["version"].split(".")))
 
 
@@ -35,7 +45,7 @@ def screen_rank(name):
 
 def device_type(runtime, size):
     """The newest model of the smallest or the largest iPhone the runtime supports; TOUR_SMALL and TOUR_LARGE can name one."""
-    iphones = [kind for kind in runtime["supportedDeviceTypes"] if kind.get("productFamily") == "iPhone"]
+    iphones = phones(runtime)
     chosen = os.environ.get(f"TOUR_{size.upper()}")
     if chosen:
         return next(kind for kind in iphones if kind["name"] == chosen)
@@ -74,8 +84,15 @@ def shutdown():
             simctl("shutdown", device["udid"], check=False)
 
 
+def shutdown_all():
+    """Shuts every booted simulator down, since each runs hundreds of processes and a dozen at once exhaust the Mac's limit."""
+    simctl("shutdown", "all", check=False)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "shutdown":
         shutdown()
+    elif sys.argv[1] == "shutdown-all":
+        shutdown_all()
     else:
         print("\n".join(tour_simulators(sys.argv[1], int(sys.argv[2]))))

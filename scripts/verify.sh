@@ -179,6 +179,7 @@ screens() {
     fi
     for size in large small; do
         printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
+        python3 scripts/tour-simulators.py shutdown-all
         ids=()
         while IFS= read -r id; do ids+=("$id"); done < <(
             python3 scripts/tour-simulators.py "$size" "$(printf '%s\n' "${setups[@]}" | grep -c "^$size ")"
