@@ -19,7 +19,7 @@ final class ActivityAuditUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.descendants(matching: .any)[AccessibilityID.Activity.scope].firstMatch.tapWhenReady()
         app.buttons["Everyone"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
+        app.scroll(to: app.element(containing: "Ada Lovelace finished Andor"))
         try audit(app)
     }
 

@@ -18,7 +18,6 @@ enum ActivityViewConstants {
     enum Symbol {
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
-        static let clearFilters = "xmark.circle"
         static let openShow = "tv"
         static let profile = "person.crop.circle"
         static let diary = "book"

@@ -21,7 +21,7 @@ struct FriendsWatchingView: View {
         .navigationTitle("Watching Now")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ActivityFilterMenu(model: model)
+                ActivityFilterButton(model: model)
             }
         }
         .overlay {

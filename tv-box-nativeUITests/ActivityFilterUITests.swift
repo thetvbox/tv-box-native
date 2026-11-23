@@ -26,8 +26,8 @@ final class ActivityFilterUITests: XCTestCase {
         XCTAssertTrue(grace.disappears(timeout: UITimeout.element))
 
         filters.tap()
-        app.buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
-        closeMenu(in: app)
+        app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
+        closeSheet(in: app)
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
     }
 
@@ -37,25 +37,27 @@ final class ActivityFilterUITests: XCTestCase {
         app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
         XCTAssertTrue(app.navigationBars["Watching Now"].appears(timeout: UITimeout.element))
 
-        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tap()
+        let filters = app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters]
+        filters.tap()
         pick(UILaunch.sampleName, in: app)
         XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
 
-        app.buttons[AccessibilityID.Activity.clearFilters].tap()
+        filters.tap()
+        app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
+        closeSheet(in: app)
         XCTAssertTrue(app.element(containing: "@grace · 5 of 8").appears(timeout: UITimeout.element))
     }
 
-    /// Toggles a person in the open filter menu, which stays open, then closes it.
+    /// Turns a person on in the filter sheet, then closes it.
     @MainActor
     private func pick(_ name: String, in app: XCUIApplication) {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tapWhenReady()
-        closeMenu(in: app)
+        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        closeSheet(in: app)
     }
 
-    /// Taps the title, away from the menu and the posters, so the tap only closes the menu.
     @MainActor
-    private func closeMenu(in app: XCUIApplication) {
-        app.navigationBars["Watching Now"].staticTexts["Watching Now"].tap()
+    private func closeSheet(in app: XCUIApplication) {
+        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
     }
 
     @MainActor

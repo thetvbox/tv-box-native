@@ -27,9 +27,13 @@ struct ActivityView: View {
         @Bindable var routes = routes
         NavigationStack(path: $routes.activityPath) {
             content
-                .navigationTitle("Activity")
-                .navigationBarTitleDisplayMode(.inline)
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
+                .safeAreaBar(edge: .top) {
+                    scopePicker
+                        .padding(.horizontal, Metrics.spacingMedium)
+                        .padding(.bottom, Metrics.spacingXSmall)
+                }
+                .navigationTitle("Activity")
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
@@ -106,23 +110,21 @@ struct ActivityView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            ActivityFilterMenu(model: model)
+        ToolbarItem(placement: .topBarTrailing) {
+            ActivityFilterButton(model: model)
         }
-        ToolbarItem(placement: .principal) {
-            scopePicker
-        }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
-    /// Following and Everyone as segments, like Phone's All and Missed, turning into a menu at the largest text sizes.
+    /// Following and Everyone as segments across the top of the feed, turning into a menu at the largest text sizes.
     private var scopePicker: some View {
         Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle(hugsSegments: true)
+        .adaptivePickerStyle()
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }
