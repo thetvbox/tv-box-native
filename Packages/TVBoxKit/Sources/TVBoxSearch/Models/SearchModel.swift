@@ -17,6 +17,10 @@ public final class SearchModel {
     public private(set) var errorMessage: String?
     public private(set) var genres: [TmdbGenre] = []
     public private(set) var popularPlatforms: [String] = []
+    /// The region's top streaming services, with their logos, for browsing by service.
+    public private(set) var topServices: [TmdbProviderListItem] = []
+    /// Popular shows on each of the top few services, in the services' order.
+    public private(set) var serviceShelves: [ServiceShelf] = []
     public private(set) var browsed: [TmdbShowSummary] = []
     public private(set) var browsePhase: LoadPhase = .idle
     public private(set) var platformNames: [Int: Set<String>] = [:]
@@ -102,9 +106,35 @@ public final class SearchModel {
         }
         do {
             providers = try await providerList
-            popularPlatforms = Array(providers.prefix(SearchConstants.popularPlatformLimit).map(\.providerName))
+            topServices = Array(providers.prefix(SearchConstants.popularPlatformLimit))
+            popularPlatforms = topServices.map(\.providerName)
         } catch {
             logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Loads the popular shows on each of the top few services once the services are known; a service that fails is left out.
+    public func loadServiceShelves() async {
+        let picked = Array(topServices.prefix(SearchConstants.serviceShelfLimit))
+        guard serviceShelves.isEmpty, !picked.isEmpty else { return }
+        let tmdb = services.tmdb
+        let region = services.region
+        let found = await withTaskGroup(of: (Int, [TmdbShowSummary]?).self) { group in
+            for (index, service) in picked.enumerated() {
+                group.addTask {
+                    (index, try? await tmdb.discoverShows(providerIDs: [service.providerID], genreIDs: [], region: region))
+                }
+            }
+            var answers: [Int: [TmdbShowSummary]] = [:]
+            for await (index, shows) in group {
+                if let shows { answers[index] = shows }
+            }
+            return answers
+        }
+        guard !Task.isCancelled else { return }
+        serviceShelves = picked.enumerated().compactMap { index, service in
+            guard let shows = found[index], !shows.isEmpty else { return nil }
+            return ServiceShelf(name: service.providerName, shows: shows)
         }
     }
 

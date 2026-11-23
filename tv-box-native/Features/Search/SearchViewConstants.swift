@@ -3,6 +3,23 @@ import Foundation
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
     static let appearingScale = 0.92
+    static let trendingSection = "trending"
+    static let gridSection = "grid"
+    static let shelfLimit = 10
+    static let shelfPosterWidth: CGFloat = 112
+    static let serviceTileWidth: CGFloat = 76
+    static let serviceLogoSize: CGFloat = 60
+    static let serviceLogoCorner: CGFloat = 14
+    static let serviceNameLines = 2
+    static let rankSize: CGFloat = 56
+    static let rankBottomInset: CGFloat = 36
+    static let genreColumns = 2
+    static let genreTileHeight: CGFloat = 56
+
+    /// The zoom source of a show's poster in one section, kept apart from the same show's poster in another.
+    static func zoom(_ section: String, _ id: Int) -> String {
+        "search.\(section).\(id)"
+    }
 
     enum Symbol {
         static let platform = "play.tv"
@@ -11,8 +28,10 @@ enum SearchViewConstants {
         static let filter = "line.3.horizontal.decrease"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let clear = "xmark.circle"
+        static let remove = "xmark"
         static let addToWatchlist = "bookmark"
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
+        static let chevron = "chevron.forward"
     }
 }

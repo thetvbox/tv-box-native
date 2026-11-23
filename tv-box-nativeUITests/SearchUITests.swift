@@ -101,23 +101,22 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(results.appears(timeout: UITimeout.element))
         XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
 
-        app.buttons[AccessibilityID.Search.filters].tapWhenReady()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "War & Politics")).firstMatch.tapWhenReady()
+        pickFilter("War & Politics", in: app)
 
         let severance = results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch
         XCTAssertTrue(severance.disappears(timeout: UITimeout.element))
         XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
 
-        app.buttons[AccessibilityID.Search.filters].tap()
-        app.buttons["Clear Filters"].tapWhenReady()
-        XCTAssertTrue(severance.appears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Search.filters].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "War & Politics")).firstMatch.tapWhenReady()
-        let field = app.searchField()
-        field.tap()
-        field.typeText("ever")
         app.buttons[AccessibilityID.Search.clearFilters].tapWhenReady()
         XCTAssertTrue(severance.appears(timeout: UITimeout.element))
+    }
+
+    /// Turns a filter on in the filter sheet, then closes it.
+    @MainActor
+    private func pickFilter(_ name: String, in app: XCUIApplication) {
+        app.buttons[AccessibilityID.Search.filters].tapWhenReady()
+        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        app.navigationBars["Filter"].buttons["Done"].tap()
     }
 
     @MainActor

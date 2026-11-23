@@ -161,4 +161,38 @@ struct SearchModelTests {
         #expect(model.resultsPhase == .loaded)
         #expect(model.results.count == 2)
     }
+
+    @Test func eachTopServiceGetsAShelfOfItsPopularShowsInOrder() async {
+        tmdb.configure { answers in
+            answers.providerList = (1...6).map { SearchFixtures.provider($0, "Service \($0)", priority: $0) }
+            answers.discovered = shows
+        }
+        let model = makeModel()
+
+        await model.loadServiceShelves()
+        #expect(model.serviceShelves.isEmpty)
+        await model.loadFacets()
+        await model.loadServiceShelves()
+
+        #expect(model.topServices.count == 6)
+        #expect(model.serviceShelves.map(\.name) == ["Service 1", "Service 2", "Service 3", "Service 4"])
+        #expect(model.serviceShelves.first?.shows.map(\.name) == ["Severance", "The Bear"])
+        #expect(Set(tmdb.discoverCalls.map(\.providerIDs)) == [[1], [2], [3], [4]])
+        let calls = tmdb.discoverCalls.count
+        await model.loadServiceShelves()
+        #expect(tmdb.discoverCalls.count == calls)
+    }
+
+    @Test func aServiceWithNothingToShowGetsNoShelf() async {
+        tmdb.configure { answers in
+            answers.providerList = [SearchFixtures.provider(1, "Quiet", priority: 1)]
+            answers.discovered = []
+        }
+        let model = makeModel()
+        await model.loadFacets()
+
+        await model.loadServiceShelves()
+
+        #expect(model.serviceShelves.isEmpty)
+    }
 }

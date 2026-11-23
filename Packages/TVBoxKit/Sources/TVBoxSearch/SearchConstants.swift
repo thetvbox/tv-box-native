@@ -8,5 +8,6 @@ public nonisolated enum SearchConstants {
     static let logSubsystem = "com.thetvbox.ios.search"
     static let logCategory = "search"
     static let popularPlatformLimit = 8
+    static let serviceShelfLimit = 4
     static let recentsKeyPrefix = "tvbox.search.recent."
 }

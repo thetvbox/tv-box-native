@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The Search tab: trending shows, TMDB's matches as the member types, and filters by service and genre as search tokens.
+/// The Search tab: services, trending, and genres to browse, TMDB's matches as the member types, and filters by service and genre.
 struct SearchView: View {
     let user: AppUser
     let data: DataServices
@@ -37,14 +37,13 @@ struct SearchView: View {
         NavigationStack(path: $routes.searchPath) {
             ScrollView {
                 content
-                    .padding(.horizontal, Metrics.spacingMedium)
                     .padding(.bottom, Metrics.spacingLarge)
             }
             .navigationTitle("Search")
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
                 ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
-                    .navigationTransition(.zoom(sourceID: route.id, in: zoom))
+                    .navigationTransition(.zoom(sourceID: zoomSource(of: route), in: zoom))
             }
         }
         .searchable(
@@ -63,6 +62,7 @@ struct SearchView: View {
         }
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
+        .task(id: model.topServices.count) { await model.loadServiceShelves() }
         .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
@@ -76,28 +76,21 @@ struct SearchView: View {
 
     @ViewBuilder private var content: some View {
         if model.isSearching {
-            results
+            results.padding(.horizontal, Metrics.spacingMedium)
         } else if filters.isEmpty {
-            trending
+            SearchHome(model: model, zoom: zoom, library: library, userID: user.id) { facet in
+                routes.searchTokens.append(facet)
+            } onRetry: {
+                Task { await model.loadTrending() }
+            }
         } else {
-            browsing
+            browsing.padding(.horizontal, Metrics.spacingMedium)
         }
     }
 
-    @ViewBuilder private var trending: some View {
-        switch model.trendingPhase {
-        case .failed:
-            failure { Task { await model.loadTrending() } }
-        case .loaded:
-            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                header(Text("Trending This Week"))
-                grid(model.trending)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier(AccessibilityID.Search.trending)
-            }
-        default:
-            loading
-        }
+    /// The poster a show's page zooms out of: the one tapped, or its place in the grid.
+    private func zoomSource(of route: ShowRoute) -> String {
+        route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
     }
 
     @ViewBuilder private var results: some View {
@@ -160,17 +153,14 @@ struct SearchView: View {
         return Text("Popular on \(services.formatted(.list(type: .and)))")
     }
 
-    /// A section's heading, with the filter menu beside it once there is something to filter, or below it at the largest sizes.
+    /// A section's heading over the filters on, with Clear All first and the Filter button that opens the rest.
     private func header(_ title: Text) -> some View {
         @Bindable var routes = routes
         let options = model.options(for: filters)
-        return AdaptiveStack(regular: HStackLayout(alignment: .firstTextBaseline)) {
-            SectionTitle(title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        return VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            SectionHeader(title)
             if !options.isEmpty || !filters.isEmpty {
-                SearchFilterMenu(options: options, filters: $routes.searchTokens)
+                SearchFilterBar(options: options, filters: $routes.searchTokens)
             }
         }
     }
@@ -178,9 +168,10 @@ struct SearchView: View {
     private func grid(_ shows: [TmdbShowSummary]) -> some View {
         PosterGrid(rowSpacing: Metrics.spacingMedium) {
             ForEach(shows) { show in
-                NavigationLink(value: ShowRoute(show)) {
+                let source = SearchViewConstants.zoom(SearchViewConstants.gridSection, show.id)
+                NavigationLink(value: ShowRoute(show).zooming(from: source)) {
                     ShowPosterCard(show: show, provider: model.badges[show.id])
-                        .matchedTransitionSource(id: show.id, in: zoom)
+                        .matchedTransitionSource(id: source, in: zoom)
                 }
                 .buttonStyle(.plain)
                 .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
