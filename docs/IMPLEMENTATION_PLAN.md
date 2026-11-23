@@ -315,6 +315,20 @@ As built:
 
 Checked and not gaps: the ratings chart is already interactive (drag to read, the shows below); profile stats already jump to their sections; Search's facets already disable choices with no matches; the web's glass-transparency setting is iOS's Reduce Transparency; its Shortcuts tokens are App Intents here; its "Public view" is the member profile and the share link.
 
+### Phase 11 — Design pass from the owner's device test (owner's request, 2026-11-22)
+The owner tried the TestFlight build and found Home's layout odd, sizes inconsistent, Activity cluttered with hard-to-read menus, episode pills misaligned, cut-off synopses in the episode list, Profile and Year in Review inconsistent, and Search's filters a mess. Native-first answers, screen by screen:
+
+- [x] Shared text roles (`TextRole`: section title, card title, row title and detail, meta, eyebrow, stat value and label), one chip style (`.buttonStyle(.chip)`) laid out by `ChipRow`, which wraps instead of scrolling so no chip sits half off screen, one `Badge` for Up Next and New, and one `SectionHeader`; the redesigned screens use them instead of ad-hoc fonts and pills
+- [x] Home: the tab bar's single Up Next bar is gone (it showed one show, which made no sense with several in progress). The show watched last is the wide card; every other show with an episode out gets its own row like the TV app's Up Next (the episode's still with a progress bar, the episode, how many are left in the season, its own check); shows waiting on a dated episode are only in Coming Up; caught-up and undated ones sit in Waiting for New Episodes. Each show appears once
+- [x] Show Detail: titled sections (Ratings, Progress, Where to Watch), the season's name as the episodes' title opening a season menu, genres as one row of chips, Up Next and Mark All Watched as equal large buttons, and episode rows without synopses (the page has it); the row's eyebrow and Up Next badge share a baseline and the length moves into the date line. The spoiler shield now blurs stills in the list and holds the synopsis back on the episode's page behind a reveal button
+- [x] Activity: a large title, Following and Everyone under it in the bar, and filters in a sheet of switches (people and genres, with counts) with Clear All at the top, replacing a long menu that was hard to read
+- [x] Search: a front page like the TV app's: Browse by Service (logos), Trending This Week ranked, Popular on each of the top four services, and Browse by Genre; filters show as chips under the heading with Clear All first, and the Filter chip opens the same kind of sheet as Activity
+- [x] Profile: sections as chips instead of five squeezed segments, every stat tile opens its section, rounded stat numerals like Year in Review's, and the ratings chart shows every half star's slot so the spread reads
+- [x] Fixed from the recording: hiding a show from Up Next failed on the server with Couldn't Save (it sent a column the table doesn't have)
+- [x] The screen tour shuts every simulator down before booting the next size (a dozen booted at once exhausted the Mac's process limit), skips foldables and runtimes made only for them, and keeps each run's failed steps beside its screenshots
+- [ ] Year in Review's story pages keep their own expressive type; revisit with the owner which parts read as inconsistent with Profile
+- [ ] Carry the text roles and chips through the remaining screens (Settings, lists, members, notifications, catch-up, onboarding)
+
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
