@@ -14,6 +14,7 @@ final class DetailFailureUITests: XCTestCase {
 
         app.element(containing: "Ada Lovelace").tapWhenReady()
         app.retry(AccessibilityID.MemberProfile.retry)
+        app.showSection("Diary")
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         app.scroll(to: andor)
         andor.tap()
@@ -43,9 +44,15 @@ final class DetailFailureUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
     }
 
+    // Search's front page fills a shelf for each of the top four services before anyone browses, so browsing fails after those.
     @MainActor
     func testSearchRetriesTrendingResultsAndBrowsing() {
-        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse)
+        let shelves = 4
+        let browseFails = UILaunch.failArguments(Fault.browse, after: shelves)
+        let app = UILaunch.app(
+            scenario: UILaunch.Scenario.watching,
+            extraArguments: [UILaunch.failArgument, Fault.trending, UILaunch.failArgument, Fault.search] + browseFails
+        )
         app.waitForHome()
 
         app.openTab("Search")
