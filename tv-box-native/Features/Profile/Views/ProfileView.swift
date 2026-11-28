@@ -58,7 +58,8 @@ struct ProfileView: View {
                 username: user.username,
                 followerCount: model.followerCount,
                 followingCount: model.followingCount,
-                member: MemberRoute(id: user.id, username: user.username)
+                member: MemberRoute(id: user.id, username: user.username),
+                stats: model.stats
             )
             if let year = model.latestActiveYear {
                 RecapEntryCard(year: year, zoom: zoom) { recap = model.yearInReview() }

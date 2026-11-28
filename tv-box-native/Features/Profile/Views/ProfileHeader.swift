@@ -1,14 +1,16 @@
 import SwiftUI
 import TVBoxCore
+import TVBoxData
 import TVBoxDesignSystem
 
-/// The top of a profile: a large monogram, the member's name and username, and their follow counts, each opening its list.
+/// The top of a profile: a monogram, the name and username, follow counts that open their lists, and how much was watched.
 struct ProfileHeader: View {
     let name: PersonName
     let username: String
     let followerCount: Int
     let followingCount: Int
     let member: MemberRoute
+    let stats: ProfileStats
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
@@ -39,6 +41,8 @@ struct ProfileHeader: View {
                 .accessibilityIdentifier(AccessibilityID.Profile.following)
             }
             .buttonStyle(.chip)
+            WatchTotals(episodes: stats.episodesWatched, hours: stats.hoursWatched)
+                .padding(.top, Metrics.spacingTiny)
         }
         .frame(maxWidth: .infinity)
     }
@@ -62,7 +66,8 @@ struct ProfileHeader: View {
             let user = PreviewSamples.user
             ProfileHeader(
                 name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1,
-                member: MemberRoute(id: user.id, username: user.username)
+                member: MemberRoute(id: user.id, username: user.username),
+                stats: ProfileStats(ratings: [], summaries: [])
             )
         }
     }

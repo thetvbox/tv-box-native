@@ -42,6 +42,8 @@ private struct PeopleDestination: View {
             WatchlistGridView(library: data.members.library(for: user.id))
         case .library(let member, let section, let order):
             ProfileLibraryPage(model: profile(of: member), owner: owner(member), section: section, order: order)
+        case .ratings(let member, let rating):
+            RatingsPage(model: profile(of: member), owner: owner(member), rating: rating)
         case .follows(let member, let list):
             FollowListPage(list: list, people: people(list, of: member), members: directory)
         }

@@ -291,7 +291,7 @@ extension XCUIApplication {
         list.tap()
     }
 
-    /// Opens a part of the profile's library, such as "History", on its own page.
+    /// Opens a part of the profile's library, such as "Finished", on its own page.
     @MainActor
     func showSection(_ title: String) {
         let row = buttons[AccessibilityID.Profile.library(title.lowercased())]

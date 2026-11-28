@@ -6,18 +6,18 @@ extension ProfileSection {
     var title: LocalizedStringKey {
         switch self {
         case .diary: "Diary"
-        case .history: "History"
+        case .history: "Finished"
         case .watchlist: "Watchlist"
         case .dropped: "Dropped"
         case .lists: "Lists"
         }
     }
 
-    /// The section's name in lowercase for its accessibility identifiers, such as "history".
+    /// The section's name in lowercase for its accessibility identifiers, such as "finished".
     var name: String {
         switch self {
         case .diary: "diary"
-        case .history: "history"
+        case .history: "finished"
         case .watchlist: "watchlist"
         case .dropped: "dropped"
         case .lists: "lists"

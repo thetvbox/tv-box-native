@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// One part of a profile's library on its own page, pushed like a playlist in Music: diary, history, watchlist, dropped, or lists.
+/// One part of a profile's library on its own page, pushed like a playlist in Music: diary, finished, watchlist, dropped, or lists.
 struct ProfileLibraryPage: View {
     let model: ProfileModel
     let owner: ProfileOwner
@@ -12,7 +12,6 @@ struct ProfileLibraryPage: View {
     @State private var filter = HistoryFilter()
     @State private var filtering = false
     @State private var naming = false
-    @State private var listName = ""
 
     init(model: ProfileModel, owner: ProfileOwner, section: ProfileSection, order: HistoryOrder = .recent) {
         self.model = model
@@ -46,14 +45,7 @@ struct ProfileLibraryPage: View {
         .sheet(isPresented: $filtering) {
             HistoryFilterSheet(model: model, filter: $filter)
         }
-        .alert("New List", isPresented: $naming) {
-            TextField("Name", text: $listName)
-            Button("Cancel", role: .cancel) { listName = "" }
-            Button("Create") { createList() }
-                .disabled(listName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } message: {
-            Text("Give the list a name, such as Comfort Shows.")
-        }
+        .newListAlert(isPresented: $naming, model: model)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -84,12 +76,6 @@ struct ProfileLibraryPage: View {
                 .accessibilityIdentifier(AccessibilityID.Profile.historyFilter)
             }
         }
-    }
-
-    private func createList() {
-        let name = listName
-        listName = ""
-        Task { _ = await model.createList(named: name) }
     }
 }
 

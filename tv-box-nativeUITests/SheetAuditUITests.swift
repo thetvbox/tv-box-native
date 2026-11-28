@@ -50,7 +50,7 @@ final class SheetAuditUITests: XCTestCase {
         try audit(app, skipping: [.dynamicType, .textClipped])
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.showSection("History")
+        app.showSection("Finished")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         XCTAssertTrue(app.buttons["Done"].appears(timeout: UITimeout.navigation))
         try audit(app, skipping: [.dynamicType, .textClipped])

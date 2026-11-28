@@ -31,7 +31,7 @@ final class ProfileAuditUITests: XCTestCase {
     func testTheProfileHistoryPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
-        app.showSection("History")
+        app.showSection("Finished")
         app.scroll(to: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch)
         try audit(app)
     }

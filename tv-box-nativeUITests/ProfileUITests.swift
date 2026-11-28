@@ -16,22 +16,38 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheHeaderCountsFollowersAndPickingARatingListsItsShows() {
+    func testTheHeaderCountsFollowersAndTappingARatingListsItsShows() {
         let app = openProfile()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
-        XCTAssertTrue(app.element(containing: "Shows Rated").exists)
-        let chart = app.descendants(matching: .any)[AccessibilityID.Profile.ratings].firstMatch
-        app.scroll(to: chart)
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: UITimeout.longPress)
-        XCTAssertTrue(app.element(containing: " show at ").appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.clearRating].exists)
-        let poster = app.buttons.matching(NSPredicate(format: "label IN %@", ["Andor", "Severance"])).firstMatch
-        XCTAssertTrue(poster.appears(timeout: UITimeout.element))
-        poster.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTotals].label.contains("watched"))
+        let bar = app.buttons[AccessibilityID.Profile.ratingBar(4.5)]
+        app.scroll(to: bar)
+        bar.tap()
+        XCTAssertTrue(app.navigationBars["Rated 4.5"].appears(timeout: UITimeout.navigation))
+        let andor = row(app, startingWith: "Andor")
+        XCTAssertTrue(andor.appears(timeout: UITimeout.element))
+        XCTAssertFalse(row(app, startingWith: "Severance").exists)
+        andor.tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testTheProfileShowsTheLastFewDaysOfTheDiaryAndItsShelves() {
+        let app = openProfile()
+
+        let bear = row(app, startingWith: "The Bear, Watched")
+        app.scroll(to: bear)
+        bear.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let newList = app.buttons[AccessibilityID.Profile.newListCard]
+        app.scroll(to: newList)
+        newList.tap()
+        XCTAssertTrue(app.alerts["New List"].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -68,16 +84,16 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheStatTilesOpenHistoryAndTheDiaryAndAFailedRefreshKeepsTheProfile() {
+    func testTheStatCardsOpenFinishedAndRatingsAndAFailedRefreshKeepsTheProfile() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.profile, after: 1))
 
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Finished,")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["History"].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Finished"].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.historyOrder].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Episodes,")).firstMatch.tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Diary"].appears(timeout: UITimeout.navigation))
-        app.scroll(to: row(app, startingWith: "The Bear, Watched"))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Shows Rated,")).firstMatch.tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Ratings"].appears(timeout: UITimeout.navigation))
+        app.scroll(to: row(app, startingWith: "Severance"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].appears(timeout: UITimeout.navigation))
@@ -89,7 +105,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testHistoryFiltersCanNarrowToNothingAndBeCleared() {
         let app = openProfile()
-        app.showSection("History")
+        app.showSection("Finished")
         app.scroll(to: row(app, startingWith: "Andor"))
 
         app.buttons[AccessibilityID.Profile.historyFilter].tap()

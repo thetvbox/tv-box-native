@@ -20,7 +20,7 @@ struct DiarySection: View {
                 )
             }
         } else {
-            ForEach(days, id: \.day) { day in
+            ForEach(DiaryDay.group(model.diary), id: \.day) { day in
                 Section {
                     ForEach(day.entries) { entry in row(entry) }
                 } header: {
@@ -37,29 +37,45 @@ struct DiarySection: View {
         }
     }
 
-    private var days: [DiaryDay] {
-        let calendar = Calendar.current
-        let grouped = Dictionary(grouping: model.diary) { calendar.startOfDay(for: $0.at ?? .distantPast) }
-        return grouped.keys.sorted(by: >).map { DiaryDay(day: $0, entries: grouped[$0] ?? []) }
-    }
-
     private func row(_ entry: DiaryEntry) -> some View {
-        NavigationLink(value: owner.route(for: ShowRoute(id: entry.showID, name: entry.showName, posterPath: entry.showPosterPath))) {
-            ShowRow(
-                name: entry.showName,
-                posterPath: entry.showPosterPath,
-                detail: Text(DiaryLine(entry: entry).text),
-                spokenDetail: Text(DiaryLine(entry: entry).spoken),
-                rating: entry.rating
-            )
+        NavigationLink(value: owner.route(for: entry.showRoute)) {
+            DiaryRow(entry: entry)
         }
     }
 }
 
+/// One line of the diary: the show's poster and name, what was watched in words, and any rating.
+struct DiaryRow: View {
+    let entry: DiaryEntry
+
+    var body: some View {
+        ShowRow(
+            name: entry.showName,
+            posterPath: entry.showPosterPath,
+            detail: Text(DiaryLine(entry: entry).text),
+            spokenDetail: Text(DiaryLine(entry: entry).spoken),
+            rating: entry.rating
+        )
+    }
+}
+
+extension DiaryEntry {
+    /// The show the line is about, to open.
+    var showRoute: ShowRoute {
+        ShowRoute(id: showID, name: showName, posterPath: showPosterPath)
+    }
+}
+
 /// One day of the diary.
-private struct DiaryDay {
+struct DiaryDay {
     let day: Date
     let entries: [DiaryEntry]
+
+    /// The dated diary split into days, newest first.
+    static func group(_ entries: [DiaryEntry], calendar: Calendar = .current) -> [DiaryDay] {
+        let grouped = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.at ?? .distantPast) }
+        return grouped.keys.sorted(by: >).map { DiaryDay(day: $0, entries: grouped[$0] ?? []) }
+    }
 }
 
 #Preview {

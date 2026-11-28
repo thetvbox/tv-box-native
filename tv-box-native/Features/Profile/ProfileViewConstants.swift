@@ -8,17 +8,26 @@ enum ProfileViewConstants {
     static let chartBarHalfWidth = 0.18
     static let chartCornerRadius: CGFloat = 4
     static let chartDomainPadding = 0.25
-    static let chartMuted = 0.3
     static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
     static let librarySymbolSize: CGFloat = 30
     static let librarySymbolCorner: CGFloat = 8
     static let libraryRowHeight: CGFloat = 50
-    static let libraryDividerInset: CGFloat = 62
     static let avatarGlowOpacity = 0.35
     static let avatarGlowRadius: CGFloat = 18
     static let rowPosterWidth: CGFloat = 44
     static let collageWidth: CGFloat = 56
-    static let shelfPosterWidth: CGFloat = 72
+    static let shelfPosterWidth: CGFloat = 112
+    static let listCardWidth: CGFloat = 128
+    /// How many days of the diary the profile shows before See All.
+    static let diaryPreviewDays = 3
+    /// The most diary lines the profile shows, so a busy few days still fit on the page.
+    static let diaryPreviewLines = 6
+    /// How many saved shows the profile's watchlist shelf holds before See All.
+    static let watchlistPreviewCount = 12
+    static let barPressOpacity = 0.15
+    static let newListStroke: CGFloat = 1.5
+    static let newListDashLength: CGFloat = 6
+    static let newListDashGap: CGFloat = 4
     static let lowestMinimumRating = 3.0
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
@@ -39,11 +48,12 @@ enum ProfileViewConstants {
         static let watchlistEmpty = "bookmark"
         static let droppedEmpty = "xmark.bin"
         static let listsEmpty = "list.bullet.rectangle"
-        static let shows = "tv"
+        static let shows = "star.circle"
         static let finished = "flag.checkered"
         static let episodes = "play.rectangle.on.rectangle"
         static let hours = "clock"
         static let share = "square.and.arrow.up"
-        static let clearSelection = "xmark.circle.fill"
+        static let star = "star.fill"
+        static let ratingsEmpty = "star"
     }
 }

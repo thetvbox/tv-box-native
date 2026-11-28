@@ -8,7 +8,7 @@ final class ProfileHistoryUITests: XCTestCase {
     @MainActor
     func testHistoryOrderedByServiceGroupsTheFinishedShows() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.showSection("History")
+        app.showSection("Finished")
         app.buttons[AccessibilityID.Profile.historyOrder].tap()
         app.buttons["Service"].tapWhenReady()
 
@@ -36,7 +36,7 @@ final class ProfileHistoryUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Nothing Logged Yet").appears(timeout: UITimeout.element))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.showSection("History")
+        app.showSection("Finished")
 
         XCTAssertTrue(app.element(containing: "Nothing Finished Yet").appears(timeout: UITimeout.element))
     }

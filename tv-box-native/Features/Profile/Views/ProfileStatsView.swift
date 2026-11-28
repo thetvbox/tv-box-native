@@ -3,63 +3,90 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The four headline numbers, two by two or one per row at the largest text sizes; each pushes the page behind its count.
+/// The two counts that open pages, as cards with a chevron: every rating, and the shows finished, which counts what its page lists.
 struct ProfileStatsView: View {
     let model: ProfileModel
     let owner: ProfileOwner
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Only the layout changes with the text size, never the views, so each tile keeps its identity as text grows.
+    /// Only the layout changes with the text size, never the views, so each card keeps its identity as text grows.
     var body: some View {
-        let stats = model.stats
-        return VStack(spacing: Metrics.spacingSmall) {
-            AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-                tile(stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, opens: .history, order: .rating)
-                tile(stats.finished, "Finished", symbol: ProfileViewConstants.Symbol.finished, opens: .history, order: .finished)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-                tile(stats.episodesWatched, "Episodes", symbol: ProfileViewConstants.Symbol.episodes, opens: .diary)
-                tile(stats.hoursWatched, "Hours", symbol: ProfileViewConstants.Symbol.hours, opens: .diary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+        AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
+            tile(
+                model.stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows,
+                opens: .ratings(owner.member, nil), id: AccessibilityID.Profile.library("ratings")
+            )
+            tile(
+                model.history.count, "Finished", symbol: ProfileViewConstants.Symbol.finished,
+                opens: .library(owner.member, .history, .finished), id: AccessibilityID.Profile.library(ProfileSection.history.name)
+            )
         }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.stats)
     }
 
-    /// A stat that pushes its section, History opening in the order that matches what was counted.
-    private func tile(
-        _ value: Int, _ title: LocalizedStringKey, symbol: String, opens section: ProfileSection, order: HistoryOrder = .recent
-    ) -> some View {
-        NavigationLink(value: PeopleRoute.library(owner.member, section, order)) {
-            tileContent(value, title, symbol: symbol)
+    private func tile(_ value: Int, _ title: LocalizedStringKey, symbol: String, opens route: PeopleRoute, id: String) -> some View {
+        NavigationLink(value: route) {
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                HStack(alignment: .firstTextBaseline) {
+                    Label(title, systemImage: symbol)
+                        .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
+                        .textRole(.statLabel)
+                    Spacer(minLength: 0)
+                    Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Palette.secondaryText)
+                }
+                Text(value, format: .number)
+                    .textRole(.statValue)
+                    .contentTransition(.numericText(value: Double(value)))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(Metrics.spacingSmall)
+            .profileCard()
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(Text(title)), \(value)"))
         .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// How much was watched, as plain words under the name like a bio line: facts to read, not buttons, so no card and no chevron.
+struct WatchTotals: View {
+    let episodes: Int
+    let hours: Int
+
+    /// One line of text rather than a stack, so VoiceOver meets it as words to read, not a control to aim at.
+    var body: some View {
+        Text("\(total(episodes, symbol: ProfileViewConstants.Symbol.episodes, one: "episode", many: "episodes"))\u{2003}\(hoursTotal)")
+            .font(.subheadline)
+            .multilineTextAlignment(.center)
+            .accessibilityLabel(Text("^[\(episodes) episode](inflect: true) and ^[\(hours) hour](inflect: true) watched"))
+            .accessibilityIdentifier(AccessibilityID.Profile.watchTotals)
     }
 
-    private func tileContent(_ value: Int, _ title: LocalizedStringKey, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(title, systemImage: symbol)
-                    .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
-                    .textRole(.statLabel)
-                Spacer(minLength: 0)
-                Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            Text(value, format: .number)
-                .textRole(.statValue)
-                .contentTransition(.numericText(value: Double(value)))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Metrics.spacingSmall)
-        .background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
-        .contentShape(.rect)
+    private var hoursTotal: Text {
+        total(hours, symbol: ProfileViewConstants.Symbol.hours, one: "hour", many: "hours")
+    }
+
+    private func total(_ value: Int, symbol name: String, one: LocalizedStringKey, many: LocalizedStringKey) -> Text {
+        Text("\(symbol(name)) \(number(value)) \(word(value, one: one, many: many))")
+    }
+
+    private func symbol(_ name: String) -> Text {
+        Text(Image(systemName: name)).foregroundStyle(Palette.secondaryText)
+    }
+
+    private func number(_ value: Int) -> Text {
+        Text(value, format: .number).fontWeight(.semibold).monospacedDigit()
+    }
+
+    private func word(_ value: Int, one: LocalizedStringKey, many: LocalizedStringKey) -> Text {
+        Text(value == 1 ? one : many).foregroundStyle(Palette.secondaryText)
     }
 }
 
@@ -78,8 +105,12 @@ private struct StatLabelStyle: LabelStyle {
 #Preview {
     @Previewable @State var model = PreviewSamples.profile
     NavigationStack {
-        ProfileStatsView(model: model, owner: PreviewSamples.owner)
-            .padding()
+        VStack {
+            WatchTotals(episodes: 21, hours: 9)
+            ProfileStatsView(model: model, owner: PreviewSamples.owner)
+        }
+        .padding()
+        .background(Palette.groupedBackground)
     }
     .task { await model.load() }
 }
