@@ -26,6 +26,20 @@ public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, S
     }
 }
 
+public nonisolated extension TmdbShowSummary {
+    /// A show's details as lists and posters use them, for a show known only by its id, such as one on a service's chart.
+    init(_ detail: TmdbShowDetail) {
+        self.init(
+            id: detail.id,
+            name: detail.name,
+            posterPath: detail.posterPath,
+            firstAirDate: detail.firstAirDate,
+            voteAverage: 0,
+            genreIDs: detail.genres.map(\.id)
+        )
+    }
+}
+
 public nonisolated struct TmdbSeasonSummary: Decodable, Identifiable, Equatable, Sendable {
     public let id: Int
     public let seasonNumber: Int

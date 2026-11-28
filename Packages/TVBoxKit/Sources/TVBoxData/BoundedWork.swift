@@ -1,7 +1,7 @@
 import Foundation
 
 /// Runs `work` for each input, at most `width` at a time, keeping the answers that came back.
-nonisolated func boundedResults<Input: Hashable & Sendable, Output: Sendable>(
+public nonisolated func boundedResults<Input: Hashable & Sendable, Output: Sendable>(
     for inputs: [Input],
     width: Int = DataLimits.concurrentRequests,
     _ work: @escaping @Sendable (Input) async -> Output?

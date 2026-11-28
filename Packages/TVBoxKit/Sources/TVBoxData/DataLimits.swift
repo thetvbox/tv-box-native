@@ -5,6 +5,10 @@ public nonisolated enum DataLimits {
     public static let postgrestMaxRowsPerRequest = 1_000
     /// How many reads to one service run at once, so a long library doesn't flood TMDB or the radio.
     public static let concurrentRequests = 6
+    /// Year, month, and day in a calendar date such as "2026-12-05".
+    static let calendarDateParts = 3
+    /// Owners' names that some services carry and others leave off, such as Amazon in "Amazon Prime Video".
+    static let serviceNamePrefixes = ["amazon", "hbo"]
     public static let activityFetch = 20_000
     public static let groupActivityFetch = 500
     public static let undoSeconds = 8

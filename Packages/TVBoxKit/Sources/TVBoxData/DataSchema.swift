@@ -80,6 +80,12 @@ nonisolated enum DataSchema {
         static let recordSeasonSplits = "record_season_splits"
     }
 
+    nonisolated enum EdgeFunction {
+        static let streamingGuide = "streaming-guide"
+        static let chartsAction = "charts"
+        static let linksAction = "links"
+    }
+
     nonisolated enum Conflict {
         static let userShow = "user_id,show_id"
         static let userEpisode = "user_id,show_id,season_number,episode_number"
