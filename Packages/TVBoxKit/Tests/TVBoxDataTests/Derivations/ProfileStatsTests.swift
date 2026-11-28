@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxTestSupport
 
 struct ProfileStatsTests {
-    @Test func statsCountRatingsFinishedShowsEpisodesAndHours() {
+    @Test func statsCountRatingsEpisodesAndHours() {
         let ratings = [DataFixtures.showRating(show: 1, rating: 4.5), DataFixtures.showRating(show: 2, rating: 3)]
         let summaries = [
             DataFixtures.showSummary(show: 1, watched: 10, total: 10),
@@ -14,7 +14,6 @@ struct ProfileStatsTests {
         let stats = ProfileStats(ratings: ratings, summaries: summaries)
 
         #expect(stats.showsRated == 2)
-        #expect(stats.finished == 1)
         #expect(stats.episodesWatched == 15)
         #expect(stats.hoursWatched == 10)
     }

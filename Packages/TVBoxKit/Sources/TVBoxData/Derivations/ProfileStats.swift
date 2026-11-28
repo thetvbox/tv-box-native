@@ -3,15 +3,12 @@ import Foundation
 /// The headline numbers of a member's profile.
 public nonisolated struct ProfileStats: Equatable, Sendable {
     public let showsRated: Int
-    public let finished: Int
     public let episodesWatched: Int
     public let hoursWatched: Int
 
-    /// Counts ratings, finished shows, every watched episode, and the hours they ran, from the per-show watch totals.
+    /// Counts ratings, every watched episode, and the hours they ran, from the per-show watch totals.
     public init(ratings: [ShowRating], summaries: [ShowWatchSummary]) {
-        let activity = ShowActivitySummary.summarize(ratings: ratings, summaries: summaries)
         showsRated = ratings.count
-        finished = activity.count { $0.finished }
         episodesWatched = summaries.reduce(0) { $0 + $1.watchedCount }
         let minutes = summaries.reduce(0) { $0 + $1.runtimeMinutesSum }
         hoursWatched = Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded())

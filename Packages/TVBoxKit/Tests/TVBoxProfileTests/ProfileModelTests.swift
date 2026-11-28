@@ -60,7 +60,6 @@ struct ProfileModelTests {
 
         #expect(model.phase == .loaded)
         #expect(model.stats.showsRated == 2)
-        #expect(model.stats.finished == 1)
         #expect(model.ratings.average == 4)
         #expect(model.diary.map(\.showID).contains(1))
         #expect(model.history.map(\.showID).sorted() == [1, 2])
