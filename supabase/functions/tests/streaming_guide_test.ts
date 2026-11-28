@@ -1,0 +1,241 @@
+import { assert, assertEquals } from 'jsr:@std/assert@1'
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+import {
+  apiAccess,
+  changedShows,
+  CHART_SERVICES,
+  charts,
+  dayOf,
+  links,
+  tmdbShowID,
+  topShows,
+  watchLinks,
+} from '../_shared/streaming_guide.ts'
+import { type Answer, failing, withFetch } from './fetch_stub.ts'
+import { invoke } from './invoke.ts'
+
+const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
+const access = { base: 'https://api.movieofthenight.com/v4', headers: { 'X-API-Key': 'test-key' } }
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const severance = { tmdbId: 'tv/95396', title: 'Severance' }
+const bear = { tmdbId: 'tv/136315', title: 'The Bear' }
+const movie = { tmdbId: 'movie/603', title: 'The Matrix' }
+
+/** Answers the API the way it would, counting the calls, and failing the paths given. */
+function streamingAPI(calls: string[], failing: string[] = []): Answer {
+  return (request) => {
+    const requested = new URL(request.url)
+    if (requested.host !== 'api.movieofthenight.com') return undefined
+    const path = requested.pathname.replace('/v4', '')
+    calls.push(`${path}?${requested.searchParams.get('change_type') ?? requested.searchParams.get('service') ?? ''}`)
+    if (failing.some((prefix) => path.startsWith(prefix))) return new Response('down', { status: 503 })
+    if (path === '/shows/top') return Response.json([severance, movie, bear])
+    if (path === '/changes') {
+      const leaving = requested.searchParams.get('change_type') === 'expiring'
+      return Response.json({
+        changes: [{ showId: '1', timestamp: leaving ? 1796083200 : undefined }, { showId: '2' }],
+        shows: { 1: leaving ? bear : severance, 2: movie },
+      })
+    }
+    if (path === '/shows/tv/95396') {
+      return Response.json({
+        streamingOptions: {
+          us: [
+            { service: { id: 'apple', name: 'Apple TV' }, type: 'subscription', link: 'https://tv.apple.com/show/severance' },
+            {
+              service: { id: 'apple', name: 'Apple TV' },
+              type: 'subscription',
+              link: 'https://tv.apple.com/show/severance',
+              videoLink: 'https://tv.apple.com/episode/1',
+            },
+            { service: { id: 'prime', name: 'Prime Video' }, type: 'buy', link: 'https://amazon.com/severance' },
+          ],
+        },
+      })
+    }
+    return new Response('not found', { status: 404 })
+  }
+}
+
+async function forget(region: string) {
+  await admin.from('streaming_charts').delete().eq('region', region)
+  await admin.from('show_watch_links').delete().eq('region', region)
+}
+
+async function sessionToken(): Promise<{ token: string; id: string }> {
+  const email = `guide-${crypto.randomUUID().slice(0, 8)}@test.dev`
+  const { data: created } = await admin.auth.admin.createUser({ email, email_confirm: true })
+  const { data } = await admin.auth.admin.generateLink({ type: 'magiclink', email })
+  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
+  const { data: verified, error } = await anon.auth.verifyOtp({ token_hash: data.properties!.hashed_token, type: 'magiclink' })
+  assert(!error && verified.session, error?.message)
+  return { token: verified.session.access_token, id: created.user!.id }
+}
+
+async function callGuide(body: unknown, token = anonKey) {
+  const response = await invoke('streaming-guide', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', apikey: anonKey },
+    body: JSON.stringify(body),
+  })
+  return { status: response.status, body: await response.json() }
+}
+
+Deno.test('the API names series by TMDB number, and movies are left out', () => {
+  assertEquals(tmdbShowID('tv/95396'), 95396)
+  assertEquals(tmdbShowID('movie/603'), null)
+  assertEquals(tmdbShowID(95396), null)
+  assertEquals(dayOf(1796083200), '2026-12-01')
+  assertEquals(dayOf(undefined), undefined)
+})
+
+Deno.test('a top list keeps its series in order, once each', () => {
+  assertEquals(topShows([severance, movie, bear, severance]), [
+    { tmdbId: 95396, title: 'Severance' },
+    { tmdbId: 136315, title: 'The Bear' },
+  ])
+  assertEquals(topShows({ message: 'not a list' }), [])
+})
+
+Deno.test('changes keep the series they name, dated when the date is known', () => {
+  const answer = { changes: [{ showId: 'a', timestamp: 1796083200 }, { showId: 'b' }, { showId: 'gone' }], shows: { a: bear, b: severance } }
+  assertEquals(changedShows(answer), [{ tmdbId: 136315, title: 'The Bear', date: '2026-12-01' }, { tmdbId: 95396, title: 'Severance' }])
+  assertEquals(changedShows(null), [])
+})
+
+Deno.test('watch links keep one subscription link per service, preferring one straight to the video', () => {
+  const show = {
+    streamingOptions: {
+      us: [
+        { service: { id: 'netflix', name: 'Netflix' }, type: 'subscription', link: 'https://netflix.com/title/1' },
+        { service: { id: 'netflix', name: 'Netflix' }, type: 'subscription', link: 'https://netflix.com/title/1', videoLink: 'https://netflix.com/watch/2' },
+        { service: { id: 'tubi', name: 'Tubi' }, type: 'free', link: 'https://tubi.tv/1' },
+        { service: { id: 'pluto' }, type: 'free', link: 'https://pluto.tv/1' },
+        { service: { id: 'apple', name: 'Apple TV' }, type: 'rent', link: 'https://tv.apple.com/1' },
+        { type: 'subscription', link: 'https://nowhere.example' },
+      ],
+    },
+  }
+  assertEquals(watchLinks(show, 'us'), [
+    { service: 'netflix', name: 'Netflix', link: 'https://netflix.com/title/1', videoLink: 'https://netflix.com/watch/2' },
+    { service: 'tubi', name: 'Tubi', link: 'https://tubi.tv/1' },
+    { service: 'pluto', name: 'pluto', link: 'https://pluto.tv/1' },
+  ])
+  assertEquals(watchLinks(show, 'gb'), [])
+  assertEquals(watchLinks(null, 'us'), [])
+})
+
+Deno.test('the key comes from Movie of the Night first, then RapidAPI, and is optional', () => {
+  assertEquals(apiAccess(() => undefined), null)
+  assertEquals(apiAccess((name) => (name === 'STREAMING_AVAILABILITY_KEY' ? 'own' : 'rapid'))?.headers, { 'X-API-Key': 'own' })
+  const rapid = apiAccess((name) => (name === 'STREAMING_AVAILABILITY_RAPIDAPI_KEY' ? 'rapid' : undefined))
+  assertEquals(rapid?.base, 'https://streaming-availability.p.rapidapi.com')
+  assertEquals(rapid?.headers['X-RapidAPI-Key'], 'rapid')
+})
+
+Deno.test('charts are read once a day and served from the cache in between', async () => {
+  await forget('zx')
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls), async () => {
+    const now = Date.now()
+    const first = await charts(admin, 'zx', access, now)
+    assertEquals(first.map((chart) => chart.service), CHART_SERVICES.map((service) => service.id))
+    assertEquals(first[0].top.map((show) => show.title), ['Severance', 'The Bear'])
+    assertEquals(first[0].arriving, [{ tmdbId: 95396, title: 'Severance' }])
+    assertEquals(first[0].leaving, [{ tmdbId: 136315, title: 'The Bear', date: '2026-12-01' }])
+    assertEquals(calls.length, CHART_SERVICES.length * 3)
+
+    assertEquals(await charts(admin, 'zx', access, now + DAY_MS / 2), first)
+    assertEquals(calls.length, CHART_SERVICES.length * 3)
+    await charts(admin, 'zx', access, now + DAY_MS * 2)
+    assertEquals(calls.length, CHART_SERVICES.length * 6)
+  })
+  await forget('zx')
+})
+
+Deno.test('a refresh where no top list answers keeps the cached charts, and lists that fail are left empty', async () => {
+  await forget('zw')
+  const now = Date.now()
+  await withFetch(streamingAPI([], ['/changes']), async () => {
+    const partial = await charts(admin, 'zw', access, now)
+    assertEquals(partial[0].arriving, [])
+    assertEquals(partial[0].top.length, 2)
+  })
+  await withFetch(streamingAPI([], ['/shows/top']), async () => {
+    const kept = await charts(admin, 'zw', access, now + DAY_MS * 2)
+    assertEquals(kept[0].top.length, 2)
+  })
+  await forget('zw')
+  await withFetch(streamingAPI([], ['/shows/top']), async () => {
+    assertEquals(await charts(admin, 'zw', access, now), [])
+  })
+  assertEquals(await charts(admin, 'zw', null, now), [])
+})
+
+Deno.test('watch links are read once a week, a show the API lacks has none, and a failed read keeps the cache', async () => {
+  await forget('zv')
+  const calls: string[] = []
+  const now = Date.now()
+  await withFetch(streamingAPI(calls), async () => {
+    const found = await links(admin, 95396, 'zv', { ...access }, now)
+    assertEquals(found, [])
+    await forget('zv')
+  })
+  await withFetch(streamingAPI(calls), async () => {
+    const severanceLinks = await links(admin, 95396, 'us', access, now)
+    assertEquals(severanceLinks, [
+      { service: 'apple', name: 'Apple TV', link: 'https://tv.apple.com/show/severance', videoLink: 'https://tv.apple.com/episode/1' },
+    ])
+    const before = calls.length
+    assertEquals(await links(admin, 95396, 'us', access, now + DAY_MS), severanceLinks)
+    assertEquals(calls.length, before)
+    assertEquals(await links(admin, 1, 'us', access, now), [])
+  })
+  await withFetch(streamingAPI([], ['/shows/tv']), async () => {
+    assertEquals((await links(admin, 95396, 'us', access, now + DAY_MS * 8)).length, 1)
+  })
+  assertEquals(await links(admin, 2, 'us', null, now), [])
+  await admin.from('show_watch_links').delete().eq('region', 'us').in('show_id', [1, 95396])
+})
+
+Deno.test('a cache that cannot be written still answers with what was just read', async () => {
+  await forget('zt')
+  const unwritable = (table: string): Answer => {
+    const cache = failing('POST', `/rest/v1/${table}`)
+    const api = streamingAPI([])
+    return (request) => cache(request) ?? api(request)
+  }
+  await withFetch(unwritable('streaming_charts'), async () => {
+    assertEquals((await charts(admin, 'zt', access))[0].top.length, 2)
+  })
+  await withFetch(unwritable('show_watch_links'), async () => {
+    assertEquals((await links(admin, 95396, 'us', access)).length, 1)
+  })
+  assertEquals(await charts(admin, 'zt', null), [])
+  await admin.from('show_watch_links').delete().eq('region', 'us').eq('show_id', 95396)
+})
+
+Deno.test('streaming-guide answers signed-in members only, and checks what it is asked', async () => {
+  assertEquals((await callGuide({ action: 'charts', region: 'us' })).status, 401)
+  const { token, id } = await sessionToken()
+  assertEquals((await callGuide({ action: 'charts', region: 'usa' }, token)).status, 400)
+  assertEquals((await callGuide({ action: 'links', region: 'us', showID: 'severance' }, token)).status, 400)
+  assertEquals((await callGuide({ action: 'everything', region: 'us' }, token)).status, 400)
+
+  await forget('zu')
+  Deno.env.delete('STREAMING_AVAILABILITY_KEY')
+  assertEquals(await callGuide({ action: 'charts', region: 'ZU' }, token), { status: 200, body: { charts: [] } })
+  assertEquals(await callGuide({ action: 'links', region: 'zu', showID: 95396 }, token), { status: 200, body: { links: [] } })
+
+  Deno.env.set('STREAMING_AVAILABILITY_KEY', 'test-key')
+  await withFetch(streamingAPI([]), async () => {
+    const answer = await callGuide({ action: 'charts', region: 'zu' }, token)
+    assertEquals(answer.body.charts[0].top[0].title, 'Severance')
+  })
+  Deno.env.delete('STREAMING_AVAILABILITY_KEY')
+  await forget('zu')
+  await admin.auth.admin.deleteUser(id)
+})

@@ -286,6 +286,17 @@ functions_ready() {
     return 1
 }
 
+# Starts Docker Desktop when its daemon isn't answering, then waits up to two minutes for it, since the local stack runs in it.
+docker_ready() {
+    docker info >/dev/null 2>&1 && return 0
+    open -a Docker 2>/dev/null || return 1
+    for _ in $(seq 1 60); do
+        sleep 2
+        docker info >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
 backend() {
     # Homebrew keeps libpq's psql off the PATH, so use it from its own folder when it's installed that way.
     command -v brew >/dev/null && [ -x "$(brew --prefix libpq 2>/dev/null)/bin/psql" ] && PATH="$(brew --prefix libpq)/bin:$PATH"
@@ -293,6 +304,7 @@ backend() {
         command -v "$tool" >/dev/null || { echo "Missing $tool; see the Backend tests section of the README." >&2; return 1; }
     done
     deno lint supabase/functions
+    docker_ready || { echo "Docker isn't running; start Docker Desktop and try again." >&2; return 1; }
     supabase start -x studio,imgproxy,mailpit,logflare,vector
     # A fresh database each run, so an edited migration or rows left by an earlier run can't make the tests pass here only.
     supabase db reset --local
