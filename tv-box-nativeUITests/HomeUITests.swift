@@ -18,6 +18,18 @@ final class HomeUITests: XCTestCase {
         app.buttons[AccessibilityID.Home.card(show)]
     }
 
+    /// Swipes Continue Watching along until a show's card is fully on screen.
+    @MainActor
+    private func reveal(_ app: XCUIApplication, _ card: XCUIElement) {
+        let carousel = app.scrollViews[AccessibilityID.Home.nowWatching]
+        var swipes = 0
+        while !card.isHittable || card.frame.maxX > app.frame.maxX, swipes < UITimeout.swipes {
+            carousel.swipeLeft(velocity: .slow)
+            swipes += 1
+        }
+        XCTAssertTrue(card.isHittable)
+    }
+
     @MainActor
     func testEachShowInProgressShowsItsNextEpisode() {
         let app = launchWatching()
@@ -48,7 +60,7 @@ final class HomeUITests: XCTestCase {
     func testEveryShowWithAnEpisodeWaitingHasItsOwnCheck() {
         let app = launchWatching()
         let shogun = card(app, ShowID.shogun)
-        app.scroll(to: shogun)
+        reveal(app, shogun)
 
         app.buttons[AccessibilityID.Home.markNext(ShowID.shogun)].tap()
 
@@ -56,10 +68,21 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testARowOpensItsShow() {
+    func testACardOpensItsShowOnTheNextEpisode() {
+        let app = launchWatching()
+
+        card(app, ShowID.bear).tap()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
+        let next = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
+        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The page never scrolled to the next episode")
+    }
+
+    @MainActor
+    func testEveryShowWaitingIsInContinueWatching() {
         let app = launchWatching()
         let shogun = card(app, ShowID.shogun)
-        app.scroll(to: shogun)
+        reveal(app, shogun)
 
         shogun.tap()
 
@@ -71,7 +94,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching()
 
         card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
-        app.buttons["Remove from Up Next"].tapWhenReady()
+        app.buttons["Remove from Continue Watching"].tapWhenReady()
         XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
@@ -166,7 +189,7 @@ final class HomeUITests: XCTestCase {
     func testAnEmptyHomeOffersToFindAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
-        XCTAssertFalse(app.otherElements[AccessibilityID.Home.nowWatching].exists)
+        XCTAssertFalse(app.scrollViews[AccessibilityID.Home.nowWatching].exists)
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 

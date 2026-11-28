@@ -29,6 +29,11 @@ enum HomeViewConstants {
     static let driftScale = 1.12
     static let driftDistance: CGFloat = 24
     static let markButtonSize: CGFloat = 48
+    /// How much of the width a Continue Watching card takes when another follows, leaving the rest for it to peek in.
+    static let continueWatchingPeek = 0.9
+    static let continueWatchingWideColumns = 2
+    /// How many shows Continue Watching holds before it offers See All.
+    static let continueWatchingSeeAllCount = 4
     static let logoSize: CGFloat = 30
     static let previewWidth: CGFloat = 320
     static let previewOverviewLines = 4

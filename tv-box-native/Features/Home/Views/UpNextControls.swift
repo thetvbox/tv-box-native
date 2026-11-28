@@ -92,7 +92,7 @@ struct UpNextMenu: View {
         }
         Button("Go to Show", systemImage: HomeViewConstants.Symbol.openShow) { actions.open(card) }
         Divider()
-        Button("Remove from Up Next", systemImage: HomeViewConstants.Symbol.hide, role: .destructive) {
+        Button("Remove from Continue Watching", systemImage: HomeViewConstants.Symbol.hide, role: .destructive) {
             actions.hide(card.id)
         }
     }

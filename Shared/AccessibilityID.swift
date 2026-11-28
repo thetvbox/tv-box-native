@@ -49,6 +49,8 @@ enum AccessibilityID {
         static let comingUp = "home.coming-up"
         static let watchlist = "home.watchlist"
         static let watchlistSeeAll = "home.watchlist.see-all"
+        static let continueWatchingSeeAll = "home.continue-watching.see-all"
+        static let continueWatchingPage = "home.continue-watching-page"
         static let lists = "home.lists"
 
         /// One list's tile on Home's shelf, by the list's ID.
@@ -160,6 +162,7 @@ enum AccessibilityID {
         static let logRewatch = "show-detail.log-rewatch"
         static let streaming = "show-detail.streaming"
         static let watchOn = "show-detail.watch-on"
+        static let markNextUp = "show-detail.mark-next-up"
         static let seasonPicker = "show-detail.season-picker"
         static let seasonMenu = "show-detail.season-menu"
         static let seasonRating = "show-detail.season-rating"

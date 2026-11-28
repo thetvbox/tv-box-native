@@ -12,6 +12,8 @@ enum PeopleRoute: Hashable {
     case list(ListRoute)
     case friendsWatching
     case watchlist
+    /// Every show with an episode waiting, on a page of its own.
+    case continueWatching
     /// A part of a member's library on its own page, finished shows opening in the given order.
     case library(MemberRoute, ProfileSection, HistoryOrder)
     /// A member's ratings, every one or only those of one value.

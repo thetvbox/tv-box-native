@@ -53,14 +53,9 @@ public final class HomeModel {
         nowWatching.map(card(for:))
     }
 
-    /// The show Home features at the top: the most recently watched one with an episode waiting, or still loading.
-    public var featured: UpNextCard? {
-        cards.first(where: \.isUpNext)
-    }
-
-    /// Every other show with an episode waiting, or still loading, most recently watched first.
-    public var upNextRows: [UpNextCard] {
-        Array(cards.filter(\.isUpNext).dropFirst())
+    /// Every show with an episode waiting, or still loading, most recently watched first, for Continue Watching.
+    public var continueWatching: [UpNextCard] {
+        cards.filter(\.isUpNext)
     }
 
     /// Shows caught up, or waiting on an episode nobody has dated; any with a dated episode coming are in `upcoming` instead.

@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The Home tab: the show watched last as a wide card, every other show's next episode as a row, what airs soon, and the watchlist.
+/// The Home tab: every show with an episode waiting as Continue Watching cards, what airs soon, caught-up shows, and the watchlist.
 struct HomeView: View {
     let user: AppUser
     let model: HomeModel
@@ -75,14 +75,9 @@ struct HomeView: View {
             if model.cards.isEmpty {
                 empty
             } else {
-                if let featured = model.featured {
-                    UpNextCardView(card: featured, zoom: zoom, actions: actions)
-                        .padding(.horizontal, Metrics.spacingMedium)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier(AccessibilityID.Home.nowWatching)
-                }
-                if !model.upNextRows.isEmpty {
-                    UpNextSection(title: "Up Next", cards: model.upNextRows, zoom: zoom, actions: actions)
+                let continuing = model.continueWatching
+                if !continuing.isEmpty {
+                    ContinueWatchingCarousel(cards: continuing, zoom: zoom, actions: actions)
                 }
             }
             let upcoming = model.upcoming
@@ -107,22 +102,10 @@ struct HomeView: View {
     }
 
     private var actions: UpNextActions {
-        UpNextActions(
-            mark: { showID, date in await model.markNextWatched(showID: showID, on: date) },
-            chooseDate: { card in datePrompt = card },
-            open: { card in routes.homePath.append(.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) },
-            play: { card in Task { await play(card) } },
-            hide: { showID in Task { await model.hide(showID: showID) } }
-        )
-    }
-
-    /// Opens the show in the app of the service it streams on, or its page here when no app link is known.
-    private func play(_ card: UpNextCard) async {
-        let links = (try? await data.guide.links(showID: card.id, region: data.region)) ?? []
-        if let link = WatchLink.preferred(links, streamingOn: card.provider?.name) {
-            openURL(link.playURL)
-        } else {
-            routes.homePath.append(.show(ShowRoute(card)))
+        .home(model: model, data: data, openURL: openURL) { card in
+            routes.homePath.append(.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))))
+        } chooseDate: { card in
+            datePrompt = card
         }
     }
 

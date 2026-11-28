@@ -40,6 +40,8 @@ private struct PeopleDestination: View {
             FriendsWatchingView(model: data.members.activity(for: user.id))
         case .watchlist:
             WatchlistGridView(library: data.members.library(for: user.id))
+        case .continueWatching:
+            ContinueWatchingPage(model: data.members.home(for: user.id), data: data)
         case .library(let member, let section, let order):
             ProfileLibraryPage(model: profile(of: member), owner: owner(member), section: section, order: order)
         case .ratings(let member, let rating):
