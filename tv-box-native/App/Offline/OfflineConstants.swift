@@ -33,6 +33,14 @@ nonisolated enum OfflineConstants {
         "Mark leads a team whose work memories are split from their lives outside. Helly wants out, and the team has started asking why."
     ]
 
+    /// The offline streaming guide's links and how soon its leaving show goes.
+    enum Guide {
+        static let daysUntilLeaving = 5
+        static let severanceLink = "https://tv.apple.com/us/show/severance/umc.cmc.1srk2goyh2q2zdxcx605w8vtx"
+        static let bearLink = "https://www.hulu.com/series/the-bear-05eb6a8e-90ed-4947-8c0b-e6536cbddd5f"
+        static let fallbackLink = URL(filePath: "/")
+    }
+
     /// The shows the `watching` scenario starts partway through, rates, or saves for later.
     enum Watching {
         static let bear = 136_315

@@ -47,6 +47,7 @@ enum HomeViewConstants {
     static let weekdayHorizonDays = 6
 
     enum Symbol {
+        static let play = "play.fill"
         static let markWatched = "checkmark"
         static let marking = "checkmark.circle.fill"
         static let openShow = "tv"

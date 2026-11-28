@@ -3,12 +3,36 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// What a show in progress can do: mark its episode, ask for the day it was watched, open the show, or leave Up Next.
+/// What a show in progress can do: mark its episode, ask for the day it was watched, open the show, play it, or leave Up Next.
 struct UpNextActions {
     let mark: (Int, WatchDate) async -> Void
     let chooseDate: (UpNextCard) -> Void
     let open: (UpNextCard) -> Void
+    /// Opens the show in its streaming app, which picks up where the member left off.
+    let play: (UpNextCard) -> Void
     let hide: (Int) -> Void
+}
+
+/// The round play button beside the check, opening the show in the app of the service it streams on.
+struct UpNextPlayButton: View {
+    let card: UpNextCard
+    let provider: ResolvedProvider
+    let size: CGFloat
+    let actions: UpNextActions
+
+    var body: some View {
+        Button {
+            actions.play(card)
+        } label: {
+            Image(systemName: HomeViewConstants.Symbol.play)
+                .font(.body.weight(.bold))
+                .frame(width: size, height: size)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(Text("Play on \(provider.name)"))
+        .accessibilityIdentifier(AccessibilityID.Home.play(card.id))
+    }
 }
 
 /// The round check that marks a show's next episode watched, filled with the accent, spinning into a filled check while it saves.
@@ -62,6 +86,9 @@ struct UpNextMenu: View {
             Button("Watched, Date Unknown", systemImage: ShowsViewConstants.Symbol.unknownDate) {
                 Task { await actions.mark(card.id, .unknown) }
             }
+        }
+        if let provider = card.provider {
+            Button("Play on \(provider.name)", systemImage: HomeViewConstants.Symbol.play) { actions.play(card) }
         }
         Button("Go to Show", systemImage: HomeViewConstants.Symbol.openShow) { actions.open(card) }
         Divider()

@@ -16,6 +16,20 @@ extension ShowDetailModel {
         provider = await resolved[showID]
     }
 
+    /// The links that open the show in a streaming app; when they can't be read the page simply offers none.
+    public func loadWatchLinks() async {
+        do {
+            watchLinks = try await services.guide.links(showID: showID, region: services.region)
+        } catch {
+            logger.error("Watch links failed to load: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The link that opens the show in the app of the service it streams on, or else any service that has it.
+    public var watchLink: WatchLink? {
+        WatchLink.preferred(watchLinks, streamingOn: provider?.name)
+    }
+
     /// Every provider in the member's region, most popular first, to pick the right one from.
     public func loadProviderChoices() async {
         guard providerChoices == nil else { return }

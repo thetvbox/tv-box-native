@@ -29,6 +29,7 @@ enum ShowDetailViewConstants {
     static let secondsPerMinute = 60
 
     enum Symbol {
+        static let play = "play.fill"
         static let nextUp = "arrow.down.circle"
         static let starFull = "star.fill"
         static let starHalf = "star.leadinghalf.filled"

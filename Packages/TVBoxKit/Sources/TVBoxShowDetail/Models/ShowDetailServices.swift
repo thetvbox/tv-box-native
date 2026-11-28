@@ -12,6 +12,7 @@ public nonisolated struct ShowDetailServices: Sendable {
     let showRatings: any ShowRowBackend<ShowRating>
     let seasonRatings: any SeasonRatingBackend
     let groupWatched: any WatchedBackend
+    let guide: any StreamingGuideBackend
     let region: String
     let catchUp: any CatchUpWriter
     let now: @Sendable () -> Date
@@ -26,6 +27,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         showRatings: any ShowRowBackend<ShowRating>,
         seasonRatings: any SeasonRatingBackend,
         groupWatched: any WatchedBackend,
+        guide: any StreamingGuideBackend,
         region: String,
         catchUp: any CatchUpWriter = NoCatchUpWriter(),
         now: @escaping @Sendable () -> Date = { .now }
@@ -39,6 +41,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         self.showRatings = showRatings
         self.seasonRatings = seasonRatings
         self.groupWatched = groupWatched
+        self.guide = guide
         self.region = region
         self.catchUp = catchUp
         self.now = now

@@ -68,6 +68,11 @@ enum AccessibilityID {
             "home.card.\(showID)"
         }
 
+        /// The button that opens a card's show in its streaming app.
+        static func play(_ showID: Int) -> String {
+            "home.play.\(showID)"
+        }
+
         /// The button that marks a card's next episode watched.
         static func markNext(_ showID: Int) -> String {
             "home.mark.\(showID)"
@@ -136,6 +141,9 @@ enum AccessibilityID {
         static let filters = "search.filters"
         static let clearFilters = "search.clear-filters"
         static let clearRecents = "search.clear-recents"
+        static let topChart = "search.top-chart"
+        static let chartPicker = "search.chart-picker"
+        static let leaving = "search.leaving"
     }
 
     enum ShowDetail {
@@ -151,6 +159,7 @@ enum AccessibilityID {
         static let nextUp = "show-detail.next-up"
         static let logRewatch = "show-detail.log-rewatch"
         static let streaming = "show-detail.streaming"
+        static let watchOn = "show-detail.watch-on"
         static let seasonPicker = "show-detail.season-picker"
         static let seasonMenu = "show-detail.season-menu"
         static let seasonRating = "show-detail.season-rating"

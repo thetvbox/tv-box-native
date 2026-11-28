@@ -37,7 +37,10 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
-        app.buttons[AccessibilityID.Undo.button].tap()
+        // The toast slides up from the tab bar, so it's tapped once it has come to rest rather than where it started.
+        let undo = app.buttons[AccessibilityID.Undo.button]
+        undo.waitForStillness()
+        undo.tap()
         XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 4"))
     }
 
@@ -167,6 +170,19 @@ final class HomeUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 
-        XCTAssertTrue(app.otherElements[AccessibilityID.Search.trending].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch.appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testContinueWatchingOffersToPlayTheShowInItsStreamingApp() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+
+        let play = app.buttons[AccessibilityID.Home.play(ShowID.bear)]
+        XCTAssertTrue(play.appears(timeout: UITimeout.element))
+        XCTAssertTrue(play.label.hasPrefix("Play on"))
+        app.buttons[AccessibilityID.Home.card(ShowID.bear)].press(forDuration: UITimeout.longPress)
+        let menuItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play on")).firstMatch
+        XCTAssertTrue(menuItem.appears(timeout: UITimeout.element))
     }
 }

@@ -124,7 +124,8 @@ struct AppEnvironment {
                     showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
                     seasonRatings: SupabaseSeasonRatingBackend(client: client),
                     members: SupabaseMembersBackend(client: client),
-                    groupChanges: SupabaseGroupChangesBackend(client: client)
+                    groupChanges: SupabaseGroupChangesBackend(client: client),
+                    guide: SupabaseStreamingGuideBackend(client: client)
                 )
             ),
             glance: GlanceSync(publisher: .live),

@@ -17,11 +17,16 @@ struct UpNextCardView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
         .overlay(alignment: .bottomTrailing) {
-            if let episode = card.readyEpisode {
-                UpNextMarkButton(card: card, episode: episode, size: HomeViewConstants.markButtonSize, actions: actions)
-                    .padding(Metrics.spacingMedium)
-                    .transition(.scale.combined(with: .opacity))
+            HStack(spacing: Metrics.spacingXSmall) {
+                if let provider = card.provider {
+                    UpNextPlayButton(card: card, provider: provider, size: HomeViewConstants.markButtonSize, actions: actions)
+                }
+                if let episode = card.readyEpisode {
+                    UpNextMarkButton(card: card, episode: episode, size: HomeViewConstants.markButtonSize, actions: actions)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
+            .padding(Metrics.spacingMedium)
         }
         .contextMenu {
             UpNextMenu(card: card, actions: actions)
@@ -37,7 +42,7 @@ struct UpNextCardView: View {
                 .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
             details
                 .padding(Metrics.spacingMedium)
-                .padding(.trailing, card.readyEpisode == nil ? 0 : HomeViewConstants.markButtonSize + Metrics.spacingXSmall)
+                .padding(.trailing, controlsWidth)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { CardBackdrop(card: card) }
@@ -45,6 +50,12 @@ struct UpNextCardView: View {
         .clipShape(.rect(cornerRadius: HomeViewConstants.cardCornerRadius, style: .continuous))
         .contentShape(.rect(cornerRadius: HomeViewConstants.cardCornerRadius, style: .continuous))
         .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
+    }
+
+    /// Room for the round buttons over the card's corner, so the name and episode never run under them.
+    private var controlsWidth: CGFloat {
+        let buttons = [card.provider != nil, card.readyEpisode != nil].count { $0 }
+        return CGFloat(buttons) * (HomeViewConstants.markButtonSize + Metrics.spacingXSmall)
     }
 
     private var details: some View {
@@ -88,7 +99,7 @@ struct UpNextCardView: View {
 #Preview {
     @Previewable @State var model = PreviewSamples.home
     @Previewable @Namespace var zoom
-    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, hide: { _ in })
+    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, play: { _ in }, hide: { _ in })
     NavigationStack {
         if let card = model.cards.first {
             UpNextCardView(card: card, zoom: zoom, actions: actions)

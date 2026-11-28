@@ -16,6 +16,7 @@ struct HomeView: View {
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.openURL) private var openURL
 
     init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
         self.user = user
@@ -110,8 +111,19 @@ struct HomeView: View {
             mark: { showID, date in await model.markNextWatched(showID: showID, on: date) },
             chooseDate: { card in datePrompt = card },
             open: { card in routes.homePath.append(.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) },
+            play: { card in Task { await play(card) } },
             hide: { showID in Task { await model.hide(showID: showID) } }
         )
+    }
+
+    /// Opens the show in the app of the service it streams on, or its page here when no app link is known.
+    private func play(_ card: UpNextCard) async {
+        let links = (try? await data.guide.links(showID: card.id, region: data.region)) ?? []
+        if let link = WatchLink.preferred(links, streamingOn: card.provider?.name) {
+            openURL(link.playURL)
+        } else {
+            routes.homePath.append(.show(ShowRoute(card)))
+        }
     }
 
     /// Nothing in progress yet, with the way to a first show; the button sits outside the system view, whose styling pales it.

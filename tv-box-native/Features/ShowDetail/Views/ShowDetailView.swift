@@ -61,6 +61,7 @@ struct ShowDetailView: View {
             guard model.phase == .idle else { return }
             await model.load()
         }
+        .task { await model.loadWatchLinks() }
         .sheet(item: $prompt) { prompt in
             WatchDateSheet(title: title(for: prompt)) { date in
                 Task { await record(prompt, on: date) }
@@ -121,6 +122,11 @@ struct ShowDetailView: View {
         sectionHeader("Where to Watch")
         StreamingRow(model: model) { showingProviders = true }
             .detailRow()
+        if let link = model.watchLink {
+            WatchOnButton(link: link)
+                .padding(.top, Metrics.spacingSmall)
+                .detailRow()
+        }
         if !model.realSeasons.isEmpty {
             SeasonHeader(model: model) { prompt = .season }
                 .padding(.top, Metrics.spacingLarge)

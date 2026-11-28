@@ -24,6 +24,17 @@ final class ShowDetailHarness {
     let overrides = FakeStreamingOverrideBackend()
     let seasonRatings = FakeSeasonRatingBackend()
     let splits = FakeSeasonSplitBackend()
+    let guide = FakeStreamingGuideBackend(links: [
+        ShowDetailHarness.showID: [
+            WatchLink(service: "prime", name: "Prime Video", link: URL(filePath: "/prime/severance")),
+            WatchLink(
+                service: "apple",
+                name: "Apple TV",
+                link: URL(filePath: "/apple/severance"),
+                videoLink: URL(string: "https://tv.apple.com/episode/1")
+            )
+        ]
+    ])
     let user = AppUser.sample()
     lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
@@ -53,6 +64,7 @@ final class ShowDetailHarness {
             showRatings: ratings,
             seasonRatings: seasonRatings,
             groupWatched: watched,
+            guide: guide,
             region: Self.region,
             catchUp: catchUp,
             now: { now }

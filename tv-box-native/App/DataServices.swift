@@ -12,6 +12,10 @@ import TVBoxSocial
 struct DataServices {
     let showDetail: ShowDetailServices
     let search: SearchServices
+    /// Each service's charts and the links that open a show in its app.
+    let guide: any StreamingGuideBackend
+    /// The member's region, such as "US", for what streams where.
+    let region: String
     let members: MemberCache
     /// Where small per-device choices, such as recent searches, are kept.
     let preferences: UserDefaults
@@ -34,6 +38,7 @@ struct DataServices {
             showRatings: shared.showRatings,
             seasonRatings: shared.seasonRatings,
             groupWatched: library.watched,
+            guide: shared.guide,
             region: region,
             catchUp: OnDeviceCatchUpWriter()
         )
@@ -45,7 +50,9 @@ struct DataServices {
         let members = MemberServices(home: home, profile: profile, activity: activity, members: shared.members, catalog: catalog)
         return DataServices(
             showDetail: services,
-            search: SearchServices(tmdb: tmdb, streaming: streaming, region: region),
+            search: SearchServices(tmdb: tmdb, streaming: streaming, guide: shared.guide, region: region),
+            guide: shared.guide,
+            region: region,
             members: MemberCache(backends: library, services: members, preferences: .standard),
             preferences: .standard
         )
@@ -70,6 +77,7 @@ struct DataServices {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
         let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
+        let guide = OfflineStreamingGuide(faults: faults)
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
@@ -80,6 +88,7 @@ struct DataServices {
             showRatings: ratings,
             seasonRatings: seasonRatings,
             groupWatched: library.watched,
+            guide: guide,
             region: OfflineConstants.region,
             catchUp: OfflineCatchUpWriter(faults: faults)
         )
@@ -94,7 +103,9 @@ struct DataServices {
         let members = MemberServices(home: home, profile: profile, activity: activity, members: directory, catalog: catalog)
         return DataServices(
             showDetail: services,
-            search: SearchServices(tmdb: tmdb, streaming: streaming, region: OfflineConstants.region),
+            search: SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: OfflineConstants.region),
+            guide: guide,
+            region: OfflineConstants.region,
             members: MemberCache(backends: library, services: members, preferences: preferences),
             preferences: preferences
         )
@@ -139,6 +150,7 @@ struct SharedBackends {
     let seasonRatings: any SeasonRatingBackend
     let members: any MembersBackend
     let groupChanges: any GroupChangesBackend
+    let guide: any StreamingGuideBackend
 }
 
 /// What the per-member screens read from besides the member's library.

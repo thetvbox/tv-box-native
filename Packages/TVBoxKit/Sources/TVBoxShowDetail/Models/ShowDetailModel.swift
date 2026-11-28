@@ -19,6 +19,8 @@ public final class ShowDetailModel {
     public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
     public internal(set) var provider: ResolvedProvider?
     public internal(set) var streamingOverride: StreamingOverride?
+    /// The ways to open the show in a streaming app that comes with a subscription or is free, empty until they load.
+    public internal(set) var watchLinks: [WatchLink] = []
     /// Every service in the region, by name, or nil until they load.
     public internal(set) var providerChoices: [ProviderChoice]?
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []

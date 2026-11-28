@@ -36,6 +36,25 @@ struct StreamingRow: View {
     }
 }
 
+/// Opens the show in its streaming app, which picks up where the member left off, like Play in the TV app.
+struct WatchOnButton: View {
+    let link: WatchLink
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            openURL(link.playURL)
+        } label: {
+            Label("Watch on \(link.name)", systemImage: ShowDetailViewConstants.Symbol.play)
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
+        }
+        .buttonStyle(.glassProminent)
+        .accessibilityHint(Text("Opens the \(link.name) app."))
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
+    }
+}
+
 /// A streaming service's square logo, or a TV glyph when there is none.
 struct ProviderLogo: View {
     let path: String?

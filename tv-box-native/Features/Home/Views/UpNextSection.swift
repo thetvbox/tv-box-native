@@ -60,7 +60,7 @@ struct HomePlaceholder: View {
 #Preview {
     @Previewable @State var model = PreviewSamples.home
     @Previewable @Namespace var zoom
-    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, hide: { _ in })
+    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, play: { _ in }, hide: { _ in })
     NavigationStack {
         ScrollView {
             if model.cards.isEmpty {

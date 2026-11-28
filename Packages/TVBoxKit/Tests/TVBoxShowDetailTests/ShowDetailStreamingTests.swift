@@ -6,6 +6,30 @@ import TVBoxTestSupport
 
 @MainActor
 struct ShowDetailStreamingTests {
+    @Test func theWatchLinkIsTheOneForTheServiceTheShowStreamsOn() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        #expect(model.watchLink == nil)
+
+        await model.loadWatchLinks()
+
+        #expect(model.watchLinks.count == 2)
+        #expect(model.watchLink?.service == "apple")
+        #expect(model.watchLink?.playURL.absoluteString == "https://tv.apple.com/episode/1")
+        #expect(harness.guide.linkReads == [ShowDetailHarness.showID])
+    }
+
+    @Test func watchLinksThatFailToLoadLeaveThePageWithoutOne() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.guide.fail(with: .unreadableResponse)
+
+        await model.loadWatchLinks()
+
+        #expect(model.watchLink == nil)
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func providerChoicesComeMostPopularFirstAndLoadOnce() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()
