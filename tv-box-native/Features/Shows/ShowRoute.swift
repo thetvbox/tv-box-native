@@ -7,6 +7,8 @@ struct ShowRoute: Hashable {
     let posterPath: String?
     /// Which of several posters of the same show the page zooms out of, when a screen shows the show more than once.
     var zoomSource: String?
+    /// True when the page should open on the episode to watch next, as it does from Continue Watching.
+    var focusesNextUp = false
 
     init(id: Int, name: String, posterPath: String?, zoomSource: String? = nil) {
         self.id = id

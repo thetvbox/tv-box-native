@@ -26,11 +26,17 @@ enum ShowDetailViewConstants {
     static let starSpacing: CGFloat = 6
     static let ratingFractionDigits = 1
     static let actionMinimumScale = 0.8
+    static let nextStillWidth: CGFloat = 112
+    static let nextMarkSize: CGFloat = 44
+    static let nextCardCornerRadius: CGFloat = 22
+    /// Lets the zoom into the page finish before it scrolls to the next episode.
+    static let focusDelayMilliseconds = 450
+    static var focusDelay: Duration { .milliseconds(focusDelayMilliseconds) }
     static let secondsPerMinute = 60
 
     enum Symbol {
         static let play = "play.fill"
-        static let nextUp = "arrow.down.circle"
+        static let markNext = "checkmark"
         static let starFull = "star.fill"
         static let starHalf = "star.leadinghalf.filled"
         static let starEmpty = "star"

@@ -14,6 +14,8 @@ struct ShowDetailView: View {
     @State private var titleShown = false
     @State private var overviewExpanded = false
     @State private var jumpedTo: EpisodeKey?
+    /// Whether the page has already opened on the next episode, so coming back to it doesn't scroll again.
+    @State private var focused = false
     @State private var openedEpisode: TmdbEpisode?
     @Namespace private var stills
 
@@ -25,6 +27,7 @@ struct ShowDetailView: View {
     var body: some View {
         ScrollViewReader { proxy in
             page(scrollingWith: proxy)
+                .task(id: model.phase == .loaded && model.nextUp != nil) { await focusNextUp(proxy) }
         }
     }
 
@@ -105,6 +108,8 @@ struct ShowDetailView: View {
         sectionHeader("Progress")
         ShowProgressView(model: model) {
             prompt = .allEpisodes
+        } onChooseEpisodeDate: { episode in
+            prompt = .episode(episode)
         } onJumpToNextUp: {
             jumpToNextUp(proxy)
         }
@@ -122,7 +127,8 @@ struct ShowDetailView: View {
         sectionHeader("Where to Watch")
         StreamingRow(model: model) { showingProviders = true }
             .detailRow()
-        if let link = model.watchLink {
+        // With an episode up next its card carries the play button, so the page offers it once.
+        if model.nextUp == nil, let link = model.watchLink {
             WatchOnButton(link: link)
                 .padding(.top, Metrics.spacingSmall)
                 .detailRow()
@@ -198,15 +204,6 @@ struct ShowDetailView: View {
         }
     }
 
-    /// Opens the season in progress and scrolls its next episode into the middle of the screen.
-    private func jumpToNextUp(_ proxy: ScrollViewProxy) {
-        Task {
-            guard let key = await model.goToNextUp() else { return }
-            jumpedTo = key
-            withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
-        }
-    }
-
     private func deleteButton(_ rewatch: ShowRewatch) -> some View {
         Button("Delete", systemImage: ShowDetailViewConstants.Symbol.delete, role: .destructive) {
             Task { await model.deleteRewatch(rewatch.id) }
@@ -262,6 +259,27 @@ struct ShowDetailView: View {
         case .season: await model.markSeasonWatched(on: .on(date))
         case .allEpisodes: await model.markAllWatched(on: .on(date))
         case .rewatch: await model.logRewatch(on: date)
+        }
+    }
+}
+
+extension ShowDetailView {
+    /// Opens on the next episode when the page came from Continue Watching, once, after the zoom in has settled.
+    private func focusNextUp(_ proxy: ScrollViewProxy) async {
+        guard route.focusesNextUp, !focused, model.phase == .loaded, model.nextUp != nil else { return }
+        focused = true
+        guard let key = await model.goToNextUp() else { return }
+        try? await Task.sleep(for: ShowDetailViewConstants.focusDelay)
+        jumpedTo = key
+        withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
+    }
+
+    /// Opens the season in progress and scrolls its next episode into the middle of the screen.
+    private func jumpToNextUp(_ proxy: ScrollViewProxy) {
+        Task {
+            guard let key = await model.goToNextUp() else { return }
+            jumpedTo = key
+            withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
         }
     }
 }

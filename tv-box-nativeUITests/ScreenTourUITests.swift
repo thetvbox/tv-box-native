@@ -78,7 +78,7 @@ final class ScreenTourUITests: XCTestCase {
         let app = launch(UILaunch.Scenario.watching, [UILaunch.airingArgument])
         app.waitForHome()
         XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].appears())
-        capture(app, "12-home")
+        captureContinueWatching(app)
         app.scroll(toExisting: app.otherElements[AccessibilityID.Home.comingUp])
         capture(app, "13-home-coming-up")
         let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
@@ -315,9 +315,31 @@ private extension ScreenTourUITests {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+}
 
+extension ScreenTourUITests {
     @MainActor
     func back(_ app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    /// Home, Continue Watching's full page when Home offers it, then a card opening its show on the next episode.
+    @MainActor
+    private func captureContinueWatching(_ app: XCUIApplication) {
+        capture(app, "12-home")
+        let continueAll = app.buttons[AccessibilityID.Home.continueWatchingSeeAll]
+        if continueAll.exists {
+            continueAll.tap()
+            XCTAssertTrue(app.navigationBars["Continue Watching"].appears())
+            capture(app, "12a-continue-watching")
+            back(app)
+        }
+        app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
+        let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
+        XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        capture(app, "12b-show-on-next-episode")
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.markNextUp], up: false, limit: UITimeout.longPageSwipes)
+        capture(app, "12c-show-next-episode-card")
+        back(app)
     }
 }
