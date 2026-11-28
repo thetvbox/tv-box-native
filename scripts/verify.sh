@@ -317,20 +317,34 @@ deadcode() {
     periphery scan --skip-build --index-store-path "$BUILD_DIR/derived/Index.noindex/DataStore" --strict --quiet
 }
 
-# Renders the Liquid Glass app icon in each home-screen appearance into .verify/icon, using Icon Composer's own renderer,
-# and redraws the in-app copy of the icon from the same source so the sign-in screen and share card always match it.
-icon() {
-    local ictool rendition mark=Packages/TVBoxKit/Sources/TVBoxDesignSystem/Resources/Brand.xcassets/AppMark.imageset
+# Renders an Icon Composer bundle in each home-screen appearance as <prefix><rendition>.png, using Icon Composer's own renderer.
+render_icon() {
+    local bundle="$1" prefix="$2" ictool rendition
     ictool="$(dirname "$(xcode-select -p)")/Applications/Icon Composer.app/Contents/Executables/ictool"
-    rm -rf .verify/icon && mkdir -p .verify/icon
     for rendition in Default Dark TintedLight TintedDark ClearLight ClearDark; do
-        "$ictool" tv-box-native/AppIcon.icon --export-image --output-file ".verify/icon/$rendition.png" \
+        "$ictool" "$bundle" --export-image --output-file "$prefix$rendition.png" \
             --platform iOS --rendition "$rendition" --width 1024 --height 1024 --scale 1 || return 1
     done
+}
+
+# Renders the app icon into .verify/icon and redraws the in-app copy from the same source, so screens always match it.
+icon() {
+    local mark=Packages/TVBoxKit/Sources/TVBoxDesignSystem/Resources/Brand.xcassets/AppMark.imageset
+    rm -rf .verify/icon && mkdir -p .verify/icon
+    render_icon tv-box-native/AppIcon.icon .verify/icon/ || return 1
     # The largest in-app copy is 120 points, so 360 pixels covers a 3x screen.
     sips -Z 360 .verify/icon/Default.png --out "$mark/AppMark-light.png" >/dev/null || return 1
     sips -Z 360 .verify/icon/Dark.png --out "$mark/AppMark-dark.png" >/dev/null || return 1
     ls .verify/icon
+}
+
+# Renders each icon idea in .verify/icon-options/<name>.icon beside it as <name>-<rendition>.png, to compare before choosing.
+icons() {
+    local bundle
+    for bundle in .verify/icon-options/*.icon; do
+        render_icon "$bundle" "${bundle%.icon}-" || return 1
+    done
+    ls .verify/icon-options
 }
 
 run() {
@@ -339,7 +353,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -349,7 +363,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|screens|perf|archive|upload|lookups|attachments|icon|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|screens|perf|archive|upload|lookups|attachments|icon|icons|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac
