@@ -31,9 +31,12 @@ public nonisolated enum Palette {
     /// A card on a grouped page, matching the system's grouped cells in each appearance.
     #if canImport(UIKit)
     public static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    /// The page behind grouped cards, matching a grouped list's background.
+    public static let groupedBackground = Color(uiColor: .systemGroupedBackground)
     #else
     // The package's tests also build on the Mac, which has no grouped cells.
     public static let card = Color(nsColor: .controlBackgroundColor)
+    public static let groupedBackground = Color(nsColor: .windowBackgroundColor)
     #endif
 
     public static let error = Color("Error", bundle: .module)
