@@ -47,9 +47,11 @@ struct WatchOnButton: View {
         } label: {
             Label("Watch on \(link.name)", systemImage: ShowDetailViewConstants.Symbol.play)
                 .font(.body.weight(.semibold))
+                .foregroundStyle(Palette.prominentFillLabel)
                 .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
         }
         .buttonStyle(.glassProminent)
+        .tint(Palette.prominentFill)
         .accessibilityHint(Text("Opens the \(link.name) app."))
         .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
     }

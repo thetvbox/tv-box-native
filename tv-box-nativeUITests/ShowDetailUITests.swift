@@ -55,7 +55,7 @@ final class ShowDetailUITests: XCTestCase {
 
         first.tap()
         XCTAssertTrue(first.waitForValue("Watched"))
-        XCTAssertTrue(progress(app, reads: "1 of 19 episodes watched"))
+        XCTAssertTrue(progress(app, reads: "1 of 19 watched · 18 to go"))
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.nowWatching].isSelected)
 
         episode(app, 1).tap()
@@ -85,7 +85,7 @@ final class ShowDetailUITests: XCTestCase {
         markAll.tap()
         app.buttons["Today"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 18 episodes watched").appears(timeout: UITimeout.element))
-        XCTAssertTrue(progress(app, reads: "18 of 19 episodes watched"))
+        XCTAssertTrue(progress(app, reads: "18 of 19 watched · 1 to go"))
     }
 
     @MainActor
