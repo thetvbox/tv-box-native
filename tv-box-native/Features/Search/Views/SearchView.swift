@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The Search tab: services, trending, and genres to browse, TMDB's matches as the member types, and filters by service and genre.
+/// The Search tab: services' charts, trending, services, and genres to browse, TMDB's matches as the member types, and filters.
 struct SearchView: View {
     let user: AppUser
     let data: DataServices
@@ -62,7 +62,7 @@ struct SearchView: View {
         }
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
-        .task(id: model.topServices.count) { await model.loadServiceShelves() }
+        .task { await model.loadCharts() }
         .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }

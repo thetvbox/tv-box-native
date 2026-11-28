@@ -234,7 +234,7 @@ extension XCUIApplication {
     @MainActor
     func openSearch() {
         openTab("Search")
-        XCTAssertTrue(otherElements[AccessibilityID.Search.trending].appears(timeout: UITimeout.element))
+        XCTAssertTrue(descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch.appears(timeout: UITimeout.element))
     }
 
     @MainActor

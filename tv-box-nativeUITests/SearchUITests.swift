@@ -6,14 +6,30 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
-    func testSearchShowsTrendingShowsBeforeTyping() {
+    func testSearchOpensOnAServicesOwnTopTenAndAnotherCanBePicked() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSearch()
 
+        let picker = app.buttons[AccessibilityID.Search.chartPicker]
+        XCTAssertTrue(picker.label.contains("Netflix"))
+        let top = app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
+        let shogun = top.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch
+        XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Ranked by Netflix").exists)
+
+        let leaving = app.descendants(matching: .any)[AccessibilityID.Search.leaving].firstMatch
+        app.scroll(to: leaving)
+        XCTAssertTrue(app.element(containing: "Leaves").exists)
+        app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         XCTAssertTrue(app.staticTexts["Trending This Week"].exists)
-        XCTAssertTrue(app.element(containing: "Severance").exists)
-        XCTAssertTrue(app.element(containing: "The Bear").exists)
+
+        app.scroll(to: picker, up: false)
+        app.swipeDown(velocity: .slow)
+        picker.tap()
+        app.buttons["Apple TV"].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Ranked by Apple TV").appears(timeout: UITimeout.element))
+        XCTAssertFalse(shogun.exists)
     }
 
     @MainActor
@@ -46,6 +62,9 @@ final class SearchUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].exists)
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].exists)
+        let watch = app.buttons[AccessibilityID.ShowDetail.watchOn]
+        app.scroll(toExisting: watch)
+        XCTAssertEqual(watch.label, "Watch on Apple TV")
     }
 
     @MainActor
@@ -53,7 +72,7 @@ final class SearchUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSearch()
-        let poster = app.otherElements[AccessibilityID.Search.trending].buttons.firstMatch
+        let poster = app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch.buttons.firstMatch
 
         poster.press(forDuration: UITimeout.longPress)
         app.buttons["Add to Watchlist"].tapWhenReady()

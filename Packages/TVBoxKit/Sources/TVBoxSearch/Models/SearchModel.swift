@@ -3,7 +3,7 @@ import Observation
 import os
 import TVBoxData
 
-/// Search: trending shows until the member types or filters, TMDB's matches once they pause, and filters by service and genre.
+/// Search: services' own charts and the week's trending shows until the member types, then TMDB's matches, and filters.
 @MainActor
 @Observable
 public final class SearchModel {
@@ -19,8 +19,13 @@ public final class SearchModel {
     public private(set) var popularPlatforms: [String] = []
     /// The region's top streaming services, with their logos, for browsing by service.
     public private(set) var topServices: [TmdbProviderListItem] = []
-    /// Popular shows on each of the top few services, in the services' order.
-    public private(set) var serviceShelves: [ServiceShelf] = []
+    /// Each service's own top shows, arrivals, and departures, in the services' order; empty when the guide has none to give.
+    public private(set) var charts: [ServiceChart] = []
+    public private(set) var chartsPhase: LoadPhase = .idle
+    /// The charted shows read from TMDB so far, by id, for their posters.
+    public private(set) var chartShows: [Int: TmdbShowSummary] = [:]
+    /// The service whose chart the member picked this session, by id.
+    private var pickedService: String?
     public private(set) var browsed: [TmdbShowSummary] = []
     public private(set) var browsePhase: LoadPhase = .idle
     public private(set) var platformNames: [Int: Set<String>] = [:]
@@ -28,6 +33,8 @@ public final class SearchModel {
     public private(set) var badges: [Int: ResolvedProvider] = [:]
     /// Shows already asked about, answered or not, so a lookup that failed doesn't leave a service filter waiting forever.
     private var lookedUp: Set<Int> = []
+    /// Charted shows already read from TMDB, found or not, so one TMDB lacks isn't asked for again.
+    @ObservationIgnored private var chartLookups: Set<Int> = []
     public let recents: RecentSearches
 
     @ObservationIgnored private let services: SearchServices
@@ -113,29 +120,48 @@ public final class SearchModel {
         }
     }
 
-    /// Loads the popular shows on each of the top few services once the services are known; a service that fails is left out.
-    public func loadServiceShelves() async {
-        let picked = Array(topServices.prefix(SearchConstants.serviceShelfLimit))
-        guard serviceShelves.isEmpty, !picked.isEmpty else { return }
+    /// Loads each service's charts once; when the guide fails, Search simply goes without them.
+    public func loadCharts() async {
+        guard chartsPhase.needsLoad else { return }
+        chartsPhase = .loading
+        do {
+            charts = try await services.guide.charts(region: services.region)
+            chartsPhase = .loaded
+        } catch where DataError.isCancellation(error) {
+            chartsPhase = .idle
+        } catch {
+            logger.error("Charts failed to load: \(error.localizedDescription, privacy: .public)")
+            chartsPhase = .failed
+        }
+    }
+
+    /// Reads the posters of one service's chart from TMDB; a show TMDB can't find is left off the chart.
+    public func loadChartShows(for service: String) async {
+        guard let chart = charts.first(where: { $0.service == service }) else { return }
+        let missing = chart.showIDs.filter { chartShows[$0] == nil && !chartLookups.contains($0) }
+        guard !missing.isEmpty else { return }
         let tmdb = services.tmdb
-        let region = services.region
-        let found = await withTaskGroup(of: (Int, [TmdbShowSummary]?).self) { group in
-            for (index, service) in picked.enumerated() {
-                group.addTask {
-                    (index, try? await tmdb.discoverShows(providerIDs: [service.providerID], genreIDs: [], region: region))
-                }
-            }
-            var answers: [Int: [TmdbShowSummary]] = [:]
-            for await (index, shows) in group {
-                if let shows { answers[index] = shows }
-            }
-            return answers
+        let found = await boundedResults(for: missing) { id in
+            try? await TmdbShowSummary(tmdb.showDetail(id: id))
         }
         guard !Task.isCancelled else { return }
-        serviceShelves = picked.enumerated().compactMap { index, service in
-            guard let shows = found[index], !shows.isEmpty else { return nil }
-            return ServiceShelf(name: service.providerName, shows: shows)
-        }
+        chartShows.merge(found) { _, new in new }
+        chartLookups.formUnion(missing)
+    }
+
+    /// The chart the member picked, or the first one when they haven't picked or that service has none here.
+    public var pickedChart: ServiceChart? {
+        charts.first { $0.service == pickedService } ?? charts.first
+    }
+
+    /// Shows another service's chart.
+    public func pickChart(_ service: String) {
+        pickedService = service
+    }
+
+    /// A chart's list as shows to put on screen, in its order, leaving out any not read yet.
+    public func shows(in list: [ChartShow]) -> [TmdbShowSummary] {
+        list.compactMap { chartShows[$0.tmdbID] }
     }
 
     /// Learns where each show on screen streams, for the service filters and the badges on the posters.

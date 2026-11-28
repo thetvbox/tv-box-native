@@ -15,6 +15,15 @@ enum SearchViewConstants {
     static let rankBottomInset: CGFloat = 36
     static let genreColumns = 2
     static let genreTileHeight: CGFloat = 56
+    static let chartPlaceholderHeight: CGFloat = 200
+    static let topList = "top"
+    static let arrivingList = "arriving"
+    static let leavingList = "leaving"
+
+    /// The zoom section of one of a service's chart lists, such as "chart.netflix.top".
+    static func chartSection(_ service: String, _ list: String) -> String {
+        "chart.\(service).\(list)"
+    }
 
     /// The zoom source of a show's poster in one section, kept apart from the same show's poster in another.
     static func zoom(_ section: String, _ id: Int) -> String {
@@ -33,5 +42,6 @@ enum SearchViewConstants {
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
         static let chevron = "chevron.forward"
+        static let pickService = "chevron.up.chevron.down"
     }
 }

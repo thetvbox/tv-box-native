@@ -38,11 +38,3 @@ public nonisolated struct FacetOptions: Equatable, Sendable {
         platforms.isEmpty && genres.isEmpty
     }
 }
-
-/// One streaming service's popular shows, for a shelf on Search's front page.
-public nonisolated struct ServiceShelf: Identifiable, Equatable, Sendable {
-    public let name: String
-    public let shows: [TmdbShowSummary]
-
-    public var id: String { name }
-}

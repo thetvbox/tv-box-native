@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Search before anything is typed, like the TV app's front page: services, the week's top shows, each service's shelf, and genres.
+/// Search before anything is typed, like the TV app's front page: each service's charts, the week's trending shows, services, and genres.
 struct SearchHome: View {
     let model: SearchModel
     let zoom: Namespace.ID
@@ -16,22 +16,10 @@ struct SearchHome: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+            ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
+            trending
             if !model.topServices.isEmpty {
                 ServicesRow(services: model.topServices) { onPick(.platform($0)) }
-            }
-            trending
-            ForEach(model.serviceShelves) { shelf in
-                PosterShelf(
-                    title: Text("Popular on \(shelf.name)"),
-                    section: shelf.id,
-                    shows: shelf.shows,
-                    model: model,
-                    zoom: zoom,
-                    library: library,
-                    userID: userID
-                ) {
-                    onPick(.platform(shelf.name))
-                }
             }
             if !model.genres.isEmpty {
                 GenreGrid(genres: model.genres) { onPick(.genre($0)) }
@@ -50,11 +38,10 @@ struct SearchHome: View {
                 onRetry()
             }
         case .loaded:
-            PosterShelf(
+            SearchPosterShelf(
                 title: Text("Trending This Week"),
                 section: SearchViewConstants.trendingSection,
                 shows: model.trending,
-                ranked: true,
                 model: model,
                 zoom: zoom,
                 library: library,
@@ -106,86 +93,6 @@ private struct ServicesRow: View {
             .scrollIndicators(.hidden)
             .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
         }
-    }
-}
-
-/// A titled row of posters, numbered when ranked, with See All when it leads somewhere fuller.
-private struct PosterShelf: View {
-    let title: Text
-    let section: String
-    let shows: [TmdbShowSummary]
-    var ranked = false
-    let model: SearchModel
-    let zoom: Namespace.ID
-    let library: UserLibrary
-    let userID: UUID
-    var onSeeAll: (() -> Void)?
-    @ScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
-
-    init(
-        title: Text,
-        section: String,
-        shows: [TmdbShowSummary],
-        ranked: Bool = false,
-        model: SearchModel,
-        zoom: Namespace.ID,
-        library: UserLibrary,
-        userID: UUID,
-        onSeeAll: (() -> Void)? = nil
-    ) {
-        self.title = title
-        self.section = section
-        self.shows = shows
-        self.ranked = ranked
-        self.model = model
-        self.zoom = zoom
-        self.library = library
-        self.userID = userID
-        self.onSeeAll = onSeeAll
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(title) {
-                if let onSeeAll {
-                    Button("See All", action: onSeeAll)
-                        .frame(minHeight: Metrics.minimumTapTarget)
-                }
-            }
-            .padding(.horizontal, Metrics.spacingMedium)
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    ForEach(Array(shows.prefix(SearchViewConstants.shelfLimit).enumerated()), id: \.element.id) { index, show in
-                        let source = SearchViewConstants.zoom(section, show.id)
-                        NavigationLink(value: ShowRoute(show).zooming(from: source)) {
-                            HStack(alignment: .bottom, spacing: 0) {
-                                if ranked { rank(index + 1) }
-                                ShowPosterCard(show: show, provider: model.badges[show.id])
-                                    .frame(width: posterWidth)
-                                    .matchedTransitionSource(id: source, in: zoom)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    /// The show's place this week in big outlined numerals beside its poster, like the TV app's Top Shows.
-    private func rank(_ place: Int) -> some View {
-        Text(place, format: .number)
-            .font(.system(size: SearchViewConstants.rankSize, weight: .heavy, design: .rounded))
-            .foregroundStyle(Palette.secondaryText)
-            .padding(.trailing, Metrics.spacingTiny)
-            .padding(.bottom, SearchViewConstants.rankBottomInset)
-            .accessibilityLabel(Text("Number \(place)"))
     }
 }
 
@@ -250,6 +157,6 @@ private struct GenreGrid: View {
     .task {
         await model.loadTrending()
         await model.loadFacets()
-        await model.loadServiceShelves()
+        await model.loadCharts()
     }
 }

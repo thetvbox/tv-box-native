@@ -44,18 +44,13 @@ final class DetailFailureUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
     }
 
-    // Search's front page fills a shelf for each of the top four services before anyone browses, so browsing fails after those.
     @MainActor
     func testSearchRetriesTrendingResultsAndBrowsing() {
-        let shelves = 4
-        let browseFails = UILaunch.failArguments(Fault.browse, after: shelves)
-        let app = UILaunch.app(
-            scenario: UILaunch.Scenario.watching,
-            extraArguments: [UILaunch.failArgument, Fault.trending, UILaunch.failArgument, Fault.search] + browseFails
-        )
+        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse)
         app.waitForHome()
 
         app.openTab("Search")
+        app.scroll(to: app.buttons[AccessibilityID.Search.retry], limit: UITimeout.longPageSwipes)
         app.retry(AccessibilityID.Search.retry)
         app.searchField().tapAndType("bear")
         app.retry(AccessibilityID.Search.retry)

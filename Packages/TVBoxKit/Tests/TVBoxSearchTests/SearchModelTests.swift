@@ -162,37 +162,70 @@ struct SearchModelTests {
         #expect(model.results.count == 2)
     }
 
-    @Test func eachTopServiceGetsAShelfOfItsPopularShowsInOrder() async {
+    private let netflix = ServiceChart(
+        service: "netflix",
+        name: "Netflix",
+        top: [ChartShow(tmdbID: 2, title: "The Bear"), ChartShow(tmdbID: 404, title: "Gone"), ChartShow(tmdbID: 1, title: "Severance")],
+        leaving: [ChartShow(tmdbID: 1, title: "Severance", date: "2026-12-05")]
+    )
+
+    @Test func chartsLoadOnceAndTheirShowsAreReadFromTMDBForPosters() async {
         tmdb.configure { answers in
-            answers.providerList = (1...6).map { SearchFixtures.provider($0, "Service \($0)", priority: $0) }
-            answers.discovered = shows
+            answers.details = [1: TmdbFixtures.showDetail(id: 1, name: "Severance"), 2: TmdbFixtures.showDetail(id: 2, name: "The Bear")]
         }
-        let model = makeModel()
+        let guide = FakeStreamingGuideBackend(charts: [netflix])
+        let model = SearchFixtures.model(tmdb: tmdb, guide: guide)
 
-        await model.loadServiceShelves()
-        #expect(model.serviceShelves.isEmpty)
-        await model.loadFacets()
-        await model.loadServiceShelves()
+        await model.loadChartShows(for: "netflix")
+        #expect(model.chartShows.isEmpty)
+        await model.loadCharts()
+        await model.loadCharts()
+        #expect(guide.chartReads == 1)
+        #expect(model.chartsPhase == .loaded)
+        #expect(model.charts.map(\.name) == ["Netflix"])
 
-        #expect(model.topServices.count == 6)
-        #expect(model.serviceShelves.map(\.name) == ["Service 1", "Service 2", "Service 3", "Service 4"])
-        #expect(model.serviceShelves.first?.shows.map(\.name) == ["Severance", "The Bear"])
-        #expect(Set(tmdb.discoverCalls.map(\.providerIDs)) == [[1], [2], [3], [4]])
-        let calls = tmdb.discoverCalls.count
-        await model.loadServiceShelves()
-        #expect(tmdb.discoverCalls.count == calls)
+        await model.loadChartShows(for: "netflix")
+        #expect(model.shows(in: netflix.top).map(\.name) == ["The Bear", "Severance"])
+        #expect(model.shows(in: netflix.leaving).map(\.id) == [1])
+        await model.loadChartShows(for: "netflix")
+        await model.loadChartShows(for: "hulu")
+        #expect(model.chartShows.count == 2)
     }
 
-    @Test func aServiceWithNothingToShowGetsNoShelf() async {
-        tmdb.configure { answers in
-            answers.providerList = [SearchFixtures.provider(1, "Quiet", priority: 1)]
-            answers.discovered = []
-        }
-        let model = makeModel()
-        await model.loadFacets()
+    @Test func theFirstChartShowsUntilAnotherIsPicked() async {
+        let apple = ServiceChart(service: "apple", name: "Apple TV", top: [ChartShow(tmdbID: 1, title: "Severance")])
+        let model = SearchFixtures.model(tmdb: tmdb, guide: FakeStreamingGuideBackend(charts: [netflix, apple]))
+        #expect(model.pickedChart == nil)
+        await model.loadCharts()
 
-        await model.loadServiceShelves()
+        #expect(model.pickedChart?.service == "netflix")
+        model.pickChart("apple")
+        #expect(model.pickedChart?.service == "apple")
+        model.pickChart("peacock")
+        #expect(model.pickedChart?.service == "netflix")
+    }
 
-        #expect(model.serviceShelves.isEmpty)
+    @Test func searchGoesWithoutChartsWhenTheGuideFails() async {
+        let guide = FakeStreamingGuideBackend(charts: [netflix])
+        guide.fail(with: .unreadableResponse)
+        let model = SearchFixtures.model(tmdb: tmdb, guide: guide)
+
+        await model.loadCharts()
+
+        #expect(model.chartsPhase == .failed)
+        #expect(model.charts.isEmpty)
+        guide.fail(with: nil)
+        await model.loadCharts()
+        #expect(model.charts.count == 1)
+    }
+
+    @Test func aCancelledChartsLoadIsTriedAgain() async {
+        let guide = FakeStreamingGuideBackend(charts: [netflix])
+        guide.throwCancellation()
+        let model = SearchFixtures.model(tmdb: tmdb, guide: guide)
+
+        await model.loadCharts()
+
+        #expect(model.chartsPhase == .idle)
     }
 }

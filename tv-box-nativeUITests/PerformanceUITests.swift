@@ -52,7 +52,7 @@ final class PerformanceUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openSearch()
-        measureScrolling(app.otherElements[AccessibilityID.Search.trending])
+        measureScrolling(app.descendants(matching: .any)[AccessibilityID.Search.screen].firstMatch)
     }
 
     /// Flings the screen up and back down, timing each fling and its deceleration with the frames that came late.
