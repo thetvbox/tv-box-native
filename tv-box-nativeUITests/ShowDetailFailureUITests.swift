@@ -19,7 +19,9 @@ final class ShowDetailFailureUITests: XCTestCase {
 
         app.retry(AccessibilityID.ShowDetail.retryParts)
 
-        XCTAssertTrue(app.staticTexts[AccessibilityID.ShowDetail.progress].appears(timeout: UITimeout.element))
+        // Progress sits under the titled Ratings section, below the first screen of the page.
+        app.scroll(toExisting: app.staticTexts[AccessibilityID.ShowDetail.progress])
+        XCTAssertTrue(app.staticTexts[AccessibilityID.ShowDetail.progress].exists)
     }
 
     @MainActor
