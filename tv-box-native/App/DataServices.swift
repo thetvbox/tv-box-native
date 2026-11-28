@@ -161,6 +161,8 @@ final class MemberCache {
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
     private var currentActivity: ActivityModel?
+    /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
+    private var publicProfiles: [UUID: ProfileModel] = [:]
 
     init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults) {
         self.backends = backends
@@ -176,6 +178,7 @@ final class MemberCache {
         currentProfile = nil
         currentDirectory = nil
         currentActivity = nil
+        publicProfiles = [:]
         return library
     }
 
@@ -218,9 +221,12 @@ final class MemberCache {
         return activity
     }
 
-    /// Another member's profile, read fresh each time it opens.
+    /// Another member's profile, kept for the session so its pages share it; the profile reads it fresh each time it opens.
     func publicProfile(of memberID: UUID) -> ProfileModel {
-        ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
+        if let profile = publicProfiles[memberID] { return profile }
+        let profile = ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
+        publicProfiles[memberID] = profile
+        return profile
     }
 
     /// One member's history with one show.

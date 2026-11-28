@@ -37,6 +37,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testTheDiarySaysWhatWasWatchedInFullWords() {
         let app = openProfile()
+        app.showSection("Diary")
 
         let bear = row(app, startingWith: "The Bear, Watched Season 1, Episodes 1 to 3")
         app.scroll(to: bear)
@@ -60,6 +61,7 @@ final class ProfileUITests: XCTestCase {
         }
 
         app.openTab("Profile")
+        app.showSection("Diary")
 
         app.scroll(to: row(app, startingWith: "The Bear, Watched Season 1, Episode 4, Dogs"))
         app.scroll(to: row(app, startingWith: "Shōgun, Watched Season 1, Episodes 1 and 3"))
@@ -70,16 +72,15 @@ final class ProfileUITests: XCTestCase {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.profile, after: 1))
 
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Finished,")).firstMatch.tap()
-        let order = app.buttons[AccessibilityID.Profile.historyOrder]
-        app.scroll(to: order)
-        XCTAssertTrue(order.label.contains("Finished"))
-        app.swipeDown(velocity: .fast)
-        app.swipeDown(velocity: .fast)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Episodes,")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["History"].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.historyOrder].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Episodes,")).firstMatch.tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Diary"].appears(timeout: UITimeout.navigation))
         app.scroll(to: row(app, startingWith: "The Bear, Watched"))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.swipeDown(velocity: .fast)
-        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].appears(timeout: UITimeout.navigation))
         app.pullToRefresh()
         XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].exists)
@@ -134,10 +135,11 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    func testFollowersOpenInASheet() {
+    func testFollowersOpenOnTheirOwnPage() {
         let app = openProfile()
 
         app.buttons[AccessibilityID.Profile.followers].tap()
+        XCTAssertTrue(app.navigationBars["Followers"].appears(timeout: UITimeout.navigation))
         let ada = app.element(containing: "Ada Lovelace")
         XCTAssertTrue(ada.appears(timeout: UITimeout.element))
 

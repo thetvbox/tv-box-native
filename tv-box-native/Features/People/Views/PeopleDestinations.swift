@@ -1,6 +1,8 @@
 import SwiftUI
 import TVBoxCore
 import TVBoxData
+import TVBoxProfile
+import TVBoxSocial
 
 extension View {
     /// Pushes any people page from this stack; shows zoom out of the poster they were opened from when `zoom` is given.
@@ -38,7 +40,33 @@ private struct PeopleDestination: View {
             FriendsWatchingView(model: data.members.activity(for: user.id))
         case .watchlist:
             WatchlistGridView(library: data.members.library(for: user.id))
+        case .library(let member, let section, let order):
+            ProfileLibraryPage(model: profile(of: member), owner: owner(member), section: section, order: order)
+        case .follows(let member, let list):
+            FollowListPage(list: list, people: people(list, of: member), members: directory)
         }
+    }
+
+    private var directory: MembersModel {
+        data.members.directory(for: user.id)
+    }
+
+    private func owner(_ member: MemberRoute) -> ProfileOwner {
+        ProfileOwner(member: member, isYou: member.id == user.id)
+    }
+
+    /// Your own profile, or the member's as their profile page already read it.
+    private func profile(of member: MemberRoute) -> ProfileModel {
+        member.id == user.id ? data.members.profile(for: user.id) : data.members.publicProfile(of: member.id)
+    }
+
+    /// Who's in one of a member's follow lists; yours comes from Members, which keeps it current as you follow people.
+    private func people(_ list: FollowList, of member: MemberRoute) -> [Member] {
+        if member.id == user.id {
+            return list == .followers ? directory.followers : directory.following
+        }
+        let model = profile(of: member)
+        return directory.people(list == .followers ? model.followerIDs : model.followingIDs)
     }
 
     @ViewBuilder private func showDetail(_ show: ShowRoute) -> some View {

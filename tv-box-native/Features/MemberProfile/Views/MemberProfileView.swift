@@ -13,7 +13,6 @@ struct MemberProfileView: View {
     @State private var model: ProfileModel?
     @State private var member: Member?
     @State private var lookedUp = false
-    @State private var followList: FollowList?
     @Environment(\.peopleStack) private var stack
 
     var body: some View {
@@ -32,9 +31,6 @@ struct MemberProfileView: View {
                 }
             }
             .task { await load() }
-            .sheet(item: $followList) { list in
-                FollowListSheet(list: list, people: people(in: list), members: directory, user: user, data: data)
-            }
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
             .background { Color.clear.followSaveErrorAlert(directory) }
             .undoToast(data.members.library(for: user.id).undo)
@@ -79,8 +75,7 @@ struct MemberProfileView: View {
                 username: member.username,
                 followerCount: model.followerCount,
                 followingCount: model.followingCount,
-                onFollowers: { followList = .followers },
-                onFollowing: { followList = .following }
+                member: route
             )
             if !isYou {
                 MemberActions(member: member, directory: directory) {
@@ -90,11 +85,6 @@ struct MemberProfileView: View {
                 }
             }
         }
-    }
-
-    private func people(in list: FollowList) -> [Member] {
-        guard let model else { return [] }
-        return directory.people(list == .followers ? model.followerIDs : model.followingIDs)
     }
 
     /// Finds the member, reading the directory again if they joined since, and their profile; yours is the one Profile already keeps.

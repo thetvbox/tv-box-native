@@ -1,7 +1,8 @@
 import Foundation
 import TVBoxData
+import TVBoxProfile
 
-/// A page the tabs can push: a show, a member and what they did, a list, Members, what friends are watching, or your watchlist.
+/// A page the tabs can push: a show, a member and what they did, a list, Members, friends watching, your watchlist, or part of a profile.
 enum PeopleRoute: Hashable {
     case show(ShowRoute)
     case members
@@ -11,6 +12,10 @@ enum PeopleRoute: Hashable {
     case list(ListRoute)
     case friendsWatching
     case watchlist
+    /// A part of a member's library on its own page, History opening in the given order.
+    case library(MemberRoute, ProfileSection, HistoryOrder)
+    /// A member's followers or the people they follow.
+    case follows(MemberRoute, FollowList)
 }
 
 /// A member to open, by id, with the username to show while their profile loads or if they are gone.
@@ -36,9 +41,7 @@ struct ListRoute: Hashable {
 }
 
 /// Which follow list a sheet shows.
-enum FollowList: Identifiable {
+enum FollowList {
     case followers
     case following
-
-    var id: Self { self }
 }

@@ -40,6 +40,7 @@ final class SocialAuditUITests: XCTestCase {
     @MainActor
     func testAShowDiaryPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let app = UILaunch.adasProfile(extraArguments: darkLargest)
+        app.showSection("Diary")
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
         app.scroll(to: andor)
         andor.tap()

@@ -51,6 +51,7 @@ final class MemberProfileUITests: XCTestCase {
     @MainActor
     func testTheirShowsOpenTheirDiaryOfTheShowWithItsRewatches() {
         let app = UILaunch.adasProfile()
+        app.showSection("Diary")
         let andor = row(app, startingWith: "Andor")
         app.scroll(to: andor)
 

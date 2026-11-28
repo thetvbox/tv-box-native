@@ -3,50 +3,42 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The four headline numbers, two by two or one per row at the largest text sizes; shows open History, episodes and hours the Diary.
+/// The four headline numbers, two by two or one per row at the largest text sizes; each pushes the page behind its count.
 struct ProfileStatsView: View {
-    let stats: ProfileStats
-    let onOpen: (ProfileSection) -> Void
+    let model: ProfileModel
+    let owner: ProfileOwner
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Only the layout changes with the text size, never the views, so each tile keeps its identity as text grows.
     var body: some View {
-        VStack(spacing: Metrics.spacingSmall) {
+        let stats = model.stats
+        return VStack(spacing: Metrics.spacingSmall) {
             AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-                rated
-                finished
+                tile(stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, opens: .history, order: .rating)
+                tile(stats.finished, "Finished", symbol: ProfileViewConstants.Symbol.finished, opens: .history, order: .finished)
             }
             .fixedSize(horizontal: false, vertical: true)
             AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-                episodes
-                hours
+                tile(stats.episodesWatched, "Episodes", symbol: ProfileViewConstants.Symbol.episodes, opens: .diary)
+                tile(stats.hoursWatched, "Hours", symbol: ProfileViewConstants.Symbol.hours, opens: .diary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Profile.stats)
     }
 
-    private var rated: some View {
-        tile(stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows) { onOpen(.history) }
-    }
-
-    private var finished: some View {
-        tile(stats.finished, "Finished", symbol: ProfileViewConstants.Symbol.finished) { onOpen(.history) }
-    }
-
-    private var episodes: some View {
-        tile(stats.episodesWatched, "Episodes", symbol: ProfileViewConstants.Symbol.episodes) { onOpen(.diary) }
-    }
-
-    private var hours: some View {
-        tile(stats.hoursWatched, "Hours", symbol: ProfileViewConstants.Symbol.hours) { onOpen(.diary) }
-    }
-
-    private func tile(_ value: Int, _ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { tileContent(value, title, symbol: symbol) }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(Text(title)), \(value)"))
-            .accessibilityAddTraits(.isButton)
+    /// A stat that pushes its section, History opening in the order that matches what was counted.
+    private func tile(
+        _ value: Int, _ title: LocalizedStringKey, symbol: String, opens section: ProfileSection, order: HistoryOrder = .recent
+    ) -> some View {
+        NavigationLink(value: PeopleRoute.library(owner.member, section, order)) {
+            tileContent(value, title, symbol: symbol)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(Text(title)), \(value)"))
+        .accessibilityAddTraits(.isButton)
     }
 
     private func tileContent(_ value: Int, _ title: LocalizedStringKey, symbol: String) -> some View {
@@ -85,7 +77,9 @@ private struct StatLabelStyle: LabelStyle {
 
 #Preview {
     @Previewable @State var model = PreviewSamples.profile
-    ProfileStatsView(stats: model.stats) { _ in }
-        .padding()
-        .task { await model.load() }
+    NavigationStack {
+        ProfileStatsView(model: model, owner: PreviewSamples.owner)
+            .padding()
+    }
+    .task { await model.load() }
 }

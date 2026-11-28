@@ -291,10 +291,13 @@ extension XCUIApplication {
         list.tap()
     }
 
+    /// Opens a part of the profile's library, such as "History", on its own page.
     @MainActor
     func showSection(_ title: String) {
-        scroll(to: buttons[title])
-        buttons[title].tap()
+        let row = buttons[AccessibilityID.Profile.library(title.lowercased())]
+        scroll(to: row)
+        row.tap()
+        XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }
 
     /// Drags the screen's content down from near the top, as a finger pulls a list to refresh it.

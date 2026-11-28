@@ -2,55 +2,68 @@ import SwiftUI
 import TVBoxCore
 import TVBoxDesignSystem
 
-/// The top of a profile, like the App Store's account page: a large monogram, the member's name and username, and their follows.
+/// The top of a profile: a large monogram, the member's name and username, and their follow counts, each opening its list.
 struct ProfileHeader: View {
     let name: PersonName
     let username: String
     let followerCount: Int
     let followingCount: Int
-    let onFollowers: () -> Void
-    let onFollowing: () -> Void
+    let member: MemberRoute
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
             Monogram(name: name, size: PeopleViewConstants.headerMonogramSize, textStyle: .largeTitle)
+                .shadow(
+                    color: Palette.accent.opacity(ProfileViewConstants.avatarGlowOpacity),
+                    radius: ProfileViewConstants.avatarGlowRadius
+                )
             VStack(spacing: Metrics.spacingTiny) {
                 Text(name.full)
-                    .font(.title2.weight(.bold))
+                    .font(.title.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: "@\(username)")
-                    .foregroundStyle(Palette.secondaryText)
+                    .textRole(.rowDetail)
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
-            AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingLarge), accessible: VStackLayout(spacing: Metrics.spacingTiny)) {
-                count(followerCount, label: "^[\(followerCount) Follower](inflect: true)", action: onFollowers)
-                    .accessibilityIdentifier(AccessibilityID.Profile.followers)
-                count(followingCount, label: "\(followingCount) Following", action: onFollowing)
-                    .accessibilityIdentifier(AccessibilityID.Profile.following)
+            AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall), accessible: VStackLayout(spacing: Metrics.spacingXSmall)) {
+                NavigationLink(value: PeopleRoute.follows(member, .followers)) {
+                    count(followerCount, label: followerCount == 1 ? "Follower" : "Followers")
+                }
+                .accessibilityLabel(Text("^[\(followerCount) Follower](inflect: true)"))
+                .accessibilityIdentifier(AccessibilityID.Profile.followers)
+                NavigationLink(value: PeopleRoute.follows(member, .following)) {
+                    count(followingCount, label: "Following")
+                }
+                .accessibilityLabel(Text("\(followingCount) Following"))
+                .accessibilityIdentifier(AccessibilityID.Profile.following)
             }
-            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.chip)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func count(_ value: Int, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
+    /// The number in bold before what it counts, like a follower count on Threads.
+    private func count(_ value: Int, label: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+            Text(value, format: .number)
+                .fontWeight(.bold)
                 .contentTransition(.numericText(value: Double(value)))
-                .frame(minHeight: Metrics.minimumTapTarget)
-                .contentShape(.rect)
+            Text(label)
+                .fontWeight(.regular)
+                .foregroundStyle(Palette.secondaryText)
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.accent)
     }
 }
 
 #Preview {
-    List {
-        let user = PreviewSamples.user
-        ProfileHeader(
-            name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1, onFollowers: {}, onFollowing: {}
-        )
+    NavigationStack {
+        List {
+            let user = PreviewSamples.user
+            ProfileHeader(
+                name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1,
+                member: MemberRoute(id: user.id, username: user.username)
+            )
+        }
     }
 }

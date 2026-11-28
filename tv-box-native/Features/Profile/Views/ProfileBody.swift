@@ -3,101 +3,101 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// A profile below its header: stats, the rating chart, and the Diary, History, Watchlist, Dropped, and Lists sections.
+/// A profile below its header, like an account page in Music: the stats, the rating chart, and the library, each part pushing its own page.
 struct ProfileBody<Header: View>: View {
     let model: ProfileModel
     let owner: ProfileOwner
     @ViewBuilder let header: Header
-    @State private var section: ProfileSection = .diary
-    @State private var order: HistoryOrder = .recent
-    @State private var filter = HistoryFilter()
-    @State private var filtering = false
-    @State private var naming = false
-    @State private var listName = ""
 
     var body: some View {
-        List {
-            Section {
-                header
-                if let message = model.loadError {
-                    ErrorText(message: message, alignment: .center)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+                VStack(spacing: Metrics.spacingMedium) {
+                    header
+                    if let message = model.loadError {
+                        ErrorText(message: message, alignment: .center)
+                    }
                 }
-            }
-            .listRowBackground(Color.clear)
-            Section {
-                ProfileStatsView(stats: model.stats) { show($0) }
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-            if !model.ratings.isEmpty {
-                Section {
+                .padding(.top, Metrics.spacingSmall)
+                ProfileStatsView(model: model, owner: owner)
+                if !model.ratings.isEmpty {
                     RatingChart(distribution: model.ratings, owner: owner)
+                        .padding(Metrics.spacingMedium)
+                        .background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+                }
+                ProfileLibrary(model: model, owner: owner)
+            }
+            .padding(.horizontal, Metrics.spacingMedium)
+            .padding(.bottom, Metrics.spacingLarge)
+        }
+        .background(Palette.groupedBackground)
+        .refreshable { await model.refresh() }
+    }
+}
+
+/// The library as one grouped card of rows like Settings: each part's symbol, name, and count, pushing its page.
+private struct ProfileLibrary: View {
+    let model: ProfileModel
+    let owner: ProfileOwner
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+            SectionHeader(Text("Library"))
+            VStack(spacing: 0) {
+                ForEach(ProfileSection.allCases, id: \.self) { section in
+                    row(section)
+                    if section != ProfileSection.allCases.last {
+                        Divider()
+                            .padding(.leading, ProfileViewConstants.libraryDividerInset)
+                    }
                 }
             }
-            Section {
-                sectionPicker
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-            sectionContent
-        }
-        .refreshable { await model.refresh() }
-        .motionSensitiveAnimation(.snappy, value: section)
-        .sheet(isPresented: $filtering) {
-            HistoryFilterSheet(model: model, filter: $filter)
-        }
-        .alert("New List", isPresented: $naming) {
-            TextField("Name", text: $listName)
-            Button("Cancel", role: .cancel) { listName = "" }
-            Button("Create") { createList() }
-                .disabled(listName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } message: {
-            Text("Give the list a name, such as Comfort Shows.")
+            .background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
         }
     }
 
-    @ViewBuilder private var sectionContent: some View {
+    private func row(_ section: ProfileSection) -> some View {
+        NavigationLink(value: PeopleRoute.library(owner.member, section, .recent)) {
+            HStack(spacing: Metrics.spacingSmall) {
+                Image(systemName: section.symbol)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: ProfileViewConstants.librarySymbolSize, height: ProfileViewConstants.librarySymbolSize)
+                    .background(
+                        section.tint.gradient,
+                        in: .rect(cornerRadius: ProfileViewConstants.librarySymbolCorner, style: .continuous)
+                    )
+                    .accessibilityHidden(true)
+                Text(section.title)
+                    .font(.body)
+                    .foregroundStyle(Color.primary)
+                Spacer(minLength: Metrics.spacingXSmall)
+                if let count = count(section) {
+                    Text(count, format: .number)
+                        .foregroundStyle(Palette.secondaryText)
+                        .contentTransition(.numericText(value: Double(count)))
+                }
+                Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Metrics.spacingMedium)
+            .frame(minHeight: ProfileViewConstants.libraryRowHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(AccessibilityID.Profile.library(section.name))
+    }
+
+    /// How many entries a part holds, or nothing for the diary, which counts days rather than shows.
+    private func count(_ section: ProfileSection) -> Int? {
         switch section {
-        case .diary:
-            DiarySection(model: model, owner: owner)
-        case .history:
-            HistorySection(model: model, owner: owner, order: $order, filter: $filter) { filtering = true }
-        case .watchlist:
-            WatchlistSection(model: model, owner: owner)
-        case .dropped:
-            DroppedSection(model: model, owner: owner)
-        case .lists:
-            ListsSection(model: model, owner: owner) { naming = true }
-        }
-    }
-
-    /// The sections as a row of chips, the open one filled.
-    private var sectionPicker: some View {
-        ChipRow {
-            ForEach(ProfileSection.allCases, id: \.self) { choice in
-                Button { section = choice } label: { Text(choice.title) }
-                    .buttonStyle(.chip(isSelected: section == choice))
-            }
-        }
-        .sensoryFeedback(.selection, trigger: section)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Profile.sections)
-    }
-
-    /// Opens a section from its stat; Finished clears the filters and orders by finish date, so the list starts with what was counted.
-    private func show(_ target: ProfileSection) {
-        if target == .history {
-            filter = HistoryFilter()
-            order = .finished
-        }
-        section = target
-    }
-
-    private func createList() {
-        let name = listName
-        listName = ""
-        Task {
-            if await model.createList(named: name) { section = .lists }
+        case .diary: nil
+        case .history: model.history.count
+        case .watchlist: model.watchlist.count
+        case .dropped: model.dropped.count
+        case .lists: model.lists.count
         }
     }
 }

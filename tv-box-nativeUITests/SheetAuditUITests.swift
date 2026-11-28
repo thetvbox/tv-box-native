@@ -48,12 +48,10 @@ final class SheetAuditUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.followers].tap()
         XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.navigation))
         try audit(app, skipping: [.dynamicType, .textClipped])
-        app.buttons["Close"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
 
         app.showSection("History")
-        let filter = app.buttons[AccessibilityID.Profile.historyFilter]
-        app.scroll(to: filter)
-        filter.tap()
+        app.buttons[AccessibilityID.Profile.historyFilter].tap()
         XCTAssertTrue(app.buttons["Done"].appears(timeout: UITimeout.navigation))
         try audit(app, skipping: [.dynamicType, .textClipped])
     }

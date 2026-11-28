@@ -10,6 +10,12 @@ enum ProfileViewConstants {
     static let chartDomainPadding = 0.25
     static let chartMuted = 0.3
     static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
+    static let librarySymbolSize: CGFloat = 30
+    static let librarySymbolCorner: CGFloat = 8
+    static let libraryRowHeight: CGFloat = 50
+    static let libraryDividerInset: CGFloat = 62
+    static let avatarGlowOpacity = 0.35
+    static let avatarGlowRadius: CGFloat = 18
     static let rowPosterWidth: CGFloat = 44
     static let collageWidth: CGFloat = 56
     static let shelfPosterWidth: CGFloat = 72
@@ -25,6 +31,10 @@ enum ProfileViewConstants {
         static let pickUp = "arrow.uturn.backward.circle"
         static let newList = "plus"
         static let diaryEmpty = "book.closed"
+        static let diary = "book.closed.fill"
+        static let watchlist = "bookmark.fill"
+        static let dropped = "xmark.bin.fill"
+        static let lists = "list.bullet.rectangle.fill"
         static let historyEmpty = "flag.checkered"
         static let watchlistEmpty = "bookmark"
         static let droppedEmpty = "xmark.bin"

@@ -8,7 +8,7 @@ extension AccessibilityID {
         static let members = "profile.members"
         static let followers = "profile.followers"
         static let following = "profile.following"
-        static let sections = "profile.sections"
+        static let stats = "profile.stats"
         static let ratings = "profile.ratings"
         static let newList = "profile.new-list"
         static let historyOrder = "profile.history-order"
@@ -21,5 +21,11 @@ extension AccessibilityID {
         static let clearFilters = "profile.clear-filters"
         static let retryDetails = "profile.retry-details"
         static let clearRating = "profile.clear-rating"
+        static let followList = "profile.follow-list"
+
+        /// A library row on the profile, by the section's name in lowercase, such as "history".
+        static func library(_ section: String) -> String { "profile.library.\(section)" }
+        /// The page a library row opens.
+        static func libraryPage(_ section: String) -> String { "profile.library-page.\(section)" }
     }
 }

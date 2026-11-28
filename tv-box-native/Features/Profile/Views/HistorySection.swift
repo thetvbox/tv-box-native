@@ -7,16 +7,10 @@ import TVBoxProfile
 struct HistorySection: View {
     let model: ProfileModel
     let owner: ProfileOwner
-    @Binding var order: HistoryOrder
+    let order: HistoryOrder
     @Binding var filter: HistoryFilter
-    let onFilter: () -> Void
 
     var body: some View {
-        // A header, not a row: a menu picker in a row takes the whole row's taps, so the Filter button beside it could not be reached.
-        Section {} header: {
-            controls
-                .textCase(nil)
-        }
         if model.history.isEmpty {
             Section {
                 ContentUnavailableView(
@@ -51,47 +45,6 @@ struct HistorySection: View {
         }
     }
 
-    /// The order menu and the Filter button side by side, stacked once larger text would squeeze them.
-    private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack {
-                orderPicker
-                Spacer()
-                filterButton
-            }
-            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                orderPicker
-                filterButton
-            }
-        }
-    }
-
-    private var orderPicker: some View {
-        Picker(selection: $order) {
-            Text("Recent").tag(HistoryOrder.recent)
-            Text("Top Rated").tag(HistoryOrder.rating)
-            Text("Date Finished").tag(HistoryOrder.finished)
-            Text("Name").tag(HistoryOrder.name)
-            Text("Service").tag(HistoryOrder.service)
-        } label: {
-            Label("Order", systemImage: ProfileViewConstants.Symbol.order)
-        }
-        .pickerStyle(.menu)
-        .accessibilityIdentifier(AccessibilityID.Profile.historyOrder)
-    }
-
-    private var filterButton: some View {
-        Button(action: onFilter) {
-            Label(
-                filter.isActive ? "Filters (\(filter.activeCount))" : "Filter",
-                systemImage: filter.isActive ? ProfileViewConstants.Symbol.filterOn : ProfileViewConstants.Symbol.filter
-            )
-        }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.accent)
-        .accessibilityIdentifier(AccessibilityID.Profile.historyFilter)
-    }
-
     private var noMatches: some View {
         ContentUnavailableView {
             Label("No Matching Shows", systemImage: ProfileViewConstants.Symbol.filter)
@@ -122,11 +75,10 @@ struct HistorySection: View {
 
 #Preview {
     @Previewable @State var model = PreviewSamples.profile
-    @Previewable @State var order = HistoryOrder.recent
     @Previewable @State var filter = HistoryFilter()
     let owner = PreviewSamples.owner
     NavigationStack {
-        List { HistorySection(model: model, owner: owner, order: $order, filter: $filter) {} }
+        List { HistorySection(model: model, owner: owner, order: .recent, filter: $filter) }
     }
     .task { await model.load() }
 }

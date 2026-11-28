@@ -6,14 +6,13 @@ import TVBoxProfile
 import TVBoxRecap
 import TVBoxSocial
 
-/// The Profile tab: you and your follows, your year in review, your stats and ratings, then your diary, shows, watchlist, and lists.
+/// The Profile tab: you and your follows, your year in review, your stats and ratings, then your library, each part on its own page.
 struct ProfileView: View {
     let user: AppUser
     let model: ProfileModel
     let members: MembersModel
     let data: DataServices
     let routes: AppRoutes
-    @State private var followList: FollowList?
     @State private var recap: RecapModel?
     @State private var stack: PeopleStack
     @Namespace private var zoom
@@ -39,15 +38,6 @@ struct ProfileView: View {
         }
         .environment(\.peopleStack, stack)
         .task { await model.load() }
-        .sheet(item: $followList) { list in
-            FollowListSheet(
-                list: list,
-                people: list == .followers ? members.followers : members.following,
-                members: members,
-                user: user,
-                data: data
-            )
-        }
         .fullScreenCover(item: $recap) { recap in
             RecapView(model: recap)
                 .navigationTransition(.zoom(sourceID: RecapViewConstants.transitionID, in: zoom))
@@ -68,8 +58,7 @@ struct ProfileView: View {
                 username: user.username,
                 followerCount: model.followerCount,
                 followingCount: model.followingCount,
-                onFollowers: { followList = .followers },
-                onFollowing: { followList = .following }
+                member: MemberRoute(id: user.id, username: user.username)
             )
             if let year = model.latestActiveYear {
                 RecapEntryCard(year: year, zoom: zoom) { recap = model.yearInReview() }

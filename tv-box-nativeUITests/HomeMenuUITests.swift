@@ -29,6 +29,7 @@ final class HomeMenuUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
 
         app.openTab("Profile")
+        app.showSection("Diary")
         app.scroll(toExisting: app.element(containing: "Date Unknown"))
     }
 

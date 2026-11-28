@@ -9,10 +9,7 @@ final class ProfileHistoryUITests: XCTestCase {
     func testHistoryOrderedByServiceGroupsTheFinishedShows() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
         app.showSection("History")
-        let order = app.buttons[AccessibilityID.Profile.historyOrder]
-        app.scroll(to: order)
-
-        order.tap()
+        app.buttons[AccessibilityID.Profile.historyOrder].tap()
         app.buttons["Service"].tapWhenReady()
 
         let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
@@ -35,7 +32,9 @@ final class ProfileHistoryUITests: XCTestCase {
     @MainActor
     func testAnEmptyProfileSaysWhatItsDiaryAndHistoryWillHold() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.ready)
+        app.showSection("Diary")
         XCTAssertTrue(app.element(containing: "Nothing Logged Yet").appears(timeout: UITimeout.element))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
 
         app.showSection("History")
 
