@@ -326,6 +326,8 @@ The owner tried the TestFlight build and found Home's layout odd, sizes inconsis
 - [x] Profile: sections as chips instead of five squeezed segments, every stat tile opens its section, rounded stat numerals like Year in Review's, and the ratings chart shows every half star's slot so the spread reads
 - [x] Fixed from the recording: hiding a show from Up Next failed on the server with Couldn't Save (it sent a column the table doesn't have)
 - [x] The screen tour shuts every simulator down before booting the next size (a dozen booted at once exhausted the Mac's process limit), skips foldables and runtimes made only for them, and keeps each run's failed steps beside its screenshots
+- [x] Profile, second pass (owner's recording, 2026-11-28): tapping a section chip changed a list far below the fold, and the follow counts opened a sheet. Now the profile is one grouped page like an account page in Music: the header (glowing monogram, name, and the follow counts as chips), the stats, the ratings card, and a Library card of Settings-style rows (tinted symbol, name, count, chevron). Every stat tile, library row, and follow count pushes its own page with a large title (History's order and filter sit in its toolbar), all through value routes so links inside the pushed pages keep working
+- [x] App icon redesigned with Icon Composer as a glass screen with a glowing play button, in light, dark, and tinted appearances; the in-app mark is rendered from the same bundle
 - [ ] Year in Review's story pages keep their own expressive type; revisit with the owner which parts read as inconsistent with Profile
 - [ ] Carry the text roles and chips through the remaining screens (Settings, lists, members, notifications, catch-up, onboarding)
 
