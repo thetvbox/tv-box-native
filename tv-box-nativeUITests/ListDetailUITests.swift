@@ -24,7 +24,7 @@ final class ListDetailUITests: XCTestCase {
         app.buttons["Remove from List"].tapWhenReady()
 
         XCTAssertTrue(andor.disappears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Undo.button].tapWhenReady()
+        app.tapUndo()
         XCTAssertTrue(andor.appears(timeout: UITimeout.element))
     }
 

@@ -71,7 +71,7 @@ final class ShowDetailUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)].waitForValue("Watched"))
 
-        app.buttons[AccessibilityID.Undo.button].tap()
+        app.tapUndo()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)].waitForValue("Not watched"))
         XCTAssertTrue(progress(app, reads: "0 of 19 episodes watched"))
     }
@@ -113,7 +113,7 @@ final class ShowDetailUITests: XCTestCase {
         XCTAssertTrue(watchlist.waits(for: \.label, toBe: "Watchlist", timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Removed from Watchlist").exists)
 
-        app.buttons[AccessibilityID.Undo.button].tapWhenReady()
+        app.tapUndo()
         XCTAssertTrue(watchlist.waits(for: \.label, toBe: "On Watchlist", timeout: UITimeout.element))
     }
 

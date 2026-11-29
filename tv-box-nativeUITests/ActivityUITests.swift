@@ -143,4 +143,21 @@ final class ActivityUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Members.screen].appears(timeout: UITimeout.element))
     }
+
+    @MainActor
+    func testARowFollowsWhoItMentionsAndSavesItsShow() {
+        let app = openActivity()
+        let follow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity.follow.")).firstMatch
+        app.scroll(to: follow)
+        follow.tap()
+        XCTAssertTrue(follow.disappears(timeout: UITimeout.element), "Once followed, the row stops offering it")
+
+        let save = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity.save.")).firstMatch
+        app.scroll(to: save)
+        let label = save.label
+        save.tap()
+        XCTAssertTrue(UIWait.until(UITimeout.element) { save.label != label })
+        save.tap()
+        XCTAssertTrue(save.waitForLabel(containing: label))
+    }
 }

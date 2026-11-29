@@ -46,4 +46,31 @@ final class HomeMenuUITests: XCTestCase {
 
         XCTAssertTrue(watchlist.disappears(timeout: UITimeout.element))
     }
+
+    @MainActor
+    func testPlayLeavesForTheStreamingApp() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        let card = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(card.appears(timeout: UITimeout.element))
+
+        card.press(forDuration: UITimeout.longPress)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play on")).firstMatch.tapWhenReady()
+
+        let left = app.wait(for: .runningBackground, timeout: UITimeout.element)
+        XCTAssertTrue(left || app.buttons[AccessibilityID.ShowDetail.share].exists, "Play opens the service's app, or else the show")
+    }
+
+    @MainActor
+    func testAnUndoThatCannotSaveSaysSo() {
+        let app = UILaunch.failing(Fault.removeRow)
+        app.waitForHome()
+        let card = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(card.appears(timeout: UITimeout.element))
+
+        choose("Remove from Continue Watching", on: card, in: app)
+        app.tapUndo()
+
+        XCTAssertTrue(app.element(containing: "Couldn't undo").appears(timeout: UITimeout.element))
+    }
 }
