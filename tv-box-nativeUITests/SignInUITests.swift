@@ -44,7 +44,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
+        app.tapWhenSettled(AccessibilityID.AccountSetup.create)
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType("new_user")
         app.textFields[AccessibilityID.AccountSetup.inviteField].tapAndType(UILaunch.inviteCode)
         app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
@@ -60,15 +60,16 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testNextStaysDisabledUntilTheEmailIsValid() {
+    func testNextStaysDisabledUntilTheEmailIsValidAndSaysWhyOnReturn() {
         openEmail()
         let email = app.textFields[AccessibilityID.Form.emailField]
         let submit = app.buttons[AccessibilityID.Form.emailSubmit]
         XCTAssertTrue(email.appears(timeout: UITimeout.element))
         XCTAssertFalse(submit.isEnabled)
 
-        email.tapAndType("not-an-email")
+        email.tapAndType("not-an-email\n")
         XCTAssertFalse(submit.isEnabled)
+        XCTAssertTrue(app.element(containing: "Enter an email address like").appears(timeout: UITimeout.element))
 
         email.clearAndTypeText(validEmail)
         XCTAssertTrue(submit.isEnabled)

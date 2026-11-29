@@ -45,6 +45,7 @@ enum UILaunch {
     static let airingArgument = "-uitest-airing"
     static let recapArgument = "-uitest-recap"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    static let noPasscodeArgument = "-uitest-no-passcode"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"
@@ -135,42 +136,6 @@ enum RecapSeed {
     private static func year(daysAgo: Double) -> String {
         String(Calendar.current.component(.year, from: Date.now.addingTimeInterval(-daysAgo * secondsPerDay)))
     }
-}
-
-enum ShowID {
-    static let bear = 136_315
-    static let shogun = 126_308
-    static let severance = 95_396
-    static let slowHorses = 95_480
-    static let lighthouseKeepers = 990_100
-    static let longWinter = 990_101
-    static let andor = 83_867
-}
-
-enum Fault {
-    static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
-    static let adaID = "00000000-0000-4000-8000-00000000ADA0"
-    static let andorID = String(ShowID.andor)
-    static let account = "resolveAccount()"
-    static let home = "fetchShowSummaries(userID:)"
-    static let markWatched = "upsert(_:)"
-    static let activity = "fetchRecentAllUsers(limit:)"
-    static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
-    static let members = "fetchAll()"
-    static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID
-    static let adasRatings = "fetch(userID:limit:)ShowRating" + adaID
-    static let showDiary = "fetchOne(userID:showID:)ShowRating"
-    static let listDetail = "fetchList(id:)"
-    static let trending = "trendingShows()"
-    static let search = "searchShows(query:)"
-    static let browse = "discoverShows(providerIDs:genreIDs:region:)"
-    static let andor = "showDetail(id:)" + andorID
-    static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
-    static let notifications = "fetchRecent(userID:limit:)Notifications"
-    static let showProgress = "fetch(userID:showID:limit:)"
-    static let services = "allTvProviders(region:)"
-    static let listMembership = "fetchMembership(userID:showID:)"
-    static let report = "send(_:)"
 }
 
 extension XCUIApplication {

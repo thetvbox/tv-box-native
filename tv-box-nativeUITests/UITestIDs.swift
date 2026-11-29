@@ -1,0 +1,41 @@
+/// The offline catalog's shows that tests open by ID.
+enum ShowID {
+    static let bear = 136_315
+    static let shogun = 126_308
+    static let severance = 95_396
+    static let slowHorses = 95_480
+    static let lighthouseKeepers = 990_100
+    static let longWinter = 990_101
+    static let saltMarsh = 990_102
+    static let andor = 83_867
+}
+
+/// The offline services' calls, by method name and sometimes an argument, that a test makes fail or answer slowly.
+enum Fault {
+    static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
+    static let adaID = "00000000-0000-4000-8000-00000000ADA0"
+    static let andorID = String(ShowID.andor)
+    static let account = "resolveAccount()"
+    static let home = "fetchShowSummaries(userID:)"
+    static let markWatched = "upsert(_:)"
+    static let activity = "fetchRecentAllUsers(limit:)"
+    static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
+    static let members = "fetchAll()"
+    static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID
+    static let adasRatings = "fetch(userID:limit:)ShowRating" + adaID
+    static let showDiary = "fetchOne(userID:showID:)ShowRating"
+    static let listDetail = "fetchList(id:)"
+    static let trending = "trendingShows()"
+    static let search = "searchShows(query:)"
+    static let browse = "discoverShows(providerIDs:genreIDs:region:)"
+    static let andor = "showDetail(id:)" + andorID
+    static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
+    static let notifications = "fetchRecent(userID:limit:)Notifications"
+    static let showProgress = "fetch(userID:showID:limit:)"
+    static let services = "allTvProviders(region:)"
+    static let episodeGroup = "fetchEpisodeAllUsers(showID:episode:)"
+    static let listMembership = "fetchMembership(userID:showID:)"
+    static let report = "send(_:)"
+    /// Removing a show from a list of the member's rows: the watchlist, dropped, or hidden from Home.
+    static let removeRow = "delete(userID:showID:)"
+}

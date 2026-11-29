@@ -8,13 +8,18 @@ extension XCUIApplication {
         buttons["Mark \(episode) Watched"].tapWhenReady()
     }
 
-    /// Taps Undo on the toast once it has slid up and come to rest, rather than where it started.
+    /// Taps a button once the screen is still, for one that arrives moving, like the undo toast or a page under a closing sheet.
+    @MainActor
+    func tapWhenSettled(_ identifier: String) {
+        let button = buttons[identifier]
+        XCTAssertTrue(button.appears(timeout: UITimeout.element))
+        waitForStillness()
+        button.tap()
+    }
+
     @MainActor
     func tapUndo() {
-        let undo = buttons[AccessibilityID.Undo.button]
-        XCTAssertTrue(undo.appears(timeout: UITimeout.element))
-        waitForStillness()
-        undo.tap()
+        tapWhenSettled(AccessibilityID.Undo.button)
     }
 
     /// Waits for a show's Home tile to finish loading its next episode.
@@ -22,9 +27,4 @@ extension XCUIApplication {
     func waitForHomeTile(_ showID: Int) {
         XCTAssertTrue(buttons[AccessibilityID.Home.card(showID)].waitForLabel(containing: "Season"))
     }
-}
-
-extension Fault {
-    /// Removing a show from a list of the member's rows: the watchlist, dropped, or hidden from Home.
-    static let removeRow = "delete(userID:showID:)"
 }

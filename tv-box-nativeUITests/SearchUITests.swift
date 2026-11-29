@@ -110,7 +110,7 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheFilterMenuNarrowsTheMatches() {
+    func testAFilterNarrowsTheMatchesAndComesOffOnItsOwnOrWithTheRest() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSearch()
@@ -126,8 +126,26 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(severance.disappears(timeout: UITimeout.element))
         XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch.exists)
 
+        app.buttons["Remove War & Politics"].tapWhenReady()
+        XCTAssertTrue(severance.appears(timeout: UITimeout.element))
+
+        pickFilter("War & Politics", in: app)
+        XCTAssertTrue(severance.disappears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Search.clearFilters].tapWhenReady()
         XCTAssertTrue(severance.appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAGenreOnTheFrontPageBrowsesItsShows() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSearch()
+
+        let drama = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Drama")).firstMatch
+        app.scroll(to: drama)
+        drama.tap()
+
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.browse].appears(timeout: UITimeout.element))
     }
 
     /// Turns a filter on in the filter sheet, then closes it.

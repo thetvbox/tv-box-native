@@ -22,6 +22,18 @@ final class AppLockUITests: XCTestCase {
     }
 
     @MainActor
+    func testWithoutAPasscodeTheLockIsOffAndSaysHowToSetOne() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.noPasscodeArgument])
+        app.waitForHome()
+        app.openSettings()
+        let appLock = app.switches[AccessibilityID.Settings.appLock]
+        app.scroll(to: appLock)
+
+        XCTAssertFalse(appLock.isEnabled)
+        XCTAssertTrue(app.element(containing: "Set a passcode for this iPhone").exists)
+    }
+
+    @MainActor
     func testAPasskeyThatCannotBeMadeSaysWhy() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

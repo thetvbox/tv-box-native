@@ -39,4 +39,30 @@ final class ShowDetailFailureUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch.exists)
     }
+
+    @MainActor
+    func testAServiceListThatComesBackEmptySaysSo() {
+        // Search's front page reads the list first, then the picker.
+        let empty = [UILaunch.goneArgument, Fault.services, UILaunch.goneArgument, Fault.services]
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: empty)
+        app.waitForHome()
+        app.openShow()
+        let change = app.buttons[AccessibilityID.ShowDetail.streaming]
+        app.scroll(to: change)
+
+        change.tap()
+
+        XCTAssertTrue(app.element(containing: "No Services Listed").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testWhoElseWatchedAnEpisodeRetriesAfterAFailedLoad() {
+        let app = launchOnSeverance(failing: Fault.episodeGroup, scenario: UILaunch.Scenario.ready)
+        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 1)]
+        app.scroll(to: details)
+
+        details.tap()
+
+        app.retry(AccessibilityID.ShowDetail.retryEpisodeGroup)
+    }
 }

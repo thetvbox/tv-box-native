@@ -29,6 +29,19 @@ final class ListDetailUITests: XCTestCase {
     }
 
     @MainActor
+    func testAShowOpensFromTheListAndBackLeavesTheListAsItWas() {
+        let app = openList()
+        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        andor.tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.navigation))
+
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(andor.appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "Short seasons for a lazy weekend.").exists)
+    }
+
+    @MainActor
     func testDeletingTheListAsksFirstThenGoesBackToTheLists() {
         let app = openList()
 

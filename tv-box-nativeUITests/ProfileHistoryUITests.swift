@@ -30,6 +30,17 @@ final class ProfileHistoryUITests: XCTestCase {
     }
 
     @MainActor
+    func testFiltersSayWhenSomeShowsDidNotLoadAndRetry() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, Fault.andor])
+        app.showSection("Finished")
+
+        app.buttons[AccessibilityID.Profile.historyFilter].tapWhenReady()
+
+        XCTAssertTrue(app.element(containing: "Some shows didn't load").appears(timeout: UITimeout.element))
+        app.retry(AccessibilityID.Profile.retryDetails)
+    }
+
+    @MainActor
     func testAnEmptyProfileSaysWhatItsDiaryAndHistoryWillHold() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.ready)
         app.showSection("Diary")

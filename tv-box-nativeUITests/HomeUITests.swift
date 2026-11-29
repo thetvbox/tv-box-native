@@ -101,6 +101,7 @@ final class HomeUITests: XCTestCase {
 
         XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
         XCTAssertTrue(card(app, ShowID.lighthouseKeepers).label.contains("airs"))
+        XCTAssertTrue(card(app, ShowID.saltMarsh).label.contains("Episode 2, coming soon"))
         let airingSoon = app.otherElements[AccessibilityID.Home.airingSoon]
         app.scroll(toExisting: airingSoon)
         XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
