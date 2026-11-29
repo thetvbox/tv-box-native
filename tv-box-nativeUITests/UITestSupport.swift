@@ -48,6 +48,8 @@ enum UILaunch {
     static let recapArgument = "-uitest-recap"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
     static let noPasscodeArgument = "-uitest-no-passcode"
+    static let ageCheckArgument = "-uitest-age-check"
+    static let minorArgument = "-uitest-minor"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"

@@ -16,6 +16,7 @@ PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
     "App/Intents/AppWatchNext.swift",
+    "Features/AgeCheck/AppleAgeSignal.swift",
     "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
     "Features/Auth/PasskeyAuthorizer.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
@@ -27,6 +28,8 @@ DEVICE_ONLY_FILES = (
 # Code only the device runs: the live services, system callbacks (a shake among them), system sheets a UI test can't answer,
 # and actions only VoiceOver can take.
 DEVICE_ONLY_FUNCTIONS = (
+    "AgeGateView.askApple(",
+    "AgeGateView.declaredAge(",
     "AppEnvironment.live",
     "DataServices.live",
     "NotificationLink.init(payload:",
