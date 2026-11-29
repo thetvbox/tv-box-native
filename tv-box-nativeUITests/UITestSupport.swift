@@ -10,6 +10,8 @@ enum UITimeout {
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
     static let poll: TimeInterval = 0.1
+    /// How long a test that may hang in the simulator's accessibility audit gets before it gives up and retries.
+    static let stuckAudit: TimeInterval = 60
 }
 
 enum UIWait {

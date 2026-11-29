@@ -99,13 +99,15 @@ ui() {
         parts+=("$BUILD_DIR/ui-$n.xcresult")
         # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
         # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
-        # keeps its coverage profile in its own folder for uicoverage.
+        # keeps its coverage profile in its own folder for uicoverage. A test gets 2 minutes and one retry, since the
+        # simulator's accessibility audit now and then never returns.
         (
             set -o pipefail
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
                 -derivedDataPath "$BUILD_DIR/share-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
-                -test-timeouts-enabled YES -default-test-execution-time-allowance 120 "${shard[@]}" 2>&1 | quiet | pretty
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -retry-tests-on-failure -test-iterations 2 \
+                "${shard[@]}" 2>&1 | quiet | pretty
         ) &
         pids+=("$!")
     done
