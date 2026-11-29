@@ -11,6 +11,8 @@ public nonisolated enum DataLimits {
     static let serviceNamePrefixes = ["amazon", "hbo"]
     public static let activityFetch = 20_000
     public static let groupActivityFetch = 500
+    /// How long the app reuses the streaming guide's answers; the server refreshes its own copy twice a day.
+    public static let streamingGuideSeconds = 10_800
     public static let undoSeconds = 8
     public static let undoSecondsWithMoreTime = 20
     public static let listCoverCount = 4

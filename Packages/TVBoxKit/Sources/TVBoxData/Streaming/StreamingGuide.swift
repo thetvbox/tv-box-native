@@ -74,12 +74,17 @@ public nonisolated struct WatchLink: Decodable, Equatable, Sendable {
 
     /// The link for the service the show is known to stream on, matched loosely by name, or else the first one there is.
     public static func preferred(_ links: [WatchLink], streamingOn provider: String?) -> WatchLink? {
+        matching(links, streamingOn: provider) ?? links.first
+    }
+
+    /// The link for the named service only, so a page that says where a show streams never opens a different app.
+    public static func matching(_ links: [WatchLink], streamingOn provider: String?) -> WatchLink? {
         guard let provider else { return links.first }
         let wanted = simplified(provider)
         return links.first { link in
             let name = simplified(link.name)
             return name.hasPrefix(wanted) || wanted.hasPrefix(name)
-        } ?? links.first
+        }
     }
 
     /// A service's name without spaces, punctuation, or its owner's name, so "Amazon Prime Video" meets "Prime Video".

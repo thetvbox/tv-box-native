@@ -25,9 +25,9 @@ extension ShowDetailModel {
         }
     }
 
-    /// The link that opens the show in the app of the service it streams on, or else any service that has it.
+    /// The link that opens the show in the app of the service it streams on; none when that service has no link.
     public var watchLink: WatchLink? {
-        WatchLink.preferred(watchLinks, streamingOn: provider?.name)
+        WatchLink.matching(watchLinks, streamingOn: provider?.name)
     }
 
     /// Every provider in the member's region, most popular first, to pick the right one from.

@@ -44,6 +44,8 @@ struct StreamingGuideTests {
         #expect(WatchLink.preferred(links, streamingOn: "Peacock")?.service == "apple")
         #expect(WatchLink.preferred(links, streamingOn: nil)?.service == "apple")
         #expect(WatchLink.preferred([], streamingOn: "Netflix") == nil)
+        #expect(WatchLink.matching(links, streamingOn: "Peacock") == nil, "A page that says Peacock never opens another app")
+        #expect(WatchLink.matching(links, streamingOn: "Max")?.service == "hbo")
     }
 
     @Test func aChartShowsDetailsBecomeASummaryForItsPoster() {
