@@ -27,5 +27,4 @@ public enum Metrics {
 
     public static let formMaxWidth: CGFloat = 440
     public static let progressCapsuleHeight: CGFloat = 4
-    public static let progressCapsuleSpacing: CGFloat = 6
 }

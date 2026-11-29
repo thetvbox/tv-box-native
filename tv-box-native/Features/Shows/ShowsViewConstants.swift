@@ -11,7 +11,6 @@ enum ShowsViewConstants {
     static let collageColumns = 2
     static let gridMinimumWidth: CGFloat = 108
     static let yearLength = 4
-    static let artworkTrackOpacity = 0.35
     static let placeholderSymbol = "tv"
     static let badgeSize: CGFloat = 24
     static let rowBadgeSize: CGFloat = 18

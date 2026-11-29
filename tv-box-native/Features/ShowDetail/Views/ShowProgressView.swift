@@ -29,7 +29,9 @@ struct ShowProgressView: View {
                 if let progress = model.progress, progress.segments.count > 1 {
                     SeasonProgressGrid(progress: progress, onSelect: onSelectSeason)
                 } else if let segment = model.progress?.segments.first {
-                    SeasonCapsules(segments: [segment])
+                    ProgressCapsule(fraction: segment.fraction, fill: Palette.accent, track: Palette.quietFill)
+                        .frame(height: Metrics.progressCapsuleHeight)
+                        .motionSensitiveAnimation(.snappy, value: segment)
                 }
             }
             if let next = model.nextUp {

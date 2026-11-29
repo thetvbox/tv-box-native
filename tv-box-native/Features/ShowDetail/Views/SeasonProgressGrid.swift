@@ -27,7 +27,7 @@ struct SeasonProgressGrid: View {
     }
 
     private var isFinished: Bool {
-        progress.segments.allSatisfy { $0.watched == $0.total }
+        progress.segments.allSatisfy(\.isComplete)
     }
 }
 
@@ -54,13 +54,7 @@ private struct SeasonCell: View {
                         .contentTransition(.numericText(value: Double(segment.watched)))
                 }
             }
-            Capsule()
-                .fill(Palette.card)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(isDone ? Palette.success : Palette.accent)
-                        .scaleEffect(x: fraction, y: 1, anchor: .leading)
-                }
+            ProgressCapsule(fraction: segment.fraction, fill: isDone ? Palette.success : Palette.accent, track: Palette.card)
                 .frame(height: Metrics.progressCapsuleHeight)
         }
         .padding(Metrics.spacingSmall)
@@ -78,11 +72,7 @@ private struct SeasonCell: View {
     }
 
     private var isDone: Bool {
-        segment.total > 0 && segment.watched == segment.total
-    }
-
-    private var fraction: CGFloat {
-        segment.total > 0 ? CGFloat(segment.watched) / CGFloat(segment.total) : 0
+        segment.isComplete
     }
 
     private var spoken: Text {

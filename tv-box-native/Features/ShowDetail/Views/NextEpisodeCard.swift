@@ -67,11 +67,11 @@ struct NextEpisodeCard: View {
         .buttonBorderShape(.circle)
         .tint(Palette.prominentFill)
         .allowsHitTesting(!marking)
+        .accessibilityLabel(Text("Mark Season \(episode.seasonNumber), Episode \(episode.episodeNumber) Watched"))
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.markNextUp)
         .contextMenu {
             WatchDateMenuItems(onPick: { date in Task { await model.markWatched(episode, on: date) } }, onChooseDate: onChooseDate)
         }
-        .accessibilityLabel(Text("Mark Season \(episode.seasonNumber), Episode \(episode.episodeNumber) Watched"))
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.markNextUp)
     }
 }
 
