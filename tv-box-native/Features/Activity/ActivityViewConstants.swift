@@ -4,6 +4,14 @@ import Foundation
 enum ActivityViewConstants {
     static let rowMonogramSize: CGFloat = 36
     static let rowPosterWidth: CGFloat = 40
+    static let cardPosterWidth: CGFloat = 64
+    static let bylineMonogramSize: CGFloat = 22
+    static let followedMonogramSize: CGFloat = 22
+    static let followedOffset: CGFloat = 8
+    static let showNameLines = 2
+    static let starSpacing: CGFloat = 2
+    static let tileProgressHeight: CGFloat = 4
+    static let progressTrackOpacity = 0.35
     static let newDotSize: CGFloat = 9
     static let tileWidth: CGFloat = 112
     /// Wide enough at the largest text sizes for a show's name to wrap between words.
@@ -26,5 +34,7 @@ enum ActivityViewConstants {
         static let everyone = "globe"
         static let chevron = "chevron.forward"
         static let compare = "chart.bar.xaxis"
+        static let save = "bookmark"
+        static let saved = "bookmark.fill"
     }
 }

@@ -81,27 +81,6 @@ enum AccessibilityID {
         }
     }
 
-    enum Activity {
-        static let screen = "activity.screen"
-        static let scope = "activity.scope"
-        static let filters = "activity.filters"
-        static let clearFilters = "activity.clear-filters"
-        static let watching = "activity.watching"
-        static let seeAllWatching = "activity.see-all-watching"
-        static let findPeople = "activity.find-people"
-        static let retry = "activity.retry"
-
-        /// One friend's show on the Watching Now shelf or grid, such as `activity.tile.<id>`.
-        static func tile(_ id: String) -> String {
-            "activity.tile.\(id)"
-        }
-
-        /// One row of the feed, such as `activity.row.<id>`.
-        static func row(_ id: String) -> String {
-            "activity.row.\(id)"
-        }
-    }
-
     enum MemberProfile {
         static let screen = "member-profile.screen"
         static let follow = "member-profile.follow"

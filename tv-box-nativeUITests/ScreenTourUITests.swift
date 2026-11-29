@@ -178,10 +178,7 @@ final class ScreenTourUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: style)
         app.scroll(to: app.element(containing: "Grace Hopper rated Slow Horses"), limit: UITimeout.longPageSwipes)
         capture(app, "30-activity")
-        let seeAll = app.buttons[AccessibilityID.Activity.seeAllWatching]
-        app.scroll(to: seeAll, up: false, limit: UITimeout.longPageSwipes)
-        seeAll.tap()
-        XCTAssertTrue(app.navigationBars["Watching Now"].appears())
+        openWatchingNow(app)
         capture(app, "31-watching-now")
     }
 
@@ -318,6 +315,16 @@ private extension ScreenTourUITests {
 }
 
 extension ScreenTourUITests {
+    /// Scrolls Activity back to its top, past the bar over it, and opens everything friends are watching.
+    @MainActor
+    private func openWatchingNow(_ app: XCUIApplication) {
+        let seeAll = app.buttons[AccessibilityID.Activity.seeAllWatching]
+        app.scroll(to: seeAll, up: false, limit: UITimeout.longPageSwipes)
+        app.swipeDown(velocity: .slow)
+        seeAll.tap()
+        XCTAssertTrue(app.navigationBars["Watching Now"].appears())
+    }
+
     @MainActor
     func back(_ app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()

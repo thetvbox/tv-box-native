@@ -34,13 +34,24 @@ struct ActivityView: View {
                         .padding(.bottom, Metrics.spacingXSmall)
                 }
                 .navigationTitle("Activity")
+                .navigationSubtitle(subtitle)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
         .environment(\.peopleStack, stack)
         .task { await model.load() }
+        .task { await library.loadStatuses() }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .undoToast(model.undo)
+    }
+
+    private var library: UserLibrary {
+        data.members.library(for: user.id)
+    }
+
+    /// How much is new since the last visit, under the title like Mail's unread count; nothing once it's all been seen.
+    private var subtitle: Text {
+        model.newCount > 0 ? Text("^[\(model.newCount) new update](inflect: true)") : Text(verbatim: "")
     }
 
     private var content: some View {
@@ -95,7 +106,7 @@ struct ActivityView: View {
             ForEach(model.days) { day in
                 Section {
                     ForEach(day.items) { item in
-                        ActivityRow(item: item, model: model)
+                        ActivityRow(item: item, model: model, library: library)
                     }
                 } header: {
                     SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))

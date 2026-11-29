@@ -13,6 +13,7 @@ struct FriendWatchingTile: View {
         NavigationLink(value: PeopleRoute.show(route)) {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 PosterImage(path: entry.activity.showPosterPath)
+                    .overlay(alignment: .bottom) { progressBar }
                     .overlay(alignment: .bottomTrailing) { badge }
                     .zoomSource(zoomID)
                 Text(entry.activity.showName)
@@ -40,6 +41,25 @@ struct FriendWatchingTile: View {
 
     private var route: ShowRoute {
         ShowRoute(id: entry.activity.showID, name: entry.activity.showName, posterPath: entry.activity.showPosterPath, zoomSource: zoomID)
+    }
+
+    /// How far through the show the friend is, as a thin bar along the poster's foot like a part-played video.
+    @ViewBuilder private var progressBar: some View {
+        if let total = entry.activity.totalEpisodes, total > 0, entry.activity.watchedCount > 0 {
+            let fraction = min(Double(entry.activity.watchedCount) / Double(total), 1)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.black.opacity(ActivityViewConstants.progressTrackOpacity))
+                    Capsule().fill(.white)
+                        .frame(width: proxy.size.width * fraction)
+                }
+            }
+            .frame(height: ActivityViewConstants.tileProgressHeight)
+            .padding(.horizontal, Metrics.spacingXSmall)
+            .padding(.bottom, Metrics.spacingXSmall)
+            .padding(.trailing, ActivityViewConstants.tileMonogramSize)
+            .accessibilityHidden(true)
+        }
     }
 
     /// The friend's monogram on the poster's corner; at the largest text sizes their handle beneath says who it is instead.
