@@ -28,13 +28,8 @@ struct ActivityView: View {
         NavigationStack(path: $routes.activityPath) {
             content
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
-                .safeAreaBar(edge: .top) {
-                    scopePicker
-                        .padding(.horizontal, Metrics.spacingMedium)
-                        .padding(.bottom, Metrics.spacingXSmall)
-                }
                 .navigationTitle("Activity")
-                .navigationSubtitle(subtitle)
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
@@ -47,11 +42,6 @@ struct ActivityView: View {
 
     private var library: UserLibrary {
         data.members.library(for: user.id)
-    }
-
-    /// How much is new since the last visit, under the title like Mail's unread count; nothing once it's all been seen.
-    private var subtitle: Text {
-        model.newCount > 0 ? Text("^[\(model.newCount) new update](inflect: true)") : Text(verbatim: "")
     }
 
     private var content: some View {
@@ -77,6 +67,14 @@ struct ActivityView: View {
                     ErrorText(message: message, alignment: .center)
                 }
                 .listRowBackground(Color.clear)
+            }
+            if model.newCount > 0 {
+                Label("^[\(model.newCount) new update](inflect: true) since you last looked", systemImage: ActivityViewConstants.Symbol.new)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.accent)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: Metrics.spacingMedium, bottom: 0, trailing: Metrics.spacingMedium))
+                    .accessibilityIdentifier(AccessibilityID.Activity.newCount)
             }
             if !model.watching.isEmpty {
                 Section {
@@ -120,7 +118,12 @@ struct ActivityView: View {
         .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
     }
 
+    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            scopePicker
+                .frame(maxWidth: ActivityViewConstants.scopeWidth)
+        }
         ToolbarItem(placement: .topBarTrailing) {
             ActivityFilterButton(model: model)
         }
@@ -128,7 +131,7 @@ struct ActivityView: View {
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
-    /// Following and Everyone as segments across the top of the feed, turning into a menu at the largest text sizes.
+    /// Following and Everyone as segments, turning into a menu at the largest text sizes.
     private var scopePicker: some View {
         Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)

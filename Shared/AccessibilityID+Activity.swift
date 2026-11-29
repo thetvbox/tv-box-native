@@ -11,6 +11,7 @@ extension AccessibilityID {
         static let seeAllWatching = "activity.see-all-watching"
         static let findPeople = "activity.find-people"
         static let retry = "activity.retry"
+        static let newCount = "activity.new-count"
 
         /// One friend's show on the Watching Now shelf or grid, such as `activity.tile.<id>`.
         static func tile(_ id: String) -> String {

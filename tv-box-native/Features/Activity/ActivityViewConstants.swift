@@ -2,6 +2,8 @@ import Foundation
 
 /// Sizes, limits, and SF Symbols of Activity.
 enum ActivityViewConstants {
+    /// Wide enough for Following and Everyone side by side in the navigation bar.
+    static let scopeWidth: CGFloat = 260
     static let rowMonogramSize: CGFloat = 36
     static let rowPosterWidth: CGFloat = 40
     static let cardPosterWidth: CGFloat = 64
@@ -24,6 +26,7 @@ enum ActivityViewConstants {
     static let zoomPrefix = "activity-"
 
     enum Symbol {
+        static let new = "sparkles"
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let openShow = "tv"

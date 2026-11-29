@@ -145,7 +145,6 @@ struct ActivityRow: View {
                     Task { await model.follow(suggested) }
                 }
                 .buttonStyle(.chip)
-                .font(.subheadline.weight(.semibold))
                 .accessibilityLabel(Text("Follow @\(suggested.username)"))
                 .accessibilityIdentifier(AccessibilityID.Activity.followSuggested(item.id))
             }
@@ -242,7 +241,7 @@ struct StarRow: View {
     }
 }
 
-/// A bookmark that saves a friend's show to the watchlist, or takes it off, with a tap.
+/// A bookmark chip, the same size as Follow, that saves a friend's show to the watchlist or takes it off.
 private struct WatchlistToggle: View {
     let event: GroupActivityEvent
     let library: UserLibrary
@@ -260,14 +259,11 @@ private struct WatchlistToggle: View {
                 }
             }
         } label: {
-            Image(systemName: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save)
-                .font(.body.weight(.semibold))
+            Label(saved ? "Saved" : "Save", systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save)
+                .labelStyle(.iconOnly)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: Metrics.minimumTapTarget, height: Metrics.minimumTapTarget)
-                .contentShape(.rect)
         }
-        .buttonStyle(.borderless)
-        .tint(Palette.accent)
+        .buttonStyle(ChipButtonStyle(isSelected: saved))
         .sensoryFeedback(.success, trigger: saved) { _, now in now }
         .accessibilityLabel(saved ? Text("Remove \(event.showName) from Watchlist") : Text("Add \(event.showName) to Watchlist"))
         .accessibilityIdentifier(AccessibilityID.Activity.save(event.showID))
