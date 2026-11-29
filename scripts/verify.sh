@@ -42,8 +42,8 @@ build() {
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
-# Simulators to run UI tests on at once: one per performance core but one, and one per 4 GB of memory, at most 8 (UI_WORKERS
-# overrides). The tests keep every core busy, so more simulators than that only make each test slower.
+# Simulators to run UI tests on at once: one per performance core and one per 3 GB of memory, at most 8 (UI_WORKERS
+# overrides). More simulators than that only make each test slower.
 ui_workers() {
     if [[ -n "${UI_WORKERS:-}" ]]; then
         echo "$UI_WORKERS"
@@ -51,8 +51,8 @@ ui_workers() {
     fi
     local cores memory workers
     cores="$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)"
-    memory="$(($(sysctl -n hw.memsize) / 1073741824 / 4))"
-    workers="$((cores - 1))"
+    memory="$(($(sysctl -n hw.memsize) / 1073741824 / 3))"
+    workers="$cores"
     ((workers > memory)) && workers="$memory"
     ((workers > 8)) && workers=8
     ((workers < 1)) && workers=1
