@@ -34,16 +34,13 @@ extension View {
     }
 }
 
-/// Makes a view a zoom source when the stack it sits in zooms.
+/// Makes a view a zoom source in the stack's namespace; in a stack that doesn't zoom, its own namespace leaves it inert.
 private struct ZoomSource: ViewModifier {
     let id: String
     @Environment(\.peopleZoom) private var zoom
+    @Namespace private var inert
 
     func body(content: Content) -> some View {
-        if let zoom {
-            content.matchedTransitionSource(id: id, in: zoom)
-        } else {
-            content
-        }
+        content.matchedTransitionSource(id: id, in: zoom ?? inert)
     }
 }

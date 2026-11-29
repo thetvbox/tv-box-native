@@ -56,7 +56,6 @@ enum ShowDetailViewConstants {
         static let disclosure = "chevron.right"
         static let browse = "chevron.forward"
         static let externalLink = "arrow.up.forward"
-        static let noRatings = "star.slash"
         static let nowWatching = "play.circle"
         static let nowWatchingOn = "checkmark.circle.fill"
         static let watchlist = "bookmark"

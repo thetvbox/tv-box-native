@@ -131,14 +131,14 @@ struct ActivityView: View {
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
-    /// Following and Everyone as segments, turning into a menu at the largest text sizes.
+    /// Following and Everyone as segments; the bar caps its own text size, so they fit at every size.
     private var scopePicker: some View {
         Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle()
+        .pickerStyle(.segmented)
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }
