@@ -18,6 +18,8 @@ public final class ProfileModel {
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
+    /// The stats and rating chart as last worked out, kept until ratings or watches change.
+    @ObservationIgnored private var statsCache: (revisions: [Int], summary: ProfileSummary)?
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
@@ -31,11 +33,23 @@ public final class ProfileModel {
     public var undo: UndoSlot { library.undo }
 
     public var stats: ProfileStats {
-        ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries)
+        summary.stats
     }
 
     public var ratings: RatingDistribution {
-        RatingDistribution(ratings: library.ratings.rows)
+        summary.ratings
+    }
+
+    /// The counts and the rating chart, worked out again only after a rating or a watch changes.
+    private var summary: ProfileSummary {
+        let revisions = [library.ratings.revision, library.watched.revision]
+        if let cached = statsCache, cached.revisions == revisions { return cached.summary }
+        let summary = ProfileSummary(
+            stats: ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries),
+            ratings: RatingDistribution(ratings: library.ratings.rows)
+        )
+        statsCache = (revisions, summary)
+        return summary
     }
 
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
@@ -166,4 +180,10 @@ public final class ProfileModel {
 private nonisolated struct Fetched<Row: Sendable>: Sendable {
     let rows: [Row]
     let error: String?
+}
+
+/// The profile's counts and rating chart, kept together so they're worked out at once.
+private struct ProfileSummary {
+    let stats: ProfileStats
+    let ratings: RatingDistribution
 }
