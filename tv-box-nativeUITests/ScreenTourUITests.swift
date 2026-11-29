@@ -79,7 +79,7 @@ final class ScreenTourUITests: XCTestCase {
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureContinueWatching(app)
-        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.comingUp])
+        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.airingSoon])
         capture(app, "13-home-coming-up")
         let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
         app.scroll(to: seeAll)
@@ -341,7 +341,7 @@ extension ScreenTourUITests {
         let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
         XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
         capture(app, "12b-show-on-next-episode")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.markNextUp], up: false, limit: UITimeout.longPageSwipes)
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], up: false, limit: UITimeout.longPageSwipes)
         capture(app, "12c-show-next-episode-card")
         back(app)
     }

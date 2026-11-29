@@ -25,16 +25,14 @@ enum HomeViewConstants {
     static let scrimMiddleOpacity = 0.45
     static let scrimMiddle = 0.4
     static let scrimBottomOpacity = 0.9
-    static let driftScale = 1.12
-    static let driftDistance: CGFloat = 24
     /// The shortest a show's tile in Home's grid stands; it grows with the text rather than cutting it off.
     static let tileMinimumHeight: CGFloat = 190
     static let tileCornerRadius: CGFloat = 24
     /// Room above a tile's details for the logo and New badge in its corners.
     static let tileTopInset: CGFloat = 44
-    /// Seasons before this one shown as dots; more than this and they're summed up as "S1–6".
+    /// Earlier seasons shown as dots, the latest ones when there are more.
     static let maxSeasonDots = 4
-    /// Episodes in a season drawn as separate ticks; a longer season is one bar.
+    /// Episodes in a season drawn as separate ticks; a longer season's ticks close up into one bar.
     static let maxEpisodeTicks = 13
     static let tickSpacing: CGFloat = 2
     static let dotSize: CGFloat = 7
@@ -65,7 +63,5 @@ enum HomeViewConstants {
         static let findShow = "magnifyingglass"
         static let failed = "exclamationmark.triangle"
         static let airs = "calendar"
-        static let seasonsDone = "checkmark.circle.fill"
-        static let seasonsPartial = "circle.lefthalf.filled"
     }
 }

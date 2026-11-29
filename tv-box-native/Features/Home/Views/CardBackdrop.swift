@@ -3,22 +3,13 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show's wide artwork, darkened toward the bottom so white text on it stays readable; it drifts as the page scrolls.
+/// A show's wide artwork, darkened toward the bottom so white text on it stays readable.
 struct CardBackdrop: View {
     let card: UpNextCard
-    var drifts = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let drift = drifting ? HomeViewConstants.driftDistance : 0
         base
-            .overlay {
-                RemoteImage(url: url)
-                .scaleEffect(drifting ? HomeViewConstants.driftScale : 1)
-                .scrollTransition(axis: .vertical) { content, phase in
-                    content.offset(y: phase.value * -drift)
-                }
-            }
+            .overlay { RemoteImage(url: url) }
             .overlay { scrim }
             .clipped()
             .accessibilityHidden(true)
@@ -31,10 +22,6 @@ struct CardBackdrop: View {
         } else {
             Color.black
         }
-    }
-
-    private var drifting: Bool {
-        drifts && !reduceMotion
     }
 
     /// The wide backdrop once the show has loaded, or its poster when TMDB has no backdrop.
@@ -62,7 +49,7 @@ struct CardBackdrop: View {
     VStack {
         if let card = model.cards.first {
             CardBackdrop(card: card)
-                .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
+                .frame(height: HomeViewConstants.tileMinimumHeight)
         }
     }
     .task { await model.load() }

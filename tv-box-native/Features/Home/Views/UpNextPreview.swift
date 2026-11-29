@@ -9,7 +9,7 @@ struct UpNextPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardBackdrop(card: card, drifts: false)
+            CardBackdrop(card: card)
                 .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(card.name)

@@ -40,63 +40,38 @@ struct TileProgress: View {
     static func spoken(_ progress: SeasonProgress, season: Int) -> Text {
         guard let current = progress.segments.first(where: { $0.seasonNumber == season }) else { return Text(verbatim: "") }
         let earlier = progress.segments.filter { $0.seasonNumber < season }
-        let done = earlier.count { $0.watched == $0.total }
+        let done = earlier.count(where: \.isComplete)
         let thisSeason = Text("Season \(season), \(current.watched) of \(current.total) watched")
         if earlier.isEmpty { return thisSeason }
-        if done == earlier.count { return Text("\(thisSeason), earlier seasons all watched") }
-        return Text("\(thisSeason), \(done) of \(earlier.count) earlier seasons watched")
+        let before = done == earlier.count ? Text("earlier seasons all watched") : Text("\(done) of \(earlier.count) earlier seasons done")
+        return Text("\(thisSeason), \(before)")
     }
 }
 
-/// A dot per earlier season, solid once it's all watched and hollow while some is left, or a count when there are many.
+/// A dot per earlier season, solid once it's all watched and hollow while some is left; a long-running show keeps the latest few.
 private struct EarlierSeasons: View {
     let segments: [SeasonSegment]
 
     var body: some View {
-        if segments.count > HomeViewConstants.maxSeasonDots {
-            Label {
-                Text("S1–\(segments.count)")
-            } icon: {
-                Image(systemName: allWatched ? HomeViewConstants.Symbol.seasonsDone : HomeViewConstants.Symbol.seasonsPartial)
-            }
-            .labelStyle(.titleAndIcon)
-            .font(TextRole.eyebrow.font)
-        } else {
-            HStack(spacing: HomeViewConstants.tickSpacing) {
-                ForEach(segments, id: \.seasonNumber) { segment in
-                    Circle()
-                        .strokeBorder(.white, lineWidth: HomeViewConstants.dotStroke)
-                        .background { Circle().fill(segment.watched == segment.total ? .white : .clear) }
-                        .frame(width: HomeViewConstants.dotSize, height: HomeViewConstants.dotSize)
-                }
+        HStack(spacing: HomeViewConstants.tickSpacing) {
+            ForEach(segments.suffix(HomeViewConstants.maxSeasonDots), id: \.seasonNumber) { segment in
+                Circle()
+                    .strokeBorder(.white, lineWidth: HomeViewConstants.dotStroke)
+                    .background { Circle().fill(segment.isComplete ? .white : .clear) }
+                    .frame(width: HomeViewConstants.dotSize, height: HomeViewConstants.dotSize)
             }
         }
     }
-
-    private var allWatched: Bool {
-        segments.allSatisfy { $0.watched == $0.total }
-    }
 }
 
-/// A tick per episode of the season, filled for each one watched; a long season becomes one bar so the ticks stay legible.
+/// A tick per episode of the season, filled for each one watched; a long season's ticks close up into one bar.
 private struct EpisodeTicks: View {
     let segment: SeasonSegment
 
     var body: some View {
-        Group {
-            if segment.total <= HomeViewConstants.maxEpisodeTicks {
-                HStack(spacing: HomeViewConstants.tickSpacing) {
-                    ForEach(0..<segment.total, id: \.self) { index in
-                        Capsule().fill(index < segment.watched ? AnyShapeStyle(.white) : AnyShapeStyle(track))
-                    }
-                }
-            } else {
-                Capsule()
-                    .fill(track)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(.white)
-                            .scaleEffect(x: CGFloat(segment.watched) / CGFloat(max(segment.total, 1)), y: 1, anchor: .leading)
-                    }
+        HStack(spacing: segment.total > HomeViewConstants.maxEpisodeTicks ? 0 : HomeViewConstants.tickSpacing) {
+            ForEach(0..<segment.total, id: \.self) { index in
+                Capsule().fill(index < segment.watched ? AnyShapeStyle(.white) : AnyShapeStyle(track))
             }
         }
         .frame(height: HomeViewConstants.tileProgressHeight)

@@ -41,7 +41,7 @@ struct WatchingTile: View {
             .padding(Metrics.spacingSmall)
             .padding(.top, topInset)
             .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
-            .background { CardBackdrop(card: card, drifts: false) }
+            .background { CardBackdrop(card: card) }
             .overlay(alignment: .top) { corners }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .contentShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
@@ -91,12 +91,15 @@ struct WatchingTile: View {
         .accessibilityLabel(spoken)
     }
 
-    /// "Next: S2, E3 · Who Is Alive?", saying which episode comes next rather than how far into one you are.
+    /// "Next: S2, E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.
     @ViewBuilder private var nextLine: some View {
         if let episode, card.readyEpisode != nil || airing != nil {
             Text("\(Text("Next").fontWeight(.bold)) S\(episode.seasonNumber), E\(episode.episodeNumber) · \(episode.name)")
+        } else if card.failedToLoad {
+            Label("Couldn't load its episodes", systemImage: HomeViewConstants.Symbol.failed)
         } else {
-            UpNextStatusLine(card: card)
+            Text(verbatim: "S1, E1 · Loading episode")
+                .redacted(reason: .placeholder)
         }
     }
 

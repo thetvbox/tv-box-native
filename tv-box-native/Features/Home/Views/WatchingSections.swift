@@ -12,19 +12,19 @@ struct WatchingSections: View {
 
     var body: some View {
         let ready = sections.continueWatching
-        let airing = airingSoon(after: ready, in: sections)
+        let airing = airingSoon(after: ready)
         let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             WatchingSummary(watching: sections.cards.count, newEpisodes: sections.cards.count(where: \.hasNewEpisode))
             if !ready.isEmpty {
-                section("Continue Watching", id: AccessibilityID.Home.nowWatching) {
+                section("Continue Watching", id: AccessibilityID.Home.continueWatching) {
                     ForEach(ready) { card in
                         WatchingTile(card: card, zoom: zoom, actions: actions)
                     }
                 }
             }
             if !airing.isEmpty {
-                section("Airing Soon", id: AccessibilityID.Home.comingUp) {
+                section("Airing Soon", id: AccessibilityID.Home.airingSoon) {
                     ForEach(airing, id: \.card.id) { pair in
                         WatchingTile(card: pair.card, zoom: zoom, actions: actions, airing: pair.episode)
                     }
@@ -36,8 +36,8 @@ struct WatchingSections: View {
         }
     }
 
-    /// The shows waiting on a dated episode, soonest first; one with an episode ready already sits in Up Next.
-    private func airingSoon(after ready: [UpNextCard], in sections: HomeSections) -> [(card: UpNextCard, episode: UpcomingEpisode)] {
+    /// The shows waiting on a dated episode, soonest first; one with an episode out already sits in Continue Watching.
+    private func airingSoon(after ready: [UpNextCard]) -> [(card: UpNextCard, episode: UpcomingEpisode)] {
         let readyIDs = Set(ready.map(\.id))
         let cards = Dictionary(sections.cards.map { ($0.id, $0) }) { first, _ in first }
         return sections.upcoming.compactMap { upcoming in
