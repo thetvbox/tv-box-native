@@ -122,6 +122,8 @@ select pg_temp.expect('a report cannot be filed as someone else',
 select pg_temp.expect('a report needs a known reason',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000005a1', $q$insert into public.member_reports (reported_id, reason)
     values ('00000000-0000-0000-0000-0000000005b2', 'boring')$q$), -1);
+select pg_temp.expect('members cannot see who moderates',
+  pg_temp.count_as('00000000-0000-0000-0000-0000000005a1', 'select count(*) from public.moderators'), -1);
 
 select pg_temp.expect('a slur in a name is refused, whatever its case and separators',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000005a1', $q$update public.users set preferred_name = 'big_Fag'

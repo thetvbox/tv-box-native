@@ -2,24 +2,10 @@
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
-import {
-  type ApnsEnvironment,
-  apnsURL,
-  currentProviderToken,
-  forgetProviderToken,
-  isGoneToken,
-  type NotificationRow,
-  payloadFor,
-} from '../_shared/apns.ts'
+import { apnsCredentials, type Device, type NotificationRow, payloadFor, pushToDevices } from '../_shared/apns.ts'
 
 // How long after a notification is created it can still be pushed.
 const PUSH_WINDOW_MS = 5 * 60 * 1000
-const DEFAULT_TOPIC = 'com.thetvbox.ios'
-
-interface Device {
-  token: string
-  environment: ApnsEnvironment
-}
 
 /** Marks a recent, not-yet-pushed notification as pushed and returns it, so each one is sent at most once. */
 async function claim(supabase: SupabaseClient, id: string): Promise<NotificationRow | null> {
@@ -54,10 +40,8 @@ servePost(async (req) => {
   if (typeof id !== 'string' || !id) return jsonResponse({ error: 'A notification id is required' }, 400)
 
   // Checked before claiming, so a missing secret leaves the notification unsent rather than marked as pushed.
-  const p8 = Deno.env.get('APNS_KEY_P8')
-  const keyId = Deno.env.get('APNS_KEY_ID')
-  const teamId = Deno.env.get('APNS_TEAM_ID')
-  if (!p8 || !keyId || !teamId) {
+  const credentials = apnsCredentials()
+  if (!credentials) {
     console.error('APNs credentials are not set; no push sent')
     return jsonResponse({ error: 'APNs is not set up' }, 503)
   }
@@ -77,38 +61,6 @@ servePost(async (req) => {
   }
   if (!devices || devices.length === 0) return jsonResponse({ sent: 0, removed: 0 }, 200)
 
-  const payload = JSON.stringify(payloadFor(notification, await unseenCount(supabase, notification.user_id)))
-  const authorization = `bearer ${await currentProviderToken(p8, keyId, teamId, Math.floor(Date.now() / 1000))}`
-  const topic = Deno.env.get('APNS_TOPIC') ?? DEFAULT_TOPIC
-
-  let sent = 0
-  const gone: string[] = []
-  await Promise.all((devices as Device[]).map(async (device) => {
-    try {
-      const res = await fetch(apnsURL(device.environment, device.token), {
-        method: 'POST',
-        headers: {
-          authorization,
-          'apns-topic': topic,
-          'apns-push-type': 'alert',
-          'apns-priority': '10',
-          'content-type': 'application/json',
-        },
-        body: payload,
-      })
-      if (res.ok) {
-        sent++
-        return
-      }
-      const reason = ((await res.json().catch(() => ({}))) as { reason?: string }).reason
-      if (isGoneToken(res.status)) gone.push(device.token)
-      else if (reason === 'ExpiredProviderToken') forgetProviderToken()
-      else console.error('APNs refused a push', res.status, reason)
-    } catch (err) {
-      console.error('APNs request failed', err)
-    }
-  }))
-
-  if (gone.length > 0) await supabase.from('apns_devices').delete().in('token', gone)
-  return jsonResponse({ sent, removed: gone.length }, 200)
+  const payload = payloadFor(notification, await unseenCount(supabase, notification.user_id))
+  return jsonResponse(await pushToDevices(supabase, devices as Device[], payload, credentials), 200)
 })
