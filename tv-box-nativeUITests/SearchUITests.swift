@@ -11,8 +11,9 @@ final class SearchUITests: XCTestCase {
         app.waitForHome()
         app.openSearch()
 
-        let picker = app.buttons[AccessibilityID.Search.chartPicker]
-        XCTAssertTrue(picker.label.contains("Netflix"))
+        let netflix = app.buttons[AccessibilityID.Search.serviceChip("netflix")]
+        XCTAssertTrue(netflix.appears(timeout: UITimeout.element))
+        XCTAssertTrue(netflix.isSelected)
         let top = app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
         let shogun = top.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch
         XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
@@ -24,10 +25,9 @@ final class SearchUITests: XCTestCase {
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         XCTAssertTrue(app.staticTexts["Trending This Week"].exists)
 
-        app.scroll(to: picker, up: false)
-        app.swipeDown(velocity: .slow)
-        picker.tap()
-        app.buttons["Apple TV"].tapWhenReady()
+        let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
+        app.scroll(to: apple, up: false)
+        apple.tapWhenReady()
         XCTAssertTrue(app.element(containing: "Ranked by Apple TV").appears(timeout: UITimeout.element))
         XCTAssertFalse(shogun.exists)
     }

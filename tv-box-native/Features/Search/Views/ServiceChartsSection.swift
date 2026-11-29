@@ -57,32 +57,28 @@ struct ServiceChartsSection: View {
         model.pickedChart
     }
 
-    /// "Top 10 on Netflix" with the service as a pop-up menu, the way Music titles a chart you can switch.
+    /// "Top 10 on Netflix" over a chip per service, the picked one filled, like the category chips in the App Store.
     private func header(_ chart: ServiceChart) -> some View {
-        Menu {
-            Picker("Service", selection: Binding(get: { chart.service }, set: { model.pickChart($0) })) {
-                ForEach(model.charts) { option in
-                    Text(option.name).tag(option.service)
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            SectionHeader(Text("Top 10 on \(chart.name)"))
+                .padding(.horizontal, Metrics.spacingMedium)
+                .contentTransition(.opacity)
+            ScrollView(.horizontal) {
+                HStack(spacing: Metrics.spacingXSmall) {
+                    ForEach(model.charts) { option in
+                        let picked = option.service == chart.service
+                        Button(option.name) { model.pickChart(option.service) }
+                            .buttonStyle(ChipButtonStyle(isSelected: picked))
+                            .accessibilityIdentifier(AccessibilityID.Search.serviceChip(option.service))
+                    }
                 }
             }
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
-                Text("Top 10 on \(chart.name)")
-                    .textRole(.sectionTitle)
-                    .foregroundStyle(Color.primary)
-                Image(systemName: SearchViewConstants.Symbol.pickService)
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Palette.accent)
-            }
-            .contentShape(.rect)
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Streaming services"))
+            .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .padding(.horizontal, Metrics.spacingMedium)
-        .accessibilityLabel(Text("Top 10 on \(chart.name)"))
-        .accessibilityHint(Text("Picks another streaming service's chart."))
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
     }
 
     private func titled(_ title: Text, @ViewBuilder content: () -> some View) -> some View {

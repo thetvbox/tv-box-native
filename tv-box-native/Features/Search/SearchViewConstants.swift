@@ -42,6 +42,5 @@ enum SearchViewConstants {
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
         static let chevron = "chevron.forward"
-        static let pickService = "chevron.up.chevron.down"
     }
 }
