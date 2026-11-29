@@ -53,14 +53,6 @@ extension UpNextCard {
         }
         return season.total - season.watched
     }
-
-    /// How much of the whole show is watched, from 0 to 1, once its seasons have loaded.
-    var fractionWatched: Double? {
-        guard let segments = progress?.segments else { return nil }
-        let total = segments.reduce(0) { $0 + $1.total }
-        guard total > 0 else { return nil }
-        return Double(segments.reduce(0) { $0 + $1.watched }) / Double(total)
-    }
 }
 
 #Preview {

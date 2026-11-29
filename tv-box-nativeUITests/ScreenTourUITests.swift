@@ -330,17 +330,10 @@ extension ScreenTourUITests {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
-    /// Home, Continue Watching's full page when Home offers it, then a card opening its show on the next episode.
+    /// Home, then a tile opening its show on the next episode.
     @MainActor
     private func captureContinueWatching(_ app: XCUIApplication) {
         capture(app, "12-home")
-        let continueAll = app.buttons[AccessibilityID.Home.continueWatchingSeeAll]
-        if continueAll.exists {
-            continueAll.tap()
-            XCTAssertTrue(app.navigationBars["Continue Watching"].appears())
-            capture(app, "12a-continue-watching")
-            back(app)
-        }
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
         let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
         XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))

@@ -1,0 +1,58 @@
+import SwiftUI
+import TVBoxDesignSystem
+
+/// As many columns as fit at a minimum width, each row as tall as its tallest tile, so tiles side by side always line up.
+struct TileGrid: Layout {
+    let minimumWidth: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? minimumWidth
+        let heights = rowHeights(subviews, width: width)
+        let total = heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0))
+        return CGSize(width: width, height: total)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let columns = columnCount(in: bounds.width)
+        let tileWidth = columnWidth(in: bounds.width, columns: columns)
+        var top = bounds.minY
+        for (row, height) in rowHeights(subviews, width: bounds.width).enumerated() {
+            for column in 0..<columns {
+                let index = row * columns + column
+                guard index < subviews.count else { break }
+                let leading = bounds.minX + CGFloat(column) * (tileWidth + spacing)
+                subviews[index].place(at: CGPoint(x: leading, y: top), proposal: ProposedViewSize(width: tileWidth, height: height))
+            }
+            top += height + spacing
+        }
+    }
+
+    private func columnCount(in width: CGFloat) -> Int {
+        max(Int((width + spacing) / (minimumWidth + spacing)), 1)
+    }
+
+    private func columnWidth(in width: CGFloat, columns: Int) -> CGFloat {
+        (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+    }
+
+    private func rowHeights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+        let columns = columnCount(in: width)
+        let tileWidth = columnWidth(in: width, columns: columns)
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: tileWidth, height: nil)).height }
+        return stride(from: 0, to: heights.count, by: columns).map { start in
+            heights[start..<min(start + columns, heights.count)].max() ?? 0
+        }
+    }
+}
+
+#Preview {
+    TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingSmall) {
+        ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { index in
+            RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius)
+                .fill(Palette.prominentFill.gradient)
+                .frame(minHeight: HomeViewConstants.tileMinimumHeight + CGFloat(index) * Metrics.spacingLarge)
+        }
+    }
+    .padding()
+}

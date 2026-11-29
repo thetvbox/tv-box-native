@@ -33,7 +33,7 @@ struct HomeSectionHeader: View {
 #Preview {
     NavigationStack {
         VStack(alignment: .leading) {
-            HomeSectionHeader("Coming Up")
+            HomeSectionHeader("Airing Soon")
             HomeSectionHeader("Watchlist", seeAll: .watchlist)
         }
     }

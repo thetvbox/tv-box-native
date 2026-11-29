@@ -18,18 +18,6 @@ final class HomeUITests: XCTestCase {
         app.buttons[AccessibilityID.Home.card(show)]
     }
 
-    /// Swipes Continue Watching along until a show's card is fully on screen.
-    @MainActor
-    private func reveal(_ app: XCUIApplication, _ card: XCUIElement) {
-        let carousel = app.scrollViews[AccessibilityID.Home.nowWatching]
-        var swipes = 0
-        while !card.isHittable || card.frame.maxX > app.frame.maxX, swipes < UITimeout.swipes {
-            carousel.swipeLeft(velocity: .slow)
-            swipes += 1
-        }
-        XCTAssertTrue(card.isHittable)
-    }
-
     @MainActor
     func testEachShowInProgressShowsItsNextEpisode() {
         let app = launchWatching()
@@ -38,7 +26,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(card(app, ShowID.bear).label.contains("New Episode"))
         XCTAssertTrue(card(app, ShowID.shogun).appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, ShowID.shogun).label.contains("Season 1, Episode 1"))
-        XCTAssertFalse(card(app, ShowID.severance).exists, "A show whose next episode has a date waits in Coming Up instead")
+        XCTAssertTrue(card(app, ShowID.severance).waitForLabel(containing: "airs"), "A dated show waits in Airing Soon")
     }
 
     @MainActor
@@ -60,7 +48,7 @@ final class HomeUITests: XCTestCase {
     func testEveryShowWithAnEpisodeWaitingHasItsOwnCheck() {
         let app = launchWatching()
         let shogun = card(app, ShowID.shogun)
-        reveal(app, shogun)
+        app.scroll(to: shogun)
 
         app.buttons[AccessibilityID.Home.markNext(ShowID.shogun)].tap()
 
@@ -79,10 +67,10 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testEveryShowWaitingIsInContinueWatching() {
+    func testEveryShowInProgressIsOnHomeAtOnce() {
         let app = launchWatching()
         let shogun = card(app, ShowID.shogun)
-        reveal(app, shogun)
+        app.scroll(to: shogun)
 
         shogun.tap()
 
@@ -94,7 +82,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching()
 
         card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
-        app.buttons["Remove from Continue Watching"].tapWhenReady()
+        app.buttons["Remove from Up Next"].tapWhenReady()
         XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
@@ -111,11 +99,11 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testCaughtUpShowsWaitAndDatedOnesAppearOnlyInComingUp() {
+    func testCaughtUpShowsWaitAndDatedOnesAppearInAiringSoon() {
         let app = launchWatching([UILaunch.airingArgument])
 
         XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
-        XCTAssertFalse(card(app, ShowID.lighthouseKeepers).exists)
+        XCTAssertFalse(app.buttons[AccessibilityID.Home.markNext(ShowID.lighthouseKeepers)].exists, "An episode still to air has no check")
         let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
         app.scroll(toExisting: comingUp)
         XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))
@@ -189,7 +177,7 @@ final class HomeUITests: XCTestCase {
     func testAnEmptyHomeOffersToFindAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
-        XCTAssertFalse(app.scrollViews[AccessibilityID.Home.nowWatching].exists)
+        XCTAssertFalse(app.otherElements[AccessibilityID.Home.nowWatching].exists)
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 
@@ -197,14 +185,11 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testContinueWatchingOffersToPlayTheShowInItsStreamingApp() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
+    func testATileOffersToPlayTheShowInItsStreamingApp() {
+        let app = launchWatching()
 
-        let play = app.buttons[AccessibilityID.Home.play(ShowID.bear)]
-        XCTAssertTrue(play.appears(timeout: UITimeout.element))
-        XCTAssertTrue(play.label.hasPrefix("Play on"))
-        app.buttons[AccessibilityID.Home.card(ShowID.bear)].press(forDuration: UITimeout.longPress)
+        card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
+
         let menuItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play on")).firstMatch
         XCTAssertTrue(menuItem.appears(timeout: UITimeout.element))
     }

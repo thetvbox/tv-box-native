@@ -8,10 +8,6 @@ extension ShowRoute {
         focusesNextUp = true
     }
 
-    init(_ upcoming: UpcomingEpisode) {
-        self.init(id: upcoming.showID, name: upcoming.showName, posterPath: upcoming.posterPath)
-    }
-
     init(_ item: WatchlistItem) {
         self.init(id: item.showID, name: item.showName, posterPath: item.showPosterPath)
     }

@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The Home tab: every show with an episode waiting as Continue Watching cards, what airs soon, caught-up shows, and the watchlist.
+/// The Home tab: every show in progress at once as a grid of tiles, what airs soon, what's caught up, then the watchlist and lists.
 struct HomeView: View {
     let user: AppUser
     let model: HomeModel
@@ -67,7 +67,7 @@ struct HomeView: View {
     }
 
     private var loaded: some View {
-        LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+        VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if let message = model.loadError {
                 ErrorText(message: message, alignment: .leading)
                     .padding(.horizontal, Metrics.spacingMedium)
@@ -75,17 +75,7 @@ struct HomeView: View {
             if model.cards.isEmpty {
                 empty
             } else {
-                let continuing = model.continueWatching
-                if !continuing.isEmpty {
-                    ContinueWatchingCarousel(cards: continuing, zoom: zoom, actions: actions)
-                }
-            }
-            let upcoming = model.upcoming
-            if !upcoming.isEmpty {
-                ComingUpSection(episodes: upcoming)
-            }
-            if !model.waiting.isEmpty {
-                UpNextSection(title: "Waiting for New Episodes", cards: model.waiting, zoom: zoom, actions: actions)
+                WatchingSections(model: model, zoom: zoom, actions: actions)
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {

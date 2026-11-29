@@ -21,33 +21,31 @@ enum HomeViewConstants {
     static let cardWidthUnits: CGFloat = 16
     static let cardHeightUnits: CGFloat = 10
     static let cardAspectRatio = cardWidthUnits / cardHeightUnits
-    static let cardCornerRadius: CGFloat = 28
     static let scrimTopOpacity = 0.15
     static let scrimMiddleOpacity = 0.45
     static let scrimMiddle = 0.4
     static let scrimBottomOpacity = 0.9
     static let driftScale = 1.12
     static let driftDistance: CGFloat = 24
-    static let markButtonSize: CGFloat = 48
-    /// How much of the width a Continue Watching card takes when another follows, leaving the rest for it to peek in.
-    static let continueWatchingPeek = 0.9
-    static let continueWatchingWideColumns = 2
-    /// How many shows Continue Watching holds before it offers See All.
-    static let continueWatchingSeeAllCount = 4
-    static let logoSize: CGFloat = 30
+    /// The shortest a show's tile in Home's grid stands, at the default text size.
+    static let tileMinimumHeight: CGFloat = 190
+    static let tileCornerRadius: CGFloat = 24
+    static let tileMarkSize: CGFloat = 40
+    static let tileLogoSize: CGFloat = 24
+    static let tileProgressHeight: CGFloat = 4
+    /// Two tiles across on a phone, more on an iPad.
+    static let tileMinimumWidth: CGFloat = 150
+    /// One tile across at the largest text sizes.
+    static let largeTileMinimumWidth: CGFloat = 300
+    static let caughtUpMinimumWidth: CGFloat = 96
+    static let placeholderTileCount = 4
     static let previewWidth: CGFloat = 320
     static let previewOverviewLines = 4
     static let nameLineLimit = 2
     static let shelfPosterWidth: CGFloat = 116
     static let listTileWidth: CGFloat = 150
-    static let rowPosterWidth: CGFloat = 48
-    static let rowThumbnailWidth: CGFloat = 116
-    static let stillAspectRatio = ShowDetailViewConstants.stillAspectRatio
-    static let rowMarkSize: CGFloat = 36
-    static let statusLineLimit = 2
     static let progressMinimumWidth: CGFloat = 4
     static let progressTrackOpacity = 0.45
-    static let placeholderRowCount = 3
     static let emptyActionWidth: CGFloat = 260
     static let weekdayHorizonDays = 6
 
@@ -61,5 +59,7 @@ enum HomeViewConstants {
         static let empty = "play.tv"
         static let findShow = "magnifyingglass"
         static let failed = "exclamationmark.triangle"
+        static let ready = "play.circle.fill"
+        static let airs = "calendar"
     }
 }

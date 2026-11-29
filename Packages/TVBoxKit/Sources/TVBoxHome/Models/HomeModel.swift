@@ -53,7 +53,7 @@ public final class HomeModel {
         nowWatching.map(card(for:))
     }
 
-    /// Every show with an episode waiting, or still loading, most recently watched first, for Continue Watching.
+    /// Every show with an episode waiting, or still loading, most recently watched first, for Home's Up Next.
     public var continueWatching: [UpNextCard] {
         cards.filter(\.isUpNext)
     }
@@ -133,7 +133,7 @@ public final class HomeModel {
         let corrected = corrections[id] ?? [:]
         let now = services.now()
         guard let airing = UpNext.nextAiring(in: season, corrected: corrected, now: now, calendar: services.calendar) else { return nil }
-        return UpcomingEpisode(showID: id, showName: show.name, posterPath: show.posterPath, episode: airing.episode, day: airing.day)
+        return UpcomingEpisode(showID: id, showName: show.name, episode: airing.episode, day: airing.day)
     }
 
     /// Loads Home the first time, or again after a failure.

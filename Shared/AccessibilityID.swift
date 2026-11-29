@@ -49,8 +49,8 @@ enum AccessibilityID {
         static let comingUp = "home.coming-up"
         static let watchlist = "home.watchlist"
         static let watchlistSeeAll = "home.watchlist.see-all"
-        static let continueWatchingSeeAll = "home.continue-watching.see-all"
-        static let continueWatchingPage = "home.continue-watching-page"
+        static let caughtUp = "home.caught-up"
+        static let summary = "home.summary"
         static let lists = "home.lists"
 
         /// One list's tile on Home's shelf, by the list's ID.
@@ -65,14 +65,9 @@ enum AccessibilityID {
         static let findShow = "home.find-show"
         static let retry = "home.retry"
 
-        /// One show's card in Now Watching, such as `home.card.136315`.
+        /// One show's tile on Home, such as `home.card.136315`.
         static func card(_ showID: Int) -> String {
             "home.card.\(showID)"
-        }
-
-        /// The button that opens a card's show in its streaming app.
-        static func play(_ showID: Int) -> String {
-            "home.play.\(showID)"
         }
 
         /// The button that marks a card's next episode watched.
