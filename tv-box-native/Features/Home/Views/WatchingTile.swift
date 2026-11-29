@@ -10,8 +10,8 @@ struct WatchingTile: View {
     let actions: UpNextActions
     /// The next episode still to air, for a show waiting on it; its day shows on the tile.
     var airing: UpcomingEpisode?
-    /// Tall enough for the artwork to read as a tile; it grows with the text rather than cutting it off.
-    @ScaledMetric(relativeTo: .headline) private var minimumHeight = HomeViewConstants.tileMinimumHeight
+    /// Room at the top for the New badge and the check, growing with the badge's text so the two never overlap the details.
+    @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileMarkSize
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
@@ -41,8 +41,8 @@ struct WatchingTile: View {
     private var artwork: some View {
         details
             .padding(Metrics.spacingSmall)
-            .padding(.top, HomeViewConstants.tileMarkSize)
-            .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
+            .padding(.top, topInset)
+            .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
             .background { CardBackdrop(card: card, drifts: false) }
             .overlay(alignment: .topLeading) { badge }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))

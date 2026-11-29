@@ -27,7 +27,7 @@ enum HomeViewConstants {
     static let scrimBottomOpacity = 0.9
     static let driftScale = 1.12
     static let driftDistance: CGFloat = 24
-    /// The shortest a show's tile in Home's grid stands, at the default text size.
+    /// The shortest a show's tile in Home's grid stands; it grows with the text rather than cutting it off.
     static let tileMinimumHeight: CGFloat = 190
     static let tileCornerRadius: CGFloat = 24
     static let tileMarkSize: CGFloat = 40

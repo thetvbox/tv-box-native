@@ -72,7 +72,7 @@ private struct WatchingSummary: View {
     let airing: Int
 
     var body: some View {
-        HStack(spacing: Metrics.spacingMedium) {
+        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingMedium)) {
             if ready > 0 {
                 Label { Text("\(ready) ready to watch") } icon: {
                     Image(systemName: HomeViewConstants.Symbol.ready)
