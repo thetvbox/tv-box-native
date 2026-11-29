@@ -5,7 +5,7 @@ enum LegalConstants {
     static let bulletGlyph = "•"
     static let privacyPolicyLastUpdated = "November 29, 2026"
     static let termsLastUpdated = "November 29, 2026"
-    static let contactEmail = "ravipati.tarun.kumar@gmail.com"
+    static let contactEmail = "ravipatitarunkumar@gmail.com"
     static let website = "https://thetvbox.github.io/"
     static let contactURL = URL(string: "mailto:\(contactEmail)")
     static let acknowledgementsName = "Acknowledgements"

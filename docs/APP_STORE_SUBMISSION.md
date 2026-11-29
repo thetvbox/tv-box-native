@@ -91,7 +91,7 @@ Streaming service names, logos, IMDb, and Rotten Tomatoes appear only to identif
 >
 > To sign in: tap Sign in with Apple (or Continue with Email with any address you can read), then Create an Account, pick a username, enter your birthday (18 or older), and the invite code above.
 >
-> User-generated content safeguards (Guideline 1.2): the Terms of Use are agreed to on the sign-in screen and are in Settings › Terms of Use. To report or block someone, open Profile › Members, choose a member, and tap the More (•••) button: Report @name… or Block @name…. Blocked members are listed in Settings › Blocked Members. Names and list names with slurs or explicit words are refused. Each report reaches the developer's iPhone and is reviewed within 24 hours. Contact: ravipati.tarun.kumar@gmail.com.
+> User-generated content safeguards (Guideline 1.2): the Terms of Use are agreed to on the sign-in screen and are in Settings › Terms of Use. To report or block someone, open Profile › Members, choose a member, and tap the More (•••) button: Report @name… or Block @name…. Blocked members are listed in Settings › Blocked Members. Names and list names with slurs or explicit words are refused. Each report reaches the developer's iPhone and is reviewed within 24 hours. Contact: ravipatitarunkumar@gmail.com.
 
 Leave the demo account fields empty: sign-in uses Sign in with Apple, passkeys, or emailed codes, so there's no password to share.
 
