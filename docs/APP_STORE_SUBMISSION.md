@@ -101,8 +101,8 @@ App Store Connect needs the 6.9-inch iPhone size (1320 × 2868) and, since the a
 
 ## Owner's steps
 
-1. Publish the website, so the Terms of Use and the new Privacy Policy are live at the URLs above (ask Claude to push `thetvbox.github.io`).
-2. Turn on report alerts: apply the `member_report_alerts` migration, deploy `alert-member-report`, store its URL as the Vault secret `member_report_alert_url`, and add your own account to `public.moderators` (ask Claude to do these). The APNs secrets `send-apns` uses must be set.
+1. Done 2026-11-29: the website is published, and report alerts are on (your account is the moderator).
+2. Done 2026-11-29: the build with all of this is on TestFlight.
 3. In the Apple Developer site, check that the App ID `com.thetvbox.ios` has **Declared Age Range** turned on. Automatic signing usually adds it when the next build is archived.
 4. In App Store Connect, create the 1.0 version and fill in the listing, App Privacy, age rating, content rights, and review notes from this page, then attach a build and submit.
 5. Whenever a report alert arrives (within 24 hours): open Supabase › Table Editor › `member_reports`, look at the reported member's name and lists, remove what breaks the Terms (edit the row, or delete the member in `users` to remove them), and fill in `reviewed_at`.
