@@ -24,8 +24,9 @@ extension AccessibilityID {
         static let newListCard = "profile.new-list-card"
         static let watchTotals = "profile.watch-totals"
         static let followList = "profile.follow-list"
+        static let ratingShows = "profile.rating-shows"
 
-        /// A bar of the rating chart, which opens the shows rated that, such as "profile.rating-bar.4.5".
+        /// A bar of the rating chart, which picks that rating, such as "profile.rating-bar.4.5".
         static func ratingBar(_ rating: Double) -> String { "profile.rating-bar.\(rating)" }
         /// A link on the profile to one of its pages, by the page's name in lowercase, such as "finished" or "ratings".
         static func library(_ section: String) -> String { "profile.library.\(section)" }

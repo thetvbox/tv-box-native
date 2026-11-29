@@ -4,10 +4,11 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// How the member's ratings spread across half stars, like a histogram in Health; tapping a bar opens the shows rated that.
+/// How the member's ratings spread across half stars, like a histogram in Health; tap a bar to pick it, then see its shows.
 struct RatingChart: View {
     let distribution: RatingDistribution
     let owner: ProfileOwner
+    @State private var selected: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -46,6 +47,37 @@ struct RatingChart: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Ratings"))
             .accessibilityIdentifier(AccessibilityID.Profile.ratings)
+            selection
+        }
+        .sensoryFeedback(.selection, trigger: selected)
+        .motionSensitiveAnimation(.snappy, value: selected)
+    }
+
+    /// The picked rating and how many shows have it, with the way to them; a hint until a bar is picked.
+    @ViewBuilder private var selection: some View {
+        if let selected, let bucket = filled.first(where: { $0.rating == selected }) {
+            HStack(spacing: Metrics.spacingSmall) {
+                Label {
+                    Text("\(bucket.rating, format: .number) stars · ^[\(bucket.shows.count) show](inflect: true)")
+                } icon: {
+                    Image(systemName: ShowDetailViewConstants.Symbol.starFull)
+                        .foregroundStyle(Palette.accent)
+                }
+                .font(.subheadline.weight(.semibold))
+                .contentTransition(.numericText())
+                Spacer(minLength: Metrics.spacingXSmall)
+                NavigationLink(value: PeopleRoute.ratings(owner.member, bucket.rating)) {
+                    Text("See Shows")
+                }
+                .buttonStyle(ChipButtonStyle(isSelected: true))
+                .accessibilityLabel(Text("See shows rated \(bucket.rating, format: .number) stars"))
+                .accessibilityIdentifier(AccessibilityID.Profile.ratingShows)
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        } else {
+            Text("Tap a bar to see the shows rated that.")
+                .textRole(.meta)
+                .frame(minHeight: Metrics.minimumTapTarget, alignment: .leading)
         }
     }
 
@@ -102,23 +134,28 @@ struct RatingChart: View {
         )
         .cornerRadius(ProfileViewConstants.chartCornerRadius)
         .foregroundStyle(Palette.accent.gradient)
+        .opacity(selected == nil || selected == bucket.rating ? 1 : ProfileViewConstants.unselectedBarOpacity)
         .accessibilityHidden(true)
     }
 
-    /// A tappable column over a bar and its slot, so the whole height of a rating opens its shows, not just the filled part.
+    /// A tappable column over a bar and its slot, so the whole height of a rating picks it, not just the filled part.
     private func link(_ bucket: RatingBucket, proxy: ChartProxy, plot: CGRect) -> some View {
         let start = proxy.position(forX: bucket.rating - ProfileViewConstants.chartBarHalfWidth) ?? 0
         let end = proxy.position(forX: bucket.rating + ProfileViewConstants.chartBarHalfWidth) ?? 0
         let center = proxy.position(forX: bucket.rating) ?? 0
-        return NavigationLink(value: PeopleRoute.ratings(owner.member, bucket.rating)) {
+        let isSelected = selected == bucket.rating
+        return Button {
+            selected = isSelected ? nil : bucket.rating
+        } label: {
             Color.clear
         }
-        .buttonStyle(BarPressStyle())
+        .buttonStyle(BarPressStyle(isSelected: isSelected))
         .frame(width: max(end - start, 0), height: plot.height)
         .position(x: plot.minX + center, y: plot.midY)
         .accessibilityLabel(Text("\(bucket.rating, format: .number) stars"))
         .accessibilityValue(Text("^[\(bucket.shows.count) show](inflect: true)"))
-        .accessibilityHint(Text("Lists the shows rated this."))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(Text("Picks this rating."))
         .accessibilityIdentifier(AccessibilityID.Profile.ratingBar(bucket.rating))
     }
 
@@ -143,14 +180,20 @@ struct RatingChart: View {
     }
 }
 
-/// Lights a bar's column while a finger is on it, the way a cell highlights before it opens.
+/// Lights a bar's column while a finger is on it and outlines it once picked, so it's clear which rating is chosen.
 private struct BarPressStyle: ButtonStyle {
+    let isSelected: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                Palette.accent.opacity(configuration.isPressed ? ProfileViewConstants.barPressOpacity : 0),
+                Palette.accent.opacity(configuration.isPressed || isSelected ? ProfileViewConstants.barPressOpacity : 0),
                 in: .rect(cornerRadius: ProfileViewConstants.chartCornerRadius)
             )
+            .overlay {
+                RoundedRectangle(cornerRadius: ProfileViewConstants.chartCornerRadius)
+                    .strokeBorder(Palette.accent, lineWidth: isSelected ? ProfileViewConstants.selectedBarStroke : 0)
+            }
             .contentShape(.rect)
     }
 }
