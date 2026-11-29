@@ -1,5 +1,6 @@
 // What's streaming for the app's Search and show pages: each service's official top shows, arrivals, and departures for a
-// region, or the links that open one show in its streaming app. Signed-in members only; answers come from a daily cache.
+// region, or the links that open one show in its streaming app. Signed-in members only; answers come from a cache kept
+// within the API's monthly allowance.
 
 import { authUserFromToken, bearerToken, jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
 import { apiAccess, charts, links } from '../_shared/streaming_guide.ts'

@@ -1,5 +1,7 @@
 // Reads the Streaming Availability API (Movie of the Night) for the streaming-guide Edge Function: each service's official top
 // shows, what just arrived and what is leaving, and the links that open a show in its streaming app, cached in the database.
+// Members only ever read the cache; the API is called when it goes stale, by one request at a time, and never past a monthly
+// allowance, so the free plan's quota holds however many people open Search.
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -13,8 +15,15 @@ export const CHART_SERVICES = [
 ] as const
 
 const HOUR_MS = 60 * 60 * 1000
-const CHARTS_TTL_MS = 24 * HOUR_MS
-const LINKS_TTL_MS = 7 * 24 * HOUR_MS
+const CHARTS_TTL_MS = 12 * HOUR_MS
+/** Links to a show in its app rarely change, so they're kept a month. */
+const LINKS_TTL_MS = 30 * 24 * HOUR_MS
+/** How long one request holds a region's refresh before another may try, in case it never finishes. */
+const CLAIM_HOLD = '5 minutes'
+/** Calls a month each kind may spend, together under the free plan's 1,000 with room to spare. */
+export const MONTHLY_CALLS = { charts: 500, links: 400 } as const
+/** Calls one refresh of a region's charts costs: a top list per service, then arrivals and departures for all of them at once. */
+export const CHART_REFRESH_CALLS = CHART_SERVICES.length + 2
 const TOP_LIMIT = 10
 const CHANGES_LIMIT = 12
 /** Ways to watch that come with a subscription or cost nothing; renting and buying are left out. */
@@ -31,7 +40,7 @@ export type Access = { base: string; headers: Record<string, string> }
 
 type ApiShow = { tmdbId?: unknown; title?: unknown; streamingOptions?: Record<string, ApiOption[]> }
 type ApiOption = { service?: { id?: unknown; name?: unknown }; type?: unknown; link?: unknown; videoLink?: unknown }
-type ApiChange = { showId?: unknown; timestamp?: unknown }
+type ApiChange = { showId?: unknown; timestamp?: unknown; service?: { id?: unknown } }
 type ApiChanges = { changes?: ApiChange[]; shows?: Record<string, ApiShow> }
 
 /** How to reach the API: with a key from Movie of the Night, or one from RapidAPI; null until either secret is set. */
@@ -61,10 +70,14 @@ export function topShows(answer: unknown): ChartShow[] {
   return unique((answer as ApiShow[]).map((show) => chartShow(show))).slice(0, TOP_LIMIT)
 }
 
-/** The series a page of changes names, in the page's order, each dated by its change. */
-export function changedShows(answer: unknown): ChartShow[] {
+/** The series a page of changes names, in the page's order, each dated by its change; only one service's when one is given. */
+export function changedShows(answer: unknown, service?: string): ChartShow[] {
   const { changes = [], shows = {} } = (answer ?? {}) as ApiChanges
-  return unique(changes.map((change) => chartShow(shows[String(change.showId)], dayOf(change.timestamp)))).slice(0, CHANGES_LIMIT)
+  return unique(
+    changes
+      .filter((change) => !service || change.service?.id === service)
+      .map((change) => chartShow(shows[String(change.showId)], dayOf(change.timestamp))),
+  ).slice(0, CHANGES_LIMIT)
 }
 
 /** The ways to watch a show in a region with a subscription or for free, one per service, preferring a link straight to the video. */
@@ -103,48 +116,64 @@ async function getJSON(access: Access, path: string, params: Record<string, stri
   return await response.json()
 }
 
-/** Every service's chart, read fresh; a list that fails is left empty, but a refresh where every top list failed is an error. */
+/** Every service's chart, read fresh in CHART_REFRESH_CALLS calls; failed lists are left empty, but no top list at all is an error. */
 export async function fetchCharts(access: Access, region: string, now: number): Promise<ServiceChart[]> {
   const series = { country: region, show_type: 'series' }
-  const changes = { ...series, item_type: 'show' }
-  const read = (path: string, params: Record<string, string>, pick: (answer: unknown) => ChartShow[]) =>
-    getJSON(access, path, params).then(pick).catch((error) => {
+  const changes = { ...series, item_type: 'show', catalogs: CHART_SERVICES.map((service) => service.id).join(',') }
+  const read = (path: string, params: Record<string, string>) =>
+    getJSON(access, path, params).then((answer) => ({ answer })).catch((error) => {
       console.error('Streaming Availability read failed', path, params, error)
       return null
     })
-  const charts = await Promise.all(CHART_SERVICES.map(async (service) => {
-    const [top, arriving, leaving] = await Promise.all([
-      read('/shows/top', { ...series, service: service.id }, topShows),
-      read('/changes', { ...changes, catalogs: service.id, change_type: 'new', order_direction: 'desc' }, changedShows),
-      read(
-        '/changes',
-        { ...changes, catalogs: service.id, change_type: 'expiring', from: String(Math.floor(now / 1000)), order_direction: 'asc' },
-        changedShows,
-      ),
-    ])
-    return { chart: { service: service.id, name: service.name, top: top ?? [], arriving: arriving ?? [], leaving: leaving ?? [] }, read: top }
+  const [tops, arriving, leaving] = await Promise.all([
+    Promise.all(CHART_SERVICES.map((service) => read('/shows/top', { ...series, service: service.id }))),
+    read('/changes', { ...changes, change_type: 'new', order_direction: 'desc' }),
+    read('/changes', { ...changes, change_type: 'expiring', from: String(Math.floor(now / 1000)), order_direction: 'asc' }),
+  ])
+  if (tops.every((top) => top === null)) throw new Error('No service answered with its top shows')
+  return CHART_SERVICES.map((service, index) => ({
+    service: service.id,
+    name: service.name,
+    top: topShows(tops[index]?.answer),
+    arriving: changedShows(arriving?.answer, service.id),
+    leaving: changedShows(leaving?.answer, service.id),
   }))
-  if (charts.every((chart) => chart.read === null)) throw new Error('No service answered with its top shows')
-  return charts.map((chart) => chart.chart)
 }
 
-/** The region's charts from the cache, refreshed when a day old; with no key, or when the refresh fails, whatever was cached. */
+/** Counts calls against this month's allowance for a kind; false, and nothing spent, once they would go over it. */
+export async function spend(admin: SupabaseClient, kind: keyof typeof MONTHLY_CALLS, calls: number): Promise<boolean> {
+  const { data, error } = await admin.rpc('spend_streaming_calls', { p_kind: kind, p_calls: calls, p_limit: MONTHLY_CALLS[kind] })
+  if (error) console.error('Streaming API allowance check failed', error)
+  return data === true
+}
+
+/** The region's charts from the cache, refreshed twice a day by the first request to claim it; otherwise whatever was cached. */
 export async function charts(admin: SupabaseClient, region: string, access: Access | null, now = Date.now()): Promise<ServiceChart[]> {
   const { data } = await admin.from('streaming_charts').select('charts, fetched_at').eq('region', region).maybeSingle()
   const cached = (data?.charts ?? []) as ServiceChart[]
   if (!access || (data && now - Date.parse(data.fetched_at) < CHARTS_TTL_MS)) return cached
+  const staleBefore = new Date(now - CHARTS_TTL_MS).toISOString()
+  const { data: claimed } = await admin.rpc('claim_streaming_charts', { p_region: region, p_stale_before: staleBefore, p_hold: CLAIM_HOLD })
+  if (claimed !== true) return cached
+  const release = () => admin.from('streaming_charts').update({ claimed_until: null }).eq('region', region)
+  if (!(await spend(admin, 'charts', CHART_REFRESH_CALLS))) {
+    await release()
+    return cached
+  }
   try {
     const fresh = await fetchCharts(access, region, now)
-    const { error } = await admin.from('streaming_charts').upsert({ region, charts: fresh, fetched_at: new Date(now).toISOString() })
+    const row = { region, charts: fresh, fetched_at: new Date(now).toISOString(), claimed_until: null }
+    const { error } = await admin.from('streaming_charts').upsert(row)
     if (error) console.error('Charts cache write failed', error)
     return fresh
   } catch (error) {
     console.error('Charts refresh failed', error)
+    await release()
     return cached
   }
 }
 
-/** A show's watch links from the cache, read again when a week old; with no key, or when the read fails, whatever was cached. */
+/** A show's watch links from the cache, read again when a month old if the allowance has room; otherwise whatever was cached. */
 export async function links(
   admin: SupabaseClient,
   showID: number,
@@ -155,6 +184,7 @@ export async function links(
   const { data } = await admin.from('show_watch_links').select('links, fetched_at').eq('region', region).eq('show_id', showID).maybeSingle()
   const cached = (data?.links ?? []) as WatchLink[]
   if (!access || (data && now - Date.parse(data.fetched_at) < LINKS_TTL_MS)) return cached
+  if (!(await spend(admin, 'links', 1))) return cached
   try {
     const fresh = watchLinks(await getJSON(access, `/shows/tv/${showID}`, { country: region }), region)
     const row = { region, show_id: showID, links: fresh, fetched_at: new Date(now).toISOString() }

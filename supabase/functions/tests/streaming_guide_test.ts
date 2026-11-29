@@ -3,10 +3,13 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import {
   apiAccess,
   changedShows,
+  CHART_REFRESH_CALLS,
   CHART_SERVICES,
   charts,
   dayOf,
   links,
+  MONTHLY_CALLS,
+  spend,
   tmdbShowID,
   topShows,
   watchLinks,
@@ -35,9 +38,14 @@ function streamingAPI(calls: string[], failing: string[] = []): Answer {
     if (path === '/shows/top') return Response.json([severance, movie, bear])
     if (path === '/changes') {
       const leaving = requested.searchParams.get('change_type') === 'expiring'
+      const netflix = { id: 'netflix' }
       return Response.json({
-        changes: [{ showId: '1', timestamp: leaving ? 1796083200 : undefined }, { showId: '2' }],
-        shows: { 1: leaving ? bear : severance, 2: movie },
+        changes: [
+          { showId: '1', service: netflix, timestamp: leaving ? 1796083200 : undefined },
+          { showId: '2', service: netflix },
+          { showId: '3', service: { id: 'prime' } },
+        ],
+        shows: { 1: leaving ? bear : severance, 2: movie, 3: severance },
       })
     }
     if (path === '/shows/tv/95396') {
@@ -63,6 +71,13 @@ function streamingAPI(calls: string[], failing: string[] = []): Answer {
 async function forget(region: string) {
   await admin.from('streaming_charts').delete().eq('region', region)
   await admin.from('show_watch_links').delete().eq('region', region)
+  await admin.from('streaming_api_usage').delete().neq('kind', '')
+}
+
+/** Uses up this month's allowance for a kind, as a busy month would. */
+async function exhaust(kind: keyof typeof MONTHLY_CALLS) {
+  await admin.from('streaming_api_usage').delete().eq('kind', kind)
+  assert(await spend(admin, kind, MONTHLY_CALLS[kind]))
 }
 
 async function sessionToken(): Promise<{ token: string; id: string }> {
@@ -100,9 +115,13 @@ Deno.test('a top list keeps its series in order, once each', () => {
   assertEquals(topShows({ message: 'not a list' }), [])
 })
 
-Deno.test('changes keep the series they name, dated when the date is known', () => {
-  const answer = { changes: [{ showId: 'a', timestamp: 1796083200 }, { showId: 'b' }, { showId: 'gone' }], shows: { a: bear, b: severance } }
+Deno.test('changes keep the series they name, dated when the date is known, for one service when asked', () => {
+  const answer = {
+    changes: [{ showId: 'a', timestamp: 1796083200, service: { id: 'netflix' } }, { showId: 'b' }, { showId: 'gone' }],
+    shows: { a: bear, b: severance },
+  }
   assertEquals(changedShows(answer), [{ tmdbId: 136315, title: 'The Bear', date: '2026-12-01' }, { tmdbId: 95396, title: 'Severance' }])
+  assertEquals(changedShows(answer, 'netflix'), [{ tmdbId: 136315, title: 'The Bear', date: '2026-12-01' }])
   assertEquals(changedShows(null), [])
 })
 
@@ -136,7 +155,7 @@ Deno.test('the key comes from Movie of the Night first, then RapidAPI, and is op
   assertEquals(rapid?.headers['X-RapidAPI-Key'], 'rapid')
 })
 
-Deno.test('charts are read once a day and served from the cache in between', async () => {
+Deno.test('charts are read twice a day in a few calls and served from the cache in between', async () => {
   await forget('zx')
   const calls: string[] = []
   await withFetch(streamingAPI(calls), async () => {
@@ -146,12 +165,13 @@ Deno.test('charts are read once a day and served from the cache in between', asy
     assertEquals(first[0].top.map((show) => show.title), ['Severance', 'The Bear'])
     assertEquals(first[0].arriving, [{ tmdbId: 95396, title: 'Severance' }])
     assertEquals(first[0].leaving, [{ tmdbId: 136315, title: 'The Bear', date: '2026-12-01' }])
-    assertEquals(calls.length, CHART_SERVICES.length * 3)
+    assertEquals(first[1].arriving, [{ tmdbId: 95396, title: 'Severance' }])
+    assertEquals(calls.length, CHART_REFRESH_CALLS)
 
-    assertEquals(await charts(admin, 'zx', access, now + DAY_MS / 2), first)
-    assertEquals(calls.length, CHART_SERVICES.length * 3)
+    assertEquals(await charts(admin, 'zx', access, now + DAY_MS / 4), first)
+    assertEquals(calls.length, CHART_REFRESH_CALLS)
     await charts(admin, 'zx', access, now + DAY_MS * 2)
-    assertEquals(calls.length, CHART_SERVICES.length * 6)
+    assertEquals(calls.length, CHART_REFRESH_CALLS * 2)
   })
   await forget('zx')
 })
@@ -175,7 +195,30 @@ Deno.test('a refresh where no top list answers keeps the cached charts, and list
   assertEquals(await charts(admin, 'zw', null, now), [])
 })
 
-Deno.test('watch links are read once a week, a show the API lacks has none, and a failed read keeps the cache', async () => {
+Deno.test("past the month's allowance, or while another request refreshes, the API is left alone", async () => {
+  await forget('zs')
+  const calls: string[] = []
+  const now = Date.now()
+  await withFetch(streamingAPI(calls), async () => {
+    await exhaust('charts')
+    assertEquals(await charts(admin, 'zs', access, now), [])
+    await exhaust('links')
+    assertEquals(await links(admin, 95396, 'zs', access, now), [])
+    await admin.from('streaming_api_usage').delete().neq('kind', '')
+
+    const claim = { p_region: 'zs', p_stale_before: new Date(now).toISOString(), p_hold: '5 minutes' }
+    const { data: claimed } = await admin.rpc('claim_streaming_charts', claim)
+    assert(claimed === true)
+    assertEquals(await charts(admin, 'zs', access, now), [])
+    assertEquals(calls, [])
+  })
+  await withFetch(failing('POST', '/rest/v1/rpc/spend_streaming_calls'), async () => {
+    assertEquals(await spend(admin, 'links', 1), false)
+  })
+  await forget('zs')
+})
+
+Deno.test('watch links are read once a month, a show the API lacks has none, and a failed read keeps the cache', async () => {
   await forget('zv')
   const calls: string[] = []
   const now = Date.now()
@@ -190,12 +233,12 @@ Deno.test('watch links are read once a week, a show the API lacks has none, and 
       { service: 'apple', name: 'Apple TV', link: 'https://tv.apple.com/show/severance', videoLink: 'https://tv.apple.com/episode/1' },
     ])
     const before = calls.length
-    assertEquals(await links(admin, 95396, 'us', access, now + DAY_MS), severanceLinks)
+    assertEquals(await links(admin, 95396, 'us', access, now + DAY_MS * 20), severanceLinks)
     assertEquals(calls.length, before)
     assertEquals(await links(admin, 1, 'us', access, now), [])
   })
   await withFetch(streamingAPI([], ['/shows/tv']), async () => {
-    assertEquals((await links(admin, 95396, 'us', access, now + DAY_MS * 8)).length, 1)
+    assertEquals((await links(admin, 95396, 'us', access, now + DAY_MS * 31)).length, 1)
   })
   assertEquals(await links(admin, 2, 'us', null, now), [])
   await admin.from('show_watch_links').delete().eq('region', 'us').in('show_id', [1, 95396])
