@@ -55,7 +55,10 @@ struct ProblemReportSheet: View {
                     .focused($focus, equals: .details)
                     .accessibilityIdentifier(AccessibilityID.Settings.reportDetails)
             } footer: {
-                Text("Sent with your username, the TV Box version, and your iPhone's model and iOS version.")
+                Text("""
+                    Filed as a public issue on TV Box's GitHub page, with your username, the TV Box version, and your \
+                    iPhone's model and iOS version, so leave out anything personal.
+                    """)
                     .foregroundStyle(Palette.secondaryText)
             }
         }

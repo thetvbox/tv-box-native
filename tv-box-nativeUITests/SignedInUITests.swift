@@ -155,7 +155,7 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsCreditsTheShowData() {
+    func testSettingsCreditsTheShowDataAndTheOpenSourceLicenses() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSettings()
@@ -163,7 +163,34 @@ final class SignedInUITests: XCTestCase {
         let credits = app.buttons[AccessibilityID.Settings.credits]
         app.scroll(to: credits)
         credits.tap()
-
         XCTAssertTrue(app.element(containing: "not endorsed or certified by TMDB").appears(timeout: UITimeout.navigation))
+        let movieOfTheNight = app.element(containing: "Streaming Availability API by Movie of the Night")
+        app.scroll(to: movieOfTheNight)
+        XCTAssertTrue(movieOfTheNight.exists)
+
+        let acknowledgements = app.buttons[AccessibilityID.Settings.acknowledgements]
+        app.scroll(to: acknowledgements)
+        acknowledgements.tap()
+        app.element(containing: "Supabase Swift").tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Copyright (c) 2021 Supabase").appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testSettingsShowsTheTermsAndPrivacyPolicy() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+
+        let pages = [(AccessibilityID.Settings.terms, "Terms of Use"), (AccessibilityID.Settings.privacy, "Privacy Policy")]
+        for (identifier, title) in pages {
+            let row = app.buttons[identifier]
+            app.scroll(to: row)
+            row.tap()
+            XCTAssertTrue(app.navigationBars[title].appears(timeout: UITimeout.navigation))
+            app.navigationBars[title].buttons.firstMatch.tap()
+        }
+        let contact = app.descendants(matching: .any).matching(identifier: AccessibilityID.Settings.contact).firstMatch
+        app.scroll(to: contact)
+        XCTAssertTrue(contact.exists)
     }
 }

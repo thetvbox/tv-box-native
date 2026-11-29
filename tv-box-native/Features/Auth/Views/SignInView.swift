@@ -7,7 +7,7 @@ import TVBoxDesignSystem
 struct SignInView: View {
     let authModel: AuthModel
     let offersSavedPasskey: Bool
-    var onShowPrivacyPolicy: () -> Void
+    var onShowLegal: (LegalDocument) -> Void
 
     @State private var showingEmail = false
     @Environment(\.authorizationController) private var authorizationController
@@ -47,9 +47,21 @@ struct SignInView: View {
             ErrorText(message: error)
                 .accessibilityIdentifier(AccessibilityID.Form.error)
         }
-        SecondaryTextButton(title: "Privacy Policy", action: onShowPrivacyPolicy)
-            .accessibilityIdentifier(AccessibilityID.SignIn.privacyPolicy)
+        consent
             .padding(.top, Metrics.spacingSmall)
+    }
+
+    /// The agreement signing in makes, its links opening each document here rather than in Safari, like Apple's own sign-up screens.
+    private var consent: some View {
+        Text("By continuing, you agree to TV Box's \(LegalDocument.terms.link) and \(LegalDocument.privacy.link).")
+            .font(.footnote)
+            .foregroundStyle(Palette.secondaryText)
+            .multilineTextAlignment(.center)
+            .environment(\.openURL, OpenURLAction { url in
+                guard let document = LegalDocument(link: url) else { return .systemAction }
+                onShowLegal(document)
+                return .handled
+            })
     }
 
     /// Puts up iOS's sheet for a passkey already on this device, once; UI tests skip it, as they can't answer that sheet.
@@ -82,5 +94,5 @@ struct SignInView: View {
 }
 
 #Preview {
-    SignInView(authModel: AuthModel(), offersSavedPasskey: false, onShowPrivacyPolicy: {})
+    SignInView(authModel: AuthModel(), offersSavedPasskey: false) { _ in }
 }

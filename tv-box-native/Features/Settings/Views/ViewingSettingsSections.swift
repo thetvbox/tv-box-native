@@ -39,7 +39,7 @@ struct SupportSettingsSection: View {
         } header: {
             SectionTitle("Support")
         } footer: {
-            Text("Reports go to the TV Box team as a GitHub issue you can follow.")
+            Text("Reports are filed as public GitHub issues you can follow.")
                 .foregroundStyle(Palette.secondaryText)
         }
     }

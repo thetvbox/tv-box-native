@@ -9,7 +9,7 @@ import TVBoxShell
 /// Switches on `AuthModel.phase`; each branch is a full screen, and the signed-in app sits behind the app lock.
 struct RootView: View {
     @State private var authModel: AuthModel
-    @State private var showingPrivacyPolicy = false
+    @State private var legalDocument: LegalDocument?
     @State private var signedInThisLaunch = false
     @Environment(\.scenePhase) private var scenePhase
     private let environment: AppEnvironment
@@ -36,7 +36,7 @@ struct RootView: View {
                 }
 
             case .signedOut:
-                SignInView(authModel: authModel, offersSavedPasskey: !environment.isOffline) { showingPrivacyPolicy = true }
+                SignInView(authModel: authModel, offersSavedPasskey: !environment.isOffline) { legalDocument = $0 }
 
             case .linkOrCreate:
                 LinkOrCreateView(authModel: authModel)
@@ -50,8 +50,12 @@ struct RootView: View {
                         AppLockView(appLock: appLock)
                             .transition(.opacity)
                     } else {
-                        MainTabView(user: user, environment: environment)
-                            .privacyCovered(appLock.isObscured)
+                        AgeGateView(gate: environment.ageGate, signal: environment.ageSignal) {
+                            Task { await authModel.signOut() }
+                        } content: {
+                            MainTabView(user: user, environment: environment)
+                        }
+                        .privacyCovered(appLock.isObscured)
                     }
                 }
                 .motionSensitiveAnimation(value: appLock.coversApp)
@@ -80,12 +84,12 @@ struct RootView: View {
             Task { await accountChanged(ready: new.isReady) }
         }
         .sensoryFeedback(.error, trigger: authModel.signInError) { _, error in error != nil }
-        .sheet(isPresented: $showingPrivacyPolicy) {
+        .sheet(item: $legalDocument) { document in
             NavigationStack {
-                PrivacyPolicyView()
+                document.page
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button(role: .close) { showingPrivacyPolicy = false }
+                            Button(role: .close) { legalDocument = nil }
                         }
                     }
             }

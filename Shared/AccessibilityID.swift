@@ -5,7 +5,6 @@ enum AccessibilityID {
     enum SignIn {
         static let passkey = "sign-in.passkey"
         static let email = "sign-in.email"
-        static let privacyPolicy = "sign-in.privacy-policy"
         static let apple = "sign-in.apple"
         static let emailClose = "sign-in.email-close"
     }
@@ -72,12 +71,26 @@ enum AccessibilityID {
 
     }
 
+    enum AgeCheck {
+        static let signOut = "age-check.sign-out"
+        static let retry = "age-check.retry"
+    }
+
     enum MemberProfile {
         static let screen = "member-profile.screen"
         static let follow = "member-profile.follow"
         static let compare = "member-profile.compare"
         static let share = "member-profile.share"
         static let retry = "member-profile.retry"
+        static let more = "member-profile.more"
+        static let report = "member-profile.report"
+        static let block = "member-profile.block"
+        static let confirmBlock = "member-profile.confirm-block"
+        static let unblock = "member-profile.unblock"
+        static let reportSheet = "member-profile.report.sheet"
+        static let reportDetails = "member-profile.report.details"
+        static let reportSend = "member-profile.report.send"
+        static let reportBlock = "member-profile.report.block"
     }
 
     enum ShowDiary {
@@ -245,6 +258,20 @@ enum AccessibilityID {
         static let reportDiscard = "settings.report.discard"
         static let reportCancel = "settings.report.cancel"
         static let reportLink = "settings.report.link"
+        static let blockedMembers = "settings.blocked-members"
+        static let terms = "settings.terms"
+        static let privacy = "settings.privacy"
+        static let contact = "settings.contact"
+        static let acknowledgements = "settings.acknowledgements"
+    }
+
+    enum BlockedMembers {
+        static let screen = "blocked-members.screen"
+        static let retry = "blocked-members.retry"
+        /// One blocked member's row, by username.
+        static func member(_ username: String) -> String {
+            "blocked-members.member.\(username)"
+        }
     }
 
     enum Watchlist {

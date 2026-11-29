@@ -29,8 +29,17 @@ final class SignInAuditUITests: XCTestCase {
     @MainActor
     func testPrivacyPolicyPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
-        app.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
+        app.links[LegalLink.privacy].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Privacy Policy"].appears(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testTermsOfUsePassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: arguments)
+        app.links[LegalLink.terms].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Terms of Use"].appears(timeout: UITimeout.navigation))
         try audit(app)
     }
 

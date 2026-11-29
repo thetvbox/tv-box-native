@@ -37,7 +37,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "03-code")
 
         let policy = launch(UILaunch.Scenario.signedOut)
-        policy.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
+        policy.links[LegalLink.privacy].tapWhenReady()
         XCTAssertTrue(policy.navigationBars["Privacy Policy"].appears())
         capture(policy, "04-privacy-policy")
     }

@@ -76,13 +76,14 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testPrivacyPolicyOpensAndCloses() {
-        app.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
-        let policy = app.navigationBars["Privacy Policy"]
-        XCTAssertTrue(policy.appears(timeout: UITimeout.navigation))
-
-        policy.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.navigation))
+    func testTheTermsAndPrivacyPolicyOpenFromTheAgreementAndClose() {
+        for (link, title) in [(LegalLink.terms, "Terms of Use"), (LegalLink.privacy, "Privacy Policy")] {
+            app.links[link].tapWhenReady()
+            let page = app.navigationBars[title]
+            XCTAssertTrue(page.appears(timeout: UITimeout.navigation))
+            page.buttons["Close"].tap()
+            XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.navigation))
+        }
     }
 
     @MainActor

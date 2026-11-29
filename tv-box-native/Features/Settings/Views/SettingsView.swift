@@ -7,7 +7,7 @@ import TVBoxNotifications
 import TVBoxShell
 import UIKit
 
-/// Settings laid out like iOS Settings: account and passkey, appearance, privacy, notifications, about, then Sign Out and Delete.
+/// Settings laid out like iOS Settings: account, appearance, privacy, members, notifications, support, about, Sign Out, Delete.
 struct SettingsView: View {
     let user: AppUser
     let environment: AppEnvironment
@@ -36,6 +36,7 @@ struct SettingsView: View {
                 appearanceSection
                 EpisodeSettingsSection(viewing: environment.viewing)
                 privacySection
+                membersSection
                 notificationsSection
                 SupportSettingsSection(viewing: environment.viewing) { reporting = true }
                 aboutSection
@@ -166,6 +167,25 @@ struct SettingsView: View {
         }
     }
 
+    private var membersSection: some View {
+        Section {
+            NavigationLink {
+                BlockedMembersView(
+                    blocks: environment.data.members.blocks(for: user.id),
+                    directory: environment.data.members.directory(for: user.id)
+                )
+            } label: {
+                Label("Blocked Members", systemImage: LegalConstants.blockedSymbol)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.blockedMembers)
+        } header: {
+            SectionTitle("Members")
+        } footer: {
+            Text("You and the people you block don't see each other's activity, and neither of you can follow the other.")
+                .foregroundStyle(Palette.secondaryText)
+        }
+    }
+
     private var notificationsSection: some View {
         Section {
             LabeledContent("Notifications") {
@@ -195,8 +215,22 @@ struct SettingsView: View {
                 CreditsView()
             }
             .accessibilityIdentifier(AccessibilityID.Settings.credits)
+            NavigationLink("Terms of Use") {
+                TermsOfUseView()
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.terms)
             NavigationLink("Privacy Policy") {
                 PrivacyPolicyView()
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.privacy)
+            if let contact = LegalConstants.contactURL {
+                Link(destination: contact) {
+                    LabeledContent("Contact the Developer") {
+                        Image(systemName: LegalConstants.contactSymbol)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityIdentifier(AccessibilityID.Settings.contact)
             }
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: SettingsViewConstants.versionKey) as? String ?? "")
         } header: {
