@@ -34,6 +34,15 @@ enum ShowDetailViewConstants {
     static var focusDelay: Duration { .milliseconds(focusDelayMilliseconds) }
     static let secondsPerMinute = 60
 
+    /// Narrow enough for three season cards across a phone.
+    static let seasonCellMinimumWidth: CGFloat = 104
+    static let seasonCellCornerRadius: CGFloat = 14
+    static let currentSeasonStroke: CGFloat = 1.5
+    static let watchLogoSize: CGFloat = 52
+    static let watchLogoCornerRadius: CGFloat = 12
+    /// The anchor the season cards scroll to, at the top of the episode list.
+    static let episodesAnchor = "show-detail.episodes"
+
     enum Symbol {
         static let play = "play.fill"
         static let markNext = "checkmark"
@@ -49,7 +58,7 @@ enum ShowDetailViewConstants {
         static let externalLink = "arrow.up.forward"
         static let noRatings = "star.slash"
         static let nowWatching = "play.circle"
-        static let nowWatchingOn = "play.circle.fill"
+        static let nowWatchingOn = "checkmark.circle.fill"
         static let watchlist = "bookmark"
         static let watchlistOn = "bookmark.fill"
         static let lists = "text.badge.plus"
@@ -69,6 +78,8 @@ enum ShowDetailViewConstants {
         static let share = "square.and.arrow.up"
         static let group = "person.2.fill"
         static let finished = "flag.checkered"
+        static let seasonDone = "checkmark.circle.fill"
+        static let openApp = "arrow.up.forward.app"
         static let listChecked = "checkmark.circle.fill"
         static let listUnchecked = "circle"
         static let newList = "plus"

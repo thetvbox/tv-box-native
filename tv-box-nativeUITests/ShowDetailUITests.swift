@@ -136,7 +136,8 @@ final class ShowDetailUITests: XCTestCase {
         let app = launchOnSeverance()
         let change = app.buttons[AccessibilityID.ShowDetail.streaming]
         app.scroll(to: change)
-        XCTAssertTrue(app.element(containing: "Streaming on Apple TV+").exists)
+        let watch = app.buttons[AccessibilityID.ShowDetail.watchOn]
+        XCTAssertTrue(watch.label.contains("Apple TV"), "TMDB's service opens in its app")
 
         change.tap()
         XCTAssertTrue(app.navigationBars["Where to Watch"].appears(timeout: UITimeout.navigation))
@@ -151,7 +152,7 @@ final class ShowDetailUITests: XCTestCase {
         change.tap()
         app.buttons["Use TMDB's Answer"].tapWhenReady()
 
-        XCTAssertTrue(app.element(containing: "Streaming on Apple TV+").appears(timeout: UITimeout.element))
+        XCTAssertTrue(watch.appears(timeout: UITimeout.element))
     }
 
     @MainActor

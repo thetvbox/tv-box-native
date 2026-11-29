@@ -27,7 +27,7 @@ struct RecapEntryCard: View {
             }
             .contentShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
         }
-        .buttonStyle(PressableCardStyle())
+        .buttonStyle(.pressable)
         .matchedTransitionSource(id: RecapViewConstants.transitionID, in: zoom)
         .accessibilityIdentifier(AccessibilityID.Recap.open)
     }
@@ -42,15 +42,6 @@ struct RecapEntryCard: View {
 
     private var subtitle: Text {
         Text("What you watched, finished, and loved.").font(.subheadline)
-    }
-}
-
-/// Settles the card slightly under a finger, as App Store cards do; Reduce Motion keeps it still.
-private struct PressableCardStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? RecapViewConstants.pressedScale : 1)
-            .motionSensitiveAnimation(.snappy, value: configuration.isPressed)
     }
 }
 

@@ -21,6 +21,8 @@ public enum Metrics {
     public static let badgeHorizontalPadding: CGFloat = 7
     public static let badgeVerticalPadding: CGFloat = 3
     public static let pressedOpacity = 0.6
+    /// How far a card shrinks under a finger.
+    public static let pressedScale = 0.97
     public static let cardCornerRadius: CGFloat = 16
 
     public static let formMaxWidth: CGFloat = 440

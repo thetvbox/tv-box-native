@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// The episode to watch next, like Up Next in the TV app: tap it to find it in the list, check it off, or play it in its app.
+/// The episode to watch next, like Up Next in the TV app: tap it to find it in the list, or check it off.
 struct NextEpisodeCard: View {
     let model: ShowDetailModel
     let episode: TmdbEpisode
@@ -43,9 +43,6 @@ struct NextEpisodeCard: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.nextUp)
                 markButton
-            }
-            if let link = model.watchLink {
-                WatchOnButton(link: link)
             }
         }
         .padding(Metrics.spacingSmall)

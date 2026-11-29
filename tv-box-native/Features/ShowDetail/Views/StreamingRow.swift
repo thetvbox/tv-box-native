@@ -3,57 +3,87 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Where the show streams in the member's region, whether the group set it by hand, and a way to correct it, stacked at the largest sizes.
+/// Where the show streams in your region as one card: tap it to open the service's app right where you left off.
 struct StreamingRow: View {
     let model: ShowDetailModel
     let onChange: () -> Void
-
-    var body: some View {
-        AdaptiveStack {
-            ProviderLogo(path: model.provider?.logoPath)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                if let provider = model.provider {
-                    Text("Streaming on \(provider.name)")
-                        .textRole(.rowTitle)
-                } else {
-                    Text("Not streaming where you are")
-                        .textRole(.rowTitle)
-                }
-                if model.streamingOverride != nil {
-                    Label("Set by your group", systemImage: ShowDetailViewConstants.Symbol.group)
-                        .textRole(.meta)
-                } else {
-                    Text("Data from JustWatch")
-                        .textRole(.meta)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(model.provider == nil ? "Set" : "Change", action: onChange)
-                .buttonStyle(.chip)
-                .accessibilityLabel(model.provider == nil ? Text("Set Streaming Service") : Text("Change Streaming Service"))
-                .accessibilityIdentifier(AccessibilityID.ShowDetail.streaming)
-        }
-    }
-}
-
-/// Opens the show in its streaming app, which picks up where the member left off, like Play in the TV app.
-struct WatchOnButton: View {
-    let link: WatchLink
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Button {
-            openURL(link.playURL)
-        } label: {
-            Label("Watch on \(link.name)", systemImage: ShowDetailViewConstants.Symbol.play)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Palette.prominentFillLabel)
-                .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            if let link = model.watchLink {
+                Button { openURL(link.playURL) } label: { card(link: link) }
+                    .buttonStyle(.pressable)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Watch on \(link.name)"))
+                    .accessibilityHint(Text("Opens the \(link.name) app."))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
+            } else {
+                card(link: nil)
+                    .accessibilityElement(children: .combine)
+            }
+            footer
         }
-        .buttonStyle(.glassProminent)
-        .tint(Palette.prominentFill)
-        .accessibilityHint(Text("Opens the \(link.name) app."))
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
+    }
+
+    private func card(link: WatchLink?) -> some View {
+        AdaptiveStack {
+            ProviderLogo(
+                path: model.provider?.logoPath,
+                size: ShowDetailViewConstants.watchLogoSize,
+                cornerRadius: ShowDetailViewConstants.watchLogoCornerRadius
+            )
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                title(link: link)
+                    .textRole(.rowTitle)
+                subtitle(link: link)
+                    .textRole(.rowDetail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if link != nil {
+                Image(systemName: ShowDetailViewConstants.Symbol.play)
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Palette.prominentFillLabel)
+                    .frame(width: ShowDetailViewConstants.nextMarkSize, height: ShowDetailViewConstants.nextMarkSize)
+                    .background(Palette.prominentFill, in: .circle)
+            }
+        }
+        .padding(Metrics.spacingSmall)
+        .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
+        .contentShape(.rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
+    }
+
+    private func title(link: WatchLink?) -> Text {
+        if let link { return Text("Watch on \(link.name)") }
+        if let provider = model.provider { return Text("Streaming on \(provider.name)") }
+        return Text("Not streaming where you are")
+    }
+
+    private func subtitle(link: WatchLink?) -> Text {
+        if let link { return Text("Opens the \(link.name) app where you left off") }
+        if model.provider != nil { return Text("No link to the app yet") }
+        return Text("Set a service if you watch it somewhere")
+    }
+
+    /// Where the answer came from, and the way to correct it, kept small under the card.
+    private var footer: some View {
+        HStack(alignment: .firstTextBaseline) {
+            if model.streamingOverride != nil {
+                Label("Set by your group", systemImage: ShowDetailViewConstants.Symbol.group)
+            } else {
+                Text("Data from JustWatch")
+            }
+            Spacer(minLength: Metrics.spacingXSmall)
+            Button(model.provider == nil ? "Set Service" : "Change Service", action: onChange)
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.borderless)
+                .frame(minHeight: Metrics.minimumTapTarget)
+                .contentShape(.rect)
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.streaming)
+        }
+        .textRole(.meta)
+        .padding(.horizontal, Metrics.spacingXSmall)
     }
 }
 

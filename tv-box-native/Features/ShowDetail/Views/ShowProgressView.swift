@@ -3,12 +3,13 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// How far through the show the member is, one capsule per season, then the episode to watch next as a card of its own.
+/// How far through the show you are, a card per season, then the episode to watch next as a card of its own.
 struct ShowProgressView: View {
     let model: ShowDetailModel
     let onChooseDate: () -> Void
     let onChooseEpisodeDate: (TmdbEpisode) -> Void
     let onJumpToNextUp: () -> Void
+    let onSelectSeason: (Int) -> Void
 
     var body: some View {
         let tracking = model.tracking
@@ -25,8 +26,10 @@ struct ShowProgressView: View {
                         trailing(tracking)
                     }
                 }
-                if let progress = model.progress {
-                    SeasonCapsules(segments: progress.segments)
+                if let progress = model.progress, progress.segments.count > 1 {
+                    SeasonProgressGrid(progress: progress, onSelect: onSelectSeason)
+                } else if let segment = model.progress?.segments.first {
+                    SeasonCapsules(segments: [segment])
                 }
             }
             if let next = model.nextUp {
@@ -79,6 +82,6 @@ struct ShowProgressView: View {
 
 #Preview {
     @Previewable @State var model = PreviewSamples.showDetail()
-    List { ShowProgressView(model: model, onChooseDate: {}, onChooseEpisodeDate: { _ in }, onJumpToNextUp: {}) }
+    List { ShowProgressView(model: model, onChooseDate: {}, onChooseEpisodeDate: { _ in }, onJumpToNextUp: {}, onSelectSeason: { _ in }) }
         .task { await model.load() }
 }

@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// One show: a stretchy hero, quick actions, ratings, progress, rewatches, where it streams, and every episode by season.
+/// One show: a stretchy hero, quick actions, where it streams, progress, ratings, rewatches, and every episode by season.
 struct ShowDetailView: View {
     let route: ShowRoute
     @State private var model: ShowDetailModel
@@ -102,8 +102,8 @@ struct ShowDetailView: View {
         GenreChips(genres: model.show?.genres ?? [])
             .listRowInsets(EdgeInsets())
             .detailRow()
-        sectionHeader("Ratings")
-        ShowScoresView(model: model)
+        sectionHeader("Where to Watch")
+        StreamingRow(model: model) { showingProviders = true }
             .detailRow()
         sectionHeader("Progress")
         ShowProgressView(model: model) {
@@ -112,6 +112,8 @@ struct ShowDetailView: View {
             prompt = .episode(episode)
         } onJumpToNextUp: {
             jumpToNextUp(proxy)
+        } onSelectSeason: { number in
+            showSeason(number, proxy)
         }
         .detailRow()
         if model.tracking.isFinished || !model.rewatches.isEmpty {
@@ -124,19 +126,14 @@ struct ShowDetailView: View {
                     .contextMenu { deleteButton(rewatch) }
             }
         }
-        sectionHeader("Where to Watch")
-        StreamingRow(model: model) { showingProviders = true }
+        sectionHeader("Ratings")
+        ShowScoresView(model: model)
             .detailRow()
-        // With an episode up next its card carries the play button, so the page offers it once.
-        if model.nextUp == nil, let link = model.watchLink {
-            WatchOnButton(link: link)
-                .padding(.top, Metrics.spacingSmall)
-                .detailRow()
-        }
         if !model.realSeasons.isEmpty {
             SeasonHeader(model: model) { prompt = .season }
                 .padding(.top, Metrics.spacingLarge)
                 .detailRow()
+                .id(ShowDetailViewConstants.episodesAnchor)
             episodes
         }
     }
@@ -272,6 +269,14 @@ extension ShowDetailView {
         try? await Task.sleep(for: ShowDetailViewConstants.focusDelay)
         jumpedTo = key
         withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
+    }
+
+    /// Opens a season from its progress card and brings its episodes up to the top of the screen.
+    private func showSeason(_ number: Int, _ proxy: ScrollViewProxy) {
+        Task {
+            if model.selectedSeason != number { await model.selectSeason(number) }
+            withAnimation(.snappy) { proxy.scrollTo(ShowDetailViewConstants.episodesAnchor, anchor: .top) }
+        }
     }
 
     /// Opens the season in progress and scrolls its next episode into the middle of the screen.
