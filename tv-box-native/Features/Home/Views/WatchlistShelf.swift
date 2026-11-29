@@ -19,27 +19,21 @@ struct WatchlistShelf: View {
                 seeAll: .watchlist,
                 seeAllIdentifier: AccessibilityID.Home.watchlistSeeAll
             )
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    ForEach(items) { item in
-                        let route = ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))
-                        NavigationLink(value: PeopleRoute.show(route)) {
-                            poster(item)
-                        }
-                        .buttonStyle(.pressable)
-                        .accessibilityIdentifier(AccessibilityID.Home.watchlistShow(item.showID))
-                        .contextMenu {
-                            Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
-                                onRemove(item.showID)
-                            }
+            Shelf {
+                ForEach(items) { item in
+                    let route = ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))
+                    NavigationLink(value: PeopleRoute.show(route)) {
+                        poster(item)
+                    }
+                    .buttonStyle(.pressable)
+                    .accessibilityIdentifier(AccessibilityID.Home.watchlistShow(item.showID))
+                    .contextMenu {
+                        Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
+                            onRemove(item.showID)
                         }
                     }
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
             .motionSensitiveAnimation(.snappy, value: items.map(\.showID))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.watchlist)

@@ -24,34 +24,28 @@ struct SearchPosterShelf: View {
                 SectionHeader(title)
                     .padding(.horizontal, Metrics.spacingMedium)
             }
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    ForEach(Array(shows.prefix(SearchViewConstants.shelfLimit).enumerated()), id: \.element.id) { index, show in
-                        let source = SearchViewConstants.zoom(section, show.id)
-                        NavigationLink(value: ShowRoute(show).zooming(from: source)) {
-                            HStack(alignment: .bottom, spacing: 0) {
-                                if ranked { rank(index + 1) }
-                                VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                                    ShowPosterCard(show: show, provider: model.badges[show.id])
-                                        .matchedTransitionSource(id: source, in: zoom)
-                                    if let caption = captions[show.id] {
-                                        caption
-                                            .textRole(.meta)
-                                            .foregroundStyle(Palette.secondaryText)
-                                    }
+            Shelf {
+                ForEach(Array(shows.prefix(SearchViewConstants.shelfLimit).enumerated()), id: \.element.id) { index, show in
+                    let source = SearchViewConstants.zoom(section, show.id)
+                    NavigationLink(value: ShowRoute(show).zooming(from: source)) {
+                        HStack(alignment: .bottom, spacing: 0) {
+                            if ranked { rank(index + 1) }
+                            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                                ShowPosterCard(show: show, provider: model.badges[show.id])
+                                    .matchedTransitionSource(id: source, in: zoom)
+                                if let caption = captions[show.id] {
+                                    caption
+                                        .textRole(.meta)
+                                        .foregroundStyle(Palette.secondaryText)
                                 }
-                                .frame(width: posterWidth)
                             }
+                            .frame(width: posterWidth)
                         }
-                        .buttonStyle(.pressable)
-                        .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
                     }
+                    .buttonStyle(.pressable)
+                    .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
         }
         .accessibilityElement(children: .contain)
     }

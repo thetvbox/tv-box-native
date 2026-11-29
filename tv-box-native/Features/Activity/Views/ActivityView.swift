@@ -149,19 +149,13 @@ private struct WatchingShelf: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
-                    FriendWatchingTile(entry: entry, model: model)
-                        .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
-                }
+        Shelf {
+            ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
+                FriendWatchingTile(entry: entry, model: model)
+                    .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
             }
-            .scrollTargetLayout()
-            .padding(.vertical, Metrics.spacingXSmall)
         }
-        .scrollTargetBehavior(.viewAligned)
-        .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .contentMargins(.vertical, Metrics.spacingXSmall, for: .scrollContent)
         .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Activity.watching)

@@ -28,20 +28,14 @@ struct ProfileWatchlistShelf: View {
                 .profileCard()
                 .padding(.horizontal, Metrics.spacingMedium)
             } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                        ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
-                            NavigationLink(value: owner.route(for: ShowRoute(item))) {
-                                poster(item)
-                            }
-                            .buttonStyle(.pressable)
+                Shelf {
+                    ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
+                        NavigationLink(value: owner.route(for: ShowRoute(item))) {
+                            poster(item)
                         }
+                        .buttonStyle(.pressable)
                     }
-                    .scrollTargetLayout()
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
             }
         }
     }
@@ -84,24 +78,18 @@ struct ProfileListsShelf: View {
                     .profileCard()
                     .padding(.horizontal, Metrics.spacingMedium)
             } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                        if owner.isYou {
-                            newListCard
-                        }
-                        ForEach(model.lists, id: \.list.id) { summary in
-                            let route = ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name)
-                            NavigationLink(value: PeopleRoute.list(route)) {
-                                card(summary)
-                            }
-                            .buttonStyle(.pressable)
-                        }
+                Shelf {
+                    if owner.isYou {
+                        newListCard
                     }
-                    .scrollTargetLayout()
+                    ForEach(model.lists, id: \.list.id) { summary in
+                        let route = ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name)
+                        NavigationLink(value: PeopleRoute.list(route)) {
+                            card(summary)
+                        }
+                        .buttonStyle(.pressable)
+                    }
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
             }
         }
         .newListAlert(isPresented: $naming, model: model)
