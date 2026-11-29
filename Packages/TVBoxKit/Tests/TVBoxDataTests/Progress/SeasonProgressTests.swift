@@ -49,4 +49,18 @@ struct SeasonProgressTests {
         #expect(SeasonProgressCalculator.compute(seasons: [], watchedBySeason: [:]) == nil)
         #expect(SeasonProgressCalculator.compute(seasons: seasons([0: 3]), watchedBySeason: [:]) == nil)
     }
+
+    @Test func aSegmentKnowsHowFarThroughItIs() {
+        let segment = SeasonSegment(seasonNumber: 2, watched: 3, total: 10)
+        #expect(segment.seasonNumber == 2)
+        #expect(segment.fraction == 0.3)
+        #expect(!segment.isComplete)
+        #expect(SeasonSegment(seasonNumber: 1, watched: 8, total: 8).isComplete)
+    }
+
+    @Test func aSeasonWithNoEpisodesIsNeitherStartedNorComplete() {
+        let empty = SeasonSegment(seasonNumber: 3, watched: 0, total: 0)
+        #expect(empty.fraction == 0)
+        #expect(!empty.isComplete)
+    }
 }

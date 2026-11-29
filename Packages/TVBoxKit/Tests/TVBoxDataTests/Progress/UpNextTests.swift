@@ -87,12 +87,3 @@ struct UpNextTests {
         #expect(show.trackedSeasons.map(\.seasonNumber) == [1, 2])
     }
 }
-
-struct SeasonSegmentTests {
-    @Test func aSegmentKeepsWhatItWasGiven() {
-        let segment = SeasonSegment(seasonNumber: 2, watched: 3, total: 10)
-        #expect(segment.seasonNumber == 2)
-        #expect(segment.watched == 3)
-        #expect(segment.total == 10)
-    }
-}
