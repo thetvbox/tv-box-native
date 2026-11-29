@@ -9,7 +9,7 @@ final class HomeUITests: XCTestCase {
     private func launchWatching(_ extraArguments: [String] = []) -> XCUIApplication {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: extraArguments)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].appears(timeout: UITimeout.element))
+        XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 4"))
         return app
     }
 
@@ -33,7 +33,7 @@ final class HomeUITests: XCTestCase {
     func testMarkingTheNextEpisodeMovesTheCardOnAndCanBeUndone() {
         let app = launchWatching()
 
-        app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].tap()
+        app.markNextFromHome(card(app, ShowID.bear), "S1, E4")
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
@@ -45,12 +45,12 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testEveryShowWithAnEpisodeWaitingHasItsOwnCheck() {
+    func testEveryShowWithAnEpisodeWaitingCanBeMarkedFromItsTile() {
         let app = launchWatching()
         let shogun = card(app, ShowID.shogun)
         app.scroll(to: shogun)
 
-        app.buttons[AccessibilityID.Home.markNext(ShowID.shogun)].tap()
+        app.markNextFromHome(shogun, "S1, E1")
 
         XCTAssertTrue(shogun.waitForLabel(containing: "Season 1, Episode 2"))
     }
@@ -82,7 +82,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching()
 
         card(app, ShowID.bear).press(forDuration: UITimeout.longPress)
-        app.buttons["Remove from Up Next"].tapWhenReady()
+        app.buttons["Remove from Continue Watching"].tapWhenReady()
         XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
         app.buttons[AccessibilityID.Undo.button].tapWhenReady()
@@ -103,7 +103,7 @@ final class HomeUITests: XCTestCase {
         let app = launchWatching([UILaunch.airingArgument])
 
         XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
-        XCTAssertFalse(app.buttons[AccessibilityID.Home.markNext(ShowID.lighthouseKeepers)].exists, "An episode still to air has no check")
+        XCTAssertTrue(card(app, ShowID.lighthouseKeepers).label.contains("airs"))
         let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
         app.scroll(toExisting: comingUp)
         XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))

@@ -3,15 +3,15 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show in progress as an artwork tile in Home's grid: its name, the next episode, how far through the season, and a check.
+/// A show in progress as an artwork tile in Home's grid: where it streams, its name, the next episode, and how far through it you are.
 struct WatchingTile: View {
     let card: UpNextCard
     let zoom: Namespace.ID
     let actions: UpNextActions
     /// The next episode still to air, for a show waiting on it; its day shows on the tile.
     var airing: UpcomingEpisode?
-    /// Room at the top for the New badge and the check, growing with the badge's text so the two never overlap the details.
-    @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileMarkSize
+    /// Room at the top for the service's logo and the New badge, growing with the text so they never overlap the details.
+    @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileTopInset
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
@@ -19,13 +19,6 @@ struct WatchingTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
-        .overlay(alignment: .topTrailing) {
-            if let episode = card.readyEpisode {
-                UpNextMarkButton(card: card, episode: episode, size: HomeViewConstants.tileMarkSize, actions: actions)
-                    .padding(Metrics.spacingXSmall)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
         .contextMenu {
             UpNextMenu(card: card, actions: actions)
         } preview: {
@@ -38,16 +31,36 @@ struct WatchingTile: View {
         HomeViewConstants.cardZoom(card.id)
     }
 
+    /// The episode the tile is about: the next one to watch, or for a show waiting, the next one to air.
+    private var episode: TmdbEpisode? {
+        card.readyEpisode ?? airing?.episode ?? card.status?.episode
+    }
+
     private var artwork: some View {
         details
             .padding(Metrics.spacingSmall)
             .padding(.top, topInset)
             .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
             .background { CardBackdrop(card: card, drifts: false) }
-            .overlay(alignment: .topLeading) { badge }
+            .overlay(alignment: .top) { corners }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .contentShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .matchedTransitionSource(id: zoomID, in: zoom)
+    }
+
+    /// The service's logo in the top-left corner, like an app icon, and New in the top-right for an episode out this week.
+    private var corners: some View {
+        HStack(alignment: .top) {
+            if let provider = card.provider {
+                ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
+            }
+            Spacer(minLength: 0)
+            if card.hasNewEpisode {
+                Badge(Text("New"))
+            }
+        }
+        .padding(Metrics.spacingSmall)
+        .accessibilityHidden(true)
     }
 
     private var details: some View {
@@ -55,22 +68,22 @@ struct WatchingTile: View {
             // The day an episode still to air comes out, as an eyebrow over the name; it wraps rather than clips at large text.
             if let airing, card.readyEpisode == nil {
                 Label { AirDay(day: airing.day).text } icon: { Image(systemName: HomeViewConstants.Symbol.airs) }
-                    .font(.caption.weight(.heavy))
+                    .font(TextRole.eyebrow.font)
                     .textCase(.uppercase)
             }
-            if let provider = card.provider {
-                ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
-                    .padding(.bottom, Metrics.spacingTiny)
-            }
             Text(card.name)
-                .font(.headline)
+                .font(TextRole.cardTitle.font)
                 .multilineTextAlignment(.leading)
-            statusLine
-                .font(.caption.weight(.semibold))
+            nextLine
+                .font(TextRole.meta.font)
                 .contentTransition(.numericText())
-            if let fraction = card.seasonFraction {
-                SeasonBar(fraction: fraction)
-                    .padding(.top, Metrics.spacingTiny)
+            if let progress = card.progress {
+                let season = episode?.seasonNumber ?? progress.currentSeasonNumber
+                TileProgress.caption(progress, season: season)?
+                    .font(TextRole.eyebrow.font.monospacedDigit())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Metrics.spacingXSmall)
+                TileProgress(progress: progress, season: season)
             }
         }
         .foregroundStyle(.white)
@@ -78,54 +91,23 @@ struct WatchingTile: View {
         .accessibilityLabel(spoken)
     }
 
-    /// The next episode to watch, or for a show waiting on one, the episode to come; its day sits in the badge above.
-    @ViewBuilder private var statusLine: some View {
-        if let airing, card.readyEpisode == nil {
-            EpisodeLine(episode: airing.episode)
+    /// "Next: S2, E3 · Who Is Alive?", saying which episode comes next rather than how far into one you are.
+    @ViewBuilder private var nextLine: some View {
+        if let episode, card.readyEpisode != nil || airing != nil {
+            Text("\(Text("Next").fontWeight(.bold)) S\(episode.seasonNumber), E\(episode.episodeNumber) · \(episode.name)")
         } else {
             UpNextStatusLine(card: card)
         }
     }
 
     private var spoken: Text {
-        guard let airing, card.readyEpisode == nil else { return UpNextStatusLine.spoken(card) }
-        return Text("\(card.name), \(EpisodeLine.spoken(airing.episode)), airs \(AirDay(day: airing.day).text)")
-    }
-
-    /// New for an episode out this week, in the corner opposite the check.
-    @ViewBuilder private var badge: some View {
-        if card.hasNewEpisode {
-            Badge(Text("New"))
-                .padding(Metrics.spacingXSmall)
-                .accessibilityHidden(true)
+        let status = if let airing, card.readyEpisode == nil {
+            Text("\(card.name), next \(EpisodeLine.spoken(airing.episode)), airs \(AirDay(day: airing.day).text)")
+        } else {
+            UpNextStatusLine.spoken(card)
         }
-    }
-}
-
-/// How much of the season in progress is watched, as a thin white bar on the artwork.
-private struct SeasonBar: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(HomeViewConstants.progressTrackOpacity))
-                Capsule().fill(.white)
-                    .frame(width: max(proxy.size.width * fraction, HomeViewConstants.progressMinimumWidth))
-            }
-        }
-        .frame(height: HomeViewConstants.tileProgressHeight)
-        .accessibilityHidden(true)
-    }
-}
-
-extension UpNextCard {
-    /// How much of the season in progress is watched, from 0 to 1, once its seasons have loaded.
-    var seasonFraction: Double? {
-        guard let left = episodesLeftInSeason, let progress,
-              let total = progress.segments.first(where: { $0.seasonNumber == progress.currentSeasonNumber })?.total, total > 0
-        else { return nil }
-        return Double(total - left) / Double(total)
+        guard let progress = card.progress, let season = episode?.seasonNumber else { return status }
+        return Text("\(status), \(TileProgress.spoken(progress, season: season))")
     }
 }
 

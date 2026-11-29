@@ -70,10 +70,6 @@ enum AccessibilityID {
             "home.card.\(showID)"
         }
 
-        /// The button that marks a card's next episode watched.
-        static func markNext(_ showID: Int) -> String {
-            "home.mark.\(showID)"
-        }
     }
 
     enum MemberProfile {

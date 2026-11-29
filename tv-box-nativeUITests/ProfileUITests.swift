@@ -25,6 +25,8 @@ final class ProfileUITests: XCTestCase {
         let bar = app.buttons[AccessibilityID.Profile.ratingBar(4.5)]
         app.scroll(to: bar)
         bar.tap()
+        XCTAssertTrue(bar.isSelected)
+        app.buttons[AccessibilityID.Profile.ratingShows].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Rated 4.5"].appears(timeout: UITimeout.navigation))
         let andor = row(app, startingWith: "Andor")
         XCTAssertTrue(andor.appears(timeout: UITimeout.element))
@@ -66,7 +68,8 @@ final class ProfileUITests: XCTestCase {
     func testTheDiaryTellsOneNamedEpisodeFromAFewScatteredOnes() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        app.buttons[AccessibilityID.Home.markNext(ShowID.bear)].tapWhenReady()
+        app.waitForHomeTile(ShowID.bear)
+        app.markNextFromHome(app.buttons[AccessibilityID.Home.card(ShowID.bear)], "S1, E4")
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
         app.openShow("Shōgun")
         for number in [1, 3] {

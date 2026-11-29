@@ -15,6 +15,11 @@ public nonisolated struct SeasonSegment: Equatable, Sendable {
 public nonisolated struct SeasonProgress: Equatable, Sendable {
     public let segments: [SeasonSegment]
     public let currentSeasonNumber: Int
+
+    public init(segments: [SeasonSegment], currentSeasonNumber: Int) {
+        self.segments = segments
+        self.currentSeasonNumber = currentSeasonNumber
+    }
 }
 
 /// Works out how far through each season of a show a user is.

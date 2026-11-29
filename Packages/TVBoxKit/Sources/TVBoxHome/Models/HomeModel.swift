@@ -50,23 +50,36 @@ public final class HomeModel {
     }
 
     public var cards: [UpNextCard] {
-        nowWatching.map(card(for:))
+        sections.cards
     }
 
-    /// Every show with an episode waiting, or still loading, most recently watched first, for Home's Up Next.
+    /// Every show with an episode waiting, or still loading, most recently watched first, for Home's Continue Watching.
     public var continueWatching: [UpNextCard] {
-        cards.filter(\.isUpNext)
+        sections.continueWatching
     }
 
     /// Shows caught up, or waiting on an episode nobody has dated; any with a dated episode coming are in `upcoming` instead.
     public var waiting: [UpNextCard] {
-        let dated = Set(upcoming.map(\.showID))
-        return cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
+        sections.waiting
     }
 
     /// The next episode still to air of each show in progress, soonest first.
     public var upcoming: [UpcomingEpisode] {
-        nowWatching.compactMap(upcomingEpisode(for:)).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
+        sections.upcoming
+    }
+
+    /// Every list Home shows, worked out from the library once, so a screen reading several doesn't summarize it again for each.
+    public var sections: HomeSections {
+        let watching = nowWatching
+        let cards = watching.map(card(for:))
+        let upcoming = watching.compactMap(upcomingEpisode(for:)).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
+        let dated = Set(upcoming.map(\.showID))
+        return HomeSections(
+            cards: cards,
+            continueWatching: cards.filter(\.isUpNext),
+            upcoming: upcoming,
+            waiting: cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
+        )
     }
 
     /// The member's own lists, newest first, for the shelf under the watchlist.

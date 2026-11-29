@@ -63,19 +63,19 @@ struct HomeView: View {
     }
 
     private var content: some View {
-        PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { HomePlaceholder() }
+        PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { HomePlaceholder() }
     }
 
-    private var loaded: some View {
+    private func loaded(_ sections: HomeSections) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if let message = model.loadError {
                 ErrorText(message: message, alignment: .leading)
                     .padding(.horizontal, Metrics.spacingMedium)
             }
-            if model.cards.isEmpty {
+            if sections.cards.isEmpty {
                 empty
             } else {
-                WatchingSections(model: model, zoom: zoom, actions: actions)
+                WatchingSections(sections: sections, zoom: zoom, actions: actions)
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {
@@ -88,7 +88,7 @@ struct HomeView: View {
                 ListsShelf(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
             }
         }
-        .motionSensitiveAnimation(.snappy, value: model.cards.map(\.id))
+        .motionSensitiveAnimation(.snappy, value: sections.cards.map(\.id))
     }
 
     private var actions: UpNextActions {

@@ -3,23 +3,21 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// Every show in progress at once, no sideways scrolling: what's ready to watch, what airs soon, and what's caught up.
+/// Every show in progress at once, no sideways scrolling: what to watch next, what airs soon, and what's caught up.
 struct WatchingSections: View {
-    let model: HomeModel
+    let sections: HomeSections
     let zoom: Namespace.ID
     let actions: UpNextActions
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let ready = model.continueWatching
-        let airing = airingSoon(after: ready)
-        let caughtUp = model.waiting
+        let ready = sections.continueWatching
+        let airing = airingSoon(after: ready, in: sections)
+        let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
-            if !ready.isEmpty || !airing.isEmpty {
-                WatchingSummary(ready: ready.count, airing: airing.count)
-            }
+            WatchingSummary(watching: sections.cards.count, newEpisodes: sections.cards.count(where: \.hasNewEpisode))
             if !ready.isEmpty {
-                section("Up Next", id: AccessibilityID.Home.nowWatching) {
+                section("Continue Watching", id: AccessibilityID.Home.nowWatching) {
                     ForEach(ready) { card in
                         WatchingTile(card: card, zoom: zoom, actions: actions)
                     }
@@ -39,10 +37,10 @@ struct WatchingSections: View {
     }
 
     /// The shows waiting on a dated episode, soonest first; one with an episode ready already sits in Up Next.
-    private func airingSoon(after ready: [UpNextCard]) -> [(card: UpNextCard, episode: UpcomingEpisode)] {
+    private func airingSoon(after ready: [UpNextCard], in sections: HomeSections) -> [(card: UpNextCard, episode: UpcomingEpisode)] {
         let readyIDs = Set(ready.map(\.id))
-        let cards = Dictionary(model.cards.map { ($0.id, $0) }) { first, _ in first }
-        return model.upcoming.compactMap { upcoming in
+        let cards = Dictionary(sections.cards.map { ($0.id, $0) }) { first, _ in first }
+        return sections.upcoming.compactMap { upcoming in
             guard !readyIDs.contains(upcoming.showID), let card = cards[upcoming.showID] else { return nil }
             return (card, upcoming)
         }
@@ -66,28 +64,21 @@ struct WatchingSections: View {
     }
 }
 
-/// One line under the greeting that says what's waiting at a glance, before the tiles themselves.
+/// One line under the greeting saying how many shows you're watching and how many new episodes are out.
 private struct WatchingSummary: View {
-    let ready: Int
-    let airing: Int
+    let watching: Int
+    let newEpisodes: Int
 
     var body: some View {
-        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingMedium)) {
-            if ready > 0 {
-                Label { Text("\(ready) ready to watch") } icon: {
-                    Image(systemName: HomeViewConstants.Symbol.ready)
-                }
-            }
-            if airing > 0 {
-                Label { Text("\(airing) airing soon") } icon: {
-                    Image(systemName: HomeViewConstants.Symbol.airs)
-                }
+        Group {
+            if newEpisodes > 0 {
+                Text("Watching ^[\(watching) show](inflect: true) · ^[\(newEpisodes) new episode](inflect: true)")
+            } else {
+                Text("Watching ^[\(watching) show](inflect: true)")
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.secondaryText)
+        .textRole(.rowDetail)
         .padding(.horizontal, Metrics.spacingMedium)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.Home.summary)
     }
 }
@@ -109,7 +100,7 @@ private struct CaughtUpGrid: View {
                             PosterImage(path: card.posterPath, size: .w185)
                                 .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
                             Text(card.name)
-                                .font(.caption.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                                 .lineLimit(HomeViewConstants.nameLineLimit)
                         }
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -136,7 +127,7 @@ private struct CaughtUpGrid: View {
 struct HomePlaceholder: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            Text(verbatim: "Up Next")
+            Text(verbatim: "Continue Watching")
                 .textRole(.sectionTitle)
             TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { _ in
@@ -162,7 +153,7 @@ struct HomePlaceholder: View {
             if model.cards.isEmpty {
                 HomePlaceholder()
             } else {
-                WatchingSections(model: model, zoom: zoom, actions: actions)
+                WatchingSections(sections: model.sections, zoom: zoom, actions: actions)
             }
         }
     }

@@ -28,7 +28,7 @@ final class HomeAuditUITests: XCTestCase {
     func testNowWatchingPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].appears(timeout: UITimeout.element))
+        app.waitForHomeTile(Self.watchingShow)
         try audit(app)
     }
 
@@ -37,7 +37,7 @@ final class HomeAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.waitForHome()
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.markNext(Self.watchingShow)].appears(timeout: UITimeout.element))
+        app.waitForHomeTile(Self.watchingShow)
         try audit(app)
     }
 
