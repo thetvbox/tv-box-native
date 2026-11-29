@@ -16,6 +16,7 @@ enum PreviewSamples {
     static var owner: ProfileOwner { ProfileOwner(member: route, isYou: true) }
     static var members: MemberCache { environment().data.members }
     static var search: SearchServices { environment().data.search }
+    static var searchModel: SearchModel { SearchModel(services: search, recents: RecentSearches(userID: user.id)) }
     static var home: HomeModel { members.home(for: user.id) }
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }

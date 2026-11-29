@@ -37,10 +37,7 @@ struct ShowPosterCard: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     ScrollView {
         PosterGrid {
             ForEach(model.trending) { ShowPosterCard(show: $0) }

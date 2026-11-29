@@ -110,10 +110,7 @@ struct ServiceChartsSection: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     @Previewable @Namespace var zoom
     let environment = PreviewSamples.environment()
     NavigationStack {
