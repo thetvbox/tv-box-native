@@ -17,6 +17,8 @@ nonisolated enum OfflineConstants {
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
+    static let noPasscodeArgument = "-uitest-no-passcode"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     /// A 16 by 9 pixel blue-to-violet PNG, the still every offline episode address answers with.
@@ -64,11 +66,14 @@ nonisolated enum OfflineConstants {
         static let andorRating = 4.5
     }
 
-    /// What `-uitest-airing` adds to `watching`: a show whose next episode has no date yet, and one announced with no episodes.
+    /// What `-uitest-airing` adds to `watching`: shows waiting on a dated episode and an undated one, and one announced with none.
     enum Airing {
         static let argument = "-uitest-airing"
         static let lighthouseKeepers = 990_100
         static let longWinter = 990_101
+        static let saltMarsh = 990_102
+        static let saltMarshEpisodes = 2
+        static let saltMarshHoursAgo = 3.0
         static let lighthouseEpisodes = 4
         static let lighthouseWatched = 2
         static let lighthouseHoursAgo = 2.0

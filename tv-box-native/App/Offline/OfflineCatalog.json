@@ -356,6 +356,40 @@
    "external_ids": {
     "imdb_id": null
    }
+  },
+  "990102": {
+   "id": 990102,
+   "name": "Salt Marsh",
+   "overview": "A ferry crossing that runs twice a day, whatever the weather.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:10",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 1,
+   "number_of_episodes": 2,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 9901021,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 2,
+     "poster_path": null,
+     "air_date": "@daysAgo:10"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": null
+   }
   }
  },
  "seasons": {
@@ -936,6 +970,36 @@
      }
     ]
    }
+  },
+  "990102": {
+   "1": {
+    "id": 9901021,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "@daysAgo:10",
+    "episodes": [
+     {
+      "id": 99010211,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "High Tide",
+      "overview": "Episode 1 of season 1: High Tide. The last crossing of the day leaves someone behind.",
+      "still_path": "/offline-still-99010211.png",
+      "air_date": "@daysAgo:10",
+      "runtime": 45
+     },
+     {
+      "id": 99010212,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "Low Water",
+      "overview": "Episode 2 of season 1: Low Water. A storm keeps the ferry in harbor.",
+      "still_path": "/offline-still-99010212.png",
+      "air_date": null,
+      "runtime": 45
+     }
+    ]
+   }
   }
  },
  "providers": {
@@ -1031,6 +1095,21 @@
   },
   "990101": {
    "id": 990101,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
+      }
+     ]
+    }
+   }
+  },
+  "990102": {
+   "id": 990102,
    "results": {
     "US": {
      "flatrate": [

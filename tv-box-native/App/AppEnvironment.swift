@@ -68,10 +68,14 @@ struct AppEnvironment {
         let viewing = ViewingPreferences(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
+        let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
             profileBackend: backend,
-            appLock: AppLock(authenticator: OfflineDeviceAuthenticator(confirms: scenario != .locked), defaults: defaults),
+            appLock: AppLock(
+                authenticator: OfflineDeviceAuthenticator(canAuthenticate: hasPasscode, confirms: scenario != .locked),
+                defaults: defaults
+            ),
             appearance: appearance,
             viewing: viewing,
             notifications: NotificationsModel(

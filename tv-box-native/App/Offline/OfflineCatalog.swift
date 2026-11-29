@@ -59,7 +59,7 @@ nonisolated struct OfflineCatalog: TmdbService {
 
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         try await faults.failIfAsked()
-        return fixture.providerList
+        return faults.isGone() ? [] : fixture.providerList
     }
 
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

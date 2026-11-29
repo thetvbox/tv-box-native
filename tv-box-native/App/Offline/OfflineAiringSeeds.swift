@@ -1,21 +1,17 @@
 import Foundation
 import TVBoxData
 
-/// The `-uitest-airing` shows: two episodes of Lighthouse Keepers watched before its third has a date, and The Long Winter started.
+/// The `-uitest-airing` shows: one waiting on a dated episode, one on an undated one, and one announced with no episodes.
 nonisolated enum OfflineAiringSeeds {
     private typealias Airing = OfflineConstants.Airing
 
     static func watched(userID: UUID, now: Date) -> [EpisodeWatched] {
-        (1...Airing.lighthouseWatched).compactMap { number in
-            let watchedAt = OfflineRows.timestamp(hoursAgo: Airing.lighthouseHoursAgo, now: now)
-            return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(
-                userID, show: Airing.lighthouseKeepers, name: "Lighthouse Keepers", extra: [
-                    "show_total_episodes": Airing.lighthouseEpisodes, "season_number": 1, "episode_number": number,
-                    "episode_name": NSNull(), "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": NSNull(),
-                    "created_at": watchedAt
-                ]
-            ))
-        }
+        [
+            WatchRun(person: userID, show: Airing.lighthouseKeepers, name: "Lighthouse Keepers", total: Airing.lighthouseEpisodes,
+                     watched: Airing.lighthouseWatched, hoursAgo: Airing.lighthouseHoursAgo),
+            WatchRun(person: userID, show: Airing.saltMarsh, name: "Salt Marsh", total: Airing.saltMarshEpisodes,
+                     watched: 1, hoursAgo: Airing.saltMarshHoursAgo)
+        ].flatMap { $0.episodes(now: now) }
     }
 
     static func started(userID: UUID, now: Date) -> [ShowStarted] {
