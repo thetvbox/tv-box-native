@@ -95,8 +95,10 @@ nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBa
         imdbID.flatMap { OfflineConstants.streamerSeasonSizes[$0] }
     }
 
+    /// Like OMDb, which looks scores up by IMDb ID, a show without one has none.
     func externalRatings(imdbID: String?) async -> ExternalRatings? {
-        ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: OfflineConstants.rottenTomatoesScore)
+        guard imdbID != nil else { return nil }
+        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: OfflineConstants.rottenTomatoesScore)
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {

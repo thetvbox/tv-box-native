@@ -48,31 +48,26 @@ struct ShowScoresView: View {
             .accessibilityHint(Text("Shows who rated it."))
             .accessibilityIdentifier(AccessibilityID.ShowDetail.groupScore)
         }
-        if let imdb = model.externalRatings?.imdbRating {
+        if let imdb = model.externalRatings?.imdbRating, let url = model.imdbURL {
             let value = imdb.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
-            score(value: value, source: String(localized: "IMDb"), url: model.imdbURL)
+            score(value: value, source: String(localized: "IMDb"), url: url)
                 .accessibilityLabel(Text("IMDb rating, \(value) out of 10"))
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.imdb)
         }
-        if let tomatoes = model.externalRatings?.rottenTomatoesScore {
-            score(value: "\(tomatoes)%", source: String(localized: "Rotten Tomatoes"), url: model.rottenTomatoesURL)
+        if let tomatoes = model.externalRatings?.rottenTomatoesScore, let url = model.rottenTomatoesURL {
+            score(value: "\(tomatoes)%", source: String(localized: "Rotten Tomatoes"), url: url)
                 .accessibilityLabel(Text("Rotten Tomatoes, \(tomatoes) percent"))
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.rottenTomatoes)
         }
     }
 
-    /// A critic's score that opens its site, or just the score when there's no page to open.
-    @ViewBuilder private func score(value: String, source: String, url: URL?) -> some View {
-        if let url {
-            Link(destination: url) {
-                ScoreCell(value: value, source: source, symbol: ShowDetailViewConstants.Symbol.externalLink)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Opens \(source)."))
-        } else {
-            ScoreCell(value: value, source: source, symbol: nil)
-                .accessibilityElement(children: .ignore)
+    /// A critic's score that opens its site.
+    private func score(value: String, source: String, url: URL) -> some View {
+        Link(destination: url) {
+            ScoreCell(value: value, source: source, symbol: ShowDetailViewConstants.Symbol.externalLink)
         }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens \(source)."))
     }
 
     private func groupSource(_ group: GroupRating) -> String {
@@ -84,7 +79,7 @@ struct ShowScoresView: View {
 private struct ScoreCell: View {
     let value: String
     let source: String
-    let symbol: String?
+    let symbol: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -92,11 +87,9 @@ private struct ScoreCell: View {
                 .textRole(.statValue)
             HStack(spacing: Metrics.spacingTiny) {
                 Text(verbatim: source)
-                if let symbol {
-                    Image(systemName: symbol)
-                        .imageScale(.small)
-                        .fontWeight(.semibold)
-                }
+                Image(systemName: symbol)
+                    .imageScale(.small)
+                    .fontWeight(.semibold)
             }
             .textRole(.meta)
         }
@@ -108,5 +101,5 @@ private struct ScoreCell: View {
     @Previewable @State var model = PreviewSamples.showDetail()
     ShowScoresView(model: model)
         .padding()
-    .task { await model.load() }
+        .task { await model.load() }
 }
