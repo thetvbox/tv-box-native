@@ -105,7 +105,7 @@ ui() {
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
                 -derivedDataPath "$BUILD_DIR/share-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
-                -test-timeouts-enabled YES -default-test-execution-time-allowance 300 "${shard[@]}" 2>&1 | quiet | pretty
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 120 "${shard[@]}" 2>&1 | quiet | pretty
         ) &
         pids+=("$!")
     done
@@ -264,14 +264,19 @@ attachments() {
     xcrun xcresulttool export attachments --path "$BUILD_DIR/ui.xcresult" --output-path .verify/attachments
 }
 
-# Prints every failure recorded in the last UI test run, then the steps each failed test took.
+# Prints every failure recorded in the last UI test run and the steps each failed test took, keeping what it saw when it
+# failed in .verify/failures.
 failures() {
     local bundle="$BUILD_DIR/ui.xcresult" tests="$BUILD_DIR/ui-tests.json"
     xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$tests"
     python3 scripts/print-test-failures.py messages < "$tests"
+    rm -rf .verify/failures
     for id in $(python3 scripts/print-test-failures.py ids < "$tests"); do
         xcrun xcresulttool get test-results activities --path "$bundle" --test-id "$id" --compact |
             python3 scripts/print-test-timings.py steps "$id"
+        mkdir -p ".verify/failures/${id//\//-}"
+        xcrun xcresulttool export attachments --path "$bundle" --test-id "$id" \
+            --output-path ".verify/failures/${id//\//-}" >/dev/null 2>&1 || true
     done
 }
 
