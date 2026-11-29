@@ -38,27 +38,27 @@ struct HomeModelTests {
 
     @Test func continueWatchingLeadsWithTheMostRecentShowWithAnEpisodeOut() async {
         let model = await harness.loadedModel()
-        #expect(model.continueWatching.first?.id == HomeHarness.severance)
+        #expect(model.sections.continueWatching.first?.id == HomeHarness.severance)
     }
 
     @Test func eachShowInProgressAppearsInExactlyOneSection() async {
         let model = await harness.loadedModel()
-        let rows = model.continueWatching.map(\.id)
-        let waiting = model.waiting.map(\.id)
-        let upcoming = Set(model.upcoming.map(\.showID))
+        let rows = model.sections.continueWatching.map(\.id)
+        let waiting = model.sections.waiting.map(\.id)
+        let upcoming = Set(model.sections.upcoming.map(\.showID))
         let dated = model.cards.filter { !$0.isUpNext && ($0.hasAirDate || upcoming.contains($0.id)) }.map(\.id)
 
         #expect(Set(rows + waiting + dated) == Set(model.cards.map(\.id)))
         #expect((rows + waiting + dated).count == model.cards.count)
-        #expect(model.continueWatching.allSatisfy { $0.isUpNext })
-        #expect(model.waiting.allSatisfy { !$0.isUpNext && !$0.hasAirDate && !upcoming.contains($0.id) })
+        #expect(model.sections.continueWatching.allSatisfy { $0.isUpNext })
+        #expect(model.sections.waiting.allSatisfy { !$0.isUpNext && !$0.hasAirDate && !upcoming.contains($0.id) })
     }
 
     @Test func upcomingListsTheNextEpisodeStillToAirSoonestFirst() async {
         let model = await harness.loadedModel()
 
-        #expect(model.upcoming.map(\.showID) == [HomeHarness.severance])
-        let airing = model.upcoming.first
+        #expect(model.sections.upcoming.map(\.showID) == [HomeHarness.severance])
+        let airing = model.sections.upcoming.first
         #expect(airing?.episode.episodeNumber == 2)
         #expect(airing?.showName == "Severance")
         #expect(airing?.id == HomeHarness.severance)
@@ -72,7 +72,7 @@ struct HomeModelTests {
 
         #expect(model.markedCount == 1)
         #expect(model.cards[0].status == .airs(HomeHarness.severanceTwo.episodes[1], on: DataFixtures.date("2026-06-20T00:00:00Z")))
-        #expect(model.continueWatching.first?.id == HomeHarness.bear)
+        #expect(model.sections.continueWatching.first?.id == HomeHarness.bear)
         #expect(model.undo.current?.message == "Marked Severance S2 E1 watched")
         #expect(harness.watched.upserted.last?.first?.watchedAt == HomeHarness.today)
 

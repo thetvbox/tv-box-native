@@ -52,15 +52,12 @@ enum HomeViewConstants {
     static let nameLineLimit = 2
     static let shelfPosterWidth: CGFloat = 116
     static let listTileWidth: CGFloat = 150
-    static let progressMinimumWidth: CGFloat = 4
     static let progressTrackOpacity = 0.45
     static let emptyActionWidth: CGFloat = 260
     static let weekdayHorizonDays = 6
 
     enum Symbol {
         static let play = "play.fill"
-        static let markWatched = "checkmark"
-        static let marking = "checkmark.circle.fill"
         static let openShow = "tv"
         static let hide = "eye.slash"
         static let removeFromWatchlist = "bookmark.slash"

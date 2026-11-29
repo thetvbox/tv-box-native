@@ -56,12 +56,12 @@ struct StreamingRow: View {
 
     private func title(link: WatchLink?) -> Text {
         if let link { return Text("Watch on \(link.name)") }
-        if let provider = model.provider { return Text("Streaming on \(provider.name)") }
+        if let provider = model.provider { return Text("Streaming on \(ServiceName.display(provider.name))") }
         return Text("Not streaming where you are")
     }
 
     private func subtitle(link: WatchLink?) -> Text {
-        if let link { return Text("Opens the \(link.name) app where you left off") }
+        if let link { return Text("Opens the \(link.name) app") }
         if model.provider != nil { return Text("No link to the app yet") }
         return Text("Set a service if you watch it somewhere")
     }

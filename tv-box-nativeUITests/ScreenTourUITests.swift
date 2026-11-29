@@ -114,9 +114,10 @@ final class ScreenTourUITests: XCTestCase {
         app.waitForHome()
         app.openShow()
         capture(app, "20-show")
-        let progress = app.staticTexts[AccessibilityID.ShowDetail.progress]
-        app.scroll(to: progress)
-        app.swipeUp(velocity: .slow)
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        app.waitForStillness()
         capture(app, "21-show-progress")
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
         app.scroll(to: details, limit: UITimeout.longPageSwipes)

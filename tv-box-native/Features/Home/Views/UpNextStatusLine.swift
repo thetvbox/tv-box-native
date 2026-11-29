@@ -45,16 +45,6 @@ struct UpNextStatusLine: View {
     }
 }
 
-extension UpNextCard {
-    /// How many episodes are left in the season in progress, once its seasons have loaded.
-    var episodesLeftInSeason: Int? {
-        guard let progress, let season = progress.segments.first(where: { $0.seasonNumber == progress.currentSeasonNumber }) else {
-            return nil
-        }
-        return season.total - season.watched
-    }
-}
-
 #Preview {
     @Previewable @State var model = PreviewSamples.home
     VStack(alignment: .leading) {

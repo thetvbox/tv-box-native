@@ -79,7 +79,6 @@ enum ShowDetailViewConstants {
         static let group = "person.2.fill"
         static let finished = "flag.checkered"
         static let seasonDone = "checkmark.circle.fill"
-        static let openApp = "arrow.up.forward.app"
         static let listChecked = "checkmark.circle.fill"
         static let listUnchecked = "circle"
         static let newList = "plus"

@@ -60,13 +60,24 @@ struct WatchTotals: View {
     let episodes: Int
     let hours: Int
 
-    /// One line of text rather than a stack, so VoiceOver meets it as words to read, not a control to aim at.
+    /// One line of words, not a control to aim at; hours appear once there's at least one, never as "0 hours".
     var body: some View {
-        Text("\(total(episodes, symbol: ProfileViewConstants.Symbol.episodes, one: "episode", many: "episodes"))\u{2003}\(hoursTotal)")
+        line
             .font(.subheadline)
             .multilineTextAlignment(.center)
-            .accessibilityLabel(Text("^[\(episodes) episode](inflect: true) and ^[\(hours) hour](inflect: true) watched"))
+            .accessibilityLabel(spoken)
             .accessibilityIdentifier(AccessibilityID.Profile.watchTotals)
+    }
+
+    private var line: Text {
+        let episodesTotal = total(episodes, symbol: ProfileViewConstants.Symbol.episodes, one: "episode", many: "episodes")
+        return hours > 0 ? Text("\(episodesTotal)\u{2003}\(hoursTotal)") : episodesTotal
+    }
+
+    private var spoken: Text {
+        hours > 0
+            ? Text("^[\(episodes) episode](inflect: true) and ^[\(hours) hour](inflect: true) watched")
+            : Text("^[\(episodes) episode](inflect: true) watched")
     }
 
     private var hoursTotal: Text {

@@ -44,6 +44,10 @@ struct CachedStreamingGuideTests {
         _ = try await guide.charts(region: "us")
         #expect(backend.chartReads == 2)
 
+        let kept = CachedStreamingGuide(backend: FakeStreamingGuideBackend(charts: [chart]))
+        _ = try await kept.charts(region: "us")
+        #expect(try await kept.charts(region: "us") == [chart], "The real clock keeps an answer too")
+
         backend.fail(with: .invalidResponse)
         await #expect(throws: DataError.self) { try await guide.links(showID: 1, region: "us") }
     }

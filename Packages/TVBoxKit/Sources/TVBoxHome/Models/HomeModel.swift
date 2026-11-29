@@ -49,23 +49,9 @@ public final class HomeModel {
         ))
     }
 
+    /// Every show in progress as a card, most recently watched first.
     public var cards: [UpNextCard] {
         sections.cards
-    }
-
-    /// Every show with an episode waiting, or still loading, most recently watched first, for Home's Continue Watching.
-    public var continueWatching: [UpNextCard] {
-        sections.continueWatching
-    }
-
-    /// Shows caught up, or waiting on an episode nobody has dated; any with a dated episode coming are in `upcoming` instead.
-    public var waiting: [UpNextCard] {
-        sections.waiting
-    }
-
-    /// The next episode still to air of each show in progress, soonest first.
-    public var upcoming: [UpcomingEpisode] {
-        sections.upcoming
     }
 
     /// Every list Home shows, worked out from the library once, so a screen reading several doesn't summarize it again for each.

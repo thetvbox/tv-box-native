@@ -21,8 +21,8 @@ struct ProfileBody<Header: View>: View {
                     }
                     .padding(.top, Metrics.spacingSmall)
                     ProfileStatsView(model: model, owner: owner)
-                    if !model.ratings.isEmpty {
-                        RatingChart(distribution: model.ratings, owner: owner)
+                    if case let ratings = model.ratings, !ratings.isEmpty {
+                        RatingChart(distribution: ratings, owner: owner)
                             .padding(Metrics.spacingMedium)
                             .profileCard()
                     }
