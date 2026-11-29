@@ -21,6 +21,26 @@ final class SocialAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheReportSheetPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let app = UILaunch.adasProfile(extraArguments: darkLargest)
+        app.buttons[AccessibilityID.MemberProfile.more].tapWhenReady()
+        app.collectionViews.buttons[AccessibilityID.MemberProfile.report].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.reportSend].appears(timeout: UITimeout.navigation))
+        try audit(app)
+    }
+
+    @MainActor
+    func testABlockedProfilePassesTheAudit() throws {
+        let app = UILaunch.adasProfile()
+        app.buttons[AccessibilityID.MemberProfile.more].tapWhenReady()
+        app.collectionViews.buttons[AccessibilityID.MemberProfile.block].tapWhenReady()
+        app.buttons[AccessibilityID.MemberProfile.confirmBlock].firstMatch.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "@ada Is Blocked").appears(timeout: UITimeout.element))
+        // The system's ContentUnavailableView scales its own text, which the audit misreads in light mode at the default size.
+        try audit(app, skipping: [.dynamicType, .textClipped])
+    }
+
+    @MainActor
     func testComparePassesTheAudit() throws {
         let app = UILaunch.adasProfile()
         app.buttons[AccessibilityID.MemberProfile.compare].tap()

@@ -68,7 +68,14 @@ struct MemberProfileView: View {
             }
             .accessibilityIdentifier(AccessibilityID.MemberProfile.report)
             if blocks.isBlocked(route.id) {
-                unblockButton
+                Button {
+                    Task { await unblock() }
+                } label: {
+                    Label { Text(verbatim: "Unblock @\(route.username)") } icon: {
+                        Image(systemName: MemberProfileViewConstants.Symbol.unblock)
+                    }
+                }
+                .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
             } else {
                 Button(role: .destructive) {
                     confirmingBlock = true
@@ -81,17 +88,6 @@ struct MemberProfileView: View {
             }
         }
         .accessibilityIdentifier(AccessibilityID.MemberProfile.more)
-    }
-
-    private var unblockButton: some View {
-        Button {
-            Task { await unblock() }
-        } label: {
-            Label { Text(verbatim: "Unblock @\(route.username)") } icon: {
-                Image(systemName: MemberProfileViewConstants.Symbol.unblock)
-            }
-        }
-        .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
     }
 
     private var blocks: BlockList {
@@ -115,8 +111,14 @@ struct MemberProfileView: View {
             } description: {
                 Text("You don't see each other's activity, ratings, or lists, and neither of you can follow the other.")
             } actions: {
-                unblockButton
-                    .buttonStyle(.glass)
+                // Words only: the slashed hand's thin strokes blur to grey on the fill and fail the contrast audit.
+                Button("Unblock") {
+                    Task { await unblock() }
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Palette.prominentFill)
+                .accessibilityLabel(Text("Unblock @\(route.username)"))
+                .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
             }
             .accessibilityElement(children: .contain)
         } else if lookedUp, member == nil, directory.phase == .loaded {
