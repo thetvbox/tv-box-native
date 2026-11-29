@@ -1,7 +1,6 @@
 import Foundation
 
 public nonisolated enum OnboardingConstants {
-    static let minimumAge = 13
     public static let maxNameLength = 50
     public static let maxDisplayNameLength = 30
     static let defaultBirthdayAge = 20

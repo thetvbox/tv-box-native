@@ -1,9 +1,10 @@
 import Foundation
+import TVBoxCore
 
 nonisolated enum BirthdayRules {
     static func isOldEnough(_ birthday: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
         guard birthday <= now else { return false }
-        return calendar.dateComponents([.year], from: birthday, to: now).year.map { $0 >= OnboardingConstants.minimumAge } == true
+        return calendar.dateComponents([.year], from: birthday, to: now).year.map { $0 >= AgePolicy.minimumAge } == true
     }
 
     /// Formats the local calendar day for a Postgres `date` column.

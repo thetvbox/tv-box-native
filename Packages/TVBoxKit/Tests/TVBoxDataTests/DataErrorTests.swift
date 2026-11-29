@@ -1,5 +1,7 @@
 import Foundation
+import Supabase
 import Testing
+import TVBoxCore
 import TVBoxData
 import TVBoxTestSupport
 
@@ -39,5 +41,12 @@ struct DataErrorTests {
         #expect(DataError.isCancellation(URLError(.cancelled)))
         #expect(!DataError.isCancellation(URLError(.timedOut)))
         #expect(!DataError.isCancellation(TestError()))
+    }
+
+    @Test func aNameTheDatabaseRefusesForItsWordingSaysSo() {
+        let refused = PostgrestError(code: "23514", message: SupabaseSchema.objectionableText)
+        #expect(DataError.message(for: refused) == "That name isn't allowed. Try another.")
+        #expect(!SupabaseSchema.isObjectionable(PostgrestError(code: "23514", message: "another check")))
+        #expect(!SupabaseSchema.isObjectionable(TestError()))
     }
 }

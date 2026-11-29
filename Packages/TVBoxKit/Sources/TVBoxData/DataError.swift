@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 
 /// A failure to load data from an external service, with a message that is safe to show.
 public nonisolated enum DataError: LocalizedError, Equatable {
@@ -12,6 +13,7 @@ public nonisolated enum DataError: LocalizedError, Equatable {
     public static func message(for error: any Error) -> String {
         if let dataError = error as? DataError, let description = dataError.errorDescription { return description }
         if let urlError = error as? URLError { return message(for: urlError.code) }
+        if SupabaseSchema.isObjectionable(error) { return String(localized: "That name isn't allowed. Try another.", bundle: .module) }
         return unknownFailure
     }
 

@@ -2,6 +2,7 @@ import Foundation
 import Supabase
 import Testing
 @testable import TVBoxAuth
+import TVBoxCore
 
 struct AuthErrorMessageTests {
     private func apiError(_ code: ErrorCode) -> AuthError {
@@ -31,5 +32,10 @@ struct AuthErrorMessageTests {
 
     @Test func ourOwnErrorsKeepTheirWords() {
         #expect(AuthErrorMessage.message(for: AuthBackendError.invalidCode) == AuthBackendError.invalidCode.localizedDescription)
+    }
+
+    @Test func aUsernameTheDatabaseRefusesForItsWordingSaysSo() {
+        let refused = PostgrestError(code: "23514", message: SupabaseSchema.objectionableText)
+        #expect(AuthErrorMessage.message(for: refused) == "That username isn't allowed. Try another.")
     }
 }

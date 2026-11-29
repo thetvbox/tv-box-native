@@ -1,5 +1,6 @@
 import Foundation
 import Supabase
+import TVBoxCore
 
 /// What to tell someone when signing in goes wrong, in place of Supabase's own wording.
 nonisolated enum AuthErrorMessage {
@@ -9,6 +10,9 @@ nonisolated enum AuthErrorMessage {
         }
         if let error = error as? URLError, AuthConstants.offlineCodes.contains(error.code) {
             return String(localized: "You're offline. Check your connection and try again.", bundle: .module)
+        }
+        if SupabaseSchema.isObjectionable(error) {
+            return String(localized: "That username isn't allowed. Try another.", bundle: .module)
         }
         return error.localizedDescription
     }
