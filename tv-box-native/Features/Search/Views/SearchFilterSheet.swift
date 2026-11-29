@@ -34,11 +34,11 @@ struct SearchFilterBar: View {
                     Button {
                         filters.removeAll { $0 == facet }
                     } label: {
-                        Label(facet.name, systemImage: SearchViewConstants.Symbol.remove)
+                        Label(facet.title, systemImage: SearchViewConstants.Symbol.remove)
                             .labelStyle(TrailingSymbolLabelStyle())
                     }
                     .buttonStyle(.chip)
-                    .accessibilityLabel(Text("Remove \(facet.name)"))
+                    .accessibilityLabel(Text("Remove \(facet.title)"))
                 }
             }
         }
@@ -88,7 +88,7 @@ struct SearchFilterSheet: View {
             Section(title) {
                 ForEach(options) { option in
                     Toggle(isOn: picked(option.facet)) {
-                        Text(option.facet.name)
+                        Text(option.facet.title)
                         Text("^[\(option.matches) show](inflect: true)")
                     }
                     .disabled(option.matches == 0 && !filters.contains(option.facet))

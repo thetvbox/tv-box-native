@@ -19,7 +19,7 @@ struct ProviderBadge: View {
             }
             .shadow(color: .black.opacity(ShowsViewConstants.badgeShadowOpacity), radius: ShowsViewConstants.badgeShadowRadius)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Streaming on \(provider.name)"))
+            .accessibilityLabel(Text("Streaming on \(ServiceName.display(provider.name))"))
     }
 }
 

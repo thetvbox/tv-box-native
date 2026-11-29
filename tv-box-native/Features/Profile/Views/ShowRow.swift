@@ -49,7 +49,7 @@ struct ShowRow: View {
         var line = Text("\(Text(name)), \(spokenDetail ?? detail)")
         if let rating { line = Text("\(line), \(rating, format: .number) stars") }
         guard let provider else { return line }
-        return Text("\(line), streaming on \(provider.name)")
+        return Text("\(line), streaming on \(ServiceName.display(provider.name))")
     }
 }
 

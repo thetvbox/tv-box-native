@@ -76,7 +76,7 @@ private struct ServicesRow: View {
                                     size: SearchViewConstants.serviceLogoSize,
                                     cornerRadius: SearchViewConstants.serviceLogoCorner
                                 )
-                                Text(service.providerName)
+                                Text(ServiceName.display(service.providerName))
                                     .font(.caption.weight(.medium))
                                     .multilineTextAlignment(.center)
                                     .lineLimit(SearchViewConstants.serviceNameLines)
@@ -85,8 +85,8 @@ private struct ServicesRow: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text(service.providerName))
-                        .accessibilityHint(Text("Shows what's popular on \(service.providerName)."))
+                        .accessibilityLabel(Text(ServiceName.display(service.providerName)))
+                        .accessibilityHint(Text("Shows what's popular on \(ServiceName.display(service.providerName))."))
                     }
                 }
             }

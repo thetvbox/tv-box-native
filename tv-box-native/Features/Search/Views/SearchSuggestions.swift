@@ -39,7 +39,7 @@ struct SearchSuggestions: View {
                     Button {
                         routes.searchTokens.append(facet)
                     } label: {
-                        Label(facet.name, systemImage: facet.symbol)
+                        Label(facet.title, systemImage: facet.symbol)
                     }
                 }
             }
