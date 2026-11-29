@@ -55,7 +55,7 @@ private struct SeasonCell: View {
                 }
             }
             Capsule()
-                .fill(Palette.quietFill)
+                .fill(Palette.card)
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(isDone ? Palette.success : Palette.accent)
@@ -65,7 +65,7 @@ private struct SeasonCell: View {
         }
         .padding(Metrics.spacingSmall)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.card, in: .rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
+        .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous)
                 .strokeBorder(isCurrent ? Palette.accent : .clear, lineWidth: ShowDetailViewConstants.currentSeasonStroke)

@@ -41,8 +41,11 @@ struct ProfileHeader: View {
                 .accessibilityIdentifier(AccessibilityID.Profile.following)
             }
             .buttonStyle(.chip)
-            WatchTotals(episodes: stats.episodesWatched, hours: stats.hoursWatched)
-                .padding(.top, Metrics.spacingTiny)
+            // A new member has nothing to total yet, and "0 episodes" would read as a scold.
+            if stats.episodesWatched > 0 {
+                WatchTotals(episodes: stats.episodesWatched, hours: stats.hoursWatched)
+                    .padding(.top, Metrics.spacingTiny)
+            }
         }
         .frame(maxWidth: .infinity)
     }

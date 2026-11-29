@@ -359,6 +359,7 @@ Finished 2026-11-29 morning:
 Still to do:
 - [x] Deployed with the owner's go-ahead (2026-11-29): migration `streaming_guide_budget` applied and `streaming-guide` v2 live; the US charts row predates it, so the first Search opened after 13:47 UTC refreshes it and `streaming_api_usage` should then read 7 charts calls
 - [x] Pushed and sent to TestFlight at the owner's say-so (2026-11-29)
+- [x] Whole-app pass (owner, 2026-11-29 09:23): every screen of the tour looked at in light and dark. Home's shows in progress and Profile's counts and rating chart are now worked out once per library change instead of on every redraw (launch to Home 3.05 s → 2.86 s); every card and poster settles under a finger (`PressableButtonStyle`) across Home, Search, lists, Activity, and Profile; the service picker shows today's names; a new member's profile no longer says "0 episodes"; What's New (1.1) describes this release in five features; removing a show from Home says "Removed from Continue Watching" everywhere
 
 - [x] Apply the `streaming_guide_cache` migration and deploy `streaming-guide` to production (done 2026-11-28 with the owner's go-ahead)
 - [ ] Import Netflix's viewing-history file (Account, Profile, Viewing activity, Download all) into the Diary through the share sheet
