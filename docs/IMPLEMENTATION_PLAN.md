@@ -357,8 +357,8 @@ Finished 2026-11-29 morning:
 - [x] Performance baseline on the iPhone 18 Pro Max simulator (`perf`): launch to Home 3.05 s, scrolling Home 1.68 s, Activity 0.84 s, a show 2.57 s, search results 2.28 s, the profile 2.58 s (gesture durations; use these to compare later changes)
 
 Still to do:
-- [ ] Ask the owner, then deploy to production: migration `20261129000100_streaming_guide_budget.sql` and the `streaming-guide` function (with `_shared/native.ts`, `_shared/streaming_guide.ts`); afterwards open Search once and check `streaming_api_usage` and the function logs
-- [ ] Push and send a TestFlight build only when the owner says so
+- [x] Deployed with the owner's go-ahead (2026-11-29): migration `streaming_guide_budget` applied and `streaming-guide` v2 live; the US charts row predates it, so the first Search opened after 13:47 UTC refreshes it and `streaming_api_usage` should then read 7 charts calls
+- [x] Pushed and sent to TestFlight at the owner's say-so (2026-11-29)
 
 - [x] Apply the `streaming_guide_cache` migration and deploy `streaming-guide` to production (done 2026-11-28 with the owner's go-ahead)
 - [ ] Import Netflix's viewing-history file (Account, Profile, Viewing activity, Download all) into the Diary through the share sheet
