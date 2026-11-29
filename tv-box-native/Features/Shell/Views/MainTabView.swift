@@ -12,8 +12,6 @@ struct MainTabView: View {
     let user: AppUser
     let environment: AppEnvironment
     @State private var whatsNew: WhatsNewStore
-    @State private var offeringReport = false
-    @State private var reporting = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(user: AppUser, environment: AppEnvironment) {
@@ -62,18 +60,12 @@ struct MainTabView: View {
                 .interactiveDismissDisabled()
                 .privacyCovered(environment.appLock.isObscured)
         }
-        .sheet(isPresented: $reporting) {
-            ProblemReportSheet(user: user, backend: environment.problemReports)
-                .privacyCovered(environment.appLock.isObscured)
-        }
-        .confirmationDialog("Report a Problem?", isPresented: $offeringReport, titleVisibility: .visible) {
-            Button("Report a Problem") { reporting = true }
-        } message: {
-            Text("You shook your iPhone. You can turn this off in Settings.")
-        }
-        .onShake {
-            if environment.viewing.reportsOnShake { offeringReport = true }
-        }
+        .shakeToReport(
+            isOn: environment.viewing.reportsOnShake,
+            user: user,
+            backend: environment.problemReports,
+            obscured: environment.appLock.isObscured
+        )
         .task { whatsNew.appeared() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

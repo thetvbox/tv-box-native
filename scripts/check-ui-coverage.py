@@ -24,8 +24,8 @@ DEVICE_ONLY_FILES = (
     "Features/Notifications/SystemRemoteRegistrar.swift",
     "Features/Shell/LocalDeviceAuthenticator.swift",
 )
-# Code only the device runs: the live services, system callbacks, system sheets a UI test can't answer, and actions only
-# VoiceOver can take.
+# Code only the device runs: the live services, system callbacks (a shake among them), system sheets a UI test can't answer,
+# and actions only VoiceOver can take.
 DEVICE_ONLY_FUNCTIONS = (
     "AppEnvironment.live",
     "DataServices.live",
@@ -37,6 +37,9 @@ DEVICE_ONLY_FUNCTIONS = (
     "SignInView.offerSavedPasskey",
     "TVBoxAppIntents.includedPackages",
     "StarRatingControl.adjust(",
+    "UIWindow.motionEnded(",
+    "View.onShake(",
+    "ShakeToReport.",
 )
 
 
