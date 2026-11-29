@@ -19,6 +19,10 @@ nonisolated enum OfflineConstants {
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
     /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
     static let noPasscodeArgument = "-uitest-no-passcode"
+    /// Somewhere the law has apps check age through Apple, with an adult answering.
+    static let ageCheckArgument = "-uitest-age-check"
+    /// Somewhere the law has apps check age through Apple, with someone under 18 answering.
+    static let minorArgument = "-uitest-minor"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     /// A 16 by 9 pixel blue-to-violet PNG, the still every offline episode address answers with.

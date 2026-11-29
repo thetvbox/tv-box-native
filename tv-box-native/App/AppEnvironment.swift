@@ -12,6 +12,9 @@ struct AppEnvironment {
     let authModel: AuthModel
     let profileBackend: ProfileBackend
     let appLock: AppLock
+    /// Apple's age check, where the law asks apps for one.
+    let ageGate: AgeGate
+    let ageSignal: any AgeSignal
     let appearance: AppearanceStore
     let viewing: ViewingPreferences
     let notifications: NotificationsModel
@@ -32,6 +35,8 @@ struct AppEnvironment {
         authModel: AuthModel,
         profileBackend: ProfileBackend,
         appLock: AppLock,
+        ageGate: AgeGate,
+        ageSignal: any AgeSignal,
         appearance: AppearanceStore,
         viewing: ViewingPreferences,
         notifications: NotificationsModel,
@@ -45,6 +50,8 @@ struct AppEnvironment {
         self.authModel = authModel
         self.profileBackend = profileBackend
         self.appLock = appLock
+        self.ageGate = ageGate
+        self.ageSignal = ageSignal
         self.appearance = appearance
         self.viewing = viewing
         self.notifications = notifications
@@ -76,6 +83,8 @@ struct AppEnvironment {
                 authenticator: OfflineDeviceAuthenticator(canAuthenticate: hasPasscode, confirms: scenario != .locked),
                 defaults: defaults
             ),
+            ageGate: AgeGate(defaults: defaults),
+            ageSignal: OfflineAgeSignal(faults: faults),
             appearance: appearance,
             viewing: viewing,
             notifications: NotificationsModel(
@@ -110,6 +119,8 @@ struct AppEnvironment {
             authModel: authModel,
             profileBackend: SupabaseProfileBackend(client: client),
             appLock: AppLock(authenticator: LocalDeviceAuthenticator()),
+            ageGate: AgeGate(),
+            ageSignal: AppleAgeSignal(),
             appearance: AppearanceStore(),
             viewing: ViewingPreferences(),
             notifications: NotificationsModel(backend: SupabaseNotificationsBackend(client: client), badge: NotificationCenterBadge()),
@@ -129,7 +140,8 @@ struct AppEnvironment {
                     seasonRatings: SupabaseSeasonRatingBackend(client: client),
                     members: SupabaseMembersBackend(client: client),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
-                    guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client))
+                    guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),
+                    safety: SupabaseMemberSafetyBackend(client: client)
                 )
             ),
             glance: GlanceSync(publisher: .live),

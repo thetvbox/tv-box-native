@@ -5,7 +5,7 @@ import TVBoxDesignSystem
 import TVBoxProfile
 import TVBoxSocial
 
-/// Another member's profile: their follows, stats, and shows, with Follow and Compare under their name and a share link.
+/// Another member's profile: follows, stats, and shows, with Follow and Compare, a share link, and Report and Block in a menu.
 struct MemberProfileView: View {
     let route: MemberRoute
     let user: AppUser
@@ -13,6 +13,8 @@ struct MemberProfileView: View {
     @State private var model: ProfileModel?
     @State private var member: Member?
     @State private var lookedUp = false
+    @State private var reporting = false
+    @State private var confirmingBlock = false
     @Environment(\.peopleStack) private var stack
 
     var body: some View {
@@ -29,11 +31,71 @@ struct MemberProfileView: View {
                         .accessibilityIdentifier(AccessibilityID.MemberProfile.share)
                     }
                 }
+                if !isYou {
+                    ToolbarItem(placement: .topBarTrailing) { safetyMenu }
+                }
             }
             .task { await load() }
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
             .background { Color.clear.followSaveErrorAlert(directory) }
+            .background { Color.clear.errorAlert(message: reporting ? nil : blocks.saveError, dismiss: blocks.dismissSaveError) }
+            .confirmationDialog(Text(verbatim: "Block @\(route.username)?"), isPresented: $confirmingBlock, titleVisibility: .visible) {
+                Button("Block", role: .destructive) {
+                    Task { await block() }
+                }
+                .accessibilityIdentifier(AccessibilityID.MemberProfile.confirmBlock)
+            } message: {
+                Text("You'll stop following each other and won't see each other's activity, ratings, or lists. They won't be told.")
+            }
+            .sheet(isPresented: $reporting) {
+                MemberReportSheet(member: route, blocks: blocks) {
+                    await block()
+                }
+            }
+            .sensoryFeedback(.success, trigger: blocks.isBlocked(route.id)) { _, blocked in blocked }
             .undoToast(data.members.library(for: user.id).undo)
+    }
+
+    /// Report and Block behind the ellipsis, like Messages and Threads keep them out of the way of everyday actions.
+    private var safetyMenu: some View {
+        Menu("More", systemImage: MemberProfileViewConstants.Symbol.more) {
+            Button {
+                reporting = true
+            } label: {
+                Label { Text(verbatim: "Report @\(route.username)…") } icon: {
+                    Image(systemName: MemberProfileViewConstants.Symbol.report)
+                }
+            }
+            .accessibilityIdentifier(AccessibilityID.MemberProfile.report)
+            if blocks.isBlocked(route.id) {
+                unblockButton
+            } else {
+                Button(role: .destructive) {
+                    confirmingBlock = true
+                } label: {
+                    Label { Text(verbatim: "Block @\(route.username)…") } icon: {
+                        Image(systemName: MemberProfileViewConstants.Symbol.block)
+                    }
+                }
+                .accessibilityIdentifier(AccessibilityID.MemberProfile.block)
+            }
+        }
+        .accessibilityIdentifier(AccessibilityID.MemberProfile.more)
+    }
+
+    private var unblockButton: some View {
+        Button {
+            Task { await unblock() }
+        } label: {
+            Label { Text(verbatim: "Unblock @\(route.username)") } icon: {
+                Image(systemName: MemberProfileViewConstants.Symbol.unblock)
+            }
+        }
+        .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
+    }
+
+    private var blocks: BlockList {
+        data.members.blocks(for: user.id)
     }
 
     private var directory: MembersModel {
@@ -45,7 +107,19 @@ struct MemberProfileView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if lookedUp, member == nil, directory.phase == .loaded {
+        if !isYou, blocks.isBlocked(route.id) {
+            ContentUnavailableView {
+                Label { Text(verbatim: "@\(route.username) Is Blocked") } icon: {
+                    Image(systemName: MemberProfileViewConstants.Symbol.blocked)
+                }
+            } description: {
+                Text("You don't see each other's activity, ratings, or lists, and neither of you can follow the other.")
+            } actions: {
+                unblockButton
+                    .buttonStyle(.glass)
+            }
+            .accessibilityElement(children: .contain)
+        } else if lookedUp, member == nil, directory.phase == .loaded {
             ContentUnavailableView(
                 "No One Found",
                 systemImage: MemberProfileViewConstants.Symbol.missing,
@@ -93,11 +167,25 @@ struct MemberProfileView: View {
         if model == nil {
             model = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)
         }
-        let (directory, memberID) = (directory, route.id)
+        let (directory, memberID, blocks) = (directory, route.id, blocks)
         async let found = directory.lookUp(memberID)
+        async let blocked: Void = blocks.load()
         await model?.load()
         member = await found
+        await blocked
         lookedUp = true
+    }
+
+    /// A block ends the follows both ways on the server, so the follow lists are read again to match.
+    private func block() async {
+        guard await blocks.block(route.id) else { return }
+        await directory.refresh()
+    }
+
+    /// Unblocking lets their activity through again, so the profile reads it afresh.
+    private func unblock() async {
+        guard await blocks.unblock(route.id) else { return }
+        await model?.refresh()
     }
 }
 

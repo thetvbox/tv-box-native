@@ -10,6 +10,12 @@ enum ShowID {
     static let andor = 83_867
 }
 
+/// The links in the sign-in screen's agreement, found by their words since links inside text can't carry identifiers.
+enum LegalLink {
+    static let terms = "Terms of Use"
+    static let privacy = "Privacy Policy"
+}
+
 /// The offline services' calls, by method name and sometimes an argument, that a test makes fail or answer slowly.
 enum Fault {
     static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
@@ -34,8 +40,12 @@ enum Fault {
     static let showProgress = "fetch(userID:showID:limit:)"
     static let services = "allTvProviders(region:)"
     static let episodeGroup = "fetchEpisodeAllUsers(showID:episode:)"
+    static let declaredAge = "standInAge()"
     static let listMembership = "fetchMembership(userID:showID:)"
     static let report = "send(_:)"
+    static let blocks = "fetchBlocked(by:)"
+    static let block = "block(_:by:)"
+    static let memberReport = "report(_:reason:details:)"
     /// Removing a show from a list of the member's rows: the watchlist, dropped, or hidden from Home.
     static let removeRow = "delete(userID:showID:)"
 }

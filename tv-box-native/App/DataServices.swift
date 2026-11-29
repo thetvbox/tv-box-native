@@ -47,7 +47,9 @@ struct DataServices {
         let activity = ActivityServices(
             library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
         )
-        let members = MemberServices(home: home, profile: profile, activity: activity, members: shared.members, catalog: catalog)
+        let members = MemberServices(
+            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog
+        )
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: shared.guide, region: region),
@@ -76,7 +78,8 @@ struct DataServices {
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
-        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
+        let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
+        let library = offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults)
         let guide = OfflineStreamingGuide(faults: faults)
         let services = ShowDetailServices(
             catalog: catalog,
@@ -100,7 +103,10 @@ struct DataServices {
         let activity = ActivityServices(
             library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog
         )
-        let members = MemberServices(home: home, profile: profile, activity: activity, members: directory, catalog: catalog)
+        let members = MemberServices(
+            home: home, profile: profile, activity: activity, members: directory,
+            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), catalog: catalog
+        )
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: OfflineConstants.region),
@@ -113,7 +119,7 @@ struct DataServices {
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
     private static func offlineLibrary(
-        ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date, faults: OfflineFaults
+        ratings: OfflineShowRowBackend<ShowRating>, follows: OfflineFollowsBackend, seeded: Bool, now: Date, faults: OfflineFaults
     ) -> LibraryBackends {
         let userID = AppUser.sample().id
         let usernames = OfflineSocialSeeds.usernames
@@ -137,7 +143,7 @@ struct DataServices {
             dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames, faults: faults),
             rewatches: OfflineRewatchBackend(rows: seeded ? rewatches : [], faults: faults),
             lists: OfflineListsBackend(lists: lists.0, items: lists.1, faults: faults),
-            follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
+            follows: follows
         )
     }
 }
@@ -151,6 +157,7 @@ struct SharedBackends {
     let members: any MembersBackend
     let groupChanges: any GroupChangesBackend
     let guide: any StreamingGuideBackend
+    let safety: any MemberSafetyBackend
 }
 
 /// What the per-member screens read from besides the member's library.
@@ -159,6 +166,7 @@ struct MemberServices {
     let profile: ProfileServices
     let activity: ActivityServices
     let members: any MembersBackend
+    let safety: any MemberSafetyBackend
     let catalog: ShowCatalog
 }
 
@@ -173,6 +181,7 @@ final class MemberCache {
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
     private var currentActivity: ActivityModel?
+    private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
 
@@ -190,6 +199,7 @@ final class MemberCache {
         currentProfile = nil
         currentDirectory = nil
         currentActivity = nil
+        currentBlocks = nil
         publicProfiles = [:]
         return library
     }
@@ -217,6 +227,15 @@ final class MemberCache {
         let directory = MembersModel(backend: services.members, follows: library.follows, userID: userID)
         currentDirectory = directory
         return directory
+    }
+
+    /// Who the member has blocked, shared by every profile and Settings.
+    func blocks(for userID: UUID) -> BlockList {
+        _ = library(for: userID)
+        if let currentBlocks { return currentBlocks }
+        let blocks = BlockList(backend: services.safety, userID: userID)
+        currentBlocks = blocks
+        return blocks
     }
 
     /// The group feed, sharing the member's follows with Members and Profile.
