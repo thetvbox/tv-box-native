@@ -173,7 +173,7 @@ struct SearchView: View {
                     ShowPosterCard(show: show, provider: model.badges[show.id])
                         .matchedTransitionSource(id: source, in: zoom)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
                 .transition(.opacity.combined(with: .scale(scale: SearchViewConstants.appearingScale)))
             }

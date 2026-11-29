@@ -90,7 +90,7 @@ struct ListDetailView: View {
         return NavigationLink(value: PeopleRoute.show(ShowRoute(item, zoomSource: source))) {
             ListShowTile(item: item)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .zoomSource(source)
         .accessibilityIdentifier(AccessibilityID.ListDetail.show(item.showID))
         .contextMenu {

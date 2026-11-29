@@ -34,7 +34,7 @@ struct ProfileWatchlistShelf: View {
                             NavigationLink(value: owner.route(for: ShowRoute(item))) {
                                 poster(item)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pressable)
                         }
                     }
                     .scrollTargetLayout()
@@ -94,7 +94,7 @@ struct ProfileListsShelf: View {
                             NavigationLink(value: PeopleRoute.list(route)) {
                                 card(summary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pressable)
                         }
                     }
                     .scrollTargetLayout()
@@ -151,7 +151,7 @@ struct ProfileListsShelf: View {
             .frame(width: cardWidth)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityLabel(Text("New List"))
         .accessibilityIdentifier(AccessibilityID.Profile.newListCard)
     }

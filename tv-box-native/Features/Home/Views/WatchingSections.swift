@@ -107,7 +107,7 @@ private struct CaughtUpGrid: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(UpNextStatusLine.spoken(card))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
                     .contextMenu { UpNextMenu(card: card, actions: actions) }
                 }

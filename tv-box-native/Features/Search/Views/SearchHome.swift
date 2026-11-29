@@ -84,7 +84,7 @@ private struct ServicesRow: View {
                             .frame(width: tileWidth)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .accessibilityLabel(Text(ServiceName.display(service.providerName)))
                         .accessibilityHint(Text("Shows what's popular on \(ServiceName.display(service.providerName))."))
                     }
@@ -126,7 +126,7 @@ private struct GenreGrid: View {
                         .background(Palette.quietFill, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .accessibilityHint(Text("Shows popular \(genre.name) shows."))
                 }
             }

@@ -26,7 +26,7 @@ struct WatchlistShelf: View {
                         NavigationLink(value: PeopleRoute.show(route)) {
                             poster(item)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .accessibilityIdentifier(AccessibilityID.Home.watchlistShow(item.showID))
                         .contextMenu {
                             Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {

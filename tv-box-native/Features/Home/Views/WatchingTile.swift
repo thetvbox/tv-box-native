@@ -17,7 +17,7 @@ struct WatchingTile: View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
             artwork
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
         .contextMenu {
             UpNextMenu(card: card, actions: actions)

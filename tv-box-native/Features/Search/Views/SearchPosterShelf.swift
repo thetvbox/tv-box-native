@@ -43,7 +43,7 @@ struct SearchPosterShelf: View {
                                 .frame(width: posterWidth)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
                     }
                 }

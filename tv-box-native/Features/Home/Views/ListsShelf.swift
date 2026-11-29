@@ -19,7 +19,7 @@ struct ListsShelf: View {
                         NavigationLink(value: PeopleRoute.list(ListRoute(id: summary.list.id, owner: owner, name: summary.list.name))) {
                             tile(summary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .accessibilityIdentifier(AccessibilityID.Home.list(summary.list.id))
                     }
                 }

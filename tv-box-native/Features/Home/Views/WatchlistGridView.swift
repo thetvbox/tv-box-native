@@ -45,7 +45,7 @@ struct WatchlistGridView: View {
             }
             .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityIdentifier(AccessibilityID.Watchlist.show(item.showID))
         .contextMenu {
             Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
