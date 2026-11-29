@@ -87,7 +87,7 @@ let package = Package(
             swiftSettings: moduleSettings
         ),
         .target(name: "TVBoxSocial", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
-        .target(name: "TVBoxActivity", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
+        .target(name: "TVBoxActivity", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
         .target(name: "TVBoxRecap", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
         .target(name: "TVBoxIntents", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: intentsSettings),
         .target(

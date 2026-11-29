@@ -240,8 +240,7 @@ public final class ActivityModel {
 
     /// Unfollows with an undo, the way every removal in the app works.
     public func unfollow(_ member: Member) async {
-        let message = String(localized: "Unfollowed @\(member.username)", bundle: .module)
-        await follows.unfollow(member.id, undoMessage: message)
+        await follows.unfollow(member)
     }
 
     public func dismissSaveError() {

@@ -88,6 +88,12 @@ public final class FollowStore: ReadingStore {
         }
     }
 
+    /// Unfollows a member with an undo, the way every removal in the app works.
+    @discardableResult
+    public func unfollow(_ member: Member) async -> Bool {
+        await unfollow(member.id, undoMessage: String(localized: "Unfollowed @\(member.username)", bundle: .module))
+    }
+
     public func dismissSaveError() {
         saveError = nil
     }
