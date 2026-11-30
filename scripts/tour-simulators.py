@@ -1,7 +1,8 @@
-"""Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, one per line.
+"""Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, or its
+largest iPad, one per line.
 
-Each is named "TV Box Tour <Small|Large> n" and made the first time it's needed, then booted; a run sets its own appearance.
-Usage: tour-simulators.py <small|large> <how many>; shutdown-all before each size; shutdown once the tour is done.
+Each is named "TV Box Tour <Small|Large|Ipad> n" and made the first time it's needed, then booted; a run sets its own appearance.
+Usage: tour-simulators.py <small|large|ipad> <how many>; shutdown-all before each size; shutdown once the tour is done.
 """
 import json
 import os
@@ -43,8 +44,16 @@ def screen_rank(name):
     return 2
 
 
+def largest_ipad(runtime):
+    """The newest 13-inch iPad Pro, the iPad size App Store Connect asks screenshots for."""
+    ipads = [kind for kind in runtime["supportedDeviceTypes"] if kind.get("productFamily") == "iPad" and "13-inch" in kind["name"]]
+    return sorted(ipads, key=lambda kind: ("Pro" in kind["name"], kind["name"]))[-1]
+
+
 def device_type(runtime, size):
     """The newest model of the smallest or the largest iPhone the runtime supports; TOUR_SMALL and TOUR_LARGE can name one."""
+    if size == "ipad":
+        return largest_ipad(runtime)
     iphones = phones(runtime)
     chosen = os.environ.get(f"TOUR_{size.upper()}")
     if chosen:

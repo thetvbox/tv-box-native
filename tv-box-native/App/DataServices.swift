@@ -60,9 +60,14 @@ struct DataServices {
         )
     }
 
+    /// TMDB itself, for the App Store screenshots' real shows and artwork.
+    static var tourCatalog: TmdbClient {
+        TmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.tmdbAPIKey)
+    }
+
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
     static func offline(scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults) -> DataServices {
-        let tmdb = OfflineCatalog(faults: faults)
+        let tmdb: any TmdbService = OfflineConstants.usesLiveCatalog ? tourCatalog : OfflineCatalog(faults: faults)
         let scores = OfflineScores(faults: faults)
         let overrides = OfflineStreamingOverrideBackend(faults: faults)
         let seeded = scenario == .watching

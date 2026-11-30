@@ -44,7 +44,7 @@ Leave everything else unchecked.
 
 ## 4. iOS App › 1.0 › Prepare for Submission
 
-**Screenshots:** the 6.9-inch iPhone size (1320 × 2868) and the 13-inch iPad size are required. Ask Claude to take them; good picks are Home, Show Detail, Search's Top 10, Activity, Profile, and Year in Review.
+**Screenshots:** upload the 8 in "iPhone 6.9-inch - Light" under the 6.9-inch iPhone size and the 8 in "iPad 13-inch - Light" under the 13-inch iPad size, in their numbered order. They're in `TV Box App Store Screenshots.zip`, with dark versions too if you prefer those. For a new release, have Claude retake them (`.verify/only-screens` naming `large-light` and `ipad-light`, `.verify/only-tour` naming `testAppStoreScreenshots`, then `./scripts/verify.sh screens`).
 
 **Description:**
 

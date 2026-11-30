@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 enum UITimeout {
@@ -45,6 +46,7 @@ enum UILaunch {
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
     static let airingArgument = "-uitest-airing"
+    static let liveCatalogArgument = "-uitest-live-catalog"
     static let recapArgument = "-uitest-recap"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
     static let noPasscodeArgument = "-uitest-no-passcode"
@@ -189,7 +191,8 @@ extension XCUIApplication {
 
     @MainActor
     func openTab(_ title: String) {
-        let tab = tabBars.buttons[title]
+        // An iPad shows its tabs as buttons along the top rather than in a tab bar.
+        let tab = UIDevice.current.userInterfaceIdiom == .pad ? buttons[title].firstMatch : tabBars.buttons[title]
         // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
         var swipes = 0
         while !tab.waitForExistence(timeout: UITimeout.stillness), swipes < UITimeout.tabBarSwipes {

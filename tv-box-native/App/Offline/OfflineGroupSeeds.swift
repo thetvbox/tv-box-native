@@ -77,7 +77,8 @@ nonisolated enum OfflineGroupSeeds {
             lists.append(list)
             items += shelf.shows.enumerated().map { index, show in
                 let added = at.addingTimeInterval(-Double(index) * OfflineConstants.secondsPerMinute)
-                return ShowListItem.draft(listID: list.id, show: ShowRef(id: show.0, name: show.1, posterPath: nil), at: added)
+                let ref = ShowRef(id: show.0, name: show.1, posterPath: OfflineRows.tourPoster(show.0))
+                return ShowListItem.draft(listID: list.id, show: ref, at: added)
             }
         }
         return (lists, items)

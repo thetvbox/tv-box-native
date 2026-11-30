@@ -13,9 +13,11 @@ from collections import defaultdict
 
 APP_SOURCES = (pathlib.Path("tv-box-native"), pathlib.Path("Packages/TVBoxKit/Sources/TVBoxDesignSystem"))
 PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
+# Files only a device runs, or only the App Store screenshots, which load real shows from TMDB outside the UI suite.
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
     "App/Intents/AppWatchNext.swift",
+    "App/Offline/TourArtworkLoader.swift",
     "Features/AgeCheck/AppleAgeSignal.swift",
     "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
     "Features/Auth/PasskeyAuthorizer.swift",
@@ -32,6 +34,7 @@ DEVICE_ONLY_FUNCTIONS = (
     "AgeGateView.declaredAge(",
     "AppEnvironment.live",
     "DataServices.live",
+    "DataServices.tourCatalog",
     "NotificationLink.init(payload:",
     "ShowHandoff.route(from:",
     "AppRoutes.continueHandoff(",

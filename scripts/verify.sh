@@ -138,6 +138,9 @@ tour() {
         tests=("-only-testing:tv-box-nativeUITests/ScreenTourUITests")
     fi
     xcrun simctl ui "$udid" increase_contrast "$5"
+    # The status bar Apple's own screenshots show, so the tour's shots can go straight to the App Store.
+    xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
+        --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi
     rm -rf "$BUILD_DIR/tour-$name.xcresult" "$out"
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
@@ -170,16 +173,16 @@ screens() {
         "small small-light light default disabled" "small small-dark dark default disabled"
         "small small-light-largest light largest disabled" "small small-dark-largest dark largest disabled"
     )
-    # .verify/only-screens can name the setups to run, one per line.
+    # .verify/only-screens can name the setups to run, one per line; the iPad ones, for App Store screenshots, run only when named.
     if [[ -s .verify/only-screens ]]; then
         local wanted=() setup
-        for setup in "${setups[@]}"; do
+        for setup in "${setups[@]}" "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled"; do
             read -r _ name _ <<<"$setup"
             grep -qx "$name" .verify/only-screens && wanted+=("$setup")
         done
         setups=(${wanted[@]+"${wanted[@]}"})
     fi
-    for size in large small; do
+    for size in large small ipad; do
         printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
         python3 scripts/tour-simulators.py shutdown-all
         ids=()

@@ -277,7 +277,7 @@ final class ScreenTourUITests: XCTestCase {
     }
 }
 
-private extension ScreenTourUITests {
+extension ScreenTourUITests {
     /// The appearance and text size this run of the tour is for.
     var style: [String] {
         (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])

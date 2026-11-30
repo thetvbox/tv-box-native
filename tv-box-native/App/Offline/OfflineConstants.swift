@@ -23,6 +23,11 @@ nonisolated enum OfflineConstants {
     static let ageCheckArgument = "-uitest-age-check"
     /// Somewhere the law has apps check age through Apple, with someone under 18 answering.
     static let minorArgument = "-uitest-minor"
+    /// Real show details and artwork from TMDB beside the seeded library and friends, for App Store screenshots.
+    static let liveCatalogArgument = "-uitest-live-catalog"
+    static var usesLiveCatalog: Bool { ProcessInfo.processInfo.arguments.contains(liveCatalogArgument) }
+    /// The poster a seeded row carries in that mode, which the screenshots' artwork loader turns into the show's real one.
+    static let tourPosterPrefix = "tour-poster-"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     /// A 16 by 9 pixel blue-to-violet PNG, the still every offline episode address answers with.

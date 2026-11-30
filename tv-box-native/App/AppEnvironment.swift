@@ -101,7 +101,9 @@ struct AppEnvironment {
             problemReports: OfflineProblemReportBackend(faults: faults),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
-            images: ImagePipeline(loader: OfflineArtworkLoader()),
+            images: ImagePipeline(
+                loader: OfflineConstants.usesLiveCatalog ? TourArtworkLoader(tmdb: DataServices.tourCatalog) : OfflineArtworkLoader()
+            ),
             isOffline: true
         )
     }
