@@ -19,26 +19,25 @@ public final class AgeGate {
         case failed
     }
 
-    public private(set) var state: State = .checking
+    public private(set) var state: State
 
     @ObservationIgnored private let defaults: UserDefaults
 
+    /// An adult remembered on this device goes straight in, without waiting on Apple.
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        state = defaults.bool(forKey: ShellConstants.ageConfirmedKey) ? .allowed : .checking
     }
 
-    /// Lets someone in where no check is required or Apple says they're an adult; a check that fails can be tried again.
+    /// Lets someone in where no check is required or Apple says they're an adult, then keeps them in until the app quits.
     public func verify(isRequired: () async throws -> Bool, declaredAge: () async throws -> DeclaredAge) async {
-        guard !defaults.bool(forKey: ShellConstants.ageConfirmedKey) else {
-            state = .allowed
-            return
-        }
-        state = .checking
+        guard state != .allowed else { return }
         // Where Apple can't say whether the law applies, the birthday given at sign-up stands.
         guard (try? await isRequired()) == true else {
             state = .allowed
             return
         }
+        state = .checking
         do {
             switch try await declaredAge() {
             case .adult:

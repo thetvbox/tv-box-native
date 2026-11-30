@@ -46,6 +46,24 @@ struct AgeGateTests {
         #expect(declined.state == .underage)
     }
 
+    @Test func onceLetInLaterChecksAskAppleNothing() async {
+        let gate = AgeGate(defaults: freshDefaults())
+        await gate.verify(isRequired: { false }, declaredAge: { .minor })
+        var asked = false
+
+        await gate.verify(isRequired: { asked = true; return true }, declaredAge: { .minor })
+
+        #expect(gate.state == .allowed)
+        #expect(!asked)
+    }
+
+    @Test func aRememberedAdultStartsInWithoutWaiting() async {
+        let defaults = freshDefaults()
+        await AgeGate(defaults: defaults).verify(isRequired: { true }, declaredAge: { .adult })
+
+        #expect(AgeGate(defaults: defaults).state == .allowed)
+    }
+
     @Test func aCheckThatFailsCanBeTriedAgain() async {
         let gate = AgeGate(defaults: freshDefaults())
 
