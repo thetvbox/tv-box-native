@@ -330,7 +330,8 @@ extension ScreenTourUITests {
 
     @MainActor
     func back(_ app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Found by name, since iPhone Duo moves Back into a toolbar down the side, out of the navigation bar.
+        app.buttons["BackButton"].firstMatch.tap()
     }
 
     /// Home, then a tile opening its show on the next episode.

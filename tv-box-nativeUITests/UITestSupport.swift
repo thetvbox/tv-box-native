@@ -1,4 +1,3 @@
-import UIKit
 import XCTest
 
 enum UITimeout {
@@ -191,8 +190,9 @@ extension XCUIApplication {
 
     @MainActor
     func openTab(_ title: String) {
-        // An iPad shows its tabs as buttons along the top rather than in a tab bar.
-        let tab = UIDevice.current.userInterfaceIdiom == .pad ? buttons[title].firstMatch : tabBars.buttons[title]
+        // An iPad shows its tabs along the top and iPhone Duo down the side, as plain buttons rather than a tab bar.
+        let bar = tabBars.firstMatch
+        let tab = bar.exists ? bar.buttons[title] : buttons[title].firstMatch
         // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
         var swipes = 0
         while !tab.waitForExistence(timeout: UITimeout.stillness), swipes < UITimeout.tabBarSwipes {

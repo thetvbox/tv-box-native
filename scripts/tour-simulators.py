@@ -1,8 +1,8 @@
 """Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, or its
-largest iPad, one per line.
+largest iPad or its foldable iPhone, one per line.
 
-Each is named "TV Box Tour <Small|Large|Ipad> n" and made the first time it's needed, then booted; a run sets its own appearance.
-Usage: tour-simulators.py <small|large|ipad> <how many>; shutdown-all before each size; shutdown once the tour is done.
+Each is named "TV Box Tour <Small|Large|Ipad|Duo> n" and made the first time it's needed, then booted; a run sets its own appearance.
+Usage: tour-simulators.py <small|large|ipad|duo> <how many>; shutdown-all before each size; shutdown once the tour is done.
 """
 import json
 import os
@@ -26,10 +26,15 @@ def phones(runtime):
     ]
 
 
-def newest_ios_runtime():
-    """The newest iOS that runs a regular iPhone; a runtime made only for a foldable is skipped."""
+def foldables(runtime):
+    return [kind for kind in runtime["supportedDeviceTypes"] if any(word in kind["name"] for word in FOLDABLE_WORDS)]
+
+
+def newest_ios_runtime(size):
+    """The newest iOS that runs a regular iPhone, or for `duo`, the newest that runs a foldable one."""
     runtimes = json.loads(simctl("list", "runtimes", "--json"))["runtimes"]
-    ios = [runtime for runtime in runtimes if runtime.get("platform") == "iOS" and runtime.get("isAvailable") and phones(runtime)]
+    runs = foldables if size == "duo" else phones
+    ios = [runtime for runtime in runtimes if runtime.get("platform") == "iOS" and runtime.get("isAvailable") and runs(runtime)]
     return max(ios, key=lambda runtime: tuple(int(part) for part in runtime["version"].split(".")))
 
 
@@ -54,6 +59,8 @@ def device_type(runtime, size):
     """The newest model of the smallest or the largest iPhone the runtime supports; TOUR_SMALL and TOUR_LARGE can name one."""
     if size == "ipad":
         return largest_ipad(runtime)
+    if size == "duo":
+        return foldables(runtime)[-1]
     iphones = phones(runtime)
     chosen = os.environ.get(f"TOUR_{size.upper()}")
     if chosen:
@@ -71,9 +78,9 @@ def ready(identifier):
 
 
 def tour_simulators(size, count):
-    runtime = newest_ios_runtime()
+    runtime = newest_ios_runtime(size)
     kind = device_type(runtime, size)
-    print(f"Touring on {kind['name']}", file=sys.stderr)
+    print(f"Touring on {kind['name']} with iOS {runtime['version']}", file=sys.stderr)
     devices = json.loads(simctl("list", "devices", "--json"))["devices"].get(runtime["identifier"], [])
     existing = {device["name"]: device["udid"] for device in devices if device.get("isAvailable", True)}
     names = [f"TV Box Tour {size.title()} {number}" for number in range(1, count + 1)]
