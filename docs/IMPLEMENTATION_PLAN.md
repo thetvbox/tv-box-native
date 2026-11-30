@@ -348,6 +348,7 @@ The owner tried the TestFlight build and found Home's layout odd, sizes inconsis
 - [x] App Store screenshots (2026-11-29): the screen tour's `testAppStoreScreenshots` runs the seeded library and friends against TMDB itself (`-uitest-live-catalog`), so posters, backdrops, stills, and logos are real, on the largest iPhone and the 13-inch iPad (`ipad-light`, `ipad-dark` in `.verify/only-screens`), in light and dark, with Apple's 9:41 status bar
 - [x] Speed regression fixed (owner, 2026-11-29): the block rule checked every row a read returned, so group reads took seconds (6.6 s to count the group's watched episodes; the show summary peaked at 7.7 s) and every page waited. Migration `fast_block_filter` works the blocked members out once per query (17 ms and 0.18 s now), applied with the owner's go-ahead. The age check no longer reruns after unlocking, which had rebuilt every tab
 - [ ] Owner: submit for review in App Store Connect, following `docs/APP_STORE_SUBMISSION.md`
+- [ ] iPad and unfolded iPhone Duo layouts (owner, 2026-11-29: later): two columns on wide screens, such as a list beside its details, instead of the iPhone layout stretched across
 - [ ] Import Netflix's viewing-history file (Account, Profile, Viewing activity, Download all) into the Diary through the share sheet
 - [ ] Year in Review's story pages keep their own expressive type; revisit with the owner which parts read as inconsistent with Profile
 - [ ] Carry the text roles and chips through the remaining screens (Settings, lists, members, notifications, catch-up, onboarding)
