@@ -143,7 +143,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "23-catch-up")
         app.buttons["Close"].tap()
 
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming])
+        // Above the group's score, so a short screen scrolls back up to it.
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
         app.buttons[AccessibilityID.ShowDetail.streaming].tap()
         XCTAssertTrue(app.searchFields.firstMatch.appears())
         capture(app, "24-provider-picker")
@@ -207,7 +208,8 @@ final class ScreenTourUITests: XCTestCase {
         app.showSection("Diary")
         capture(app, "34-profile-diary")
         back(app)
-        app.showSection("Finished")
+        // Above the diary, so a short screen scrolls back up to it.
+        app.showSection("Finished", up: false)
         capture(app, "35-profile-history")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         XCTAssertTrue(app.buttons["Done"].appears())

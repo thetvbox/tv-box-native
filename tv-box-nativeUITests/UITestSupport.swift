@@ -277,9 +277,9 @@ extension XCUIApplication {
 
     /// Opens a part of the profile's library, such as "Finished", on its own page.
     @MainActor
-    func showSection(_ title: String) {
+    func showSection(_ title: String, up: Bool = true) {
         let row = buttons[AccessibilityID.Profile.library(title.lowercased())]
-        scroll(to: row)
+        scroll(to: row, up: up)
         row.tap()
         XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }
