@@ -1,6 +1,11 @@
 import XCTest
 
-/// The two-column pages a wide screen gets, as this iPhone shows them on its side, like iPad and the open iPhone Duo.
+/// The design system's readable width, which reading pages keep their content to on a wide screen.
+private enum WideLayout {
+    static let readableWidth: CGFloat = 720
+}
+
+/// The pages a wide screen gets, as this iPhone shows them on its side, like iPad and the open iPhone Duo.
 final class WideLayoutUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
@@ -37,5 +42,16 @@ final class WideLayoutUITests: XCTestCase {
         XCTAssertTrue(diary.appears(timeout: UITimeout.element))
         XCTAssertGreaterThan(diary.frame.minX, followers.frame.maxX)
         try audit(app)
+    }
+
+    @MainActor
+    func testAReadingPageKeepsItsRowsToAReadableWidthInTheMiddle() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
+
+        let row = app.element(containing: "Grace Hopper followed Linus")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(row.frame.width, WideLayout.readableWidth)
+        XCTAssertGreaterThanOrEqual(row.frame.minX, (window.width - WideLayout.readableWidth) / 2)
     }
 }

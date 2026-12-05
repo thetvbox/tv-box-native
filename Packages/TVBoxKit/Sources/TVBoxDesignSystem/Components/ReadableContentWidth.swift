@@ -7,14 +7,14 @@ private struct ReadableContentWidth: ViewModifier {
     @State private var available: CGFloat = 0
 
     func body(content: Content) -> some View {
+        // Safe-area padding, so the page still scrolls and fills edge to edge while its rows keep to the middle.
         content
-            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .safeAreaPadding(.horizontal, margin)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
     }
 
-    /// Nil keeps the system's own margins.
-    private var margin: CGFloat? {
-        guard sizeClass == .regular, available > width else { return nil }
+    private var margin: CGFloat {
+        guard sizeClass == .regular, available > width else { return 0 }
         return (available - width) / Metrics.sides
     }
 }
