@@ -26,5 +26,20 @@ public enum Metrics {
     public static let cardCornerRadius: CGFloat = 16
 
     public static let formMaxWidth: CGFloat = 440
+    /// The widest a page's rows and text run on a big screen before it centers them, as Settings does on iPad.
+    public static let readableWidth: CGFloat = 720
+    /// How much bigger artwork gets on a wide screen, where tiles and posters have room to breathe.
+    public static let wideArtworkScale: CGFloat = 1.5
+    /// An artwork size for the screen's width: as given on a compact one, `wideArtworkScale` times it on a regular one.
+    public static func artwork(_ width: CGFloat, in sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? width * wideArtworkScale : width
+    }
+
+    /// The narrowest a page's area gets and still holds two columns side by side.
+    public static let twoColumnMinimumWidth: CGFloat = 700
+
+    /// Leading and trailing: centered content splits the room left over between them.
+    public static let sides: CGFloat = 2
+
     public static let progressCapsuleHeight: CGFloat = 4
 }
