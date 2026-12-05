@@ -61,10 +61,10 @@ Leave everything else unchecked.
 
 | Field | Enter |
 | --- | --- |
-| Keywords | `tv,shows,tracker,episodes,watchlist,series,binge,friends,ratings,streaming,netflix,diary,up next` |
+| Keywords | `tv,shows,tracker,episodes,watchlist,series,binge,friends,ratings,streaming,diary,up next,seasons` (no other apps' names: Guideline 2.3.7) |
 | Support URL | `https://thetvbox.github.io/` |
 | Copyright | 2026 Tarun Kumar Ravipati |
-| Build | The newest build (uploaded 2026-11-29 at 6:59 PM, with the right contact email) |
+| Build | The newest build (uploaded 2026-12-05 at 1:37 PM, with the iPad and iPhone Duo layouts) |
 
 **App Review Information:**
 - Sign-in required: **uncheck** it and leave the username and password empty (TV Box has no passwords; the notes explain how to get in)
