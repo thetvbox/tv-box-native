@@ -157,6 +157,8 @@ tour() {
         echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
     fi
     mkdir -p "$out" && grep -h 'error:' "$BUILD_DIR/tour-$name.log" > "$out/failed-steps.txt" || true
+    # The whole log too, for a tour that fails without a failed step, such as one that runs out of time.
+    cp "$BUILD_DIR/tour-$name.log" "$out/tour.log" 2>/dev/null || true
     echo "$name: $(find "$out" -name 'screen-*' 2>/dev/null | wc -l | tr -d ' ') screens, $(wc -l < "$out/failed-steps.txt" | tr -d ' ') failed steps"
     return "$status"
 }
