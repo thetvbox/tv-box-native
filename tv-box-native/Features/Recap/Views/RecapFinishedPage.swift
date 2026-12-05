@@ -9,6 +9,12 @@ struct RecapFinishedPage: View {
     let played: Bool
 
     var body: some View {
+        RecapFitting(counts: RecapViewConstants.finishedPosterRows) { rows in
+            page(showing: Array(shows.prefix(rows * RecapViewConstants.posterColumns)))
+        }
+    }
+
+    private func page(showing shown: [ShowActivity]) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             RecapStat(title: "Shows Finished", played: played) {
                 CountUpNumber(value: shows.count, played: played)
@@ -28,10 +34,6 @@ struct RecapFinishedPage: View {
                     .recapReveal(played, order: shown.count + RecapViewConstants.Beat.caption)
             }
         }
-    }
-
-    private var shown: [ShowActivity] {
-        Array(shows.prefix(RecapViewConstants.finishedPosterLimit))
     }
 
     private var columns: [GridItem] {

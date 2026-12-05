@@ -38,7 +38,7 @@ public enum Metrics {
     /// The narrowest a page's area gets and still holds two columns side by side.
     public static let twoColumnMinimumWidth: CGFloat = 700
 
-    /// Leading and trailing: centered content splits the room left over between them.
+    /// A box's two opposite sides, which centered content splits the room left over between.
     public static let sides: CGFloat = 2
 
     public static let progressCapsuleHeight: CGFloat = 4

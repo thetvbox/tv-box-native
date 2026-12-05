@@ -13,6 +13,7 @@ struct RecapPage<Content: View>: View {
 
     var body: some View {
         content(played || reduceMotion || typeSize.isAccessibilitySize)
+            .environment(\.recapRoom, height - insets.top - insets.bottom - Metrics.spacingLarge * Metrics.sides)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(maxWidth: RecapViewConstants.readableWidth)

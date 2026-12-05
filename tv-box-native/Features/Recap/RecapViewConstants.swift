@@ -19,8 +19,14 @@ enum RecapViewConstants {
     static let chartCornerRadius: CGFloat = 6
     static let chartMuted = 0.3
     static let monthsPerQuarter = 3
-    static let finishedPosterLimit = 9
     static let posterColumns = 3
+    static let finishedPosterMostRows = 3
+    /// Rows of finished shows' posters, most first, fewer on a short screen.
+    static let finishedPosterRows = Array((1...finishedPosterMostRows).reversed())
+    static let favoriteMost = 5
+    static let favoriteFewest = 3
+    /// Most-watched shows, most first, fewer on a short screen.
+    static let favoriteCounts = Array((favoriteFewest...favoriteMost).reversed())
     static let rewatchLimit = 3
     static let rowPosterWidth: CGFloat = 52
     static let topRatedPosterWidth: CGFloat = 120
