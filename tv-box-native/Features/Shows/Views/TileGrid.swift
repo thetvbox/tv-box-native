@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// As many columns as fit at a minimum width, each row as tall as its tallest tile, so tiles side by side always line up.
+/// As many columns as fit (an even count past two), each row as tall as its tallest tile, so tiles side by side line up.
 struct TileGrid: Layout {
     let minimumWidth: CGFloat
     let spacing: CGFloat
@@ -29,7 +29,7 @@ struct TileGrid: Layout {
     }
 
     private func columnCount(in width: CGFloat) -> Int {
-        max(Int((width + spacing) / (minimumWidth + spacing)), 1)
+        GridColumns.count(fitting: width, minimum: minimumWidth, spacing: spacing)
     }
 
     private func columnWidth(in width: CGFloat, columns: Int) -> CGFloat {

@@ -9,7 +9,7 @@ struct ProfileWatchlistShelf: View {
     let owner: ProfileOwner
 
     /// Widens with the text size, so the title under each poster wraps by words.
-    @ScaledMetric(relativeTo: .footnote) private var posterWidth = ProfileViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = ProfileViewConstants.shelfPosterWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -64,7 +64,7 @@ struct ProfileListsShelf: View {
     let owner: ProfileOwner
     @State private var naming = false
 
-    @ScaledMetric(relativeTo: .footnote) private var cardWidth = ProfileViewConstants.listCardWidth
+    @WideScaledMetric(relativeTo: .footnote) private var cardWidth = ProfileViewConstants.listCardWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

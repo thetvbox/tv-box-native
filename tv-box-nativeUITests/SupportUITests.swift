@@ -16,8 +16,7 @@ final class SupportUITests: XCTestCase {
         follow.swipeLeft()
         app.buttons["Delete"].tapWhenReady()
         XCTAssertTrue(follow.disappears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Notifications.more].tapWhenReady()
-        app.buttons["Clear All"].tapWhenReady()
+        app.chooseFromOverflowMenu("Clear All")
         app.buttons.matching(identifier: AccessibilityID.Notifications.confirmClear).firstMatch.tapWhenReady()
 
         XCTAssertTrue(app.element(containing: "No notifications yet").appears(timeout: UITimeout.element))

@@ -8,7 +8,7 @@ struct ListsShelf: View {
     let owner: MemberRoute
 
     /// Widens with the text size, so the title under each tile wraps by words.
-    @ScaledMetric(relativeTo: .footnote) private var tileWidth = HomeViewConstants.listTileWidth
+    @WideScaledMetric(relativeTo: .footnote) private var tileWidth = HomeViewConstants.listTileWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

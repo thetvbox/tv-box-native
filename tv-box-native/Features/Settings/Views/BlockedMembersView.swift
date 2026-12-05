@@ -11,6 +11,7 @@ struct BlockedMembersView: View {
     var body: some View {
         content
             .navigationTitle("Blocked Members")
+            .readableContentWidth()
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier(AccessibilityID.BlockedMembers.screen)
             .task { await load() }

@@ -14,6 +14,7 @@ struct CompareView: View {
     var body: some View {
         content
             .navigationTitle("Compare")
+            .readableContentWidth()
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier(AccessibilityID.Compare.screen)
             .task {

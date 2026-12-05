@@ -11,6 +11,7 @@ struct MembersView: View {
     var body: some View {
         content
             .navigationTitle("Members")
+            .readableContentWidth()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Name or username"))
             .accessibilityIdentifier(AccessibilityID.Members.screen)
             .task { await model.load() }

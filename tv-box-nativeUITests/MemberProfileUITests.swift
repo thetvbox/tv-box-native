@@ -81,6 +81,6 @@ final class MemberProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.buttons[AccessibilityID.ListDetail.more].exists)
+        XCTAssertFalse(app.overflowMenuButton.exists)
     }
 }

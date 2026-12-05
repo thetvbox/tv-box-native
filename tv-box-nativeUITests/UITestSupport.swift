@@ -188,6 +188,18 @@ extension XCUIApplication {
         return buttons.matching(identifier: AccessibilityID.Notifications.bell).matching(matchesLabel).firstMatch
     }
 
+    /// The navigation bar's own overflow button, which holds a page's rarer actions.
+    var overflowMenuButton: XCUIElement {
+        buttons[UITestLabel.overflowMenu].firstMatch
+    }
+
+    /// Opens the system's overflow menu and picks an item by name, since the menu shows its items without their identifiers.
+    @MainActor
+    func chooseFromOverflowMenu(_ item: String) {
+        overflowMenuButton.tapWhenReady()
+        collectionViews.buttons[item].tapWhenReady()
+    }
+
     @MainActor
     func openTab(_ title: String) {
         // An iPad shows its tabs along the top and iPhone Duo down the side, as plain buttons rather than a tab bar.

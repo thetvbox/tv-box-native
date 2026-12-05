@@ -29,6 +29,7 @@ struct ActivityView: View {
             content
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
                 .navigationTitle("Activity")
+                .readableContentWidth()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)

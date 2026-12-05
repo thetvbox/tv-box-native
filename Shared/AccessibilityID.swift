@@ -38,8 +38,6 @@ enum AccessibilityID {
         static let advance = "onboarding.advance"
         static let skip = "onboarding.skip"
         static let back = "onboarding.back"
-        static let signOut = "onboarding.sign-out"
-        static let more = "onboarding.more"
     }
 
     enum Home {
@@ -82,9 +80,6 @@ enum AccessibilityID {
         static let compare = "member-profile.compare"
         static let share = "member-profile.share"
         static let retry = "member-profile.retry"
-        static let more = "member-profile.more"
-        static let report = "member-profile.report"
-        static let block = "member-profile.block"
         static let confirmBlock = "member-profile.confirm-block"
         static let unblock = "member-profile.unblock"
         static let reportSheet = "member-profile.report.sheet"
@@ -107,7 +102,6 @@ enum AccessibilityID {
 
     enum ListDetail {
         static let screen = "list-detail.screen"
-        static let more = "list-detail.more"
         static let share = "list-detail.share"
         static let retry = "list-detail.retry"
 
@@ -138,7 +132,7 @@ enum AccessibilityID {
         static let nowWatching = "show-detail.now-watching"
         static let watchlist = "show-detail.watchlist"
         static let lists = "show-detail.lists"
-        static let more = "show-detail.more"
+        static let episodesPane = "show-detail.episodes-pane"
         static let progress = "show-detail.progress"
         static let markAll = "show-detail.mark-all"
         static let nextUp = "show-detail.next-up"
@@ -287,7 +281,6 @@ enum AccessibilityID {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
         static let retry = "notifications.retry"
-        static let more = "notifications.more"
         static let confirmClear = "notifications.confirm-clear"
 
         /// One notification in the list, by its ID.

@@ -45,6 +45,7 @@ struct MainTabView: View {
                 SearchView(user: user, data: environment.data, routes: environment.routes)
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .environment(\.appRoutes, environment.routes)
         .sheet(isPresented: $routes.showingNotifications) {

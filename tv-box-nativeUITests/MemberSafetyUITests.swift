@@ -7,21 +7,14 @@ final class MemberSafetyUITests: XCTestCase {
     }
 
     @MainActor
-    private func openMenu(_ app: XCUIApplication, choosing identifier: String) {
-        app.buttons[AccessibilityID.MemberProfile.more].tapWhenReady()
-        // The menu's own item, since Unblock also shows on a blocked profile.
-        app.collectionViews.buttons[identifier].tapWhenReady()
-    }
-
-    @MainActor
     private func block(_ app: XCUIApplication) {
-        openMenu(app, choosing: AccessibilityID.MemberProfile.block)
+        app.chooseFromOverflowMenu("Block @ada…")
         app.buttons[AccessibilityID.MemberProfile.confirmBlock].firstMatch.tapWhenReady()
     }
 
     @MainActor
     private func report(_ app: XCUIApplication, reason: String) {
-        openMenu(app, choosing: AccessibilityID.MemberProfile.report)
+        app.chooseFromOverflowMenu("Report @ada…")
         let send = app.buttons[AccessibilityID.MemberProfile.reportSend]
         XCTAssertTrue(send.appears(timeout: UITimeout.navigation))
         XCTAssertFalse(send.isEnabled)
@@ -62,7 +55,7 @@ final class MemberSafetyUITests: XCTestCase {
         XCTAssertFalse(app.buttons[AccessibilityID.MemberProfile.reportBlock].exists)
         app.buttons["Done"].tap()
 
-        openMenu(app, choosing: AccessibilityID.MemberProfile.unblock)
+        app.chooseFromOverflowMenu("Unblock @ada")
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].waitForLabel(containing: "0 Following"))
     }
 

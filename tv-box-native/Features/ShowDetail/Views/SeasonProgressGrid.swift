@@ -37,21 +37,16 @@ private struct SeasonCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
-                Text("Season \(segment.seasonNumber)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if isDone {
-                    Image(systemName: ShowDetailViewConstants.Symbol.seasonDone)
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(Palette.success)
-                } else {
-                    Text("\(segment.watched)/\(segment.total)")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(Palette.secondaryText)
-                        .contentTransition(.numericText(value: Double(segment.watched)))
+            // The count drops under the name on a narrow cell, so neither is ever cut short.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                    name
+                    Spacer(minLength: 0)
+                    count
+                }
+                VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                    name
+                    count
                 }
             }
             ProgressCapsule(fraction: segment.fraction, fill: isDone ? Palette.success : Palette.accent, track: Palette.card)
@@ -73,6 +68,27 @@ private struct SeasonCell: View {
 
     private var isDone: Bool {
         segment.isComplete
+    }
+
+    private var name: some View {
+        Text("Season \(segment.seasonNumber)")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .fixedSize()
+    }
+
+    @ViewBuilder private var count: some View {
+        if isDone {
+            Image(systemName: ShowDetailViewConstants.Symbol.seasonDone)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Palette.success)
+        } else {
+            Text("\(segment.watched)/\(segment.total)")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(Palette.secondaryText)
+                .contentTransition(.numericText(value: Double(segment.watched)))
+                .fixedSize()
+        }
     }
 
     private var spoken: Text {

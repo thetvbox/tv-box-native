@@ -31,9 +31,7 @@ struct MemberProfileView: View {
                         .accessibilityIdentifier(AccessibilityID.MemberProfile.share)
                     }
                 }
-                if !isYou {
-                    ToolbarItem(placement: .topBarTrailing) { safetyMenu }
-                }
+                if !isYou { safetyMenu }
             }
             .task { await load() }
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
@@ -56,9 +54,9 @@ struct MemberProfileView: View {
             .undoToast(data.members.library(for: user.id).undo)
     }
 
-    /// Report and Block behind the ellipsis, like Messages and Threads keep them out of the way of everyday actions.
-    private var safetyMenu: some View {
-        Menu("More", systemImage: MemberProfileViewConstants.Symbol.more) {
+    /// Report and Block in the system's overflow menu, out of the way of everyday actions as Messages keeps them.
+    private var safetyMenu: some ToolbarContent {
+        ToolbarOverflowMenu {
             Button {
                 reporting = true
             } label: {
@@ -66,7 +64,6 @@ struct MemberProfileView: View {
                     Image(systemName: MemberProfileViewConstants.Symbol.report)
                 }
             }
-            .accessibilityIdentifier(AccessibilityID.MemberProfile.report)
             if blocks.isBlocked(route.id) {
                 Button {
                     Task { await unblock() }
@@ -75,7 +72,6 @@ struct MemberProfileView: View {
                         Image(systemName: MemberProfileViewConstants.Symbol.unblock)
                     }
                 }
-                .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
             } else {
                 Button(role: .destructive) {
                     confirmingBlock = true
@@ -84,10 +80,8 @@ struct MemberProfileView: View {
                         Image(systemName: MemberProfileViewConstants.Symbol.block)
                     }
                 }
-                .accessibilityIdentifier(AccessibilityID.MemberProfile.block)
             }
         }
-        .accessibilityIdentifier(AccessibilityID.MemberProfile.more)
     }
 
     private var blocks: BlockList {

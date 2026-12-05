@@ -16,7 +16,7 @@ struct SearchPosterShelf: View {
     let zoom: Namespace.ID
     let library: UserLibrary
     let userID: UUID
-    @ScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

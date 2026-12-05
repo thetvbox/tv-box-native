@@ -67,6 +67,7 @@ struct LegalPage<Content: View>: View {
             .padding(Metrics.spacingReadingInset)
         }
         .navigationTitle(navigationTitle)
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

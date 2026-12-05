@@ -9,6 +9,7 @@ struct WatchingSections: View {
     let zoom: Namespace.ID
     let actions: UpNextActions
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let ready = sections.continueWatching
@@ -58,9 +59,10 @@ struct WatchingSections: View {
         }
     }
 
-    /// Two across on a phone and more on an iPad; one across at the largest text sizes, so names still fit.
+    /// Two across on a phone and bigger tiles on a wide screen; one across at the largest text sizes, so names still fit.
     private var minimumWidth: CGFloat {
-        typeSize.isAccessibilitySize ? HomeViewConstants.largeTileMinimumWidth : HomeViewConstants.tileMinimumWidth
+        if typeSize.isAccessibilitySize { return HomeViewConstants.largeTileMinimumWidth }
+        return Metrics.artwork(HomeViewConstants.tileMinimumWidth, in: sizeClass)
     }
 }
 
@@ -89,6 +91,7 @@ private struct CaughtUpGrid: View {
     let zoom: Namespace.ID
     let actions: UpNextActions
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -119,7 +122,8 @@ private struct CaughtUpGrid: View {
     }
 
     private var minimumWidth: CGFloat {
-        typeSize.isAccessibilitySize ? HomeViewConstants.largeTileMinimumWidth : HomeViewConstants.caughtUpMinimumWidth
+        typeSize.isAccessibilitySize
+            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(HomeViewConstants.caughtUpMinimumWidth, in: sizeClass)
     }
 }
 

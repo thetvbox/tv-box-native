@@ -10,7 +10,7 @@ struct WatchlistShelf: View {
     let onRemove: (Int) -> Void
 
     /// Widens with the text size, so the title under each tile wraps by words.
-    @ScaledMetric(relativeTo: .footnote) private var posterWidth = HomeViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = HomeViewConstants.shelfPosterWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

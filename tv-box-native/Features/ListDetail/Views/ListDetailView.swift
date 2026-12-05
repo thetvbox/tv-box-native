@@ -60,8 +60,10 @@ struct ListDetailView: View {
 
     private func grid(_ list: ShowList, model: ListDetailModel) -> some View {
         ScrollView {
-            VStack(spacing: Metrics.spacingLarge) {
+            // The collage beside its shows on a wide screen, as Music shows a playlist on iPad.
+            WideColumns {
                 ListHeader(list: list, owner: route.owner, items: model.items)
+            } trailing: {
                 if model.items.isEmpty {
                     ContentUnavailableView(
                         "No Shows Yet",
@@ -110,13 +112,12 @@ struct ListDetailView: View {
                 }
                 .accessibilityIdentifier(AccessibilityID.ListDetail.share)
             }
-            if model?.isOwner == true {
-                Menu("More", systemImage: ListDetailViewConstants.Symbol.more) {
-                    Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
-                        confirmingDelete = true
-                    }
+        }
+        if model?.isOwner == true {
+            ToolbarOverflowMenu {
+                Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
+                    confirmingDelete = true
                 }
-                .accessibilityIdentifier(AccessibilityID.ListDetail.more)
             }
         }
     }

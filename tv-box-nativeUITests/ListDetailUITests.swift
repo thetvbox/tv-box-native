@@ -45,8 +45,7 @@ final class ListDetailUITests: XCTestCase {
     func testDeletingTheListAsksFirstThenGoesBackToTheLists() {
         let app = openList()
 
-        app.buttons[AccessibilityID.ListDetail.more].tap()
-        app.buttons["Delete List"].tapWhenReady()
+        app.chooseFromOverflowMenu("Delete List")
         app.sheets.buttons["Delete List"].tapWhenReady()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.newList].appears(timeout: UITimeout.element))

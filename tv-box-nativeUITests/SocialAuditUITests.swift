@@ -23,8 +23,7 @@ final class SocialAuditUITests: XCTestCase {
     @MainActor
     func testTheReportSheetPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let app = UILaunch.adasProfile(extraArguments: darkLargest)
-        app.buttons[AccessibilityID.MemberProfile.more].tapWhenReady()
-        app.collectionViews.buttons[AccessibilityID.MemberProfile.report].tapWhenReady()
+        app.chooseFromOverflowMenu("Report @ada…")
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.reportSend].appears(timeout: UITimeout.navigation))
         try audit(app)
     }
@@ -32,8 +31,7 @@ final class SocialAuditUITests: XCTestCase {
     @MainActor
     func testABlockedProfilePassesTheAudit() throws {
         let app = UILaunch.adasProfile()
-        app.buttons[AccessibilityID.MemberProfile.more].tapWhenReady()
-        app.collectionViews.buttons[AccessibilityID.MemberProfile.block].tapWhenReady()
+        app.chooseFromOverflowMenu("Block @ada…")
         app.buttons[AccessibilityID.MemberProfile.confirmBlock].firstMatch.tapWhenReady()
         XCTAssertTrue(app.element(containing: "@ada Is Blocked").appears(timeout: UITimeout.element))
         // The system's ContentUnavailableView scales its own text, which the audit misreads in light mode at the default size.
@@ -73,7 +71,7 @@ final class SocialAuditUITests: XCTestCase {
     func testAListPassesTheAudit() throws {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
         app.openProfileList("Weekend Binges")
-        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.share].appears(timeout: UITimeout.element))
         try audit(app, skipping: .dynamicType)
     }
 }

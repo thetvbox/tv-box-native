@@ -5,7 +5,6 @@ enum MemberProfileViewConstants {
     enum Symbol {
         static let missing = "person.crop.circle.badge.questionmark"
         static let compare = "chart.bar.xaxis"
-        static let more = "ellipsis"
         static let report = "exclamationmark.bubble"
         static let block = "hand.raised"
         static let unblock = "hand.raised.slash"

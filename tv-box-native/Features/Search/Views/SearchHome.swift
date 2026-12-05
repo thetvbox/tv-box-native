@@ -60,7 +60,7 @@ struct SearchHome: View {
 private struct ServicesRow: View {
     let services: [TmdbProviderListItem]
     let onPick: (String) -> Void
-    @ScaledMetric(relativeTo: .footnote) private var tileWidth = SearchViewConstants.serviceTileWidth
+    @WideScaledMetric(relativeTo: .footnote) private var tileWidth = SearchViewConstants.serviceTileWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

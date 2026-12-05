@@ -34,8 +34,7 @@ final class OnboardingUITests: XCTestCase {
 
     @MainActor
     func testSigningOutFromOnboardingReturnsToSignIn() {
-        app.buttons[AccessibilityID.Onboarding.more].tapWhenReady()
-        app.buttons[AccessibilityID.Onboarding.signOut].tapWhenReady()
+        app.chooseFromOverflowMenu("Sign Out")
 
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }

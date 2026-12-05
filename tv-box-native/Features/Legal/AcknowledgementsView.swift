@@ -28,6 +28,7 @@ struct AcknowledgementsView: View {
             }
         }
         .navigationTitle("Acknowledgements")
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -49,6 +50,7 @@ private struct LicenseView: View {
             .padding(Metrics.spacingReadingInset)
         }
         .navigationTitle(package.name)
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

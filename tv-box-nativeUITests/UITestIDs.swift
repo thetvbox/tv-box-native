@@ -10,6 +10,11 @@ enum ShowID {
     static let andor = 83_867
 }
 
+/// The system's own controls, found by the words iOS gives them.
+enum UITestLabel {
+    static let overflowMenu = "More"
+}
+
 /// The links in the sign-in screen's agreement, found by their words since links inside text can't carry identifiers.
 enum LegalLink {
     static let terms = "Terms of Use"

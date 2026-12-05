@@ -65,6 +65,7 @@ struct CreditsView: View {
             }
         }
         .navigationTitle("Credits")
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.inline)
     }
 

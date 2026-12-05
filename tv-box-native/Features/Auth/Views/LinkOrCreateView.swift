@@ -36,8 +36,13 @@ struct LinkOrCreateView: View {
         .onChange(of: path) { model.dismissError() }
     }
 
-    @ViewBuilder
+    /// Each setup page, its fields kept to the sign-in buttons' width on a wide screen.
     private func destination(_ route: Route) -> some View {
+        page(route).readableContentWidth(Metrics.formMaxWidth)
+    }
+
+    @ViewBuilder
+    private func page(_ route: Route) -> some View {
         switch route {
         case .create:
             CreateAccountView(model: model)

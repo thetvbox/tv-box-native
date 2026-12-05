@@ -61,7 +61,6 @@ enum ShowDetailViewConstants {
         static let watchlist = "bookmark"
         static let watchlistOn = "bookmark.fill"
         static let lists = "text.badge.plus"
-        static let more = "ellipsis"
         static let seasonActions = "ellipsis.circle"
         static let seasonChooser = "chevron.down"
         static let drop = "xmark.bin"
