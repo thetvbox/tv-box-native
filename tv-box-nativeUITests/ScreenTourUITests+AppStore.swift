@@ -27,12 +27,9 @@ extension ScreenTourUITests {
         captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "4-activity")
         captureForStore(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-profile")
         let recap = UILaunch.recap(extraArguments: live)
-        let window = recap.windows.firstMatch
         for page in 0..<AppStoreShot.recapPages {
             captureForStore(recap, "6-recap-\(page)")
-            // A long drag, which turns the page on an iPad's taller screen too, where a quick swipe falls short.
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-                .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+            turnPage(recap)
         }
     }
 

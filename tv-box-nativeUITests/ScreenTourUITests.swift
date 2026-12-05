@@ -1,21 +1,25 @@
 import XCTest
 
+/// The tour's settings from verify.sh, the names its attachments go by, and what it types and drags.
+private enum Tour {
+    static let appearance = "TVBOX_TOUR_APPEARANCE"
+    static let textSize = "TVBOX_TOUR_TEXT"
+    static let dark = "dark"
+    static let largest = "largest"
+    static let screenPrefix = "screen-"
+    static let treePrefix = "tree-"
+    static let auditPrefix = "audit-"
+    static let searchQuery = "s"
+    static let email = "ada@example.com"
+    static let birthdayYear = "1990"
+    static let yearWheel = 2
+    static let dragStart = CGVector(dx: 0.5, dy: 0.85)
+    static let dragEnd = CGVector(dx: 0.5, dy: 0.15)
+    static let dragPressSeconds: TimeInterval = 0.1
+}
+
 /// Walks every screen, keeping a screenshot, VoiceOver's accessibility tree, and audit findings of each, for `verify.sh screens`.
 final class ScreenTourUITests: XCTestCase {
-    private enum Tour {
-        static let appearance = "TVBOX_TOUR_APPEARANCE"
-        static let textSize = "TVBOX_TOUR_TEXT"
-        static let dark = "dark"
-        static let largest = "largest"
-        static let screenPrefix = "screen-"
-        static let treePrefix = "tree-"
-        static let auditPrefix = "audit-"
-        static let searchQuery = "s"
-        static let email = "ada@example.com"
-        static let birthdayYear = "1990"
-        static let yearWheel = 2
-    }
-
     private var settings: [String: String] { ProcessInfo.processInfo.environment }
 
     override func setUp() async throws {
@@ -211,7 +215,7 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons["Done"].tap()
         back(app)
         app.openProfileList("Weekend Binges")
-        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears())
+        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.share].appears())
         capture(app, "37-list")
     }
 
@@ -253,7 +257,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "45-settings-about")
         credits.tap()
         capture(app, "46-credits")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back(app)
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
         app.scroll(to: report, up: false)
         report.tap()
@@ -271,7 +275,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "48-recap-opening")
         let sharing = app.recapPage("sharing")
         for page in 49..<(49 + UITimeout.swipes) where !sharing.exists {
-            app.swipeUp()
+            turnPage(app)
             capture(app, "\(page)-recap")
         }
     }
@@ -326,6 +330,14 @@ extension ScreenTourUITests {
         app.swipeDown(velocity: .slow)
         seeAll.tap()
         XCTAssertTrue(app.navigationBars["Watching Now"].appears())
+    }
+
+    /// Turns a full-screen page with a long drag, which works on an iPad's taller screen too, where a quick swipe falls short.
+    @MainActor
+    func turnPage(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: Tour.dragStart)
+            .press(forDuration: Tour.dragPressSeconds, thenDragTo: window.coordinate(withNormalizedOffset: Tour.dragEnd))
     }
 
     @MainActor

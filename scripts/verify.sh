@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 
 DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
 SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
+# The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
+TOUR_TEST_ALLOWANCE=600
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
@@ -145,6 +147,7 @@ tour() {
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
         -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance "$TOUR_TEST_ALLOWANCE" \
         "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || status=$?
     xcrun simctl ui "$udid" increase_contrast disabled
     if [[ -d "$BUILD_DIR/tour-$name.xcresult" ]]; then
