@@ -253,8 +253,9 @@ extension XCUIApplication {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
         let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
-        // A snapshot rather than exists-then-frame: the undo toast can leave between the two, and its frame would then fail the test.
-        let toastTop = (try? otherElements[AccessibilityID.Undo.toast].snapshot())?.frame.minY ?? barTop
+        // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
+        let toast = otherElements[AccessibilityID.Undo.toast]
+        let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop
         return element.frame.maxY <= min(barTop, toastTop)
     }
 
