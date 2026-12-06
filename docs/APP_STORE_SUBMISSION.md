@@ -44,7 +44,7 @@ Leave everything else unchecked.
 
 ## 4. iOS App › 1.0 › Prepare for Submission
 
-**Screenshots:** upload the 8 in "iPhone 6.9-inch - Light" under the 6.9-inch iPhone size and the 8 in "iPad 13-inch - Light" under the 13-inch iPad size, in their numbered order. They're in `TV Box App Store Screenshots.zip`, with dark versions too if you prefer those. For a new release, have Claude retake them (`.verify/only-screens` naming `large-light` and `ipad-light`, `.verify/only-tour` naming `testAppStoreScreenshots`, then `./scripts/verify.sh screens`).
+**Screenshots:** upload the 8 in "iPhone 6.9-inch - Light" under the 6.9-inch iPhone size and the 8 in "iPad 13-inch - Light" under the 13-inch iPad size, in their numbered order. They're in `TV Box App Store Screenshots.zip`, with dark versions too if you prefer those, and an iPhone Duo set for a Duo size if App Store Connect lists one. For a new release, have Claude retake them (`.verify/only-screens` naming `large-light`, `ipad-light`, and `duo-light` (and the `-dark` ones), `.verify/only-tour` naming `testAppStoreScreenshots`, then `./scripts/verify.sh screens`).
 
 **Description:**
 
