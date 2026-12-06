@@ -18,7 +18,6 @@ public nonisolated enum AuthConstants {
     static let reportTitleLimit = 200
     static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
-    public static let offlineInviteCode = "tvbox-invite"
     static let offlineCodes: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost]
 
     private static var emailPattern: Regex<Substring> { /^\S+@\S+\.\S+$/ }

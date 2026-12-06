@@ -12,7 +12,6 @@ public nonisolated enum SupabaseSchema {
         public static let currentAppUserID = "current_app_user_id"
         public static let claimAccountByEmail = "claim_account_by_email"
         public static let usernameAvailable = "username_available"
-        public static let redeemInvite = "redeem_invite"
     }
 
     public enum EdgeFunction {
@@ -39,7 +38,6 @@ public nonisolated enum SupabaseSchema {
         public static let userID = "user_id"
         public static let dateOfBirth = "date_of_birth"
         public static let candidate = "candidate"
-        public static let code = "code"
         public static let secondaryAccessToken = "secondary_access_token"
 
         public static let userSelectList = [

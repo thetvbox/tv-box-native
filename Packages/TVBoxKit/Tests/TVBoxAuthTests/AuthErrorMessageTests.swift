@@ -15,7 +15,7 @@ struct AuthErrorMessageTests {
         #expect(AuthErrorMessage.message(for: apiError(.otpExpired)) == "That code is wrong or has expired. Check it, or send a new one.")
         #expect(AuthErrorMessage.message(for: apiError(.overEmailSendRateLimit)) == "Too many tries. Wait a minute, then try again.")
         #expect(AuthErrorMessage.message(for: apiError(.overRequestRateLimit)) == "Too many tries. Wait a minute, then try again.")
-        let noSignIn = "There's no TV Box sign-in for that email yet. Ask the group for an invite."
+        let noSignIn = "Email sign-in isn't available right now. Try Sign in with Apple."
         #expect(AuthErrorMessage.message(for: apiError(.signupDisabled)) == noSignIn)
         #expect(AuthErrorMessage.message(for: apiError(.validationFailed)) == "Check the email address and try again.")
         #expect(AuthErrorMessage.message(for: apiError(.userBanned)) == "This account can't sign in.")

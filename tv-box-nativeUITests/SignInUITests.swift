@@ -31,7 +31,7 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testEachStepSaysItIsWorkingWhileItWaits() {
-        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(username:inviteCode:)"]
+        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(username:)"]
         app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: calls.flatMap { [UILaunch.slowArgument, $0] })
         let working = app.activityIndicators.firstMatch
 
@@ -46,7 +46,6 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
         app.tapWhenSettled(AccessibilityID.AccountSetup.create)
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType("new_user")
-        app.textFields[AccessibilityID.AccountSetup.inviteField].tapAndType(UILaunch.inviteCode)
         app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
 

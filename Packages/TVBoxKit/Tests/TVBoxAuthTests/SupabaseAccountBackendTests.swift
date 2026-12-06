@@ -22,12 +22,6 @@ struct SupabaseAccountBackendTests {
         .json(String(format: uniqueViolation, constraint), status: 409)
     }
 
-    private nonisolated static let redeemPath = "/rest/v1/rpc/redeem_invite"
-
-    private nonisolated static func inviteAccepted(then response: StubResponse) -> @Sendable (RecordedRequest) throws -> StubResponse {
-        { request in request.path == redeemPath ? .json("true") : response }
-    }
-
     @Test func usernameAvailabilityComesFromTheRPC() async throws {
         let (backend, server) = try await signedInBackend { _ in .json("true") }
         #expect(try await backend.isUsernameAvailable("ada"))
@@ -41,13 +35,13 @@ struct SupabaseAccountBackendTests {
 
     @Test func anInvalidUsernameIsRejectedBeforeAnyRequest() async throws {
         let (backend, server) = try await signedInBackend { _ in .empty(status: 500) }
-        await #expect(throws: AuthBackendError.invalidUsername) { try await backend.createAccount(username: "a!", inviteCode: "invite") }
+        await #expect(throws: AuthBackendError.invalidUsername) { try await backend.createAccount(username: "a!") }
         #expect(server.requests(forPath: "/rest/v1/users").isEmpty)
     }
 
     @Test func creatingAnAccountInsertsTheUserRow() async throws {
-        let (backend, server) = try await signedInBackend(metadata: names, Self.inviteAccepted(then: .empty(status: 201)))
-        try await backend.createAccount(username: "ada", inviteCode: "invite")
+        let (backend, server) = try await signedInBackend(metadata: names) { _ in .empty(status: 201) }
+        try await backend.createAccount(username: "ada")
 
         let insert = try #require(server.requests(forPath: "/rest/v1/users").first)
         #expect(insert.body.contains(#""email":"ada@example.com""#))
@@ -57,57 +51,31 @@ struct SupabaseAccountBackendTests {
     }
 
     @Test func anAccountWithoutNamesOmitsTheFullName() async throws {
-        let (backend, server) = try await signedInBackend(Self.inviteAccepted(then: .empty(status: 201)))
-        try await backend.createAccount(username: "ada", inviteCode: "invite")
+        let (backend, server) = try await signedInBackend { _ in .empty(status: 201) }
+        try await backend.createAccount(username: "ada")
         #expect(server.requests(forPath: "/rest/v1/users").first?.body.contains("full_name") == false)
     }
 
     @Test func aSessionWithoutAnEmailCannotCreateAnAccount() async throws {
         let (backend, _) = try await signedInBackend(email: nil) { _ in .empty(status: 201) }
-        await #expect(throws: AuthBackendError.missingEmail) { try await backend.createAccount(username: "ada", inviteCode: "invite") }
+        await #expect(throws: AuthBackendError.missingEmail) { try await backend.createAccount(username: "ada") }
     }
 
     @Test func aTakenUsernameFailsCreation() async throws {
-        let (backend, _) = try await signedInBackend(Self.inviteAccepted(then: Self.violation(of: "users_username_key")))
-        await #expect(throws: AuthBackendError.usernameTaken) { try await backend.createAccount(username: "ada", inviteCode: "invite") }
+        let (backend, _) = try await signedInBackend { _ in Self.violation(of: "users_username_key") }
+        await #expect(throws: AuthBackendError.usernameTaken) { try await backend.createAccount(username: "ada") }
     }
 
     @Test func anExistingEmailFailsCreation() async throws {
-        let (backend, _) = try await signedInBackend(Self.inviteAccepted(then: Self.violation(of: "users_email_key")))
+        let (backend, _) = try await signedInBackend { _ in Self.violation(of: "users_email_key") }
         await #expect(throws: AuthBackendError.emailAlreadyRegistered) {
-            try await backend.createAccount(username: "ada", inviteCode: "invite")
+            try await backend.createAccount(username: "ada")
         }
     }
 
     @Test func otherInsertFailuresAreThrown() async throws {
-        let (backend, _) = try await signedInBackend(Self.inviteAccepted(then: .json(#"{"message":"down"}"#, status: 500)))
-        await #expect(throws: (any Error).self) { try await backend.createAccount(username: "ada", inviteCode: "invite") }
-    }
-
-    @Test func creatingAnAccountRedeemsTheTrimmedInviteCodeFirst() async throws {
-        let (backend, server) = try await signedInBackend(Self.inviteAccepted(then: .empty(status: 201)))
-        try await backend.createAccount(username: "ada", inviteCode: " invite ")
-
-        #expect(server.requests(forPath: Self.redeemPath).first?.body.contains(#""code":"invite""#) == true)
-        let paths = server.requests.map(\.path).filter { $0 == Self.redeemPath || $0 == "/rest/v1/users" }
-        #expect(paths == [Self.redeemPath, "/rest/v1/users"])
-    }
-
-    @Test func aWrongInviteCodeCreatesNoAccount() async throws {
-        let (backend, server) = try await signedInBackend { request in
-            request.path == Self.redeemPath ? .json("false") : .empty(status: 201)
-        }
-        await #expect(throws: AuthBackendError.invalidInvite) { try await backend.createAccount(username: "ada", inviteCode: "nope") }
-        #expect(server.requests(forPath: "/rest/v1/users").isEmpty)
-    }
-
-    @Test func tooManyInviteAttemptsAreReported() async throws {
-        let (backend, _) = try await signedInBackend { request in
-            request.path == Self.redeemPath
-                ? .json(#"{"code":"P0001","message":"Too many invite code attempts."}"#, status: 400)
-                : .empty(status: 201)
-        }
-        await #expect(throws: (any Error).self) { try await backend.createAccount(username: "ada", inviteCode: "nope") }
+        let (backend, _) = try await signedInBackend { _ in .json(#"{"message":"down"}"#, status: 500) }
+        await #expect(throws: (any Error).self) { try await backend.createAccount(username: "ada") }
     }
 
     @Test func aLinkCodeIsSentWithoutCreatingAUser() async throws {

@@ -23,7 +23,6 @@ enum AccessibilityID {
         static let create = "account-setup.create"
         static let link = "account-setup.link"
         static let usernameField = "account-setup.username-field"
-        static let inviteField = "account-setup.invite-field"
         static let usernameAvailable = "account-setup.username-available"
         static let usernameTaken = "account-setup.username-taken"
         static let createSubmit = "account-setup.create-submit"

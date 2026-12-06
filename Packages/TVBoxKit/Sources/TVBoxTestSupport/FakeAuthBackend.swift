@@ -23,7 +23,6 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public private(set) var completedPasskeyChallengeIDs: [String] = []
     public private(set) var checkedUsernames: [String] = []
     public private(set) var createdUsernames: [String] = []
-    public private(set) var redeemedInviteCodes: [String] = []
     public private(set) var sentLinkCodes: [String] = []
     public private(set) var linkedAccounts: [String] = []
     public private(set) var appleSignIns: [String] = []
@@ -66,9 +65,8 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
         return usernameIsAvailable
     }
 
-    public func createAccount(username: String, inviteCode: String) async throws {
+    public func createAccount(username: String) async throws {
         if let createAccountError { throw createAccountError }
-        redeemedInviteCodes.append(inviteCode)
         createdUsernames.append(username)
     }
 

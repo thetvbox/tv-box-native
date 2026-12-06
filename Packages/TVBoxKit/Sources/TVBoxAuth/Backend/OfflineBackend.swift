@@ -52,9 +52,8 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         return username != AuthConstants.offlineTakenUsername
     }
 
-    public func createAccount(username: String, inviteCode: String) async throws {
+    public func createAccount(username: String) async throws {
         try await faults.failIfAsked()
-        guard inviteCode == AuthConstants.offlineInviteCode else { throw AuthBackendError.invalidInvite }
         resolution = .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
     }
 

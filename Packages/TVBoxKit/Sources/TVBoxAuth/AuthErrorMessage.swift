@@ -25,7 +25,7 @@ nonisolated enum AuthErrorMessage {
         case .overEmailSendRateLimit, .overRequestRateLimit:
             String(localized: "Too many tries. Wait a minute, then try again.", bundle: .module)
         case .signupDisabled, .otpDisabled, .emailProviderDisabled:
-            String(localized: "There's no TV Box sign-in for that email yet. Ask the group for an invite.", bundle: .module)
+            String(localized: "Email sign-in isn't available right now. Try Sign in with Apple.", bundle: .module)
         case .validationFailed:
             String(localized: "Check the email address and try again.", bundle: .module)
         case .userBanned:

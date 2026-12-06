@@ -2,15 +2,10 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// A form for the username, checked as you type, and the invite code, with Create in the toolbar.
+/// A form for the username, checked as you type, with Create in the toolbar.
 struct CreateAccountView: View {
     @Bindable var model: AccountSetupModel
-    @FocusState private var field: Field?
-
-    private enum Field {
-        case username
-        case invite
-    }
+    @FocusState private var focused: Bool
 
     var body: some View {
         Form {
@@ -19,28 +14,21 @@ struct CreateAccountView: View {
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .focused($field, equals: .username)
-                    .onSubmit { field = .invite }
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .onSubmit { create() }
                     .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameField)
                     .task(id: model.username) { await model.checkAvailability() }
             } header: {
                 SectionTitle("Username")
             } footer: {
-                UsernameAvailabilityLabel(availability: model.availability)
-            }
-            Section {
-                TextField("Invite code", text: $model.inviteCode)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($field, equals: .invite)
-                    .onSubmit { create() }
-                    .accessibilityIdentifier(AccessibilityID.AccountSetup.inviteField)
-            } header: {
-                SectionTitle("Invite Code")
-            } footer: {
-                FormFooter(text: "TV Box is invite-only for now. Ask a member for a code.", error: model.errorMessage)
+                VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+                    UsernameAvailabilityLabel(availability: model.availability)
+                    if let error = model.errorMessage {
+                        ErrorText(message: error, alignment: .leading)
+                            .accessibilityIdentifier(AccessibilityID.Form.error)
+                    }
+                }
             }
         }
         .toolbar {
@@ -61,7 +49,7 @@ struct CreateAccountView: View {
             default: nil
             }
         }
-        .onAppear { field = .username }
+        .onAppear { focused = true }
     }
 
     private func create() {

@@ -25,10 +25,8 @@ final class AccountSetupUITests: XCTestCase {
         app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(newUsername)
         XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.buttons[AccessibilityID.AccountSetup.createSubmit].isEnabled)
-        app.textFields[AccessibilityID.AccountSetup.inviteField].tapAndType(UILaunch.inviteCode)
-
-        app.buttons[AccessibilityID.AccountSetup.createSubmit].tap()
+        // An available username is all a new account needs.
+        app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
         XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
     }
 
