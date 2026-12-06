@@ -31,6 +31,19 @@ final class AccountSetupUITests: XCTestCase {
     }
 
     @MainActor
+    func testACreateThatFailsSaysWhyAndCanBeTriedAgain() {
+        app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount, extraArguments: [UILaunch.failArgument, "createAccount(username:)"])
+        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
+        app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(newUsername)
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
+
+        app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testATakenUsernameCannotBeCreated() {
         app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(takenUsername)
