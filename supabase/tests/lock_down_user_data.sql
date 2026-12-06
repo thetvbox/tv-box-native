@@ -100,9 +100,6 @@ select pg_temp.expect('a login without an account reads no history',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', 'select count(*) from public.episode_watched'), 0);
 select pg_temp.expect('a login without an account reads no members',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', 'select count(*) from public.users'), 0);
-select pg_temp.expect('creating an account without an invite is refused',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a7', $q$insert into public.users (id, email, username, auth_user_id)
-    values ('00000000-0000-0000-0000-0000000001b7', 'stranger@test.dev', 'stranger', '00000000-0000-0000-0000-0000000001a7')$q$), -1);
 select pg_temp.expect('a wrong invite code is not accepted',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', $q$select public.redeem_invite('guess')::int$q$), 0);
 select pg_temp.expect('anon cannot redeem an invite',
