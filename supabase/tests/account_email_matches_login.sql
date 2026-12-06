@@ -2,7 +2,6 @@ begin;
 
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000003a1', 'authenticated', 'authenticated', 'Gil@Test.dev', now());
-insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000003a1');
 
 create or replace function pg_temp.insert_as(address text) returns int language plpgsql as $$
 declare n int;

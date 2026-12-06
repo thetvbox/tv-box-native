@@ -30,7 +30,12 @@ begin
   if exists (select 1 from pg_trigger where tgname = 'trg_require_invite_for_new_account') then
     raise exception 'FAIL new accounts still need an invite';
   end if;
-  raise notice 'PASS new accounts need no invite';
+  if exists (select 1 from pg_proc where proname in ('redeem_invite', 'has_redeemed_invite', 'require_invite_for_new_account'))
+    or to_regclass('public.invite_redemptions') is not null or to_regclass('public.invite_attempts') is not null
+    or exists (select 1 from vault.secrets where name = 'invite_code') then
+    raise exception 'FAIL something the invite code used is still there';
+  end if;
+  raise notice 'PASS new accounts need no invite, and nothing of the invite code is left';
 end $$;
 
 rollback;

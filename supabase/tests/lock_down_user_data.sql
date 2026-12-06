@@ -36,9 +36,6 @@ insert into public.show_lists (id, user_id, name) values
 insert into public.notifications (user_id, actor_id, actor_username, type) values
   ('00000000-0000-0000-0000-0000000001b2', '00000000-0000-0000-0000-0000000001b1', 'ada', 'follow');
 
-delete from vault.secrets where name = 'invite_code';
-select vault.create_secret('let-me-in-2026', 'invite_code');
-
 create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
 declare n int;
 begin
@@ -100,40 +97,16 @@ select pg_temp.expect('a login without an account reads no history',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', 'select count(*) from public.episode_watched'), 0);
 select pg_temp.expect('a login without an account reads no members',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', 'select count(*) from public.users'), 0);
-select pg_temp.expect('a wrong invite code is not accepted',
-  pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', $q$select public.redeem_invite('guess')::int$q$), 0);
-select pg_temp.expect('anon cannot redeem an invite',
-  pg_temp.count_as(null, $q$select public.redeem_invite('let-me-in-2026')::int$q$), -1);
-select pg_temp.expect('the right invite code is accepted',
-  pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', $q$select public.redeem_invite(' let-me-in-2026 ')::int$q$), 1);
-select pg_temp.expect('an invited login cannot create an account for another login',
+select pg_temp.expect('a login cannot create an account for another login',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a7', $q$insert into public.users (id, email, username, auth_user_id)
     values ('00000000-0000-0000-0000-0000000001b7', 'stranger@test.dev', 'stranger', '00000000-0000-0000-0000-0000000001a6')$q$), -1);
-select pg_temp.expect('an invited login creates its own account',
+select pg_temp.expect('a login creates its own account',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a7', $q$insert into public.users (id, email, username, auth_user_id)
     values ('00000000-0000-0000-0000-0000000001b7', 'stranger@test.dev', 'stranger', '00000000-0000-0000-0000-0000000001a7')$q$), 1);
 select pg_temp.expect('the new account is linked to its login',
   (select count(*)::int from public.user_auth_links where auth_user_id = '00000000-0000-0000-0000-0000000001a7' and user_id = '00000000-0000-0000-0000-0000000001b7'), 1);
 select pg_temp.expect('the new member now reads the group',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a7', $q$select count(*) from public.episode_watched where user_id = '00000000-0000-0000-0000-0000000001b2'$q$), 1);
-
-do $$
-declare
-  refused boolean := false;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000001a9","role":"authenticated"}', true);
-  set local role authenticated;
-  for i in 1..5 loop
-    perform public.redeem_invite('wrong');
-  end loop;
-  begin
-    perform public.redeem_invite('let-me-in-2026');
-  exception when raise_exception then refused := true;
-  end;
-  reset role;
-  if not refused then raise exception 'FAIL a sixth invite attempt within the hour was allowed'; end if;
-  raise notice 'PASS invite attempts are limited';
-end $$;
 
 select pg_temp.expect('a member reads another member''s history',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.episode_watched where user_id = '00000000-0000-0000-0000-0000000001b2'$q$), 1);

@@ -136,7 +136,6 @@ end $$;
 
 reset role;
 
-insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a4');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 set local role authenticated;
 insert into public.users (id, email, username, auth_user_id)
@@ -214,7 +213,6 @@ begin
 end $$;
 reset role;
 
-insert into public.invite_redemptions (auth_user_id) values ('00000000-0000-0000-0000-0000000000a7');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}', true);
 set local role authenticated;
 do $$
