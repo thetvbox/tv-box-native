@@ -6,8 +6,10 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 
 ## Before you start
 
-- **Build:** in TestFlight, make sure the newest build (the one without invite codes) shows as ready, not processing.
+- **Build:** the one uploaded **Dec 6 at 11:06 AM**. In TestFlight, check it shows as ready, not processing. Earlier builds still ask for an invite code that no longer exists, so don't submit those.
+- **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should ask only for a username, then your name and birthday, with no invite code. That's exactly what Apple's reviewer will do.
 - **Screenshots:** unzip `TV Box App Store Screenshots.zip`.
+- **Your phone number**, for App Review's contact details.
 
 ## 1. iOS App › 1.0 Prepare for Submission
 
@@ -78,7 +80,7 @@ https://thetvbox.github.io/
 
 ### Build
 
-Click **Add Build** (or the + next to Build) and choose the newest one, the build without invite codes. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
+Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 6 at 11:06 AM**. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
 
 ### App Review Information
 
@@ -238,7 +240,7 @@ Review usually takes a day or two. You'll get an email when it's approved; with 
 
 Read the message in **App Review** in the sidebar, then send it to Claude. The usual reasons and their fixes:
 
-- **Couldn't sign in:** check Sign in with Apple and email sign-in still work on the newest build, then reply with the steps from the notes.
+- **Couldn't sign in:** check Sign in with Apple and email sign-in still work on the Dec 6 build, then reply with the steps from the notes.
 - **Guideline 1.2 (user content):** point them to the safeguards paragraph in the notes.
 - **Metadata:** a keyword or screenshot they didn't like; change it and resubmit.
 
