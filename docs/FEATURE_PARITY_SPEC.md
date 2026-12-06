@@ -13,7 +13,7 @@
 
 ## 1. App Overview / Purpose
 
-TV Box is a **personal, invite-only TV-show tracking app for a small friend group** — not a public consumer product. A signed-in user can:
+TV Box is a **personal TV-show tracking app for a group of friends** — not a public consumer product. A signed-in user can:
 
 - Search TV shows (TMDB-backed) and track watch progress episode-by-episode and season-by-season.
 - Rate shows and individual seasons (half-star granularity, 0.5–5.0).
