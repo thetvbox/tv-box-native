@@ -19,6 +19,10 @@ extension ScreenTourUITests {
         captureForStore(app, "1-home")
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        // Once the page has moved to the next episode, back to the top, so the shot leads with the show's artwork.
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Opens on the next episode")], timeout: UITimeout.stillness)
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nowWatching], up: false)
+        app.swipeDown(velocity: .fast)
         captureForStore(app, "2-show")
         back(app)
         app.openSearch()
