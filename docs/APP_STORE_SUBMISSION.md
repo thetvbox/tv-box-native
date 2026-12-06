@@ -6,8 +6,7 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 
 ## Before you start
 
-- **Build:** in TestFlight, make sure the build uploaded **Dec 5 at 8:59 PM** shows as ready, not processing.
-- **Invite code:** find the code your friends use to join. It's in Supabase › Project Settings › Vault, under `invite_code`. Apple's reviewer needs it to create an account; without it the app is rejected.
+- **Build:** in TestFlight, make sure the newest build (the one without invite codes) shows as ready, not processing.
 - **Screenshots:** unzip `TV Box App Store Screenshots.zip`.
 
 ## 1. iOS App › 1.0 Prepare for Submission
@@ -79,7 +78,7 @@ https://thetvbox.github.io/
 
 ### Build
 
-Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 5 at 8:59 PM**. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
+Click **Add Build** (or the + next to Build) and choose the newest one, the build without invite codes. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
 
 ### App Review Information
 
@@ -89,12 +88,12 @@ Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 5
   - Last name: `Ravipati`
   - Phone number: **[your phone number, with +1]**
   - Email: `ravipatitarunkumar@gmail.com`
-- **Notes:** paste this, with your invite code in place of [INVITE CODE]:
+- **Notes:** paste this:
 
 ```
-TV Box is a show tracker shared by a group of friends. New accounts need an invite code: [INVITE CODE]
+TV Box is a show tracker for watching TV with friends. Anyone can create an account; no demo account or code is needed.
 
-To sign in: tap Sign in with Apple (or Continue with Email with any address you can read, then enter the code that arrives). Tap Create an Account, pick a username, enter a birthday (18 or older), and enter the invite code above.
+To sign in: tap Sign in with Apple (or Continue with Email with any address you can read, then enter the code that arrives). Tap Create an Account, pick a username, then enter your name and a birthday (18 or older).
 
 Safeguards for user-generated content (Guideline 1.2):
 - The Terms of Use (https://thetvbox.github.io/terms) have zero tolerance for objectionable content and abusive members. They're agreed to on the sign-in screen and are always in Settings › Terms of Use.
@@ -239,7 +238,7 @@ Review usually takes a day or two. You'll get an email when it's approved; with 
 
 Read the message in **App Review** in the sidebar, then send it to Claude. The usual reasons and their fixes:
 
-- **Couldn't sign in:** the invite code is missing or wrong in the review notes.
+- **Couldn't sign in:** check Sign in with Apple and email sign-in still work on the newest build, then reply with the steps from the notes.
 - **Guideline 1.2 (user content):** point them to the safeguards paragraph in the notes.
 - **Metadata:** a keyword or screenshot they didn't like; change it and resubmit.
 
