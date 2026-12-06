@@ -328,7 +328,8 @@ backend() {
     mkdir -p "$BUILD_DIR"
     # The Edge Runtime boots while the SQL tests run, then the run waits only until it answers.
     supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
-    trap 'kill $! 2>/dev/null' EXIT
+    # The local stack stops when the tests end, so its containers don't slow the UI tests that run next.
+    trap 'kill $! 2>/dev/null; supabase stop >/dev/null 2>&1' EXIT
     for sql in supabase/tests/*.sql; do
         psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$sql"
     done
