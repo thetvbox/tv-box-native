@@ -46,6 +46,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
         app.tapWhenSettled(AccessibilityID.AccountSetup.create)
         app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType("new_user")
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
 
