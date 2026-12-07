@@ -13,6 +13,8 @@ enum ShowID {
 /// The system's own controls, found by the words iOS gives them.
 enum UITestLabel {
     static let overflowMenu = "More"
+    /// The area around a popover that closes it, as iOS names it.
+    static let popoverDismiss = "PopoverDismissRegion"
 }
 
 /// The links in the sign-in screen's agreement, found by their words since links inside text can't carry identifiers.

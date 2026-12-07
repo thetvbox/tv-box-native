@@ -31,7 +31,7 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testEachStepSaysItIsWorkingWhileItWaits() {
-        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(username:)"]
+        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(_:)"]
         app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: calls.flatMap { [UILaunch.slowArgument, $0] })
         let working = app.activityIndicators.firstMatch
 
@@ -44,13 +44,12 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
-        app.tapWhenSettled(AccessibilityID.AccountSetup.create)
-        app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType("new_user")
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
+        app.fillInNewAccount(username: "new_user")
         app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
 
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
+        app.waitForHome()
     }
 
     @MainActor
@@ -92,7 +91,10 @@ final class SignInUITests: XCTestCase {
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
+        let note = app.descendants(matching: .any)[AccessibilityID.AccountSetup.signedInAs]
+        app.scroll(to: note)
+        XCTAssertTrue(note.label.contains(validEmail))
     }
 
     @MainActor
@@ -115,6 +117,6 @@ final class SignInUITests: XCTestCase {
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
         app.textFields[AccessibilityID.Form.codeField].tapAndType("123 456")
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
     }
 }

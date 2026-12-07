@@ -31,7 +31,9 @@ struct UnconfiguredAuthBackendTests {
 
     @Test func everyAccountActionIsRejected() async {
         await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.isUsernameAvailable("abc") }
-        await #expect(throws: AuthBackendError.notConfigured) { try await backend.createAccount(username: "abc") }
+        let account = NewAccount(username: "abc", firstName: "A", lastName: "B", displayName: nil, birthday: .now)
+        await #expect(throws: AuthBackendError.notConfigured) { try await backend.createAccount(account) }
+        #expect(await backend.signedInLogin() == nil)
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.sendLinkCode(email: "a@b.co") }
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.linkExistingAccount(email: "a@b.co", code: "1") }
         let registration = PasskeyRegistration(credentialID: Data(), clientDataJSON: Data(), attestationObject: Data())

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import TVBoxAuth
 import TVBoxCore
+import TVBoxOnboarding
 import TVBoxTestSupport
 
 @MainActor
@@ -10,12 +11,32 @@ struct AccountSetupModelTests {
         var calls = 0
     }
 
+    private static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private static let secondsPerYear: TimeInterval = 31_557_600
+    private static let adultAge: TimeInterval = 30
+    private static let childAge: TimeInterval = 12
+
     private func makeModel(
         backend: FakeAuthBackend = FakeAuthBackend(),
         counter: CompletionCounter = CompletionCounter(),
         debounce: Duration = .zero
     ) -> AccountSetupModel {
-        AccountSetupModel(backend: backend, debounce: debounce) { counter.calls += 1 }
+        AccountSetupModel(backend: backend, debounce: debounce, now: Self.now) { counter.calls += 1 }
+    }
+
+    /// A model with every answer given and the username checked, ready to create.
+    private func readyModel(
+        backend: FakeAuthBackend,
+        counter: CompletionCounter = CompletionCounter(),
+        age: TimeInterval = adultAge
+    ) async -> AccountSetupModel {
+        let model = makeModel(backend: backend, counter: counter)
+        model.username = "tarun"
+        model.firstName = " Tarun "
+        model.lastName = "Ravipati"
+        model.pickBirthday(Date.now.addingTimeInterval(-age * Self.secondsPerYear))
+        await model.checkAvailability()
+        return model
     }
 
     @Test func emptyUsernameIsIdle() async {
@@ -61,28 +82,90 @@ struct AccountSetupModelTests {
         #expect(model.errorMessage == "boom")
     }
 
-    @Test func createAccountSucceedsOnlyWhenAvailable() async {
+    @Test func createAccountWaitsForEveryRequiredAnswer() async {
+        let backend = FakeAuthBackend()
+        let model = makeModel(backend: backend)
+        model.username = "tarun"
+        await model.checkAvailability()
+        model.firstName = "Tarun"
+        model.lastName = "Ravipati"
+        #expect(!model.canCreate, "a birthday is still needed")
+
+        await model.createAccount()
+
+        #expect(backend.createdAccounts.isEmpty)
+        model.pickBirthday(Self.now.addingTimeInterval(-Self.adultAge * Self.secondsPerYear))
+        #expect(model.canCreate)
+        model.lastName = "  "
+        #expect(!model.canCreate)
+    }
+
+    @Test func createAccountSendsTheTrimmedAnswersAndCompletes() async {
         let backend = FakeAuthBackend()
         let counter = CompletionCounter()
-        let model = makeModel(backend: backend, counter: counter)
+        let model = await readyModel(backend: backend, counter: counter)
+        model.displayName = "  "
 
-        model.username = "tarun"
         await model.createAccount()
-        #expect(backend.createdUsernames.isEmpty, "createAccount must not run before availability is confirmed")
 
-        await model.checkAvailability()
-        await model.createAccount()
-        #expect(backend.createdUsernames == ["tarun"])
+        #expect(backend.createdAccounts.map(\.username) == ["tarun"])
+        #expect(backend.createdAccounts.first?.firstName == "Tarun")
+        #expect(backend.createdAccounts.first?.displayName == nil)
         #expect(counter.calls == 1)
+    }
+
+    @Test func aDisplayNameIsKept() async {
+        let backend = FakeAuthBackend()
+        let model = await readyModel(backend: backend)
+        model.displayName = " T "
+
+        await model.createAccount()
+
+        #expect(backend.createdAccounts.first?.displayName == "T")
+    }
+
+    @Test func someoneUnderTheMinimumAgeIsTurnedAwayBeforeAnythingIsCreated() async {
+        let backend = FakeAuthBackend()
+        let counter = CompletionCounter()
+        let model = await readyModel(backend: backend, counter: counter, age: Self.childAge)
+
+        await model.createAccount()
+
+        #expect(backend.createdAccounts.isEmpty)
+        #expect(model.errorMessage == OnboardingError.underMinimumAge.errorDescription)
+        #expect(counter.calls == 0)
+    }
+
+    @Test func theSignInFillsInANameAppleShared() async {
+        let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: nil, firstName: "Ada", lastName: "Lovelace")
+        let model = makeModel(backend: backend)
+        model.lastName = "Byron"
+
+        await model.loadLogin()
+
+        #expect(model.login?.email == nil)
+        #expect(model.firstName == "Ada")
+        #expect(model.lastName == "Byron", "a name already typed stays")
+    }
+
+    @Test func anEmailSignInLeavesTheNameToBeTyped() async {
+        let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: "nia@example.com")
+        let model = makeModel(backend: backend)
+
+        await model.loadLogin()
+
+        #expect(model.login?.email == "nia@example.com")
+        #expect(model.firstName.isEmpty)
+        #expect(model.lastName.isEmpty)
     }
 
     @Test func usernameTakenRaceMarksTakenAndDoesNotComplete() async {
         let backend = FakeAuthBackend()
         backend.createAccountError = AuthBackendError.usernameTaken
         let counter = CompletionCounter()
-        let model = makeModel(backend: backend, counter: counter)
-        model.username = "tarun"
-        await model.checkAvailability()
+        let model = await readyModel(backend: backend, counter: counter)
 
         await model.createAccount()
 
@@ -94,9 +177,7 @@ struct AccountSetupModelTests {
         let backend = FakeAuthBackend()
         backend.createAccountError = AuthBackendError.emailAlreadyRegistered
         let counter = CompletionCounter()
-        let model = makeModel(backend: backend, counter: counter)
-        model.username = "tarun"
-        await model.checkAvailability()
+        let model = await readyModel(backend: backend, counter: counter)
 
         await model.createAccount()
 

@@ -18,6 +18,12 @@ struct SupabaseAccountBackendTests {
         return (SupabaseAccountBackend(client: client, linkClient: server.makeClient()), server)
     }
 
+    private nonisolated static let birthday = Date(timeIntervalSince1970: 631_195_200)
+
+    private func newAccount(username: String = "ada", displayName: String? = nil) -> NewAccount {
+        NewAccount(username: username, firstName: "Ada", lastName: "Lovelace", displayName: displayName, birthday: Self.birthday)
+    }
+
     private nonisolated static func violation(of constraint: String) -> StubResponse {
         .json(String(format: uniqueViolation, constraint), status: 409)
     }
@@ -35,47 +41,66 @@ struct SupabaseAccountBackendTests {
 
     @Test func anInvalidUsernameIsRejectedBeforeAnyRequest() async throws {
         let (backend, server) = try await signedInBackend { _ in .empty(status: 500) }
-        await #expect(throws: AuthBackendError.invalidUsername) { try await backend.createAccount(username: "a!") }
+        await #expect(throws: AuthBackendError.invalidUsername) { try await backend.createAccount(newAccount(username: "a!")) }
         #expect(server.requests(forPath: "/rest/v1/users").isEmpty)
     }
 
-    @Test func creatingAnAccountInsertsTheUserRow() async throws {
-        let (backend, server) = try await signedInBackend(metadata: names) { _ in .empty(status: 201) }
-        try await backend.createAccount(username: "ada")
+    @Test func creatingAnAccountInsertsTheUserRowThenSavesTheBirthdayAndCompletesTheProfile() async throws {
+        let (backend, server) = try await signedInBackend { request in
+            request.path == "/rest/v1/users" && request.method == "PATCH" ? .json(#"[{"id":"\#(UUID())"}]"#) : .empty(status: 201)
+        }
+        try await backend.createAccount(newAccount(displayName: "Ada L"))
 
         let insert = try #require(server.requests(forPath: "/rest/v1/users").first)
         #expect(insert.body.contains(#""email":"ada@example.com""#))
         #expect(insert.body.contains(#""username":"ada""#))
         #expect(insert.body.contains(#""full_name":"Ada Lovelace""#))
+        #expect(insert.body.contains(#""preferred_name":"Ada L""#))
         #expect(insert.body.contains(#""auth_user_id""#))
+        #expect(server.requests(forPath: "/rest/v1/user_private_profile").first?.body.contains("1990-01-01") == true)
+        #expect(server.requests(forPath: "/rest/v1/users").last?.body.contains("profile_completed_at") == true)
     }
 
-    @Test func anAccountWithoutNamesOmitsTheFullName() async throws {
-        let (backend, server) = try await signedInBackend { _ in .empty(status: 201) }
-        try await backend.createAccount(username: "ada")
-        #expect(server.requests(forPath: "/rest/v1/users").first?.body.contains("full_name") == false)
+    @Test func anAccountWhoseBirthdayFailsToSaveIsStillCreatedAndLeftIncomplete() async throws {
+        let (backend, server) = try await signedInBackend { request in
+            request.path == "/rest/v1/user_private_profile" ? .json(#"{"message":"down"}"#, status: 500) : .empty(status: 201)
+        }
+        try await backend.createAccount(newAccount())
+
+        #expect(server.requests(forPath: "/rest/v1/users").count == 1, "the profile is not marked complete")
+    }
+
+    @Test func theSignedInLoginCarriesItsEmailAndAppleName() async throws {
+        let (backend, _) = try await signedInBackend(email: "Ada@Example.com", metadata: names) { _ in .empty(status: 201) }
+        #expect(await backend.signedInLogin() == SignedInLogin(email: "ada@example.com", firstName: "Ada", lastName: "Lovelace"))
+    }
+
+    @Test func noSessionHasNoSignedInLogin() async throws {
+        let signedOut = StubServer { _ in .empty(status: 401) }
+        let backend = SupabaseAccountBackend(client: signedOut.makeClient(), linkClient: signedOut.makeClient())
+        #expect(await backend.signedInLogin() == nil)
     }
 
     @Test func aSessionWithoutAnEmailCannotCreateAnAccount() async throws {
         let (backend, _) = try await signedInBackend(email: nil) { _ in .empty(status: 201) }
-        await #expect(throws: AuthBackendError.missingEmail) { try await backend.createAccount(username: "ada") }
+        await #expect(throws: AuthBackendError.missingEmail) { try await backend.createAccount(newAccount()) }
     }
 
     @Test func aTakenUsernameFailsCreation() async throws {
         let (backend, _) = try await signedInBackend { _ in Self.violation(of: "users_username_key") }
-        await #expect(throws: AuthBackendError.usernameTaken) { try await backend.createAccount(username: "ada") }
+        await #expect(throws: AuthBackendError.usernameTaken) { try await backend.createAccount(newAccount()) }
     }
 
     @Test func anExistingEmailFailsCreation() async throws {
         let (backend, _) = try await signedInBackend { _ in Self.violation(of: "users_email_key") }
         await #expect(throws: AuthBackendError.emailAlreadyRegistered) {
-            try await backend.createAccount(username: "ada")
+            try await backend.createAccount(newAccount())
         }
     }
 
     @Test func otherInsertFailuresAreThrown() async throws {
         let (backend, _) = try await signedInBackend { _ in .json(#"{"message":"down"}"#, status: 500) }
-        await #expect(throws: (any Error).self) { try await backend.createAccount(username: "ada") }
+        await #expect(throws: (any Error).self) { try await backend.createAccount(newAccount()) }
     }
 
     @Test func aLinkCodeIsSentWithoutCreatingAUser() async throws {

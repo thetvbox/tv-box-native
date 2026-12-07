@@ -49,13 +49,12 @@ final class ScreenTourUITests: XCTestCase {
     @MainActor
     func testSettingUpTheAccount() {
         let app = launch(UILaunch.Scenario.needsAccount)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears())
-        capture(app, "05-account-choice")
-        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears())
-        capture(app, "06-create-account")
-        back(app)
-        app.buttons[AccessibilityID.AccountSetup.link].tapWhenReady()
+        capture(app, "05-create-account")
+        app.fillInNewAccount(username: "ada")
+        capture(app, "06-create-account-filled")
+        app.scroll(to: app.buttons[AccessibilityID.AccountSetup.link])
+        app.buttons[AccessibilityID.AccountSetup.link].tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears())
         capture(app, "07-link-account")
 

@@ -7,7 +7,7 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 ## Before you start
 
 - **Build:** the one uploaded **Dec 6 at 11:06 AM**. In TestFlight, check it shows as ready, not processing. Earlier builds still ask for an invite code that no longer exists, so don't submit those.
-- **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should ask only for a username, then your name and birthday, with no invite code. That's exactly what Apple's reviewer will do.
+- **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should show one Create Your Account screen with a username, your name, and your birthday, and no invite code. That's exactly what Apple's reviewer will do.
 - **Screenshots:** unzip `TV Box App Store Screenshots.zip`.
 - **Your phone number**, for App Review's contact details.
 
@@ -95,7 +95,7 @@ Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 6
 ```
 TV Box is a show tracker for watching TV with friends. Anyone can create an account; no demo account or code is needed.
 
-To sign in: tap Sign in with Apple (or Continue with Email with any address you can read, then enter the code that arrives). Tap Create an Account, pick a username, then enter your name and a birthday (18 or older).
+To sign in: tap Continue with Apple (or Continue with Email with any address you can read, then enter the code that arrives). A new account is one screen: a username, your name, and a birthday (18 or older), then Create.
 
 Safeguards for user-generated content (Guideline 1.2):
 - The Terms of Use (https://thetvbox.github.io/terms) have zero tolerance for objectionable content and abusive members. They're agreed to on the sign-in screen and are always in Settings › Terms of Use.

@@ -3,9 +3,6 @@ import TVBoxDesignSystem
 
 /// The app icon rising in over the title and tagline, the way Apple's own welcome screens open.
 struct AuthHero: View {
-    var title: LocalizedStringKey = "TV Box"
-    var tagline: LocalizedStringKey = "Track what you're watching, together."
-    var titleIdentifier = ""
     @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,13 +13,12 @@ struct AuthHero: View {
                 .scaleEffect(appeared ? 1 : AuthViewConstants.entranceScale)
 
             VStack(spacing: Metrics.spacingTiny) {
-                Text(title)
+                Text(verbatim: "TV Box")
                     .font(.largeTitle.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(titleIdentifier)
-                Text(tagline)
+                Text("Track what you're watching, together.")
                     .font(.title3)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

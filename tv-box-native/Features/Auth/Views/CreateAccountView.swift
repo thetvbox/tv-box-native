@@ -1,47 +1,35 @@
 import SwiftUI
 import TVBoxAuth
+import TVBoxCore
 import TVBoxDesignSystem
+import TVBoxOnboarding
 
-/// A form for the username, checked as you type, with Create in the toolbar.
+/// The one screen a new sign-in gets: a username, a name, and a birthday together, Create in the toolbar and Cancel back out.
 struct CreateAccountView: View {
     @Bindable var model: AccountSetupModel
-    @FocusState private var focused: Bool
+    let onLinkExisting: () -> Void
+    let onCancel: () -> Void
+    @FocusState private var field: Field?
+
+    private enum Field {
+        case username, first, last, display
+    }
 
     var body: some View {
         Form {
-            Section {
-                TextField("Username", text: $model.username)
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($focused)
-                    .onSubmit { create() }
-                    .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameField)
-                    .task(id: model.username) { await model.checkAvailability() }
-            } header: {
-                SectionTitle("Username")
-            } footer: {
-                VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-                    UsernameAvailabilityLabel(availability: model.availability)
-                    if let error = model.errorMessage {
-                        ErrorText(message: error, alignment: .leading)
-                            .accessibilityIdentifier(AccessibilityID.Form.error)
-                    }
+            usernameSection
+            nameSection
+            birthdaySection
+            if let error = model.errorMessage {
+                Section {
+                    ErrorText(message: error, alignment: .leading)
+                        .accessibilityIdentifier(AccessibilityID.Form.error)
                 }
             }
+            existingAccountSection
         }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                if model.isBusy {
-                    ProgressView()
-                } else {
-                    Button("Create", action: create)
-                        .disabled(!model.canCreate)
-                        .accessibilityIdentifier(AccessibilityID.AccountSetup.createSubmit)
-                }
-            }
-        }
+        .navigationTitle("Create Your Account")
+        .toolbar { toolbar }
         .sensoryFeedback(trigger: model.availability) { _, new in
             switch new {
             case .available: .success
@@ -49,18 +37,122 @@ struct CreateAccountView: View {
             default: nil
             }
         }
-        .onAppear { focused = true }
+        // Here, not on the field: a form drops rows scrolled out of view, which would cancel a check halfway.
+        .task(id: model.username) { await model.checkAvailability() }
+        .task { await model.loadLogin() }
+        .onAppear { field = .username }
+    }
+
+    private var usernameSection: some View {
+        Section {
+            TextField("Username", text: $model.username)
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.next)
+                .focused($field, equals: .username)
+                .onSubmit { field = .first }
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.usernameField)
+        } header: {
+            SectionTitle("Username")
+        } footer: {
+            UsernameAvailabilityLabel(availability: model.availability)
+        }
+    }
+
+    private var nameSection: some View {
+        Section {
+            nameField("First Name", text: $model.firstName, contentType: .givenName, focus: .first, next: .last)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.firstName)
+            nameField("Last Name", text: $model.lastName, contentType: .familyName, focus: .last, next: .display)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.lastName)
+            nameField("Display Name", text: $model.displayName, contentType: .nickname, focus: .display, next: nil)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.displayName)
+        } header: {
+            SectionTitle("Name")
+        } footer: {
+            Text("A display name is optional. It shows on your profile instead of your first name.")
+        }
+    }
+
+    private var birthdaySection: some View {
+        Section {
+            // The compact picker, as in Contacts: a wheel in a scrolling form turns when people mean to scroll past it.
+            DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
+        } footer: {
+            Text("Pick your birthday. It confirms you're \(AgePolicy.minimumAge) or older and stays private.")
+        }
+    }
+
+    /// For someone who already uses TV Box under another email or Apple ID: connect this sign-in to that account instead.
+    private var existingAccountSection: some View {
+        Section {
+            Button("I Already Have an Account", action: onLinkExisting)
+                .disabled(model.isBusy)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.link)
+        } footer: {
+            Text(signedInNote)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.signedInAs)
+        }
+    }
+
+    /// Which sign-in this is, the way Apple's own account screens say so, with a relay address shown as it is.
+    private var signedInNote: LocalizedStringKey {
+        guard let email = model.login?.email else {
+            return "You're signed in with Apple. If you already use TV Box another way, connect this sign-in to that account."
+        }
+        return "You're signed in as \(email). If you already use TV Box with another email, connect this sign-in to that account."
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel", role: .cancel, action: onCancel)
+                .disabled(model.isBusy)
+                .accessibilityIdentifier(AccessibilityID.AccountSetup.cancel)
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            if model.isBusy {
+                ProgressView()
+            } else {
+                Button("Create", role: .confirm, action: create)
+                    .disabled(!model.canCreate)
+                    .accessibilityIdentifier(AccessibilityID.AccountSetup.createSubmit)
+            }
+        }
+    }
+
+    private var birthdayBinding: Binding<Date> {
+        Binding(get: { model.birthday }, set: { model.pickBirthday($0) })
+    }
+
+    /// A name field cut off at its stored limit, moving on to the next field from the keyboard.
+    private func nameField(
+        _ title: LocalizedStringKey,
+        text: Binding<String>,
+        contentType: UITextContentType,
+        focus: Field,
+        next: Field?
+    ) -> some View {
+        let limit = focus == .display ? OnboardingConstants.maxDisplayNameLength : OnboardingConstants.maxNameLength
+        return TextField(title, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = String($0.prefix(limit)) }))
+            .textContentType(contentType)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(next == nil ? .done : .next)
+            .focused($field, equals: focus)
+            .onSubmit { field = next }
     }
 
     private func create() {
         guard model.canCreate else { return }
+        field = nil
         Task { await model.createAccount() }
     }
 }
 
 #Preview {
     NavigationStack {
-        CreateAccountView(model: AuthModel().makeAccountSetupModel())
-            .navigationTitle("Create Account")
+        CreateAccountView(model: AuthModel().makeAccountSetupModel(), onLinkExisting: {}, onCancel: {})
     }
 }

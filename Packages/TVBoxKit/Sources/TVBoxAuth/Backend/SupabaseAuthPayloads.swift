@@ -121,15 +121,18 @@ nonisolated struct DeleteAccountBody: Encodable {
 }
 
 nonisolated struct NewUserRow: Encodable {
+    let id: UUID
     let email: String
     let username: String
     let authUserID: UUID
-    let firstName: String?
-    let lastName: String?
-    let fullName: String?
+    let firstName: String
+    let lastName: String
+    let fullName: String
+    let preferredName: String?
 
     enum CodingKeys: String, CodingKey {
-        case email, username
+        case id, email, username
+        case preferredName = "preferred_name"
         case authUserID = "auth_user_id"
         case firstName = "first_name"
         case lastName = "last_name"

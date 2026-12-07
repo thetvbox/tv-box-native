@@ -1,8 +1,9 @@
 import Foundation
 import TVBoxCore
 
-nonisolated enum BirthdayRules {
-    static func isOldEnough(_ birthday: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
+/// Whether a birthday makes someone old enough for TV Box, and how it is stored.
+public nonisolated enum BirthdayRules {
+    public static func isOldEnough(_ birthday: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
         guard birthday <= now else { return false }
         return calendar.dateComponents([.year], from: birthday, to: now).year.map { $0 >= AgePolicy.minimumAge } == true
     }

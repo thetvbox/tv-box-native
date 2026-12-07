@@ -78,10 +78,22 @@ struct OfflineBackendTests {
         #expect(try await backend.isUsernameAvailable(AuthConstants.offlineTakenUsername) == false)
     }
 
-    @Test func creatingAnAccountLeadsToOnboarding() async throws {
+    @Test func creatingAnAccountGoesStraightIn() async throws {
         let backend = OfflineBackend(scenario: .needsAccount)
-        try await backend.createAccount(username: "new_user")
-        #expect(try await account(of: backend).profileCompletedAt == nil)
+        let newAccount = NewAccount(username: "new_user", firstName: "Nia", lastName: "Long", displayName: nil, birthday: .distantPast)
+        try await backend.createAccount(newAccount)
+        let created = try await account(of: backend)
+        #expect(created.firstName == "Nia")
+        #expect(created.profileCompletedAt != nil)
+    }
+
+    @Test func theSignedInLoginIsTheEmailACodeWentTo() async throws {
+        let backend = OfflineBackend(scenario: .signedOut)
+        #expect(await backend.signedInLogin() == nil)
+        try await backend.verifyEmailOTP(email: "nia@example.com", code: validCode)
+        #expect(await backend.signedInLogin() == SignedInLogin(email: "nia@example.com"))
+        try await backend.signInWithApple(idToken: "token", rawNonce: "nonce", fullName: nil)
+        #expect(await backend.signedInLogin() == SignedInLogin(email: nil))
     }
 
     @Test func linkingWithAValidCodeSignsIn() async throws {

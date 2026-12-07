@@ -1,17 +1,20 @@
 import Foundation
 import Supabase
 import TVBoxCore
+import TVBoxOnboarding
 
-/// Creates the `public.users` row for a new session, or links it to an existing account verified on a second session.
+/// Creates the account and profile for a new session, or links it to an existing account verified on a second session.
 public final class SupabaseAccountBackend: AccountBackend {
     private let client: SupabaseClient
     private let linkClient: SupabaseClient
     private let edgeFunctions: EdgeFunctionClient
+    private let profile: ProfileBackend
 
     public init(client: SupabaseClient, linkClient: SupabaseClient) {
         self.client = client
         self.linkClient = linkClient
         edgeFunctions = EdgeFunctionClient(client: client)
+        profile = SupabaseProfileBackend(client: client)
     }
 
     public func isUsernameAvailable(_ username: String) async throws -> Bool {
@@ -21,29 +24,45 @@ public final class SupabaseAccountBackend: AccountBackend {
             .value
     }
 
-    public func createAccount(username: String) async throws {
-        guard AuthConstants.isValidUsername(username) else { throw AuthBackendError.invalidUsername }
+    public func signedInLogin() async -> SignedInLogin? {
+        guard let user = try? await client.auth.session.user else { return nil }
+        return SignedInLogin(
+            email: user.email?.lowercased(),
+            firstName: user.userMetadata[SupabaseSchema.Column.firstName]?.stringValue,
+            lastName: user.userMetadata[SupabaseSchema.Column.lastName]?.stringValue
+        )
+    }
+
+    public func createAccount(_ account: NewAccount) async throws {
+        guard AuthConstants.isValidUsername(account.username) else { throw AuthBackendError.invalidUsername }
 
         let user = try await client.auth.session.user
         guard let email = user.email?.lowercased() else { throw AuthBackendError.missingEmail }
 
-        let firstName = user.userMetadata[SupabaseSchema.Column.firstName]?.stringValue
-        let lastName = user.userMetadata[SupabaseSchema.Column.lastName]?.stringValue
         let row = NewUserRow(
+            id: UUID(),
             email: email,
-            username: username,
+            username: account.username,
             authUserID: user.id,
-            firstName: firstName,
-            lastName: lastName,
-            fullName: [firstName, lastName].compactMap { $0 }.joined(separator: " ").nilIfEmpty
+            firstName: account.firstName,
+            lastName: account.lastName,
+            fullName: "\(account.firstName) \(account.lastName)",
+            preferredName: account.displayName
         )
-
         do {
             try await client.from(SupabaseSchema.Table.users).insert(row).execute()
         } catch let error as PostgrestError where error.code == SupabaseSchema.uniqueViolationCode {
             let emailClashed = error.message.contains(SupabaseSchema.Column.email)
             throw emailClashed ? AuthBackendError.emailAlreadyRegistered : AuthBackendError.usernameTaken
         }
+        // The account exists now; if the birthday doesn't save, signing in asks for it again rather than failing here.
+        try? await finishProfile(userID: row.id, birthday: account.birthday)
+    }
+
+    /// Saves the birthday, then marks the profile complete, so an incomplete one is never marked done.
+    private func finishProfile(userID: UUID, birthday: Date) async throws {
+        try await profile.saveBirthday(userID: userID, date: birthday)
+        try await profile.completeProfile(userID: userID)
     }
 
     public func sendLinkCode(email: String) async throws {
@@ -72,8 +91,4 @@ public final class SupabaseAccountBackend: AccountBackend {
             body: [SupabaseSchema.Column.secondaryAccessToken: secondary.accessToken]
         )
     }
-}
-
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

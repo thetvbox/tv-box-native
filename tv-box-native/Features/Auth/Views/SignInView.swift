@@ -71,7 +71,8 @@ struct SignInView: View {
     }
 
     private var signInWithAppleButton: some View {
-        SignInWithAppleButton(.signIn) { request in
+        // "Continue" because the same button signs in a member and starts a new account, as Apple suggests for one flow.
+        SignInWithAppleButton(.continue) { request in
             authModel.prepareAppleSignInRequest(request)
         } onCompletion: { result in
             Task { await authModel.handleAppleSignInResult(result.map(AppleCredential.init)) }

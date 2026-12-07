@@ -19,9 +19,13 @@ enum AccessibilityID {
     }
 
     enum AccountSetup {
-        static let choiceTitle = "account-setup.choice-title"
-        static let create = "account-setup.create"
         static let link = "account-setup.link"
+        static let cancel = "account-setup.cancel"
+        static let firstName = "account-setup.first-name"
+        static let lastName = "account-setup.last-name"
+        static let displayName = "account-setup.display-name"
+        static let birthdayPicker = "account-setup.birthday-picker"
+        static let signedInAs = "account-setup.signed-in-as"
         static let usernameField = "account-setup.username-field"
         static let usernameAvailable = "account-setup.username-available"
         static let usernameTaken = "account-setup.username-taken"
