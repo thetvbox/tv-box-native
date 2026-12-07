@@ -6,7 +6,7 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 
 ## Before you start
 
-- **Build:** the one uploaded **Dec 6 at 11:06 AM**. In TestFlight, check it shows as ready, not processing. Earlier builds still ask for an invite code that no longer exists, so don't submit those.
+- **Build:** the one uploaded **Dec 6 at 7:46 PM**. In TestFlight, check it shows as ready, not processing. Earlier builds have the old sign-up screens, so don't submit those.
 - **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should show one Create Your Account screen with a username, your name, and your birthday, and no invite code. That's exactly what Apple's reviewer will do.
 - **Screenshots:** unzip `TV Box App Store Screenshots.zip`.
 - **Your phone number**, for App Review's contact details.
@@ -80,7 +80,7 @@ https://thetvbox.github.io/
 
 ### Build
 
-Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 6 at 11:06 AM**. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
+Click **Add Build** (or the + next to Build) and choose the one uploaded **Dec 6 at 7:46 PM**. If it asks about encryption, the build already answers it (standard HTTPS only, so it's exempt).
 
 ### App Review Information
 
