@@ -88,16 +88,18 @@ struct AccountSetupModelTests {
         model.username = "tarun"
         await model.checkAvailability()
         model.firstName = "Tarun"
+        model.lastName = "  "
+        #expect(!model.canCreate, "a last name is still needed")
         model.lastName = "Ravipati"
-        #expect(!model.canCreate, "a birthday is still needed")
+        #expect(model.canCreate)
 
         await model.createAccount()
 
-        #expect(backend.createdAccounts.isEmpty)
+        #expect(backend.createdAccounts.isEmpty, "a birthday is still needed")
+        #expect(model.errorMessage != nil)
         model.pickBirthday(Self.now.addingTimeInterval(-Self.adultAge * Self.secondsPerYear))
-        #expect(model.canCreate)
-        model.lastName = "  "
-        #expect(!model.canCreate)
+        await model.createAccount()
+        #expect(backend.createdAccounts.count == 1)
     }
 
     @Test func createAccountSendsTheTrimmedAnswersAndCompletes() async {

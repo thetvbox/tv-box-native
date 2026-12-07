@@ -33,9 +33,9 @@ public final class AccountSetupModel {
         birthday = now.addingTimeInterval(-OnboardingConstants.defaultBirthdayOffset)
     }
 
-    /// Every required answer given and the username free.
+    /// The username free and a name given; a birthday not yet picked is pointed out on Create, since its row already shows a date.
     public var canCreate: Bool {
-        availability == .available && !trimmed(firstName).isEmpty && !trimmed(lastName).isEmpty && hasPickedBirthday && !isBusy
+        availability == .available && !trimmed(firstName).isEmpty && !trimmed(lastName).isEmpty && !isBusy
     }
 
     /// Learns which sign-in this is, filling in a name Apple shared when nothing's been typed yet.
@@ -75,6 +75,10 @@ public final class AccountSetupModel {
 
     public func createAccount() async {
         guard canCreate else { return }
+        guard hasPickedBirthday else {
+            errorMessage = String(localized: "Pick your birthday, so we can confirm you're old enough for TV Box.", bundle: .module)
+            return
+        }
         guard BirthdayRules.isOldEnough(birthday) else {
             errorMessage = OnboardingError.underMinimumAge.errorDescription
             return

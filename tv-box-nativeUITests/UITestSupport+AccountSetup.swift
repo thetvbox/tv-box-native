@@ -7,7 +7,10 @@ extension XCUIApplication {
         textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(username)
         XCTAssertTrue(staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
         textFields[AccessibilityID.AccountSetup.firstName].tapAndType("Ada")
-        textFields[AccessibilityID.AccountSetup.lastName].tapAndType("Lovelace")
+        // Return twice, through the optional display name, puts the keyboard away so it can't cover the birthday on a small phone.
+        textFields[AccessibilityID.AccountSetup.lastName].tapAndType("Lovelace\n")
+        typeText("\n")
+        XCTAssertTrue(keyboards.firstMatch.disappears(timeout: UITimeout.element))
         let birthday = datePickers[AccessibilityID.AccountSetup.birthdayPicker]
         scroll(to: birthday)
         birthday.tap()

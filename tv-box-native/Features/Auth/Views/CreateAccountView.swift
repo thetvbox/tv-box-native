@@ -81,7 +81,7 @@ struct CreateAccountView: View {
             DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
         } footer: {
-            Text("Pick your birthday. It confirms you're \(AgePolicy.minimumAge) or older and stays private.")
+            Text("Your birthday confirms you're \(AgePolicy.minimumAge) or older. It stays private.")
         }
     }
 
