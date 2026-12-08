@@ -173,9 +173,18 @@ struct GenreSection: View {
     }
 
     var body: some View {
-        if !model.genres.isEmpty {
+        if model.genresPhase != .loaded || !model.genres.isEmpty {
             Section {
-                chart
+                if model.genresPhase == .loaded {
+                    chart
+                } else {
+                    // The chart's own height, held while TMDB answers, so the shared shows below never jump.
+                    Palette.quietFill
+                        .frame(height: rowHeight * CompareViewConstants.placeholderGenreRows)
+                        .clipShape(.rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+                        .placeholderBreathing()
+                        .accessibilityLabel(Text("Loading genres"))
+                }
             } header: {
                 SectionTitle("Genres")
             }

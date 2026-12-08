@@ -37,7 +37,10 @@ struct ProfileView: View {
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
         .environment(\.peopleStack, stack)
-        .task { await model.load() }
+        .task {
+            await model.load()
+            await model.refreshIfStale()
+        }
         .fullScreenCover(item: $recap) { recap in
             RecapView(model: recap)
                 .navigationTransition(.zoom(sourceID: RecapViewConstants.transitionID, in: zoom))

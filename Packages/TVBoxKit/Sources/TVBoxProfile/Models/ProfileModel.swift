@@ -17,6 +17,7 @@ public final class ProfileModel {
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
+    @ObservationIgnored private var refreshedAt: Date?
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
     /// The stats and rating chart as last worked out, kept until ratings or watches change.
     @ObservationIgnored private var statsCache: (revisions: [Int], summary: ProfileSummary)?
@@ -101,6 +102,12 @@ public final class ProfileModel {
         await refresh()
     }
 
+    /// Reads a profile already on screen again in place when it was last read a while ago, so going back to it is instant and current.
+    public func refreshIfStale(now: Date = .now) async {
+        guard phase == .loaded, let refreshedAt, now.timeIntervalSince(refreshedAt) > ProfileConstants.staleAfterSeconds else { return }
+        await refresh()
+    }
+
     /// Reads the profile again; pull to refresh lands here.
     public func refresh() async {
         loadError = nil
@@ -124,6 +131,7 @@ public final class ProfileModel {
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded
+        refreshedAt = .now
         if detailsPhase == .loaded { detailsPhase = .idle }
         await loadProviders()
     }

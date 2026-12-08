@@ -159,17 +159,19 @@ struct MemberProfileView: View {
     }
 
     /// Finds the member, reading the directory again if they joined since, and their profile; yours is the one Profile already keeps.
+    /// Each part shows as soon as it lands: the profile appears once its rows are read, while where each show streams fills in after.
     private func load() async {
         if model == nil {
             model = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)
         }
-        let (directory, memberID, blocks) = (directory, route.id, blocks)
-        async let found = directory.lookUp(memberID)
+        let (directory, memberID, blocks, profile) = (directory, route.id, blocks, model)
         async let blocked: Void = blocks.load()
-        await model?.load()
-        member = await found
-        await blocked
+        async let read: Void? = profile?.load()
+        member = await directory.lookUp(memberID)
         lookedUp = true
+        await blocked
+        _ = await read
+        await profile?.refreshIfStale()
     }
 
     /// A block ends the follows both ways on the server, so the follow lists are read again to match.

@@ -76,6 +76,24 @@ struct CompareModelTests {
         #expect(model.genres.last?.id == 99)
     }
 
+    @Test func theComparisonShowsBeforeItsGenresAndACutShortGenreReadResumes() async {
+        ratings.rows = [DataFixtures.showRating(user: me, show: 1), DataFixtures.showRating(user: ada, show: 1)]
+        tmdb.configure { $0.details[1] = TmdbFixtures.showDetail(id: 1, genres: [(18, "Drama")]) }
+        let model = makeModel()
+
+        let reading = Task { await model.load() }
+        reading.cancel()
+        await reading.value
+
+        #expect(model.phase == .loaded)
+        #expect(model.comparison != nil)
+        #expect(model.genresPhase == .idle)
+        #expect(model.genres.isEmpty)
+        await model.load()
+        #expect(model.genresPhase == .loaded)
+        #expect(model.genres.map(\.genre.name) == ["Drama"])
+    }
+
     @Test func comparingWithYourselfReadsNothing() async {
         let model = makeModel(theirID: me)
 
