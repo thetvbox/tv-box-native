@@ -8,6 +8,8 @@ enum SearchViewConstants {
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
     static let gridPlaceholders = 12
     static let shelfPosterWidth: CGFloat = 112
+    /// The Top 10's posters, a size up from the other shelves so the page's headline reads first.
+    static let rankedPosterWidth: CGFloat = 136
     static let serviceTileWidth: CGFloat = 76
     static let serviceLogoSize: CGFloat = 60
     static let serviceLogoCorner: CGFloat = 14

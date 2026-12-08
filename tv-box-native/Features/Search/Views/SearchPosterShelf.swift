@@ -19,8 +19,13 @@ struct SearchPosterShelf: View {
     let zoom: Namespace.ID
     let library: UserLibrary
     let userID: UUID
-    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var shelfWidth = SearchViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var rankedWidth = SearchViewConstants.rankedPosterWidth
     @State private var position = ScrollPosition(edge: .leading)
+
+    private var posterWidth: CGFloat {
+        ranked ? rankedWidth : shelfWidth
+    }
 
     private var shown: [TmdbShowSummary] {
         Array(shows.prefix(SearchViewConstants.shelfLimit))
