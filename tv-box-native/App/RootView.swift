@@ -74,12 +74,16 @@ struct RootView: View {
         .task { await authModel.resolveAccount() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             Task { await appLock.sceneChanged(to: phase) }
+            // Leaving the app keeps what Home and the profiles read, so the next launch shows them at once.
+            if phase == .background { environment.data.members.keepSnapshots() }
         }
         .onChange(of: authModel.phase) { old, new in
             switch new {
             case .signedOut, .linkOrCreate, .onboarding: signedInThisLaunch = true
             case .loading, .accountError, .ready: break
             }
+            // Signing out leaves nothing of anyone's library on the phone.
+            if case .signedOut = new { environment.data.members.forgetSnapshots() }
             guard !(old.isReady && new.isReady) else { return }
             Task { await accountChanged(ready: new.isReady) }
         }

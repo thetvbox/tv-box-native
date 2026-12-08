@@ -26,6 +26,13 @@ public final class ListsStore: ReadingStore {
         await read { lists = try await backend.fetchLists(userID: userID) }
     }
 
+    /// Shows lists kept from last time before anything is read; the next read replaces them.
+    func restore(_ kept: [ShowListSummary]) {
+        guard phase == .idle else { return }
+        lists = kept
+        phase = .loaded
+    }
+
     public func loadMembership(showID: Int) async {
         errorMessage = nil
         do {

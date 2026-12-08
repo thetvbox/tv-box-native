@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxTestSupport
+
+@MainActor
+struct LibrarySnapshotTests {
+    private let ratings = FakeShowRowBackend<ShowRating>()
+    private let watched = FakeWatchedBackend()
+    private let follows = FakeFollowsBackend()
+    private let directory = URL.temporaryDirectory.appending(path: "LibrarySnapshotTests-\(UUID().uuidString)")
+    private let other = UUID()
+
+    private func makeLibrary() -> UserLibrary {
+        UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
+            watched: watched,
+            ratings: ratings,
+            watchlist: FakeShowRowBackend<WatchlistItem>(),
+            started: FakeShowRowBackend<ShowStarted>(),
+            dismissed: FakeShowRowBackend<ShowDismissed>(),
+            dropped: FakeShowRowBackend<ShowDropped>(),
+            rewatches: FakeRewatchBackend(),
+            lists: FakeListsBackend(),
+            follows: follows
+        ))
+    }
+
+    private var kept: LibrarySnapshot {
+        var kept = LibrarySnapshot()
+        kept.ratings = [DataFixtures.showRating(show: 1, name: "Severance", rating: 5)]
+        kept.watchlist = [DataFixtures.watchlistItem(show: 2, name: "The Bear")]
+        kept.summaries = [DataFixtures.showSummary(show: 1, name: "Severance")]
+        kept.rewatches = [DataFixtures.rewatch(show: 1, name: "Severance")]
+        kept.following = [DataFixtures.follow(follower: DataFixtures.userID, followed: other)]
+        kept.dated = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
+        kept.undated = [DataFixtures.undatedSummary(show: 3, name: "Lost")]
+        return kept
+    }
+
+    @Test func aSnapshotSurvivesTheTripToDiskAndBackForItsMemberOnly() {
+        let store = LibrarySnapshotStore(directory: directory)
+        defer { store.removeAll() }
+
+        store.write(kept, userID: DataFixtures.userID)
+
+        #expect(store.read(userID: DataFixtures.userID) == kept)
+        #expect(store.read(userID: other) == nil)
+        store.removeAll()
+        #expect(store.read(userID: DataFixtures.userID) == nil)
+    }
+
+    @Test func aStoreWithNowhereToKeepThingsKeepsNothing() {
+        let store = LibrarySnapshotStore(directory: nil)
+        store.write(kept, userID: DataFixtures.userID)
+        store.removeAll()
+        #expect(store.read(userID: DataFixtures.userID) == nil)
+    }
+
+    @Test func anUnreadableSnapshotReadsAsNone() throws {
+        let store = LibrarySnapshotStore(directory: directory)
+        defer { store.removeAll() }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("not a snapshot".utf8).write(to: directory.appending(path: DataFixtures.userID.uuidString + ".json"))
+
+        #expect(store.read(userID: DataFixtures.userID) == nil)
+    }
+
+    @Test func aRestoredLibraryShowsKeptRowsUntilItsReadsReplaceThem() async {
+        let library = makeLibrary()
+        #expect(!library.isRestored)
+
+        library.restore(kept)
+
+        #expect(library.isRestored)
+        #expect(library.ratings.phase == .loaded)
+        #expect(library.ratings.rows.map(\.showName) == ["Severance"])
+        #expect(library.watchlist.rows.map(\.showName) == ["The Bear"])
+        #expect(library.watched.summaries.map(\.showName) == ["Severance"])
+        #expect(library.watched.summariesPhase == .loaded)
+        #expect(library.rewatches.rewatches.count == 1)
+        #expect(library.follows.isFollowing(other))
+        var snapshot = kept
+        snapshot.dated = []
+        snapshot.undated = []
+        #expect(library.snapshot == snapshot, "the library keeps all but the diary's rows, which are Profile's")
+
+        ratings.rows = [DataFixtures.showRating(show: 9, name: "Andor", rating: 4)]
+        await library.reloadStatuses()
+        #expect(library.ratings.rows.map(\.showName) == ["Andor"])
+    }
+
+    @Test func rowsAlreadyReadAreNeverReplacedByOlderKeptOnes() async {
+        ratings.rows = [DataFixtures.showRating(show: 9, name: "Andor", rating: 4)]
+        watched.summaries = [DataFixtures.showSummary(show: 9, name: "Andor")]
+        let library = makeLibrary()
+        await library.loadStatuses()
+        await library.watched.loadSummaries()
+        await library.lists.load()
+        await library.follows.load()
+
+        library.restore(kept)
+
+        #expect(library.ratings.rows.map(\.showName) == ["Andor"])
+        #expect(library.watched.summaries.map(\.showName) == ["Andor"])
+        #expect(library.lists.lists.isEmpty)
+        #expect(!library.follows.isFollowing(other))
+        #expect(library.rewatches.rewatches.isEmpty)
+    }
+}

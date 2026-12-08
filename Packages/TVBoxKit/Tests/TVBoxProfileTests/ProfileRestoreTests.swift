@@ -1,0 +1,59 @@
+import Foundation
+import Testing
+import TVBoxData
+import TVBoxProfile
+import TVBoxTestSupport
+
+@MainActor
+struct ProfileRestoreTests {
+    private let tmdb = FakeTmdbService()
+    private let watched = FakeWatchedBackend()
+    private let ratings = FakeShowRowBackend<ShowRating>()
+
+    private func makeModel() -> ProfileModel {
+        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
+            watched: watched, ratings: ratings, watchlist: FakeShowRowBackend<WatchlistItem>(), started: FakeShowRowBackend<ShowStarted>(),
+            dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: FakeShowRowBackend<ShowDropped>(), rewatches: FakeRewatchBackend(),
+            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+        ))
+        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
+        let services = ProfileServices(
+            watched: watched, catalog: catalog,
+            streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()), region: "US"
+        )
+        return ProfileModel(library: library, services: services)
+    }
+
+    private var kept: LibrarySnapshot {
+        var kept = LibrarySnapshot()
+        kept.ratings = [DataFixtures.showRating(show: 1, name: "Severance", rating: 5)]
+        kept.summaries = [DataFixtures.showSummary(show: 1, name: "Severance", watched: 9, total: 9)]
+        kept.dated = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
+        kept.undated = [DataFixtures.undatedSummary(show: 3, name: "Lost")]
+        return kept
+    }
+
+    @Test func aProfileKeptFromLastLaunchShowsItsDiaryAndStatsAtOnce() async {
+        let model = makeModel()
+
+        model.restore(kept)
+
+        #expect(model.diary.count == kept.dated.count)
+        #expect(model.undatedDiary.count == 1)
+        #expect(model.stats == ProfileStats(ratings: kept.ratings, summaries: kept.summaries))
+        #expect(model.snapshot == kept)
+        watched.failure = TestError()
+        await model.load()
+        #expect(model.phase == .loaded, "kept rows keep showing when the server can't be read")
+    }
+
+    @Test func aProfileAlreadyReadIgnoresOlderKeptRows() async {
+        let model = makeModel()
+        await model.load()
+
+        model.restore(kept)
+
+        #expect(model.diary.isEmpty)
+        #expect(model.snapshot.dated.isEmpty)
+    }
+}

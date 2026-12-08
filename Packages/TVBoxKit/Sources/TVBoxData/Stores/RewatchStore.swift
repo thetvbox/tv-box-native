@@ -24,6 +24,13 @@ public final class RewatchStore: ReadingStore {
         await read { rewatches = try await backend.fetchRecent(userID: userID) }
     }
 
+    /// Shows rewatches kept from last time before anything is read; the next read replaces them.
+    func restore(_ kept: [ShowRewatch]) {
+        guard phase == .idle else { return }
+        rewatches = kept
+        phase = .loaded
+    }
+
     /// Logs a rewatch; `undoMessage` offers to take it back.
     @discardableResult
     public func add(show: ShowRef, at date: Date, undoMessage: String? = nil) async -> Bool {

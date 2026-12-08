@@ -55,7 +55,7 @@ struct DataServices {
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: shared.guide, region: region),
             guide: shared.guide,
             region: region,
-            members: MemberCache(backends: library, services: members, preferences: .standard),
+            members: MemberCache(backends: library, services: members, preferences: .standard, snapshots: .standard()),
             preferences: .standard
         )
     }
@@ -117,7 +117,10 @@ struct DataServices {
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: OfflineConstants.region),
             guide: guide,
             region: OfflineConstants.region,
-            members: MemberCache(backends: library, services: members, preferences: preferences),
+            // Nothing kept between UI test runs, so no test starts from another's rows.
+            members: MemberCache(
+                backends: library, services: members, preferences: preferences, snapshots: LibrarySnapshotStore(directory: nil)
+            ),
             preferences: preferences
         )
     }
@@ -181,7 +184,10 @@ final class MemberCache {
     private let backends: LibraryBackends
     private let services: MemberServices
     private let preferences: UserDefaults
+    /// Each member's library as last read, so a launch draws Home and profiles at once while they read the server again.
+    private let snapshots: LibrarySnapshotStore
     private var currentLibrary: UserLibrary?
+    private var keptSnapshot: LibrarySnapshot?
     private var currentHome: HomeModel?
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
@@ -190,15 +196,33 @@ final class MemberCache {
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
 
-    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults) {
+    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults, snapshots: LibrarySnapshotStore) {
         self.backends = backends
         self.services = services
         self.preferences = preferences
+        self.snapshots = snapshots
+    }
+
+    /// Keeps the signed-in member's library and every profile opened this session for the next launch, off the main thread.
+    func keepSnapshots() {
+        let mine = currentLibrary.map { [($0.userID, currentProfile?.snapshot ?? $0.snapshot)] } ?? []
+        let others = publicProfiles.filter { $0.value.phase == .loaded }.map { ($0.key, $0.value.snapshot) }
+        let snapshots = snapshots
+        Task.detached(priority: .utility) {
+            for (memberID, snapshot) in mine + others { snapshots.write(snapshot, userID: memberID) }
+        }
+    }
+
+    /// Forgets every kept library, as signing out does.
+    func forgetSnapshots() {
+        snapshots.removeAll()
     }
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
         let library = UserLibrary(userID: userID, backends: backends)
+        keptSnapshot = snapshots.read(userID: userID)
+        if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library
         currentHome = nil
         currentProfile = nil
@@ -221,6 +245,7 @@ final class MemberCache {
         let library = library(for: userID)
         if let currentProfile { return currentProfile }
         let profile = ProfileModel(library: library, services: services.profile)
+        if let keptSnapshot { profile.restore(keptSnapshot) }
         currentProfile = profile
         return profile
     }
@@ -261,6 +286,7 @@ final class MemberCache {
     func publicProfile(of memberID: UUID) -> ProfileModel {
         if let profile = publicProfiles[memberID] { return profile }
         let profile = ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
+        if let kept = snapshots.read(userID: memberID) { profile.restore(kept) }
         publicProfiles[memberID] = profile
         return profile
     }

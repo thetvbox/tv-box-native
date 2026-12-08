@@ -17,6 +17,7 @@ public final class ProfileModel {
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
+    @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
     @ObservationIgnored private var refreshedAt: Date?
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
     /// The stats and rating chart as last worked out, kept until ratings or watches change.
@@ -95,11 +96,30 @@ public final class ProfileModel {
         await library.follows.load()
     }
 
-    /// Loads everything the profile shows the first time, or again after a failure.
+    /// Loads everything the profile shows the first time, or again after a failure; with rows kept from last launch it
+    /// shows them at once and brings them up to date in place.
     public func load() async {
         guard phase.needsLoad else { return }
-        phase = .loading
+        phase = library.isRestored && phase == .idle ? .loaded : .loading
         await refresh()
+    }
+
+    /// The library's rows and the diary's, to keep for the next launch.
+    public var snapshot: LibrarySnapshot {
+        var kept = library.snapshot
+        kept.dated = datedWatched
+        kept.undated = undatedRows
+        return kept
+    }
+
+    /// Fills the library and the diary from rows kept last time, before anything is read.
+    public func restore(_ kept: LibrarySnapshot) {
+        guard phase == .idle else { return }
+        library.restore(kept)
+        datedWatched = kept.dated
+        undatedRows = kept.undated
+        diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: kept.dated, rewatches: library.rewatches.rewatches)
+        undatedDiary = DiaryBuilder.undatedEntries(kept.undated)
     }
 
     /// Reads a profile already on screen again in place when it was last read a while ago, so going back to it is instant and current.
@@ -128,6 +148,7 @@ public final class ProfileModel {
             return
         }
         datedWatched = dated.rows
+        undatedRows = undated.rows
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded

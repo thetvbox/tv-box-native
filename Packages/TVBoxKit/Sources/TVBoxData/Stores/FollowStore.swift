@@ -33,6 +33,14 @@ public final class FollowStore: ReadingStore {
         followers.contains { $0.followerID == memberID }
     }
 
+    /// Shows follows kept from last time before anything is read; the next read replaces them.
+    func restore(following kept: [Follow], followers keptFollowers: [Follow]) {
+        guard phase == .idle else { return }
+        following = kept
+        followers = keptFollowers
+        phase = .loaded
+    }
+
     /// Reads both lists, keeping any follow or unfollow still on its way to the server.
     public func load() async {
         await read {
