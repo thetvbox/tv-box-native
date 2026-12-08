@@ -126,6 +126,7 @@ enum AccessibilityID {
         static let topChart = "search.top-chart"
         static let chartPicker = "search.chart-picker"
         static let leaving = "search.leaving"
+        static let loading = "search.loading"
     }
 
     enum ShowDetail {

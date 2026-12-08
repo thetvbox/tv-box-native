@@ -5,6 +5,8 @@ enum SearchViewConstants {
     static let trendingSection = "trending"
     static let gridSection = "grid"
     static let shelfLimit = 10
+    /// Placeholder posters while a grid loads: enough to fill a phone's screen.
+    static let gridPlaceholders = 12
     static let shelfPosterWidth: CGFloat = 112
     static let serviceTileWidth: CGFloat = 76
     static let serviceLogoSize: CGFloat = 60

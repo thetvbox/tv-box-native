@@ -99,7 +99,8 @@ struct SearchView: View {
             failure { attempt += 1 }
         case .loaded where model.results.isEmpty:
             ContentUnavailableView.search(text: model.searchedQuery)
-        case .loaded:
+        // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
+        case .loaded, .loading where !model.results.isEmpty:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                 header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
                 filtered(identifier: AccessibilityID.Search.results)
@@ -181,10 +182,17 @@ struct SearchView: View {
         .motionSensitiveAnimation(Motion.entrance, value: shows.map(\.id))
     }
 
+    /// Placeholder posters in the grid's own layout, so the shows land where they were waited for.
     private var loading: some View {
-        LoadingIndicator()
-            .frame(maxWidth: .infinity)
-            .padding(.top, Metrics.spacingScreenTop)
+        PosterGrid(rowSpacing: Metrics.spacingMedium) {
+            ForEach(0..<SearchViewConstants.gridPlaceholders, id: \.self) { _ in
+                PosterCardPlaceholder()
+            }
+        }
+        .placeholderBreathing()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading"))
+        .accessibilityIdentifier(AccessibilityID.Search.loading)
     }
 
     private func failure(retry: @escaping () -> Void) -> some View {

@@ -108,7 +108,7 @@ final class SearchUITests: XCTestCase {
         let field = app.searchField()
         field.tap()
         field.typeText("Slow")
-        XCTAssertTrue(app.activityIndicators.firstMatch.appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Search.loading].firstMatch.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
     }
 
