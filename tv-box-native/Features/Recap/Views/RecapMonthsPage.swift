@@ -4,7 +4,8 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxRecap
 
-/// The busiest month and its episodes, over a bar for every month of the year that grows in when the page plays.
+/// The busiest month by name and its episodes, over a bar for every month of the year, the busiest in the app's blue,
+/// growing in when the page plays.
 struct RecapMonthsPage: View {
     let recap: YearRecap
     let played: Bool
@@ -15,8 +16,14 @@ struct RecapMonthsPage: View {
         VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
             if let busiest = recap.busiestMonth {
                 let month = calendar.standaloneMonthSymbols[busiest - 1]
-                RecapStat(title: "\(month) Was Your Busiest Month", caption: Text("Episodes watched that month."), played: played) {
-                    CountUpNumber(value: recap.episodesByMonth[busiest - 1], played: played)
+                let episodes = recap.episodesByMonth[busiest - 1]
+                RecapStat(title: "Busiest Month", caption: Text("^[\(episodes) episode](inflect: true) that month."), played: played) {
+                    Text(month)
+                        .font(.system(size: RecapViewConstants.monthSize, weight: .bold))
+                        .tracking(RecapViewConstants.figureTracking)
+                        .lineLimit(1)
+                        .minimumScaleFactor(RecapViewConstants.minimumTextScale)
+                        .recapReveal(played, order: RecapViewConstants.Beat.hero)
                 }
             }
             chart
@@ -27,7 +34,7 @@ struct RecapMonthsPage: View {
         Chart(months) { month in
             BarMark(x: .value("Month", month.start, unit: .month), y: .value("Episodes", played ? month.count : 0))
                 .cornerRadius(RecapViewConstants.chartCornerRadius)
-                .foregroundStyle(Color.primary.opacity(month.number == recap.busiestMonth ? 1 : RecapViewConstants.chartMuted))
+                .foregroundStyle(month.number == recap.busiestMonth ? Palette.prominentFill : RecapViewConstants.mutedBar)
                 .accessibilityLabel(Text(month.start, format: .dateTime.month(.wide)))
                 .accessibilityValue(Text("^[\(month.count) episode](inflect: true)"))
         }
@@ -36,7 +43,7 @@ struct RecapMonthsPage: View {
         .chartXAxis {
             AxisMarks(values: .stride(by: .month, count: labelEvery)) { _ in
                 AxisValueLabel(format: .dateTime.month(labelEvery == 1 ? .narrow : .abbreviated), centered: true)
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(RecapViewConstants.secondaryInk)
             }
         }
         .frame(height: RecapViewConstants.chartHeight)

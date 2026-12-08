@@ -49,6 +49,6 @@ public extension EnvironmentValues {
 }
 
 #Preview {
-    DriftingMesh(colors: MeshPalette.story(0))
+    DriftingMesh(colors: MeshPalette.welcome)
         .ignoresSafeArea()
 }

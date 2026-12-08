@@ -1,9 +1,10 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A full-screen page on its own glow; it plays in when half shows, or is just there under Reduce Motion and at accessibility sizes.
+/// A full-screen page lit by the year's artwork; it plays in when half shows, or is just there under Reduce Motion and at
+/// accessibility sizes.
 struct RecapPage<Content: View>: View {
-    let palette: Int
+    let backdrop: RecapBackdrop.Style
     let height: CGFloat
     let insets: EdgeInsets
     @ViewBuilder let content: (Bool) -> Content
@@ -21,7 +22,8 @@ struct RecapPage<Content: View>: View {
             .padding(.top, insets.top + Metrics.spacingLarge)
             .padding(.bottom, insets.bottom + Metrics.spacingLarge)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background { DriftingMesh(colors: MeshPalette.story(palette)) }
+            .foregroundStyle(.white)
+            .background { RecapBackdrop(style: backdrop) }
             .onScrollVisibilityChange(threshold: RecapViewConstants.revealThreshold) { visible in
                 if visible { played = true }
             }
@@ -38,7 +40,7 @@ struct RecapPaging: ScrollTargetBehavior {
 }
 
 #Preview {
-    RecapPage(palette: 0, height: 800, insets: EdgeInsets()) { played in
+    RecapPage(backdrop: .glow(nil), height: 800, insets: EdgeInsets()) { played in
         RecapHeading("Most Watched")
             .recapReveal(played)
     }

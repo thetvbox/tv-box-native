@@ -16,6 +16,7 @@ struct RecapStat<Figure: View>: View {
             if let caption {
                 caption
                     .font(.title3.weight(.semibold))
+                    .foregroundStyle(RecapViewConstants.secondaryInk)
                     .recapReveal(played, order: RecapViewConstants.Beat.caption)
             }
         }

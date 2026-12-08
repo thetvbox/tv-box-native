@@ -1,6 +1,8 @@
 import SwiftUI
+import TVBoxDesignSystem
 
-/// A page's heading, read as a header by VoiceOver.
+/// A page's heading as a small eyebrow in the app's blue over the headline figure, like the labels in Fitness, read as a
+/// header by VoiceOver.
 struct RecapHeading: View {
     private let text: LocalizedStringKey
 
@@ -10,7 +12,10 @@ struct RecapHeading: View {
 
     var body: some View {
         Text(text)
-            .font(.title2.weight(.bold))
+            .font(.subheadline.weight(.bold))
+            .textCase(.uppercase)
+            .tracking(RecapViewConstants.eyebrowTracking)
+            .foregroundStyle(Palette.prominentFill)
             .accessibilityAddTraits(.isHeader)
     }
 }

@@ -11,7 +11,7 @@ struct RecapChapterView: View {
 
     var body: some View {
         switch chapter {
-        case .opening: RecapOpeningPage(year: recap.year, played: played)
+        case .opening: RecapOpeningPage(recap: recap, played: played)
         case .watching: RecapWatchingPage(recap: recap, played: played)
         case .months: RecapMonthsPage(recap: recap, played: played)
         case .finished: RecapFinishedPage(shows: recap.finished, played: played)
