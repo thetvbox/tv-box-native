@@ -90,7 +90,7 @@ struct ListDetailView: View {
     private func tile(_ item: ShowListItem, model: ListDetailModel) -> some View {
         let source = ListDetailViewConstants.zoomPrefix + String(item.showID)
         return NavigationLink(value: PeopleRoute.show(ShowRoute(item, zoomSource: source))) {
-            ListShowTile(item: item)
+            HomePoster(path: item.showPosterPath, name: item.showName)
         }
         .buttonStyle(.pressable)
         .zoomSource(source)
@@ -161,21 +161,6 @@ private struct ListHeader: View {
         .padding(.top, Metrics.spacingSmall)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// One show on a list: its poster with the name beneath.
-private struct ListShowTile: View {
-    let item: ShowListItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
