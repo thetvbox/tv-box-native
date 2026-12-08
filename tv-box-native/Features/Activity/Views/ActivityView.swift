@@ -4,7 +4,8 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The Activity tab: what friends are watching now as a shelf, then who finished, rated, and followed what, day by day.
+/// The Activity tab: a row of faces to narrow it to one person, what friends are watching now as a shelf, then who finished,
+/// rated, and followed what, day by day, each person's run of ratings folded into one line.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -63,6 +64,12 @@ struct ActivityView: View {
 
     private var feed: some View {
         List {
+            if model.people.count > 1 {
+                ActivityPeopleRow(model: model)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             if let message = model.loadError {
                 Section {
                     ErrorText(message: message, alignment: .center)
@@ -104,31 +111,32 @@ struct ActivityView: View {
             }
             ForEach(model.days) { day in
                 Section {
-                    ForEach(day.items) { item in
-                        ActivityRow(item: item, model: model, library: library)
+                    ForEach(day.entries) { entry in
+                        switch entry {
+                        case .single(let item): ActivityRow(item: item, model: model, library: library)
+                        case .burst(let burst): ActivityBurstRow(burst: burst, model: model)
+                        }
                     }
                 } header: {
                     SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
                 }
             }
         }
+        .listStyle(.plain)
         .refreshable {
             await model.refresh()
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
+        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.entries).map(\.id))
     }
 
-    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
+    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls;
+    /// the faces under it narrow the feed further, so the bar holds nothing else but the bell.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             scopePicker
                 .frame(maxWidth: ActivityViewConstants.scopeWidth)
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            ActivityFilterButton(model: model)
-        }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 

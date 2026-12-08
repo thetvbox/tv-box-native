@@ -152,12 +152,17 @@ final class ActivityUITests: XCTestCase {
         follow.tap()
         XCTAssertTrue(follow.disappears(timeout: UITimeout.element), "Once followed, the row stops offering it")
 
-        let save = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity.save.")).firstMatch
-        app.scroll(to: save)
-        let label = save.label
-        save.tap()
-        XCTAssertTrue(UIWait.until(UITimeout.element) { save.label != label })
-        save.tap()
-        XCTAssertTrue(save.waitForLabel(containing: label))
+        // Saving lives in a row's long press, so the feed stays quiet.
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        app.scroll(to: row)
+        let add = app.buttons["Add to Watchlist"]
+        let remove = app.buttons["Remove from Watchlist"]
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
+        let (first, then) = add.exists ? (add, remove) : (remove, add)
+        first.tap()
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
+        then.tap()
     }
 }

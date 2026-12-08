@@ -4,19 +4,30 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// One thing someone did, like a post in a feed: who and when, the show's poster, name, and stars, and a quick save or follow.
+/// One thing someone did, as one clean line like Messages: their face, what they did in a sentence with when, the stars or
+/// episodes under it, and the show's poster at the end; a follow offers Follow there instead. Saving the show is a swipe
+/// or a long press away, so the row stays quiet.
 struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel
     let library: UserLibrary
 
     var body: some View {
-        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+        HStack(alignment: .center, spacing: Metrics.spacingSmall) {
             NavigationLink(value: destination) {
-                Group {
-                    switch item {
-                    case .show(let event): showContent(event)
-                    case .follow(let event): followContent(event)
+                HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+                    monogram(for: item.actorID, size: ActivityViewConstants.rowMonogramSize)
+                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                        Text("\(sentence) \(Text("· \(when)").foregroundStyle(Palette.secondaryText))")
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        details
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if case .show(let event) = item {
+                        PosterImage(path: event.showPosterPath, size: .w185, compact: true)
+                            .frame(width: ActivityViewConstants.rowPosterWidth)
+                            .zoomSource(zoomID)
                     }
                 }
                 .contentShape(.rect)
@@ -26,10 +37,21 @@ struct ActivityRow: View {
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
             .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
-            trailingAction
+            followButton
         }
-        .padding(.vertical, Metrics.spacingTiny)
-        .contextMenu { ActivityPersonMenu(item: item, model: model) }
+        .padding(.vertical, Metrics.spacingXSmall)
+        .contextMenu {
+            if case .show(let event) = item, !isTracked(event.showID) {
+                WatchlistMenuButton(event: event, library: library)
+            }
+            ActivityPersonMenu(item: item, model: model)
+        }
+        .swipeActions(edge: .leading) {
+            if case .show(let event) = item, !isTracked(event.showID) {
+                WatchlistMenuButton(event: event, library: library)
+                    .tint(Palette.prominentFill)
+            }
+        }
     }
 
     private var zoomID: String {
@@ -45,72 +67,17 @@ struct ActivityRow: View {
         }
     }
 
-    /// The poster, then who did it and when, what they did, the show's name, and the stars or episodes it took.
-    private func showContent(_ event: GroupActivityEvent) -> some View {
-        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
-            PosterImage(path: event.showPosterPath, size: .w185, compact: true)
-                .frame(width: ActivityViewConstants.cardPosterWidth)
-                .zoomSource(zoomID)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                byline
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
-                    Text(verb(event))
-                        .textRole(.eyebrow)
-                        .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
-                    Text("· \(when)")
-                        .lineLimit(1)
-                }
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
-                .padding(.top, Metrics.spacingTiny)
-                Text(event.showName)
-                    .textRole(.cardTitle)
-                    .lineLimit(ActivityViewConstants.showNameLines)
+    /// The stars someone gave, or how many episodes a finish took, with a dot in the app's blue while it's new.
+    @ViewBuilder private var details: some View {
+        HStack(spacing: Metrics.spacingXSmall) {
+            if case .show(let event) = item {
                 if let rating = event.rating {
                     StarRow(rating: rating)
-                }
-                if let episodes = event.episodeCount {
+                } else if let episodes = event.episodeCount {
                     Text("^[\(episodes) episode](inflect: true)")
                         .textRole(.meta)
-                        .foregroundStyle(Palette.secondaryText)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// Both people's monograms overlapping, then the sentence and when.
-    private func followContent(_ event: FollowActivityEvent) -> some View {
-        HStack(spacing: Metrics.spacingSmall) {
-            ZStack(alignment: .bottomTrailing) {
-                monogram(for: event.followerID, size: ActivityViewConstants.rowMonogramSize)
-                monogram(for: event.followedID, size: ActivityViewConstants.followedMonogramSize)
-                    .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
-                    .offset(x: ActivityViewConstants.followedOffset, y: ActivityViewConstants.followedOffset)
-            }
-            .padding(.trailing, ActivityViewConstants.followedOffset)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                sentence
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Metrics.spacingXSmall) {
-                    when
-                    newDot
-                }
-                .textRole(.meta)
-                .foregroundStyle(Palette.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// The person's monogram and name, and a dot while it's new.
-    private var byline: some View {
-        HStack(spacing: Metrics.spacingXSmall) {
-            monogram(for: item.actorID, size: ActivityViewConstants.bylineMonogramSize)
-            Text(name(of: item.actorID, fallback: actorUsername))
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
             newDot
         }
     }
@@ -120,13 +87,14 @@ struct ActivityRow: View {
             Circle()
                 .fill(Palette.accent)
                 .frame(width: ActivityViewConstants.newDotSize, height: ActivityViewConstants.newDotSize)
+                .accessibilityHidden(true)
         }
     }
 
     private func monogram(for id: UUID, size: CGFloat) -> some View {
         Group {
             if let member = model.member(id) {
-                Monogram(name: PersonName(member), size: size, textStyle: .caption2)
+                Monogram(name: PersonName(member), size: size, textStyle: .caption)
             } else {
                 Circle().fill(Palette.quietFill)
                     .frame(width: size, height: size)
@@ -134,22 +102,15 @@ struct ActivityRow: View {
         }
     }
 
-    /// Saving the show for later, or following someone the feed just introduced; nothing when there's nothing to do.
-    @ViewBuilder private var trailingAction: some View {
-        switch item {
-        case .show(let event) where !isTracked(event.showID):
-            WatchlistToggle(event: event, library: library)
-        case .follow(let event):
-            if let suggested {
-                Button(model.isMe(event.followedID) ? "Follow Back" : "Follow") {
-                    Task { await model.follow(suggested) }
-                }
-                .buttonStyle(.chip)
-                .accessibilityLabel(Text("Follow @\(suggested.username)"))
-                .accessibilityIdentifier(AccessibilityID.Activity.followSuggested(item.id))
+    /// Following someone the feed just introduced, or following back; nothing when you already do.
+    @ViewBuilder private var followButton: some View {
+        if case .follow(let event) = item, let suggested {
+            Button(model.isMe(event.followedID) ? "Follow Back" : "Follow") {
+                Task { await model.follow(suggested) }
             }
-        default:
-            EmptyView()
+            .buttonStyle(.chip)
+            .accessibilityLabel(Text("Follow @\(suggested.username)"))
+            .accessibilityIdentifier(AccessibilityID.Activity.followSuggested(item.id))
         }
     }
 
@@ -241,8 +202,8 @@ struct StarRow: View {
     }
 }
 
-/// A bookmark chip, the same size as Follow, that saves a friend's show to the watchlist or takes it off.
-private struct WatchlistToggle: View {
+/// Saves a friend's show to the watchlist or takes it off, for a row's long press and its swipe.
+private struct WatchlistMenuButton: View {
     let event: GroupActivityEvent
     let library: UserLibrary
 
@@ -259,13 +220,11 @@ private struct WatchlistToggle: View {
                 }
             }
         } label: {
-            Label(saved ? "Saved" : "Save", systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save)
-                .labelStyle(.iconOnly)
-                .contentTransition(.symbolEffect(.replace))
+            Label(
+                saved ? "Remove from Watchlist" : "Add to Watchlist",
+                systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save
+            )
         }
-        .buttonStyle(ChipButtonStyle(isSelected: saved))
-        .sensoryFeedback(.success, trigger: saved) { _, now in now }
-        .accessibilityLabel(saved ? Text("Remove \(event.showName) from Watchlist") : Text("Add \(event.showName) to Watchlist"))
         .accessibilityIdentifier(AccessibilityID.Activity.save(event.showID))
     }
 }

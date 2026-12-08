@@ -140,8 +140,18 @@ public final class ActivityModel {
         prune()
     }
 
+    /// Narrows the feed to one person, or back to everyone in view with nil.
+    public func show(only person: UUID?) {
+        selectedPeople = person.map { [$0] } ?? []
+        prune()
+    }
+
     public func toggle(genre id: Int) {
         if selectedGenres.remove(id) == nil { selectedGenres.insert(id) }
+    }
+
+    public func clearGenres() {
+        selectedGenres = []
     }
 
     public func clearFilters() {
