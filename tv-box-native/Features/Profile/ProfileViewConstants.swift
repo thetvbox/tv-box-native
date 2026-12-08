@@ -9,8 +9,6 @@ enum ProfileViewConstants {
     static let chartCornerRadius: CGFloat = 4
     static let chartDomainPadding = 0.25
     static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
-    static let librarySymbolSize: CGFloat = 30
-    static let librarySymbolCorner: CGFloat = 8
     static let libraryRowHeight: CGFloat = 50
     static let avatarGlowOpacity = 0.35
     static let avatarGlowRadius: CGFloat = 18

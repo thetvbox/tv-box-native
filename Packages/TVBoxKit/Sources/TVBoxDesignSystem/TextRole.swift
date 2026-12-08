@@ -30,7 +30,7 @@ public enum TextRole: Sendable {
         case .rowDetail: .subheadline
         case .meta: .footnote
         case .eyebrow: .caption.weight(.semibold)
-        case .statValue: .system(.title2, design: .rounded, weight: .bold).monospacedDigit()
+        case .statValue: .system(.title2, weight: .bold).monospacedDigit()
         case .statLabel: .footnote.weight(.medium)
         case .body: .body
         }

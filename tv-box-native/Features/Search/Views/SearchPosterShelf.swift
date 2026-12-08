@@ -88,10 +88,10 @@ struct SearchPosterShelf: View {
         .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
     }
 
-    /// The show's place in big rounded numerals standing on the poster's bottom edge, like the TV app's Top Shows.
+    /// The show's place in big numerals standing on the poster's bottom edge, like the TV app's Top Shows.
     private func rank(_ place: Int) -> some View {
         Text(place, format: .number)
-            .font(.system(size: SearchViewConstants.rankSize, weight: .heavy, design: .rounded))
+            .font(.system(size: SearchViewConstants.rankSize, weight: .heavy))
             .foregroundStyle(Palette.secondaryText)
             .padding(.trailing, Metrics.spacingTiny)
             .alignmentGuide(.posterBottom) { $0[.lastTextBaseline] }
