@@ -8,22 +8,23 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 
 - **Build:** the one uploaded **Dec 6 at 7:46 PM**. In TestFlight, check it shows as ready, not processing. Earlier builds have the old sign-up screens, so don't submit those.
 - **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should show one Create Your Account screen with a username, your name, and your birthday, and no invite code. That's exactly what Apple's reviewer will do.
-- **Screenshots:** unzip `TV Box App Store Screenshots.zip`.
+- **Screenshots:** unzip `TV Box App Store Screenshots v2.zip` (not the older zip: its iPhone shots are a size this page no longer takes).
 - **Your phone number**, for App Review's contact details.
 
 ## 1. iOS App › 1.0 Prepare for Submission
 
 ### App Previews and Screenshots tab
 
-Upload these images, 1 to 8 in order, into the slot for each size. Use the light ones, or the dark ones if you prefer how they look.
+Click each device tab, then **Upload** and choose all 8 images from its folder (each file is named for its device, so they can't get mixed up). Use the light ones, or the dark ones if you prefer how they look.
 
-| Slot | Folder in the zip |
-| --- | --- |
-| iPhone 6.9" Display | `iPhone 6.9-inch - Light` |
-| iPad 13" Display | `iPad 13-inch - Light` |
-| iPhone Duo | `iPhone Duo - Light` |
+| Tab | Folder in the zip | Size |
+| --- | --- | --- |
+| iPhone with Dynamic Island (medium display) | `iPhone (medium display) - Light` | 1206 × 2622 |
+| iPhone Duo | `iPhone Duo - Light` | 1398 × 2034 |
+| iPad 13" display | `iPad 13-inch - Light` | 2064 × 2752 |
+| Apple Watch | leave empty (TV Box has no Watch app) | |
 
-Smaller iPhones and iPads use these automatically.
+If a file says **File dimensions are invalid**, it went into the wrong tab. Other iPhone and iPad sizes use these automatically.
 
 ### Header and Search Results tab
 
