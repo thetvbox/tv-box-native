@@ -33,8 +33,8 @@ public final class SearchModel {
     public private(set) var badges: [Int: ResolvedProvider] = [:]
     /// Shows already asked about, answered or not, so a lookup that failed doesn't leave a service filter waiting forever.
     private var lookedUp: Set<Int> = []
-    /// Charted shows already read from TMDB, found or not, so one TMDB lacks isn't asked for again.
-    @ObservationIgnored private var chartLookups: Set<Int> = []
+    /// Charted shows already read from TMDB, found or not, so one TMDB lacks isn't asked for again and its shelf stops waiting.
+    private var chartLookups: Set<Int> = []
     public let recents: RecentSearches
 
     @ObservationIgnored private let services: SearchServices
@@ -135,17 +135,36 @@ public final class SearchModel {
         }
     }
 
-    /// Reads the posters of one service's chart from TMDB; a show TMDB can't find is left off the chart.
+    /// Reads the posters of one service's chart from TMDB, its Top 10 first so they land before the rest; a show TMDB can't find is left off.
     public func loadChartShows(for service: String) async {
         guard let chart = charts.first(where: { $0.service == service }) else { return }
-        let missing = chart.showIDs.filter { chartShows[$0] == nil && !chartLookups.contains($0) }
+        await lookUpChartShows(chart.top.map(\.tmdbID))
+        await lookUpChartShows(chart.showIDs)
+    }
+
+    /// Reads every service's Top 10 in the background, one service at a time, so picking another service shows its chart at once.
+    public func prefetchChartTops() async {
+        for chart in charts {
+            guard !Task.isCancelled else { return }
+            await lookUpChartShows(chart.top.map(\.tmdbID))
+        }
+    }
+
+    /// True while some of a chart list's shows are still being read, so its shelf holds their places.
+    public func isLoading(_ list: [ChartShow]) -> Bool {
+        list.contains { chartShows[$0.tmdbID] == nil && !chartLookups.contains($0.tmdbID) }
+    }
+
+    /// Reads charted shows not read yet; what arrives before a cancel is kept, and what it cut short is asked for again next time.
+    private func lookUpChartShows(_ ids: [Int]) async {
+        let missing = ids.filter { chartShows[$0] == nil && !chartLookups.contains($0) }
         guard !missing.isEmpty else { return }
         let tmdb = services.tmdb
         let found = await boundedResults(for: missing) { id in
             try? await TmdbShowSummary(tmdb.showDetail(id: id))
         }
-        guard !Task.isCancelled else { return }
         chartShows.merge(found) { _, new in new }
+        guard !Task.isCancelled else { return }
         chartLookups.formUnion(missing)
     }
 

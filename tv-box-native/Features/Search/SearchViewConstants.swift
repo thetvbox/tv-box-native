@@ -2,7 +2,6 @@ import Foundation
 
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
-    static let appearingScale = 0.92
     static let trendingSection = "trending"
     static let gridSection = "grid"
     static let shelfLimit = 10
@@ -12,10 +11,11 @@ enum SearchViewConstants {
     static let serviceLogoCorner: CGFloat = 14
     static let serviceNameLines = 2
     static let rankSize: CGFloat = 56
-    static let rankBottomInset: CGFloat = 36
-    static let genreColumns = 2
-    static let genreTileHeight: CGFloat = 56
-    static let chartPlaceholderHeight: CGFloat = 200
+    /// Stand-in service chips while the charts load, and the words they blur out.
+    static let placeholderServices = 4
+    static let placeholderServiceName = "Service"
+    /// The zoom section of the stand-in chart, before any service's chart has loaded.
+    static let placeholderSection = "loading"
     static let topList = "top"
     static let arrivingList = "arriving"
     static let leavingList = "leaving"
@@ -41,6 +41,5 @@ enum SearchViewConstants {
         static let addToWatchlist = "bookmark"
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
-        static let chevron = "chevron.forward"
     }
 }

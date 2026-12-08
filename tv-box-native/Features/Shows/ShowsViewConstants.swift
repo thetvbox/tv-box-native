@@ -11,6 +11,11 @@ enum ShowsViewConstants {
     static let collageColumns = 2
     static let gridMinimumWidth: CGFloat = 108
     static let yearLength = 4
+    /// Lines a title on a shelf always takes, so a long name never makes its shelf taller than the placeholders it replaced.
+    static let shelfTitleLines = 2
+    /// Stand-in words a placeholder card blurs out, about as long as a show's name and year.
+    static let placeholderTitle = "Show Title"
+    static let placeholderYear = "2026"
     static let placeholderSymbol = "tv"
     static let badgeSize: CGFloat = 24
     static let rowBadgeSize: CGFloat = 18

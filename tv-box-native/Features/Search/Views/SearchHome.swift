@@ -4,7 +4,9 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Search before anything is typed, like the TV app's front page: each service's charts, the week's trending shows, services, and genres.
+/// Search before anything is typed, like the TV app's front page: a service's Top 10 and what's coming and going on it,
+/// the week's trending shows, then services and genres to browse. Every section holds its place from the first frame,
+/// so the page fills in where it stands instead of shuffling as each part arrives.
 struct SearchHome: View {
     let model: SearchModel
     let zoom: Namespace.ID
@@ -18,11 +20,14 @@ struct SearchHome: View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
             trending
-            if !model.topServices.isEmpty {
-                ServicesRow(services: model.topServices) { onPick(.platform($0)) }
+            if !model.topServices.isEmpty || !model.genres.isEmpty {
+                BrowseSection(services: model.topServices, genres: model.genres, onPick: onPick)
             }
-            if !model.genres.isEmpty {
-                GenreGrid(genres: model.genres) { onPick(.genre($0)) }
+            if !model.charts.isEmpty {
+                Text("Each service ranks its own Top 10. Charts from Movie of the Night.")
+                    .textRole(.meta)
+                    .foregroundStyle(Palette.secondaryText)
+                    .padding(.horizontal, Metrics.spacingMedium)
             }
         }
         // While the field is active its suggestions stand in for the page, as in the TV app.
@@ -32,106 +37,80 @@ struct SearchHome: View {
     }
 
     @ViewBuilder private var trending: some View {
-        switch model.trendingPhase {
-        case .failed:
+        if model.trendingPhase == .failed {
             LoadFailureView(title: "Couldn't Load Shows", message: model.errorMessage, retryID: AccessibilityID.Search.retry) {
                 onRetry()
             }
-        case .loaded:
+        } else {
             SearchPosterShelf(
                 title: Text("Trending This Week"),
                 section: SearchViewConstants.trendingSection,
-                shows: model.trending,
+                shows: model.trendingPhase == .loaded ? model.trending : [],
+                expected: SearchViewConstants.shelfLimit,
                 model: model,
                 zoom: zoom,
                 library: library,
                 userID: userID
             )
             .accessibilityIdentifier(AccessibilityID.Search.trending)
-        default:
-            LoadingIndicator()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Metrics.spacingScreenTop)
         }
     }
 }
 
-/// The region's top streaming services as a row of logos, each browsing that service's popular shows.
-private struct ServicesRow: View {
+/// Ways to browse under one heading: the region's top services as a row of logos, then every genre as a chip.
+private struct BrowseSection: View {
     let services: [TmdbProviderListItem]
-    let onPick: (String) -> Void
+    let genres: [TmdbGenre]
+    let onPick: (SearchFacet) -> Void
     @WideScaledMetric(relativeTo: .footnote) private var tileWidth = SearchViewConstants.serviceTileWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(Text("Browse by Service"))
+            SectionHeader(Text("Browse"))
                 .padding(.horizontal, Metrics.spacingMedium)
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    ForEach(services, id: \.providerID) { service in
-                        Button { onPick(service.providerName) } label: {
-                            VStack(spacing: Metrics.spacingXSmall) {
-                                ProviderLogo(
-                                    path: service.logoPath,
-                                    size: SearchViewConstants.serviceLogoSize,
-                                    cornerRadius: SearchViewConstants.serviceLogoCorner
-                                )
-                                Text(ServiceName.display(service.providerName))
-                                    .font(.caption.weight(.medium))
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(SearchViewConstants.serviceNameLines)
-                            }
-                            .frame(width: tileWidth)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.pressable)
-                        .accessibilityLabel(Text(ServiceName.display(service.providerName)))
-                        .accessibilityHint(Text("Shows what's popular on \(ServiceName.display(service.providerName))."))
+            if !services.isEmpty {
+                servicesRow
+            }
+            if !genres.isEmpty {
+                ChipRow {
+                    ForEach(genres, id: \.id) { genre in
+                        Button(genre.name) { onPick(.genre(genre)) }
+                            .buttonStyle(.chip)
+                            .accessibilityHint(Text("Shows popular \(genre.name) shows."))
                     }
                 }
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
         }
     }
-}
 
-/// Every genre as a tile in two columns, each browsing its popular shows.
-private struct GenreGrid: View {
-    let genres: [TmdbGenre]
-    let onPick: (TmdbGenre) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(Text("Browse by Genre"))
-            let columns = Array(
-                repeating: GridItem(.flexible(), spacing: Metrics.spacingSmall),
-                count: typeSize.isAccessibilitySize ? 1 : SearchViewConstants.genreColumns
-            )
-            LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
-                ForEach(genres, id: \.id) { genre in
-                    Button { onPick(genre) } label: {
-                        HStack(spacing: Metrics.spacingXSmall) {
-                            Text(genre.name)
-                                .textRole(.rowTitle)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                            Image(systemName: SearchViewConstants.Symbol.chevron)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
+    private var servicesRow: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+                ForEach(services, id: \.providerID) { service in
+                    let name = ServiceName.display(service.providerName)
+                    Button { onPick(.platform(service.providerName)) } label: {
+                        VStack(spacing: Metrics.spacingXSmall) {
+                            ProviderLogo(
+                                path: service.logoPath,
+                                size: SearchViewConstants.serviceLogoSize,
+                                cornerRadius: SearchViewConstants.serviceLogoCorner
+                            )
+                            Text(name)
+                                .font(.caption.weight(.medium))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(SearchViewConstants.serviceNameLines)
                         }
-                        .padding(.horizontal, Metrics.spacingSmall)
-                        .frame(maxWidth: .infinity, minHeight: SearchViewConstants.genreTileHeight)
-                        .background(Palette.quietFill, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+                        .frame(width: tileWidth)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.pressable)
-                    .accessibilityHint(Text("Shows popular \(genre.name) shows."))
+                    .accessibilityLabel(Text(name))
+                    .accessibilityHint(Text("Shows what's popular on \(name)."))
                 }
             }
         }
-        .padding(.horizontal, Metrics.spacingMedium)
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
     }
 }
 

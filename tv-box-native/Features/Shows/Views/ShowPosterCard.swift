@@ -7,6 +7,8 @@ import TVBoxSearch
 struct ShowPosterCard: View {
     let show: TmdbShowSummary
     var provider: ResolvedProvider?
+    /// Lines the title always takes, on a shelf; nil lets it wrap freely in a grid.
+    var titleLines: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -19,8 +21,10 @@ struct ShowPosterCard: View {
                     }
                 }
                 .motionSensitiveAnimation(.snappy, value: provider?.name)
+                .alignmentGuide(.posterBottom) { $0[.bottom] }
             Text(show.name)
                 .font(.footnote.weight(.semibold))
+                .lineLimit(titleLines ?? .max, reservesSpace: titleLines != nil)
             if let year {
                 Text(verbatim: year)
                     .font(.caption)

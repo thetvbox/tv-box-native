@@ -17,19 +17,22 @@ final class SearchUITests: XCTestCase {
         let top = app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
         let shogun = top.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch
         XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Ranked by Netflix").exists)
+        XCTAssertTrue(app.staticTexts["New on Netflix"].exists)
 
         let leaving = app.descendants(matching: .any)[AccessibilityID.Search.leaving].firstMatch
         app.scroll(to: leaving)
         XCTAssertTrue(app.element(containing: "Leaves").exists)
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         XCTAssertTrue(app.staticTexts["Trending This Week"].exists)
+        app.scroll(to: app.element(containing: "Charts from Movie of the Night"))
 
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
         apple.tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Ranked by Apple TV").appears(timeout: UITimeout.element))
-        XCTAssertFalse(shogun.exists)
+        XCTAssertTrue(apple.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        XCTAssertTrue(shogun.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(top.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["New on Netflix"].exists)
     }
 
     @MainActor

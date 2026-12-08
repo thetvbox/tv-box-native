@@ -217,7 +217,9 @@ extension XCUIApplication {
     @MainActor
     func openSearch() {
         openTab("Search")
-        XCTAssertTrue(descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch.appears(timeout: UITimeout.element))
+        // Placeholders hold the Top 10's place first, so wait for its posters.
+        let top = descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
+        XCTAssertTrue(top.buttons.firstMatch.appears(timeout: UITimeout.element))
     }
 
     @MainActor

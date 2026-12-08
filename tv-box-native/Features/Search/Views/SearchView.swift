@@ -167,7 +167,7 @@ struct SearchView: View {
 
     private func grid(_ shows: [TmdbShowSummary]) -> some View {
         PosterGrid(rowSpacing: Metrics.spacingMedium) {
-            ForEach(shows) { show in
+            ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
                 let source = SearchViewConstants.zoom(SearchViewConstants.gridSection, show.id)
                 NavigationLink(value: ShowRoute(show).zooming(from: source)) {
                     ShowPosterCard(show: show, provider: model.badges[show.id])
@@ -175,10 +175,10 @@ struct SearchView: View {
                 }
                 .buttonStyle(.pressable)
                 .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
-                .transition(.opacity.combined(with: .scale(scale: SearchViewConstants.appearingScale)))
+                .shelfEntrance(at: index)
             }
         }
-        .motionSensitiveAnimation(.snappy, value: shows.map(\.id))
+        .motionSensitiveAnimation(Motion.entrance, value: shows.map(\.id))
     }
 
     private var loading: some View {
