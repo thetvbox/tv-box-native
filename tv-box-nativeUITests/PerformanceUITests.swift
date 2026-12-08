@@ -47,6 +47,23 @@ final class PerformanceUITests: XCTestCase {
         measureScrolling(app.descendants(matching: .any)[AccessibilityID.Profile.screen].firstMatch)
     }
 
+    /// How long a member with ten thousand episodes takes from a tap on their name to their profile, Compare and all.
+    @MainActor
+    func testOpeningABigProfile() {
+        let options = XCTMeasureOptions()
+        options.iterationCount = Self.scrollRounds
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.heavyArgument])
+        app.buttons[AccessibilityID.Profile.members].tap()
+        let ada = app.element(containing: "Ada Lovelace")
+        XCTAssertTrue(ada.appears(timeout: UITimeout.element))
+        measure(metrics: [XCTClockMetric()], options: options) {
+            ada.tap()
+            XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(ada.appears(timeout: UITimeout.element))
+        }
+    }
+
     @MainActor
     func testScrollingSearchResults() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)

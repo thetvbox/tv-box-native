@@ -27,6 +27,15 @@ final class MemberProfileUITests: XCTestCase {
     }
 
     @MainActor
+    func testATenThousandEpisodeLibraryOpensItsProfileWithEveryRating() {
+        let app = UILaunch.adasProfile(extraArguments: [UILaunch.heavyArgument])
+
+        let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
+        app.scroll(to: rated)
+        XCTAssertTrue(rated.label.contains("172"), "Ada's two ratings and the heavy library's 170")
+    }
+
+    @MainActor
     func testACompareThatCannotLoadOffersToTryAgain() {
         let app = UILaunch.adasProfile(extraArguments: UILaunch.failArguments(Fault.adasRatings, after: 1))
 

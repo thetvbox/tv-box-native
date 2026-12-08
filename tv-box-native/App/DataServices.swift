@@ -73,8 +73,10 @@ struct DataServices {
         let seeded = scenario == .watching
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
+        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
+        let groupRatings = OfflineGroupSeeds.ratings(now: now) + (heavy ? OfflineHeavySeeds.ratings(now: now) : [])
         let ratings = OfflineShowRowBackend<ShowRating>(
-            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + OfflineGroupSeeds.ratings(now: now) : [],
+            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings : [],
             usernames: usernames,
             faults: faults
         )
@@ -134,9 +136,11 @@ struct DataServices {
         let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
         let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
         let airing = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Airing.argument)
+        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
             + (airing ? OfflineAiringSeeds.watched(userID: userID, now: now) : [])
+            + (heavy ? OfflineHeavySeeds.watched(now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
             + (airing ? OfflineAiringSeeds.started(userID: userID, now: now) : [])

@@ -104,6 +104,20 @@ nonisolated enum OfflineConstants {
         static let specialRuntimeMinutes = 60
     }
 
+    /// What `-uitest-heavy` adds to the `watching` scenario: Ada with a library as big as the group's busiest member's,
+    /// two hundred finished shows of fifty episodes each, almost all on unknown dates, most of them rated.
+    enum Heavy {
+        static let argument = "-uitest-heavy"
+        static let shows = 200
+        static let episodesPerShow = 50
+        static let ratedShows = 170
+        /// One episode in this many has a date; the rest were marked watched on a day nobody remembers.
+        static let datedEvery = 80
+        static let firstShowID = 980_000
+        static let rating = 4.0
+        static let runtimeMinutes = 42
+    }
+
     /// The other members of the `watching` scenario's group.
     enum People {
         static var ada: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID() }

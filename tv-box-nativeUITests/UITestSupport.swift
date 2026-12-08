@@ -47,6 +47,8 @@ enum UILaunch {
     static let airingArgument = "-uitest-airing"
     static let liveCatalogArgument = "-uitest-live-catalog"
     static let recapArgument = "-uitest-recap"
+    /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.
+    static let heavyArgument = "-uitest-heavy"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
     static let noPasscodeArgument = "-uitest-no-passcode"
     static let ageCheckArgument = "-uitest-age-check"
