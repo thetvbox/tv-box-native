@@ -140,6 +140,8 @@ Click **Save** at the top right.
 | Unrestricted Web Access | No |
 | User-Generated Content | Yes |
 | Messaging and Chat | No |
+| Social Media | Yes (friends' activity, ratings, and lists show in the Activity feed) |
+| Social Media Disabled for Users Under 13 | Yes (no one under 18 gets in: the birthday at sign-up, plus Apple's Declared Age Range check where the law asks for it) |
 | Advertising | No |
 | Profanity or Crude Humor | None |
 | Horror or Fear Themes | None |
