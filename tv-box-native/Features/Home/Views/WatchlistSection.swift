@@ -9,8 +9,7 @@ struct WatchlistSection: View {
     let items: [WatchlistItem]
     let zoom: Namespace.ID
     let onRemove: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @TileMinimumWidth(ShowsViewConstants.gridMinimumWidth) private var minimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -36,11 +35,6 @@ struct WatchlistSection: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.watchlist)
         }
-    }
-
-    private var minimumWidth: CGFloat {
-        typeSize.isAccessibilitySize
-            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(ShowsViewConstants.gridMinimumWidth, in: sizeClass)
     }
 }
 

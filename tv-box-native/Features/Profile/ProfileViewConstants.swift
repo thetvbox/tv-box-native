@@ -16,14 +16,12 @@ enum ProfileViewConstants {
     static let avatarGlowRadius: CGFloat = 18
     static let rowPosterWidth: CGFloat = 44
     static let collageWidth: CGFloat = 56
-    static let shelfPosterWidth: CGFloat = 112
-    static let listCardWidth: CGFloat = 128
     /// How many days of the diary the profile shows before See All.
     static let diaryPreviewDays = 3
     /// The most diary lines the profile shows, so a busy few days still fit on the page.
     static let diaryPreviewLines = 6
-    /// How many saved shows the profile's watchlist shelf holds before See All.
-    static let watchlistPreviewCount = 12
+    /// How many saved shows the profile's watchlist grid holds before its title opens the rest: two rows of three.
+    static let watchlistPreviewCount = 6
     static let barPressOpacity = 0.15
     /// How faint the other bars go while one is picked.
     static let unselectedBarOpacity = 0.35

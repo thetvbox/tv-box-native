@@ -8,8 +8,8 @@ struct WatchingSections: View {
     let sections: HomeSections
     let zoom: Namespace.ID
     let actions: UpNextActions
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Two across on a phone, bigger on a wide screen.
+    @TileMinimumWidth(HomeViewConstants.tileMinimumWidth) private var minimumWidth
 
     var body: some View {
         let ready = sections.continueWatching
@@ -57,12 +57,6 @@ struct WatchingSections: View {
             .accessibilityIdentifier(id)
         }
     }
-
-    /// Two across on a phone and bigger tiles on a wide screen; one across at the largest text sizes, so names still fit.
-    private var minimumWidth: CGFloat {
-        if typeSize.isAccessibilitySize { return HomeViewConstants.largeTileMinimumWidth }
-        return Metrics.artwork(HomeViewConstants.tileMinimumWidth, in: sizeClass)
-    }
 }
 
 /// Shows with nothing to watch until a new season is announced, as posters in the same grid the watchlist uses.
@@ -70,8 +64,7 @@ private struct CaughtUpGrid: View {
     let cards: [UpNextCard]
     let zoom: Namespace.ID
     let actions: UpNextActions
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @TileMinimumWidth(ShowsViewConstants.gridMinimumWidth) private var minimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -93,11 +86,6 @@ private struct CaughtUpGrid: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.caughtUp)
         }
-    }
-
-    private var minimumWidth: CGFloat {
-        typeSize.isAccessibilitySize
-            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(ShowsViewConstants.gridMinimumWidth, in: sizeClass)
     }
 }
 

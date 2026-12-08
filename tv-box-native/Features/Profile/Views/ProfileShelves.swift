@@ -3,13 +3,11 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The watchlist as a row of posters like Up Next in the TV app; See All opens the full list.
+/// The first shows saved for later in the same poster grid as Home's; the title opens the whole watchlist.
 struct ProfileWatchlistShelf: View {
     let model: ProfileModel
     let owner: ProfileOwner
-
-    /// Widens with the text size, so the title under each poster wraps by words.
-    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = ProfileViewConstants.shelfPosterWidth
+    @TileMinimumWidth(ShowsViewConstants.gridMinimumWidth) private var minimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -28,43 +26,26 @@ struct ProfileWatchlistShelf: View {
                 .profileCard()
                 .padding(.horizontal, Metrics.spacingMedium)
             } else {
-                Shelf {
+                TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                     ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
                         NavigationLink(value: owner.route(for: ShowRoute(item))) {
-                            poster(item)
+                            HomePoster(path: item.showPosterPath, name: item.showName)
                         }
                         .buttonStyle(.pressable)
                     }
                 }
+                .padding(.horizontal, Metrics.spacingMedium)
             }
         }
     }
-
-    private func poster(_ item: WatchlistItem) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-                .overlay(alignment: .bottomTrailing) {
-                    if let provider = model.providers[item.showID] {
-                        ProviderBadge(provider: provider, size: ShowsViewConstants.rowBadgeSize)
-                            .padding(ShowsViewConstants.rowBadgeInset)
-                    }
-                }
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(width: posterWidth)
-        .accessibilityElement(children: .combine)
-    }
 }
 
-/// The member's lists as covers side by side, like playlists in Music; on your own profile the first card starts a new one.
+/// The member's lists two across, drawn as Home draws them; on your own profile a dashed tile first starts a new one.
 struct ProfileListsShelf: View {
     let model: ProfileModel
     let owner: ProfileOwner
     @State private var naming = false
-
-    @WideScaledMetric(relativeTo: .footnote) private var cardWidth = ProfileViewConstants.listCardWidth
+    @TileMinimumWidth(HomeViewConstants.tileMinimumWidth) private var minimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -78,38 +59,27 @@ struct ProfileListsShelf: View {
                     .profileCard()
                     .padding(.horizontal, Metrics.spacingMedium)
             } else {
-                Shelf {
+                TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingMedium) {
                     if owner.isYou {
-                        newListCard
+                        newListTile
                     }
-                    ForEach(model.lists, id: \.list.id) { summary in
+                    ForEach(model.lists.prefix(shownLists), id: \.list.id) { summary in
                         let route = ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name)
                         NavigationLink(value: PeopleRoute.list(route)) {
-                            card(summary)
+                            ListCoverTile(summary: summary)
                         }
                         .buttonStyle(.pressable)
                     }
                 }
+                .padding(.horizontal, Metrics.spacingMedium)
             }
         }
         .newListAlert(isPresented: $naming, model: model)
     }
 
-    private func card(_ summary: ShowListSummary) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            // A poster-shaped frame the collage fills, so every cover on the shelf is the size of the New List card.
-            Color.clear
-                .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
-                .overlay { PosterCollage(paths: summary.coverPosterPaths) }
-            Text(summary.list.name)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            Text("^[\(summary.itemCount) show](inflect: true)")
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
-        }
-        .frame(width: cardWidth)
-        .accessibilityElement(children: .combine)
+    /// The New List tile takes one of the places, so your own profile shows one list fewer.
+    private var shownLists: Int {
+        owner.isYou ? HomeViewConstants.listsPreviewCount - 1 : HomeViewConstants.listsPreviewCount
     }
 
     private var dashedBorder: StrokeStyle {
@@ -120,11 +90,11 @@ struct ProfileListsShelf: View {
     }
 
     /// A dashed, empty cover with a plus, the shape of a list that isn't there yet.
-    private var newListCard: some View {
+    private var newListTile: some View {
         Button {
             naming = true
         } label: {
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+            VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
                 RoundedRectangle(cornerRadius: ShowsViewConstants.thumbnailCornerRadius, style: .continuous)
                     .strokeBorder(Palette.secondaryText, style: dashedBorder)
                     .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
@@ -134,9 +104,9 @@ struct ProfileListsShelf: View {
                             .foregroundStyle(Palette.accent)
                     }
                 Text("New List")
-                    .font(.footnote.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
             }
-            .frame(width: cardWidth)
+            .frame(maxHeight: .infinity, alignment: .top)
             .contentShape(.rect)
         }
         .buttonStyle(.pressable)
