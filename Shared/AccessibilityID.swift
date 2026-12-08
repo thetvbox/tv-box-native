@@ -50,8 +50,8 @@ enum AccessibilityID {
         static let watchlist = "home.watchlist"
         static let watchlistSeeAll = "home.watchlist.see-all"
         static let caughtUp = "home.caught-up"
-        static let summary = "home.summary"
         static let lists = "home.lists"
+        static let listsSeeAll = "home.lists.see-all"
 
         /// One list's tile on Home's shelf, by the list's ID.
         static func list(_ id: UUID) -> String {

@@ -111,7 +111,7 @@ final class HomeUITests: XCTestCase {
     @MainActor
     func testAShowOnTheWatchlistOpensWithItsPage() {
         let app = launchWatching()
-        let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]
+        let watchlist = app.descendants(matching: .any)[AccessibilityID.Home.watchlist].firstMatch
         app.scroll(toExisting: watchlist)
 
         let slowHorses = watchlist.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch

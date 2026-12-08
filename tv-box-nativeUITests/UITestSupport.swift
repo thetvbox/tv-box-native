@@ -262,7 +262,7 @@ extension XCUIApplication {
 
     @MainActor
     func openHomeList(_ name: String) {
-        let lists = scrollViews[AccessibilityID.Home.lists]
+        let lists = descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
         scroll(toExisting: lists)
         let list = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         scroll(to: list)

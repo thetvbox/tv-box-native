@@ -3,21 +3,28 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show in progress as an artwork tile in Home's grid: where it streams, its name, the next episode, and how far through it you are.
+/// A show in progress in Home's grid: its wide artwork with where it streams, then its name, the next episode, and a thin line
+/// of progress through the season underneath, like the TV app's Up Next, so nothing sits on top of the picture but the logo.
 struct WatchingTile: View {
     let card: UpNextCard
     let zoom: Namespace.ID
     let actions: UpNextActions
-    /// The next episode still to air, for a show waiting on it; its day shows on the tile.
+    /// The next episode still to air, for a show waiting on it; its day shows on the artwork.
     var airing: UpcomingEpisode?
-    /// Room at the top for the service's logo and the New badge, growing with the text so they never overlap the details.
-    @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileTopInset
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
-            artwork
+            VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+                artwork
+                details
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .contentShape(.rect)
         }
         .buttonStyle(.pressable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
         .contextMenu {
             UpNextMenu(card: card, actions: actions)
@@ -36,75 +43,67 @@ struct WatchingTile: View {
         card.readyEpisode ?? airing?.episode ?? card.status?.episode
     }
 
+    private var isWaiting: Bool {
+        airing != nil && card.readyEpisode == nil
+    }
+
     private var artwork: some View {
-        details
-            .padding(Metrics.spacingSmall)
-            .padding(.top, topInset)
-            .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
-            .background { CardBackdrop(card: card) }
+        CardBackdrop(card: card)
+            .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
             .overlay(alignment: .top) { corners }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
-            .contentShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .matchedTransitionSource(id: zoomID, in: zoom)
     }
 
-    /// The service's logo in the top-left corner, like an app icon, and New in the top-right for an episode out this week.
+    /// The service's logo in the top-left corner, like an app icon, and New or the day it airs in the top-right.
     private var corners: some View {
         HStack(alignment: .top) {
             if let provider = card.provider {
                 ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
             }
             Spacer(minLength: 0)
-            if card.hasNewEpisode {
+            if let airing, isWaiting {
+                Badge(AirDay(day: airing.day).text)
+            } else if card.hasNewEpisode {
                 Badge(Text("New"))
             }
         }
-        .padding(Metrics.spacingSmall)
-        .accessibilityHidden(true)
+        .padding(Metrics.spacingXSmall)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            // The day an episode still to air comes out, as an eyebrow over the name; it wraps rather than clips at large text.
-            if let airing, card.readyEpisode == nil {
-                Label { AirDay(day: airing.day).text } icon: { Image(systemName: HomeViewConstants.Symbol.airs) }
-                    .font(TextRole.eyebrow.font)
-                    .textCase(.uppercase)
-            }
             Text(card.name)
-                .font(TextRole.cardTitle.font)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(HomeViewConstants.nameLineLimit)
                 .multilineTextAlignment(.leading)
             nextLine
-                .font(TextRole.meta.font)
+                .font(.footnote)
+                .foregroundStyle(Palette.secondaryText)
+                .lineLimit(1)
                 .contentTransition(.numericText())
-            if let progress = card.progress {
-                let season = episode?.seasonNumber ?? progress.currentSeasonNumber
-                TileProgress.caption(progress, season: season)?
-                    .font(TextRole.eyebrow.font.monospacedDigit())
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Metrics.spacingXSmall)
-                TileProgress(progress: progress, season: season)
+            if let progress = card.progress, !isWaiting {
+                TileProgress(progress: progress, season: episode?.seasonNumber ?? progress.currentSeasonNumber)
+                    .padding(.top, Metrics.spacingTiny)
             }
         }
-        .foregroundStyle(.white)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+        .foregroundStyle(Color.primary)
     }
 
-    /// "Next: S2, E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.
+    /// "S2 · E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.
     @ViewBuilder private var nextLine: some View {
         if let episode, card.readyEpisode != nil || airing != nil {
-            Text("\(Text("Next").fontWeight(.bold)) S\(episode.seasonNumber), E\(episode.episodeNumber) · \(episode.name)")
+            EpisodeLine(episode: episode)
         } else if card.failedToLoad {
             Label("Couldn't load its episodes", systemImage: HomeViewConstants.Symbol.failed)
         } else {
-            Text(verbatim: "S1, E1 · Loading episode")
+            Text(verbatim: "S1 · E1 · Loading episode")
                 .redacted(reason: .placeholder)
         }
     }
 
     private var spoken: Text {
-        let status = if let airing, card.readyEpisode == nil {
+        let status = if let airing, isWaiting {
             Text("\(card.name), next \(EpisodeLine.spoken(airing.episode)), airs \(AirDay(day: airing.day).text)")
         } else {
             UpNextStatusLine.spoken(card)

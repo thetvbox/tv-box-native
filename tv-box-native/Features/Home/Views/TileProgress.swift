@@ -2,38 +2,31 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Progress on a show's tile: a dot per earlier season, then a tick per episode of this one, white on the artwork.
+/// How far through the season the next episode belongs to: one thin line in the app's blue on a quiet track, like the TV app's.
 struct TileProgress: View {
     let progress: SeasonProgress
     /// The season the next episode belongs to.
     let season: Int
 
     var body: some View {
-        HStack(spacing: Metrics.spacingXSmall) {
-            if !earlier.isEmpty {
-                EarlierSeasons(segments: earlier)
+        Capsule()
+            .fill(Palette.quietFill)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(Palette.prominentFill)
+                        .frame(width: proxy.size.width * fraction)
+                }
             }
-            if let current {
-                EpisodeTicks(segment: current)
-            }
-        }
-        .foregroundStyle(.white)
-        .motionSensitiveAnimation(.snappy, value: progress)
-        .accessibilityHidden(true)
+            .frame(height: HomeViewConstants.tileProgressHeight)
+            .motionSensitiveAnimation(.snappy, value: fraction)
+            .accessibilityHidden(true)
     }
 
-    /// "Season 2 · 4 of 10 watched", the words over the ticks.
-    static func caption(_ progress: SeasonProgress, season: Int) -> Text? {
-        guard let current = progress.segments.first(where: { $0.seasonNumber == season }) else { return nil }
-        return Text("Season \(season) · \(current.watched) of \(current.total) watched")
-    }
-
-    private var current: SeasonSegment? {
-        progress.segments.first { $0.seasonNumber == season }
-    }
-
-    private var earlier: [SeasonSegment] {
-        progress.segments.filter { $0.seasonNumber < season }
+    /// The share of this season watched, from none to all of it.
+    private var fraction: CGFloat {
+        guard let current = progress.segments.first(where: { $0.seasonNumber == season }), current.total > 0 else { return 0 }
+        return CGFloat(current.watched) / CGFloat(current.total)
     }
 
     /// "Season 3, 4 of 10 watched, earlier seasons all watched" for VoiceOver.
@@ -48,41 +41,6 @@ struct TileProgress: View {
     }
 }
 
-/// A dot per earlier season, solid once it's all watched and hollow while some is left; a long-running show keeps the latest few.
-private struct EarlierSeasons: View {
-    let segments: [SeasonSegment]
-
-    var body: some View {
-        HStack(spacing: HomeViewConstants.tickSpacing) {
-            ForEach(segments.suffix(HomeViewConstants.maxSeasonDots), id: \.seasonNumber) { segment in
-                Circle()
-                    .strokeBorder(.white, lineWidth: HomeViewConstants.dotStroke)
-                    .background { Circle().fill(segment.isComplete ? .white : .clear) }
-                    .frame(width: HomeViewConstants.dotSize, height: HomeViewConstants.dotSize)
-            }
-        }
-    }
-}
-
-/// A tick per episode of the season, filled for each one watched; a long season's ticks close up into one bar.
-private struct EpisodeTicks: View {
-    let segment: SeasonSegment
-
-    var body: some View {
-        HStack(spacing: segment.total > HomeViewConstants.maxEpisodeTicks ? 0 : HomeViewConstants.tickSpacing) {
-            ForEach(0..<segment.total, id: \.self) { index in
-                Capsule().fill(index < segment.watched ? AnyShapeStyle(.white) : AnyShapeStyle(track))
-            }
-        }
-        .frame(height: HomeViewConstants.tileProgressHeight)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var track: Color {
-        .white.opacity(HomeViewConstants.progressTrackOpacity)
-    }
-}
-
 #Preview {
     let progress = SeasonProgress(
         segments: [
@@ -94,5 +52,4 @@ private struct EpisodeTicks: View {
     )
     TileProgress(progress: progress, season: 3)
         .padding()
-        .background(.black)
 }

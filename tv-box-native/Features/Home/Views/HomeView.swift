@@ -36,7 +36,7 @@ struct HomeView: View {
                     .padding(.bottom, Metrics.spacingLarge)
             }
             .navigationTitle(typeSize.isAccessibilitySize ? model.greeting.title : model.greeting.title(name: user.nameForDisplay))
-            .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+            .navigationSubtitle(subtitle)
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { bell }
@@ -79,16 +79,27 @@ struct HomeView: View {
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {
-                WatchlistShelf(items: watchlist, zoom: zoom) { showID in
+                WatchlistSection(items: watchlist, zoom: zoom) { showID in
                     Task { await model.removeFromWatchlist(showID: showID) }
                 }
             }
             let lists = model.lists
             if !lists.isEmpty {
-                ListsShelf(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
+                ListsSection(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
             }
         }
         .motionSensitiveAnimation(.snappy, value: sections.cards.map(\.id))
+    }
+
+    /// "Saturday, December 5 · 3 shows · 1 new episode" under the greeting, in the title's own place so the two line up.
+    private var subtitle: Text {
+        let day = Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+        let cards = model.phase == .loaded ? model.cards : []
+        guard !cards.isEmpty else { return day }
+        let watching = Text("^[\(cards.count) show](inflect: true)")
+        let fresh = cards.count(where: \.hasNewEpisode)
+        guard fresh > 0 else { return Text("\(day) · \(watching)") }
+        return Text("\(day) · \(watching) · \(Text("^[\(fresh) new episode](inflect: true)"))")
     }
 
     private var actions: UpNextActions {

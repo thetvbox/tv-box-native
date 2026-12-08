@@ -16,7 +16,6 @@ struct WatchingSections: View {
         let airing = airingSoon(after: ready)
         let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
-            WatchingSummary(watching: sections.cards.count, newEpisodes: sections.cards.count(where: \.hasNewEpisode))
             if !ready.isEmpty {
                 section("Continue Watching", id: AccessibilityID.Home.continueWatching) {
                     ForEach(ready) { card in
@@ -50,7 +49,7 @@ struct WatchingSections: View {
     private func section(_ title: LocalizedStringKey, id: String, @ViewBuilder tiles: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             HomeSectionHeader(title)
-            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
+            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingMedium) {
                 tiles()
             }
             .padding(.horizontal, Metrics.spacingMedium)
@@ -66,26 +65,7 @@ struct WatchingSections: View {
     }
 }
 
-/// One line under the greeting saying how many shows you're watching and how many new episodes are out.
-private struct WatchingSummary: View {
-    let watching: Int
-    let newEpisodes: Int
-
-    var body: some View {
-        Group {
-            if newEpisodes > 0 {
-                Text("Watching ^[\(watching) show](inflect: true) · ^[\(newEpisodes) new episode](inflect: true)")
-            } else {
-                Text("Watching ^[\(watching) show](inflect: true)")
-            }
-        }
-        .textRole(.rowDetail)
-        .padding(.horizontal, Metrics.spacingMedium)
-        .accessibilityIdentifier(AccessibilityID.Home.summary)
-    }
-}
-
-/// Shows with nothing to watch until a new season is announced, as small posters so they stay in view without taking over.
+/// Shows with nothing to watch until a new season is announced, as posters in the same grid the watchlist uses.
 private struct CaughtUpGrid: View {
     let cards: [UpNextCard]
     let zoom: Namespace.ID
@@ -99,16 +79,10 @@ private struct CaughtUpGrid: View {
             TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(cards) { card in
                     NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) {
-                        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                            PosterImage(path: card.posterPath, size: .w185)
-                                .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
-                            Text(card.name)
-                                .font(.footnote.weight(.semibold))
-                                .lineLimit(HomeViewConstants.nameLineLimit)
-                        }
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(UpNextStatusLine.spoken(card))
+                        HomePoster(path: card.posterPath, name: card.name)
+                            .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(UpNextStatusLine.spoken(card))
                     }
                     .buttonStyle(.pressable)
                     .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
@@ -123,7 +97,7 @@ private struct CaughtUpGrid: View {
 
     private var minimumWidth: CGFloat {
         typeSize.isAccessibilitySize
-            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(HomeViewConstants.caughtUpMinimumWidth, in: sizeClass)
+            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(ShowsViewConstants.gridMinimumWidth, in: sizeClass)
     }
 }
 
@@ -133,13 +107,20 @@ struct HomePlaceholder: View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             Text(verbatim: "Continue Watching")
                 .textRole(.sectionTitle)
-            TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingSmall) {
+            TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingMedium) {
                 ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
-                        .fill(Palette.quietFill)
-                        .frame(height: HomeViewConstants.tileMinimumHeight)
+                    VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+                        RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
+                            .fill(Palette.quietFill)
+                            .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
+                        Text(verbatim: "Show Name")
+                            .font(.subheadline.weight(.semibold))
+                        Text(verbatim: "S1, E1 · Episode")
+                            .font(.footnote)
+                    }
                 }
             }
+            .placeholderBreathing()
         }
         .redacted(reason: .placeholder)
         .padding(.horizontal, Metrics.spacingMedium)

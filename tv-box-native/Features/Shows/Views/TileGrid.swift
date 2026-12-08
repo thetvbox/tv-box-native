@@ -51,7 +51,8 @@ struct TileGrid: Layout {
         ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { index in
             RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius)
                 .fill(Palette.prominentFill.gradient)
-                .frame(minHeight: HomeViewConstants.tileMinimumHeight + CGFloat(index) * Metrics.spacingLarge)
+                .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
+                .padding(.bottom, CGFloat(index) * Metrics.spacingLarge)
         }
     }
     .padding()

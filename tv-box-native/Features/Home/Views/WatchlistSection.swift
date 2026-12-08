@@ -3,27 +3,24 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The shows saved for later as a row of posters; each opens its show, and a long press takes it off the list.
-struct WatchlistShelf: View {
+/// The first of the shows saved for later, in the same poster grid as Caught Up; the title opens the whole watchlist,
+/// each poster opens its show, and a long press takes it off the list.
+struct WatchlistSection: View {
     let items: [WatchlistItem]
     let zoom: Namespace.ID
     let onRemove: (Int) -> Void
-
-    /// Widens with the text size, so the title under each tile wraps by words.
-    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = HomeViewConstants.shelfPosterWidth
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            HomeSectionHeader(
-                "Watchlist",
-                seeAll: .watchlist,
-                seeAllIdentifier: AccessibilityID.Home.watchlistSeeAll
-            )
-            Shelf {
-                ForEach(items) { item in
+            HomeSectionHeader("Watchlist", seeAll: .watchlist, seeAllIdentifier: AccessibilityID.Home.watchlistSeeAll)
+            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
+                ForEach(items.prefix(HomeViewConstants.watchlistPreviewCount)) { item in
                     let route = ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))
                     NavigationLink(value: PeopleRoute.show(route)) {
-                        poster(item)
+                        HomePoster(path: item.showPosterPath, name: item.showName)
+                            .matchedTransitionSource(id: HomeViewConstants.watchlistZoom(item.showID), in: zoom)
                     }
                     .buttonStyle(.pressable)
                     .accessibilityIdentifier(AccessibilityID.Home.watchlistShow(item.showID))
@@ -34,22 +31,16 @@ struct WatchlistShelf: View {
                     }
                 }
             }
+            .padding(.horizontal, Metrics.spacingMedium)
             .motionSensitiveAnimation(.snappy, value: items.map(\.showID))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.watchlist)
         }
     }
 
-    private func poster(_ item: WatchlistItem) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-                .matchedTransitionSource(id: HomeViewConstants.watchlistZoom(item.showID), in: zoom)
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(width: posterWidth)
-        .accessibilityElement(children: .combine)
+    private var minimumWidth: CGFloat {
+        typeSize.isAccessibilitySize
+            ? HomeViewConstants.largeTileMinimumWidth : Metrics.artwork(ShowsViewConstants.gridMinimumWidth, in: sizeClass)
     }
 }
 
@@ -57,7 +48,7 @@ struct WatchlistShelf: View {
     @Previewable @State var model = PreviewSamples.home
     @Previewable @Namespace var zoom
     NavigationStack {
-        WatchlistShelf(items: model.watchlist, zoom: zoom) { _ in }
+        WatchlistSection(items: model.watchlist, zoom: zoom) { _ in }
     }
     .task { await model.load() }
 }

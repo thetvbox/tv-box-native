@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A bold section title on Home, read by VoiceOver as a heading, with a See All link like the App Store's, below it at the largest sizes.
+/// A bold section title, read by VoiceOver as a heading; with more to see, the title itself opens it, a chevron after it, as in Music.
 struct HomeSectionHeader: View {
     let title: LocalizedStringKey
     var seeAll: PeopleRoute?
@@ -14,18 +14,29 @@ struct HomeSectionHeader: View {
     }
 
     var body: some View {
-        SectionHeader(Text(title)) {
+        Group {
             if let seeAll {
                 NavigationLink(value: seeAll) {
-                    Text("See All")
-                        .font(.body)
-                        .frame(minHeight: Metrics.minimumTapTarget)
-                        .contentShape(.rect)
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                        Text(title)
+                        Image(systemName: HomeViewConstants.Symbol.seeAll)
+                            .font(TextRole.sectionTitle.font)
+                            .imageScale(.small)
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+                    .textRole(.sectionTitle)
+                    .frame(minHeight: Metrics.minimumTapTarget)
+                    .contentShape(.rect)
                 }
-                .accessibilityLabel(Text("See All \(Text(title))"))
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(Text("Shows all of them."))
                 .accessibilityIdentifier(seeAllIdentifier)
+            } else {
+                SectionHeader(Text(title))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Metrics.spacingMedium)
     }
 }
