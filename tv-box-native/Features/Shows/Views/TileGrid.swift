@@ -7,7 +7,9 @@ struct TileGrid: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? minimumWidth
+        // Asked with no limit, as a side-by-side layout first asks, it sizes for one column rather than an endless row.
+        let proposed = proposal.width ?? minimumWidth
+        let width = proposed.isFinite ? proposed : minimumWidth
         let heights = rowHeights(subviews, width: width)
         let total = heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0))
         return CGSize(width: width, height: total)
