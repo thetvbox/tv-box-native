@@ -6,6 +6,8 @@ enum UITimeout {
     static let swipes = 12
     static let longPageSwipes = 30
     static let tabBarSwipes = 3
+    /// Enough to reach the end of a feed narrowed to one person.
+    static let shortFeedSwipes = 3
     static let retries = 4
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3

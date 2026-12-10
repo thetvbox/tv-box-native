@@ -21,12 +21,16 @@ final class ActivityFilterUITests: XCTestCase {
         XCTAssertTrue(people.appears(timeout: UITimeout.element))
 
         people.buttons["Ada Lovelace"].tap()
-        XCTAssertTrue(grace.disappears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").exists)
         XCTAssertTrue(people.buttons["Ada Lovelace"].isSelected)
+        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").exists)
+        for _ in 0..<UITimeout.shortFeedSwipes where !grace.exists {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertFalse(grace.exists, "only Ada's rows are left, all the way down")
 
+        app.scroll(to: people, up: false)
         people.buttons[AccessibilityID.Activity.everyonePerson].tap()
-        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+        app.scroll(toExisting: grace)
     }
 
     @MainActor

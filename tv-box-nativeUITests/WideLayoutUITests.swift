@@ -48,8 +48,10 @@ final class WideLayoutUITests: XCTestCase {
     func testAReadingPageKeepsItsRowsToAReadableWidthInTheMiddle() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
 
+        let people = app.descendants(matching: .any)[AccessibilityID.Activity.people].firstMatch
+        XCTAssertTrue(people.appears(timeout: UITimeout.element))
         let row = app.element(containing: "Grace Hopper followed Linus")
-        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+        app.scroll(toExisting: row)
         let window = app.windows.firstMatch.frame
         XCTAssertLessThanOrEqual(row.frame.width, WideLayout.readableWidth)
         XCTAssertGreaterThanOrEqual(row.frame.minX, (window.width - WideLayout.readableWidth) / 2)
