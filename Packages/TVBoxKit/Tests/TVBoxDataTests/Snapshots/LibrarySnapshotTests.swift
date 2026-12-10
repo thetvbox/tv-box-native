@@ -57,6 +57,17 @@ struct LibrarySnapshotTests {
         #expect(store.read(userID: DataFixtures.userID) == nil)
     }
 
+    @Test func aSnapshotThatCannotBeWrittenIsSkippedAndTheAppsStoreStartsEmptyForAStranger() throws {
+        try Data("in the way".utf8).write(to: directory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LibrarySnapshotStore(directory: directory)
+
+        store.write(kept, userID: DataFixtures.userID)
+
+        #expect(store.read(userID: DataFixtures.userID) == nil)
+        #expect(LibrarySnapshotStore.standard().read(userID: UUID()) == nil)
+    }
+
     @Test func anUnreadableSnapshotReadsAsNone() throws {
         let store = LibrarySnapshotStore(directory: directory)
         defer { store.removeAll() }
