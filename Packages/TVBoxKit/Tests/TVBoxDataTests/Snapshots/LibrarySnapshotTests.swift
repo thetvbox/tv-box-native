@@ -9,7 +9,7 @@ struct LibrarySnapshotTests {
     private let watched = FakeWatchedBackend()
     private let follows = FakeFollowsBackend()
     private let directory = URL.temporaryDirectory.appending(path: "LibrarySnapshotTests-\(UUID().uuidString)")
-    private let other = UUID()
+    private let other = DataFixtures.otherUserID
 
     private func makeLibrary() -> UserLibrary {
         UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
@@ -25,17 +25,18 @@ struct LibrarySnapshotTests {
         ))
     }
 
-    private var kept: LibrarySnapshot {
+    /// Built once, since fixtures with ids draw a fresh one each time.
+    private let kept: LibrarySnapshot = {
         var kept = LibrarySnapshot()
         kept.ratings = [DataFixtures.showRating(show: 1, name: "Severance", rating: 5)]
         kept.watchlist = [DataFixtures.watchlistItem(show: 2, name: "The Bear")]
         kept.summaries = [DataFixtures.showSummary(show: 1, name: "Severance")]
         kept.rewatches = [DataFixtures.rewatch(show: 1, name: "Severance")]
-        kept.following = [DataFixtures.follow(follower: DataFixtures.userID, followed: other)]
+        kept.following = [DataFixtures.follow(follower: DataFixtures.userID, followed: DataFixtures.otherUserID)]
         kept.dated = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
         kept.undated = [DataFixtures.undatedSummary(show: 3, name: "Lost")]
         return kept
-    }
+    }()
 
     @Test func aSnapshotSurvivesTheTripToDiskAndBackForItsMemberOnly() {
         let store = LibrarySnapshotStore(directory: directory)

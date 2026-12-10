@@ -24,21 +24,22 @@ struct ProfileRestoreTests {
         return ProfileModel(library: library, services: services)
     }
 
-    private var kept: LibrarySnapshot {
+    /// Built once, since fixtures with ids draw a fresh one each time.
+    private let kept: LibrarySnapshot = {
         var kept = LibrarySnapshot()
         kept.ratings = [DataFixtures.showRating(show: 1, name: "Severance", rating: 5)]
         kept.summaries = [DataFixtures.showSummary(show: 1, name: "Severance", watched: 9, total: 9)]
         kept.dated = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
         kept.undated = [DataFixtures.undatedSummary(show: 3, name: "Lost")]
         return kept
-    }
+    }()
 
     @Test func aProfileKeptFromLastLaunchShowsItsDiaryAndStatsAtOnce() async {
         let model = makeModel()
 
         model.restore(kept)
 
-        #expect(model.diary.count == kept.dated.count)
+        #expect(model.diary.count == 2, "the kept episode and, on its own day, the rating")
         #expect(model.undatedDiary.count == 1)
         #expect(model.stats == ProfileStats(ratings: kept.ratings, summaries: kept.summaries))
         #expect(model.snapshot == kept)
