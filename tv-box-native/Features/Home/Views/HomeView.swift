@@ -79,13 +79,13 @@ struct HomeView: View {
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {
-                WatchlistSection(items: watchlist, zoom: zoom) { showID in
+                HomeWatchlistSection(items: watchlist, zoom: zoom) { showID in
                     Task { await model.removeFromWatchlist(showID: showID) }
                 }
             }
             let lists = model.lists
             if !lists.isEmpty {
-                ListsSection(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
+                HomeListsSection(lists: lists, owner: MemberRoute(id: user.id, username: user.username))
             }
         }
         .motionSensitiveAnimation(.snappy, value: sections.cards.map(\.id))
