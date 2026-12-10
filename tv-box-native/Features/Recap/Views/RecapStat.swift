@@ -17,6 +17,7 @@ struct RecapStat<Figure: View>: View {
                 caption
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(RecapViewConstants.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
                     .recapReveal(played, order: RecapViewConstants.Beat.caption)
             }
         }

@@ -30,8 +30,7 @@ struct RecapSharingPage: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Palette.prominentFill)
+                .buttonStyle(.glass)
                 .controlSize(.extraLarge)
                 .accessibilityIdentifier(AccessibilityID.Recap.shareYear)
             }

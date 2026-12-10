@@ -37,7 +37,7 @@ struct RecapEntryCard: View {
     private var eyebrow: Text {
         Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review")
             .font(.subheadline.weight(.bold))
-            .foregroundStyle(Palette.prominentFill)
+            .foregroundStyle(Palette.accent)
     }
 
     private var title: Text {

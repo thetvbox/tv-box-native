@@ -91,15 +91,14 @@ struct HomeView: View {
         .motionSensitiveAnimation(.snappy, value: sections.cards.map(\.id))
     }
 
-    /// "Saturday, December 5 · 3 shows · 1 new episode" under the greeting, in the title's own place so the two line up.
+    /// "3 shows · 1 new episode" under the greeting, short enough to stay whole at large text sizes; the date until there are shows.
     private var subtitle: Text {
-        let day = Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
         let cards = model.phase == .loaded ? model.cards : []
-        guard !cards.isEmpty else { return day }
+        guard !cards.isEmpty else { return Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day()) }
         let watching = Text("^[\(cards.count) show](inflect: true)")
         let fresh = cards.count(where: \.hasNewEpisode)
-        guard fresh > 0 else { return Text("\(day) · \(watching)") }
-        return Text("\(day) · \(watching) · \(Text("^[\(fresh) new episode](inflect: true)"))")
+        guard fresh > 0 else { return watching }
+        return Text("\(watching) · \(Text("^[\(fresh) new episode](inflect: true)"))")
     }
 
     private var actions: UpNextActions {

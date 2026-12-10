@@ -33,7 +33,7 @@ struct RecapMonthsPage: View {
         Chart(months) { month in
             BarMark(x: .value("Month", month.start, unit: .month), y: .value("Episodes", played ? month.count : 0))
                 .cornerRadius(RecapViewConstants.chartCornerRadius)
-                .foregroundStyle(month.number == recap.busiestMonth ? Palette.prominentFill : RecapViewConstants.mutedBar)
+                .foregroundStyle(month.number == recap.busiestMonth ? Palette.accent : RecapViewConstants.mutedBar)
                 .accessibilityLabel(Text(month.start, format: .dateTime.month(.wide)))
                 .accessibilityValue(Text("^[\(month.count) episode](inflect: true)"))
         }

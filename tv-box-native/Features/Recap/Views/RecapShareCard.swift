@@ -43,7 +43,7 @@ struct RecapShareCard: View {
                     Text("Most Watched")
                         .font(.subheadline.weight(.bold))
                         .textCase(.uppercase)
-                        .foregroundStyle(Palette.prominentFill)
+                        .foregroundStyle(Palette.accent)
                     Text(top.name)
                         .font(.title3.weight(.bold))
                         .lineLimit(1)
