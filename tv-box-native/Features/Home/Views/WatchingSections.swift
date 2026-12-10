@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 

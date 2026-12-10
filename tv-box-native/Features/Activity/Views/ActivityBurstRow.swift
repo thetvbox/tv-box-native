@@ -1,6 +1,5 @@
 import SwiftUI
 import TVBoxActivity
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 

@@ -78,7 +78,7 @@ private struct PlaceholderBreathing: ViewModifier {
     }
 }
 
-/// The preview's stand-in cards.
+// periphery:ignore - the preview's stand-in cards; the scan leaves previews out
 private enum PreviewCard {
     static let width: CGFloat = 100
     static let height: CGFloat = 150

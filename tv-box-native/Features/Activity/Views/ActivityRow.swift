@@ -125,12 +125,6 @@ struct ActivityRow: View {
         library.ratings.contains(showID: showID) || library.started.contains(showID: showID)
     }
 
-    /// "Finished", "Rated", or "Rated Season 2".
-    private func verb(_ event: GroupActivityEvent) -> LocalizedStringKey {
-        if let season = event.seasonNumber { return "Rated Season \(season)" }
-        return event.finished ? "Finished" : "Rated"
-    }
-
     /// "Ada finished The Bear", with the names in bold; VoiceOver reads it for every kind of row.
     private var sentence: Text {
         let who = Text(name(of: item.actorID, fallback: actorUsername)).fontWeight(.semibold)

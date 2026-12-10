@@ -8,6 +8,7 @@ struct TileMinimumWidth: DynamicProperty {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    // periphery:ignore - Swift calls it for `@TileMinimumWidth(120) var width`, which the scan doesn't see
     init(_ base: CGFloat) {
         self.base = base
     }

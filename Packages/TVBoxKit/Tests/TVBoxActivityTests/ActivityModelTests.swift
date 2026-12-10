@@ -129,15 +129,15 @@ struct ActivityModelTests {
         let model = await loadedModel()
         model.choose(.everyone)
 
-        model.toggle(person: adaID)
+        model.show(only: adaID)
 
         #expect(model.isFiltering)
         #expect(showNames(model) == ["Severance", "Lost"])
         #expect(model.watching.map(\.userID) == [adaID])
         model.choose(.following)
         #expect(model.selectedPeople.isEmpty)
-        model.toggle(person: graceID)
-        model.toggle(person: graceID)
+        model.show(only: graceID)
+        model.show(only: nil)
         #expect(!model.isFiltering)
     }
 
@@ -151,7 +151,7 @@ struct ActivityModelTests {
 
         #expect(model.watching.map(\.activity.showName) == ["The Bear"])
         #expect(showNames(model).count == 3)
-        model.toggle(person: adaID)
+        model.show(only: adaID)
         #expect(model.selectedGenres.isEmpty)
         model.toggle(genre: Self.drama.id)
         model.clearFilters()
@@ -277,7 +277,7 @@ struct ActivityModelTests {
 
     @Test func unfollowingThePickedPersonDropsThemFromTheFilter() async throws {
         let model = await loadedModel()
-        model.toggle(person: graceID)
+        model.show(only: graceID)
         #expect(model.isFiltering)
 
         await model.unfollow(try #require(model.member(graceID)))
