@@ -1,8 +1,7 @@
 import Foundation
 import os
 
-/// Where each member's `LibrarySnapshot` lives between launches: one small file per member in the caches directory,
-/// which the system may clear, and which is only ever a head start, never the truth.
+/// One small file per member in the caches directory, which the system may clear; only ever a head start, never the truth.
 public nonisolated final class LibrarySnapshotStore: Sendable {
     private let directory: URL?
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.cacheCategory)

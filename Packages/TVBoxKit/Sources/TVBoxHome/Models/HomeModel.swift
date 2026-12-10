@@ -144,8 +144,7 @@ public final class HomeModel {
         return UpcomingEpisode(showID: id, showName: show.name, episode: airing.episode, day: airing.day)
     }
 
-    /// Loads Home the first time, or again after a failure; with rows kept from last launch it shows them at once and
-    /// brings them up to date in place.
+    /// Loads Home the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
         phase = library.isRestored && phase == .idle ? .loaded : .loading

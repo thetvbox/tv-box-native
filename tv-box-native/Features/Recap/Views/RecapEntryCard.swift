@@ -1,8 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Profile's way into Year in Review: the latest year in white on the review's own near-black, with its eyebrow in the app's
-/// blue, zooming open into the full review.
+/// Profile's way into Year in Review: the latest year in white on near-black under a blue eyebrow, zooming open into it.
 struct RecapEntryCard: View {
     let year: Int
     let zoom: Namespace.ID

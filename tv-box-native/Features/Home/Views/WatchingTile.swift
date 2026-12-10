@@ -3,8 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show in progress in Home's grid: its wide artwork with where it streams, then its name, the next episode, and a thin line
-/// of progress through the season underneath, like the TV app's Up Next, so nothing sits on top of the picture but the logo.
+/// A show in progress: wide artwork with its service, then name, next episode, and a thin season bar, like the TV app's Up Next.
 struct WatchingTile: View {
     let card: UpNextCard
     let zoom: Namespace.ID

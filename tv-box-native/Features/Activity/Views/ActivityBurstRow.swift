@@ -4,8 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A run of shows one person finished or rated one after another, as one line, "Grace rated 12 shows", with the first few
-/// posters under it, each opening its show, so a binge never buries everyone else's news.
+/// One person's run of finishes or ratings as one line with the first few posters, so a binge never buries everyone else.
 struct ActivityBurstRow: View {
     let burst: ActivityBurst
     let model: ActivityModel

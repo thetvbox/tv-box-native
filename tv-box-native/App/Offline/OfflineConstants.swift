@@ -104,8 +104,7 @@ nonisolated enum OfflineConstants {
         static let specialRuntimeMinutes = 60
     }
 
-    /// What `-uitest-heavy` adds to the `watching` scenario: Ada with a library as big as the group's busiest member's,
-    /// two hundred finished shows of fifty episodes each, almost all on unknown dates, most of them rated.
+    /// What `-uitest-heavy` adds to `watching`: Ada with 200 finished shows of 50 episodes, mostly undated and rated.
     enum Heavy {
         static let argument = "-uitest-heavy"
         static let shows = 200

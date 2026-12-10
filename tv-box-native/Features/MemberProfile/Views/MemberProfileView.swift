@@ -158,8 +158,7 @@ struct MemberProfileView: View {
         }
     }
 
-    /// Finds the member, reading the directory again if they joined since, and their profile; yours is the one Profile already keeps.
-    /// Each part shows as soon as it lands: the profile appears once its rows are read, while where each show streams fills in after.
+    /// Finds the member, rereading the directory if they just joined, then their profile; each part shows as soon as it lands.
     private func load() async {
         if model == nil {
             model = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)

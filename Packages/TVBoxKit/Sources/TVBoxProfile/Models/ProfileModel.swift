@@ -96,8 +96,7 @@ public final class ProfileModel {
         await library.follows.load()
     }
 
-    /// Loads everything the profile shows the first time, or again after a failure; with rows kept from last launch it
-    /// shows them at once and brings them up to date in place.
+    /// Loads the profile the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
         phase = library.isRestored && phase == .idle ? .loaded : .loading
@@ -134,14 +133,14 @@ public final class ProfileModel {
         let userID = library.userID
         let watched = services.watched
         async let diaryRows = Self.read { try await watched.fetchRecent(userID: userID, datedOnly: true) }
-        async let undatedRows = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
+        async let undatedRead = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
         await withDiscardingTaskGroup { group in
             group.addTask { await self.library.reloadStatuses() }
             group.addTask { await self.library.watched.loadSummaries() }
             group.addTask { await self.library.lists.load() }
             group.addTask { await self.library.follows.load() }
         }
-        let (dated, undated) = await (diaryRows, undatedRows)
+        let (dated, undated) = await (diaryRows, undatedRead)
         if let message = baseLoadError ?? dated.error ?? undated.error {
             loadError = message
             phase.fail()

@@ -3,8 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The first of the shows saved for later, in the same poster grid as Caught Up; the title opens the whole watchlist,
-/// each poster opens its show, and a long press takes it off the list.
+/// The first shows saved for later in Caught Up's poster grid; the title opens the whole watchlist, a long press removes one.
 struct WatchlistSection: View {
     let items: [WatchlistItem]
     let zoom: Namespace.ID

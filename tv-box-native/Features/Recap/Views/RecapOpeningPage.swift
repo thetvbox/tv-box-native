@@ -2,8 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxRecap
 
-/// The first page, under a wall of the year's posters: the year, a line about it, its three headline numbers, and a nudge
-/// to swipe up.
+/// The first page, under a wall of the year's posters: the year, a line about it, its three headline numbers, and a nudge to swipe up.
 struct RecapOpeningPage: View {
     let recap: YearRecap
     let played: Bool

@@ -4,9 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// One thing someone did, as one clean line like Messages: their face, what they did in a sentence with when, the stars or
-/// episodes under it, and the show's poster at the end; a follow offers Follow there instead. Saving the show is a swipe
-/// or a long press away, so the row stays quiet.
+/// One thing someone did as one clean line like Messages: face, sentence and when, stars or episodes, and the show's poster.
 struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel

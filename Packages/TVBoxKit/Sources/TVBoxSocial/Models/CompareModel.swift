@@ -32,8 +32,7 @@ public final class CompareModel {
         myID == theirID
     }
 
-    /// Reads both members' ratings the first time, or again after a failure, then the genres of what they rated;
-    /// the screen shows once the ratings land, and a genre read cut short is picked up the next time.
+    /// Reads both members' ratings, shows the screen, then reads the genres; a genre read cut short is picked up on the next load.
     public func load() async {
         guard !isSelf else { return }
         if phase == .loaded, genresPhase == .idle { await loadGenres() }

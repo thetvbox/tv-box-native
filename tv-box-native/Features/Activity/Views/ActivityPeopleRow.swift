@@ -4,8 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Everyone with something in view as a row of faces, the busiest first, like the people at the top of Messages:
-/// tap one to see only theirs, tap them again or All to see everyone. It replaces a sheet of switches and counts.
+/// Everyone in view as a row of faces, busiest first, like the top of Messages: tap one to see only theirs, All for everyone.
 struct ActivityPeopleRow: View {
     let model: ActivityModel
 

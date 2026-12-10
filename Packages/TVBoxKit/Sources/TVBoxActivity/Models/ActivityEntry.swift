@@ -14,8 +14,7 @@ public nonisolated enum ActivityEntry: Identifiable, Equatable, Sendable {
         }
     }
 
-    /// The items in the order given, newest first, each person's run of at least `ActivityConstants.burstMinimum`
-    /// finishes or show ratings folded into one burst; a season rating or a follow always stands alone.
+    /// The items newest first, each person's run of `ActivityConstants.burstMinimum` or more finishes or ratings folded into a burst.
     static func collapse(_ items: [ActivityFeedItem]) -> [ActivityEntry] {
         var entries: [ActivityEntry] = []
         var run: [GroupActivityEvent] = []

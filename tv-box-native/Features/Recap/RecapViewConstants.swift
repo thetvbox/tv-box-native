@@ -3,7 +3,8 @@ import SwiftUI
 /// Sizes, timings, colours, and SF Symbols of Year in Review.
 enum RecapViewConstants {
     /// The near-black every page sits on, a touch warmer than pure black so posters glow rather than float.
-    static let ink = Color(white: 0.04)
+    static let inkWhite = 0.04
+    static let ink = Color(white: inkWhite)
     /// One poster blurred into a page's glow: how soft, how strong, and how rich its colour.
     static let glowBlur: CGFloat = 60
     static let glowOpacity = 0.45
@@ -20,9 +21,11 @@ enum RecapViewConstants {
     static let wallOpacity = 0.85
     static let wallFade = 0.75
     /// The words on a page: white, and a softer white for the lines under the headline figures.
-    static let secondaryInk = Color.white.opacity(0.82)
+    static let secondaryInkOpacity = 0.82
+    static let secondaryInk = Color.white.opacity(secondaryInkOpacity)
     /// Every month's bar but the busiest one.
-    static let mutedBar = Color.white.opacity(0.2)
+    static let mutedBarOpacity = 0.2
+    static let mutedBar = Color.white.opacity(mutedBarOpacity)
     /// Letter spacing: open for the small caps eyebrows, drawn in for the big figures.
     static let eyebrowTracking: CGFloat = 1.2
     static let figureTracking: CGFloat = -2

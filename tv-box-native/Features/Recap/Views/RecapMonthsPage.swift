@@ -4,8 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxRecap
 
-/// The busiest month by name and its episodes, over a bar for every month of the year, the busiest in the app's blue,
-/// growing in when the page plays.
+/// The busiest month and its episodes over a bar for every month, the busiest in the app's blue, growing in as the page plays.
 struct RecapMonthsPage: View {
     let recap: YearRecap
     let played: Bool

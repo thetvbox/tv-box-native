@@ -2,8 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxRecap
 
-/// The image Year in Review shares: the year's headline numbers in white on near-black with the app's blue, shaped like a
-/// story and drawn at a fixed text size.
+/// The shared image: the year's headline numbers in white on near-black with the app's blue, story-shaped at a fixed text size.
 struct RecapShareCard: View {
     let recap: YearRecap
 

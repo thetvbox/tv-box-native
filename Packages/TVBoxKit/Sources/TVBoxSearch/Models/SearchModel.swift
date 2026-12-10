@@ -135,8 +135,7 @@ public final class SearchModel {
         }
     }
 
-    /// Reads the posters of one service's chart from TMDB, its Top 10 first so they land before the rest;
-    /// a show TMDB can't find is left off.
+    /// Reads one service's chart posters from TMDB, its Top 10 first so they land before the rest; a show TMDB lacks is left off.
     public func loadChartShows(for service: String) async {
         guard let chart = charts.first(where: { $0.service == service }) else { return }
         await lookUpChartShows(chart.top.map(\.tmdbID))

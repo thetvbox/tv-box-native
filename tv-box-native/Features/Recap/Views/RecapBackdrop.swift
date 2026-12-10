@@ -2,8 +2,7 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 
-/// What sits behind a Year in Review page: near-black, lit by the year's own artwork the way the Music app lights a song
-/// with its cover, either one poster blurred into a soft glow or, on the opening page, a tilted wall of the year's posters.
+/// Near-black lit by the year's artwork, as Music lights a song: one poster blurred to a glow, or a wall of posters to open.
 struct RecapBackdrop: View {
     enum Style {
         /// One poster, blurred into a glow behind the page.

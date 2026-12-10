@@ -1,8 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// The `-uitest-heavy` library: Ada with two hundred finished shows, ten thousand episodes, for timing how fast a big
-/// profile opens and scrolls.
+/// The `-uitest-heavy` library: Ada with 200 finished shows and 10,000 episodes, for timing how fast a big profile opens.
 nonisolated enum OfflineHeavySeeds {
     private typealias Heavy = OfflineConstants.Heavy
     private typealias Person = OfflineConstants.People

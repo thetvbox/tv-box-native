@@ -4,9 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Search before anything is typed, like the TV app's front page: a service's Top 10 and what's coming and going on it,
-/// the week's trending shows, then services and genres to browse. Every section holds its place from the first frame,
-/// so the page fills in where it stands instead of shuffling as each part arrives.
+/// Search before typing, like the TV app: a service's Top 10, what's coming and going, trending shows, then services and genres.
 struct SearchHome: View {
     let model: SearchModel
     let zoom: Namespace.ID

@@ -1,7 +1,6 @@
 import Foundation
 
-/// Everything a member's Home and Profile last read, kept on the device so the next launch draws them at once while
-/// they read the server again: statuses, ratings, watch totals, rewatches, lists, follows, and the diary's rows.
+/// What a member's Home and Profile last read, kept on the device so the next launch draws them at once while the server is read.
 public nonisolated struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var ratings: [ShowRating] = []
     public var watchlist: [WatchlistItem] = []

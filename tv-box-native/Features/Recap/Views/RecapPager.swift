@@ -1,8 +1,7 @@
 import SwiftUI
 import TVBoxRecap
 
-/// The year's chapters as full-screen pages, a gentle tap as each one lands, reaching under the bars so every page's artwork
-/// fills the screen: the opening on a wall of the year's posters, each page after on the glow of one of its top shows.
+/// The year's chapters as full-screen pages under the bars, a gentle tap as each lands: a wall of posters, then a glow per page.
 struct RecapPager: View {
     let recap: YearRecap
     let card: Image?

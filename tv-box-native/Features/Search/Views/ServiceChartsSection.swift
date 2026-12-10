@@ -4,8 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Each service's own charts, like Top Charts in the App Store: its Top 10 as it ranks them, what arrived, and what is leaving.
-/// The section holds its place from the first frame, so nothing below it moves when the charts arrive; it goes only if they fail.
+/// Each service's charts, like Top Charts in the App Store: Top 10, arrivals, and departures, holding its place from the start.
 struct ServiceChartsSection: View {
     let model: SearchModel
     let zoom: Namespace.ID

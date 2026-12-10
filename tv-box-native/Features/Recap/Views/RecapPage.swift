@@ -1,8 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A full-screen page lit by the year's artwork; it plays in when half shows, or is just there under Reduce Motion and at
-/// accessibility sizes.
+/// A full-screen page lit by the year's artwork; it plays in when half shows, or is just there under Reduce Motion.
 struct RecapPage<Content: View>: View {
     let backdrop: RecapBackdrop.Style
     let height: CGFloat

@@ -1,7 +1,6 @@
 import CoreGraphics
 
-/// How many columns of a minimum width fit: as many as fit on a phone, kept even on a wider screen so a grid splits
-/// cleanly at the open iPhone Duo's fold.
+/// How many columns of a minimum width fit, kept even on a wide screen so a grid splits cleanly at the open iPhone Duo's fold.
 public nonisolated enum GridColumns {
     /// Up to this many, an odd count is fine anywhere; two columns already split down the middle.
     private static let unevenAllowance = 2

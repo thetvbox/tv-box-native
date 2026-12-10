@@ -4,8 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The Activity tab: a row of faces to narrow it to one person, what friends are watching now as a shelf, then who finished,
-/// rated, and followed what, day by day, each person's run of ratings folded into one line.
+/// The Activity tab: faces to narrow it to one person, what friends watch now, then the day-by-day feed with binges folded.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -130,8 +129,7 @@ struct ActivityView: View {
         .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.entries).map(\.id))
     }
 
-    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls;
-    /// the faces under it narrow the feed further, so the bar holds nothing else but the bell.
+    /// Following and Everyone sit in the bar like Recents in Phone, staying put as the feed scrolls; the faces narrow it further.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             scopePicker
