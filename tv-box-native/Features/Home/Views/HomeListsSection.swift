@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxProfile
 
 /// The member's lists as square collages, two across like the tiles above, like Music's playlists; the title opens them all.
 struct HomeListsSection: View {

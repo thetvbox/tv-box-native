@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxData
 import TVBoxRecap
 
 /// The year's chapters as full-screen pages under the bars, a gentle tap as each lands: a wall of posters, then a glow per page.
