@@ -1,8 +1,8 @@
-"""Prints the identifiers of simulators for the screen tour on the smallest or largest iPhone the newest iOS runs, or its
-largest iPad or its foldable iPhone, one per line.
+"""Prints the identifiers of simulators for the screen tour on the smallest, a medium, or the largest iPhone the newest iOS
+runs, or its largest iPad or its foldable iPhone, one per line.
 
-Each is named "TV Box Tour <Small|Large|Ipad|Duo> n" and made the first time it's needed, then booted; a run sets its own appearance.
-Usage: tour-simulators.py <small|large|ipad|duo> <how many>; shutdown-all before each size; shutdown once the tour is done.
+Each is named "TV Box Tour <Small|Medium|Large|Ipad|Duo> n" and made the first time it's needed, then booted; a run sets its own appearance.
+Usage: tour-simulators.py <small|medium|large|ipad|duo> <how many>; shutdown-all before each size; shutdown once the tour is done.
 """
 import json
 import os
@@ -12,6 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 APP = "com.thetvbox.ios"
 FOLDABLE_WORDS = ("Duo", "Fold", "Flip")
+# The 6.3-inch class App Store Connect calls the medium display, such as the iPhone 18 Pro.
+MEDIUM_RANK = 2
 
 
 def simctl(*arguments, check=True):
@@ -56,7 +58,7 @@ def largest_ipad(runtime):
 
 
 def device_type(runtime, size):
-    """The newest model of the smallest or the largest iPhone the runtime supports; TOUR_SMALL and TOUR_LARGE can name one."""
+    """The newest model of the smallest, a medium (the newest Pro), or the largest iPhone; TOUR_SMALL and the like can name one."""
     if size == "ipad":
         return largest_ipad(runtime)
     if size == "duo":
@@ -65,6 +67,9 @@ def device_type(runtime, size):
     chosen = os.environ.get(f"TOUR_{size.upper()}")
     if chosen:
         return next(kind for kind in iphones if kind["name"] == chosen)
+    if size == "medium":
+        regular = [kind for kind in iphones if screen_rank(kind["name"]) == MEDIUM_RANK]
+        return sorted(regular, key=lambda kind: ("Pro" in kind["name"], kind["name"]))[-1]
     ranked = sorted(iphones, key=lambda kind: (screen_rank(kind["name"]), kind["name"]))
     return ranked[0] if size == "small" else ranked[-1]
 

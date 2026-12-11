@@ -206,17 +206,18 @@ screens() {
         "small small-light light default disabled" "small small-dark dark default disabled"
         "small small-light-largest light largest disabled" "small small-dark-largest dark largest disabled"
     )
-    # .verify/only-screens can name the setups to run, one per line; the iPad and iPhone Duo ones run only when named.
+    # .verify/only-screens can name the setups to run, one per line; the medium iPhone, iPad, and iPhone Duo ones run only when named.
     if [[ -s .verify/only-screens ]]; then
         local wanted=() setup
-        for setup in "${setups[@]}" "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled" \
+        for setup in "${setups[@]}" "medium medium-light light default disabled" "medium medium-dark dark default disabled" \
+            "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled" \
             "duo duo-light light default disabled" "duo duo-dark dark default disabled"; do
             read -r _ name _ <<<"$setup"
             grep -qx "$name" .verify/only-screens && wanted+=("$setup")
         done
         setups=(${wanted[@]+"${wanted[@]}"})
     fi
-    for size in large small ipad duo; do
+    for size in large medium small ipad duo; do
         printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
         python3 scripts/tour-simulators.py shutdown-all
         ids=()
