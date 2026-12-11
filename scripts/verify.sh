@@ -5,6 +5,11 @@ cd "$(dirname "$0")/.."
 
 DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
 SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
+# The oldest iOS the app supports, newest first as Apple offers them, and the simulator its UI tests and screenshots also run on.
+IOS18_RUNTIME_VERSIONS="${IOS18_RUNTIME_VERSIONS:-18.7 18.6 18.5 18.4 18.3 18.2 18.1 18.0}"
+IOS18_SIMULATOR="${IOS18_SIMULATOR:-iPhone 16 Pro Max iOS 18}"
+# Where each simulator keeps its share's coverage profile: share-1, share-2 for iOS 27 and share18-1 for iOS 18.
+UI_SHARES="${UI_SHARES:-share}"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
 TOUR_TEST_ALLOWANCE=600
 PROJECT="tv-box-native.xcodeproj"
@@ -80,7 +85,7 @@ ui() {
     workers="$(ui_workers)"
     xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
     [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
-    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/share-*/Build/ProfileData
+    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/"$UI_SHARES"-*/Build/ProfileData
     [[ -s .verify/only-testing ]] && selection+=(--only .verify/only-testing)
     [[ -n "${UI_SHARD:-}" ]] && selection+=("$UI_SHARD")
     # A narrowed run needs no more simulators than it has tests.
@@ -106,7 +111,7 @@ ui() {
         (
             set -o pipefail
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
-                -derivedDataPath "$BUILD_DIR/share-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
+                -derivedDataPath "$BUILD_DIR/$UI_SHARES-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -retry-tests-on-failure -test-iterations 2 \
                 "${shard[@]}" 2>&1 | quiet | pretty
@@ -262,7 +267,12 @@ lookups() {
 # Checks how much of the app's own code the last full UI run reached, from the coverage profiles of every simulator's share.
 uicoverage() {
     local app="$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app" binaries=()
-    xcrun llvm-profdata merge -sparse "$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata -o "$BUILD_DIR/ui.profdata"
+    local profiles
+    # The iOS 27 run's shares and, after legacyui, the iOS 18 run's, so a fallback only iOS 18 reaches counts as covered.
+    shopt -s nullglob
+    profiles=("$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata "$BUILD_DIR"/share18-*/Build/ProfileData/*/Coverage.profdata)
+    shopt -u nullglob
+    xcrun llvm-profdata merge -sparse "${profiles[@]}" -o "$BUILD_DIR/ui.profdata"
     for binary in "$app/$SCHEME" "$app/$SCHEME.debug.dylib"; do
         if [[ -f "$binary" ]]; then binaries+=("$binary"); fi
     done
@@ -367,6 +377,39 @@ icon() {
     ls .verify/icon
 }
 
+# Installs the iOS 18 simulator runtime if it's missing and makes the iPhone the iOS 18 runs use.
+legacyruntime() {
+    local version runtime
+    if ! xcrun simctl list runtimes | grep -q "^iOS 18"; then
+        for version in $IOS18_RUNTIME_VERSIONS; do
+            xcodebuild -downloadPlatform iOS -buildVersion "$version" && break
+        done
+    fi
+    runtime="$(xcrun simctl list runtimes | awk '/^iOS 18/ {print $NF}' | tail -1)"
+    [[ -n "$runtime" ]] || { echo "No iOS 18 runtime installed" >&2; return 1; }
+    xcrun simctl list devices | grep -q "$IOS18_SIMULATOR (" || xcrun simctl create "$IOS18_SIMULATOR" "iPhone 16 Pro Max" "$runtime"
+    xcrun simctl list devices | grep "$IOS18_SIMULATOR"
+}
+
+# The whole UI suite again on iOS 18, from the same build, keeping its coverage apart for uicoverage to merge.
+legacyui() {
+    SIMULATOR_NAME="$IOS18_SIMULATOR" UI_SHARES=share18 ui
+}
+
+# The App Store screenshots, with real artwork, on iOS 18 in light and dark, into .verify/screens/ios18-light and -dark.
+legacyscreens() {
+    local xctestrun udid status=0
+    xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
+    [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
+    udid="$(xcrun simctl list devices | grep "$IOS18_SIMULATOR (" | head -1 | grep -oE '[0-9A-F-]{36}')"
+    [[ -n "$udid" ]] || { echo "No iOS 18 simulator; run ./scripts/verify.sh legacyruntime first." >&2; return 1; }
+    xcrun simctl boot "$udid" 2>/dev/null || true
+    xcrun simctl bootstatus "$udid" -b
+    tour "$udid" ios18-light light default disabled "$xctestrun" || status=1
+    tour "$udid" ios18-dark dark default disabled "$xctestrun" || status=1
+    return "$status"
+}
+
 # Lists the simulator runtimes and devices installed, such as the iOS 18 one the app also has to run on.
 runtimes() {
     xcrun simctl list runtimes
@@ -388,7 +431,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
