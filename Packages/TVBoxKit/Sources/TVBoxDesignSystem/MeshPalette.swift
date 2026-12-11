@@ -9,4 +9,7 @@ nonisolated enum MeshPalette {
 
     /// Glow across the top, fading into the plain background.
     static let welcome: [Color] = [blue, violet, teal, base, base, base, base, base, base]
+
+    /// Blue, violet, and teal all over, for a card that invites you into a story.
+    static let story: [Color] = [violet, blue, teal, blue, violet, teal, teal, blue, violet]
 }
