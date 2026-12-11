@@ -60,6 +60,12 @@ The app target only wires things together and holds the feature views. Logic liv
 
 To run only some UI tests, list classes or tests one per line in `.verify/only-testing`, for example `tv-box-nativeUITests/HomeUITests`. Run only the ones your change touches; CI runs the whole suite on your pull request. The gates are in `scripts/coverage-minimums.env`: the package at 99.75%, the app at 100% under the UI tests, and the Edge Functions at 100%.
 
+### How the UI test runner works
+
+UI tests run at once on a pool of simulator clones named after `SIMULATOR_NAME` ("… UI 1", "… UI 2"), which `scripts/simulator-pool.py` keeps booted between runs: one per performance core and per 3 GB of memory, at most 8 (`UI_WORKERS` overrides). Each clone runs its share from the build's `.xctestrun`, so `build` must come first. `scripts/ui-shard.py` balances the shares by each test's last time (`scripts/ui-test-seconds.json`; `seed` refreshes it from this Mac). A test still running after 2 minutes fails, and a failed test runs once more. `UI_SHARD=2/5` runs the second of five shares, which is how CI splits the suite. `uicoverage` merges the shares' coverage and lists every app line no UI test reached, and `timings` lists the slowest tests. Build output goes to `~/Library/Caches/tv-box-native` (`BUILD_DIR` overrides), because synced folders such as `~/Documents` break code signing.
+
+`backend` starts the local Supabase stack, runs the SQL tests in `supabase/tests`, then the Edge Function tests in `supabase/functions/tests` with coverage. It needs Docker, the Supabase CLI, Deno, and `psql`.
+
 ## Backend changes
 
 There is one Supabase project, shared with the web app and real people. Changes must be additive (the web app has to keep working), and every migration ships with a test in `supabase/tests`. Only the owner applies migrations and deploys Edge Functions, after your pull request is merged.
