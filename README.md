@@ -1,6 +1,6 @@
 # TV Box Native
 
-The TV Box app for iPhone and iPad, built in SwiftUI for iOS 27. It shares its Supabase backend with the [web app](https://github.com/thetvbox/thetvbox.github.io).
+The TV Box app for iPhone and iPad, built in SwiftUI for iOS 27 and running on iOS 18 and later. It shares its Supabase backend with the [web app](https://github.com/thetvbox/thetvbox.github.io).
 
 **Guides:** [Developer guide](docs/DEVELOPER_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](docs/IMPLEMENTATION_PLAN.md)
 

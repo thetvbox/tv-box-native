@@ -6,6 +6,7 @@ How TV Box Native is put together and how to change it safely. Set up first with
 
 - **iOS native first.** The web app ([thetvbox.github.io](https://github.com/thetvbox/thetvbox.github.io)) decides *what* the app does, never *how*. Use the system's own UI (sheets, menus, pickers, `TabView`, `NavigationStack`, `.searchable`) and Liquid Glass before drawing anything custom.
 - **Light and dark, always.** Every screen is checked in both, at the largest text size, and with VoiceOver labels.
+- **iOS 18 and later.** iOS 26 and 27 get Liquid Glass; iOS 18 gets its standard styles. Reach newer features only through the helpers in `TVBoxDesignSystem/Adaptive` (a lint rule checks), and give anything else newer than iOS 18 an `if #available` fallback.
 - **Tested end to end.** Every change ships package tests, UI tests, and keeps the coverage gates green.
 
 ## Where things live
