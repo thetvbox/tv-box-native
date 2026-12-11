@@ -100,7 +100,7 @@ struct SearchView: View {
         case .loaded where model.results.isEmpty:
             ContentUnavailableView.search(text: model.searchedQuery)
         // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
-        case .loaded, .loading where !model.results.isEmpty:
+        case .loading where !model.results.isEmpty, .loaded:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                 header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
                 filtered(identifier: AccessibilityID.Search.results)
