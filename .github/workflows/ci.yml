@@ -62,6 +62,10 @@ jobs:
     runs-on: xcode-27
     # Hosted runners take about 8 minutes to ready simulators and run each UI test several times slower than a desktop Mac.
     timeout-minutes: 90
+    # A hosted runner has 3 cores and 7 GB, so a second simulator starves the first and app launches time out.
+    env:
+      UI_WORKERS: 1
+      UI_TEST_ALLOWANCE: 300
     strategy:
       fail-fast: false
       matrix:

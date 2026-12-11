@@ -12,6 +12,8 @@ IOS18_SIMULATOR="${IOS18_SIMULATOR:-iPhone 16 Pro Max iOS 18}"
 UI_SHARES="${UI_SHARES:-share}"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
 TOUR_TEST_ALLOWANCE=600
+# The longest one UI test may run before it fails and runs again; CI's slower runners set more.
+UI_TEST_ALLOWANCE="${UI_TEST_ALLOWANCE:-120}"
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
@@ -106,14 +108,14 @@ ui() {
         parts+=("$BUILD_DIR/ui-$n.xcresult")
         # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
         # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
-        # keeps its coverage profile in its own folder for uicoverage. A test gets 2 minutes and one retry, since the
+        # keeps its coverage profile in its own folder for uicoverage. A test gets UI_TEST_ALLOWANCE and one retry, since the
         # simulator's accessibility audit now and then never returns.
         (
             set -o pipefail
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
                 -derivedDataPath "$BUILD_DIR/$UI_SHARES-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
-                -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -retry-tests-on-failure -test-iterations 2 \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance "$UI_TEST_ALLOWANCE" -retry-tests-on-failure -test-iterations 2 \
                 "${shard[@]}" 2>&1 | quiet | pretty
         ) &
         pids+=("$!")
