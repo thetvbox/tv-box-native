@@ -48,7 +48,7 @@ struct WatchingSections: View {
     private func section(_ title: LocalizedStringKey, id: String, @ViewBuilder tiles: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             HomeSectionHeader(title)
-            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingMedium) {
+            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 tiles()
             }
             .padding(.horizontal, Metrics.spacingMedium)
@@ -58,12 +58,12 @@ struct WatchingSections: View {
     }
 }
 
-/// Shows with nothing to watch until a new season is announced, as posters in the same grid the watchlist uses.
+/// Shows with nothing to watch until a new season is announced, as small posters so they stay in view without taking over.
 private struct CaughtUpGrid: View {
     let cards: [UpNextCard]
     let zoom: Namespace.ID
     let actions: UpNextActions
-    @TileMinimumWidth(ShowsViewConstants.gridMinimumWidth) private var minimumWidth
+    @TileMinimumWidth(HomeViewConstants.caughtUpMinimumWidth) private var minimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -94,17 +94,11 @@ struct HomePlaceholder: View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             Text(verbatim: "Continue Watching")
                 .textRole(.sectionTitle)
-            TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingMedium) {
+            TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { _ in
-                    VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-                        RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
-                            .fill(Palette.quietFill)
-                            .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
-                        Text(verbatim: "Show Name")
-                            .font(.subheadline.weight(.semibold))
-                        Text(verbatim: "S1, E1 · Episode")
-                            .font(.footnote)
-                    }
+                    RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
+                        .fill(Palette.quietFill)
+                        .frame(height: HomeViewConstants.tileMinimumHeight)
                 }
             }
             .placeholderBreathing()

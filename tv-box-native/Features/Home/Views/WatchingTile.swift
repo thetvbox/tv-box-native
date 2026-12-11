@@ -3,22 +3,19 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show in progress: wide artwork with its service, then name, next episode, and a thin season bar, like the TV app's Up Next.
+/// A show in progress as an artwork tile: where it streams, its name, the next episode, and a tick per episode of the season.
 struct WatchingTile: View {
     let card: UpNextCard
     let zoom: Namespace.ID
     let actions: UpNextActions
-    /// The next episode still to air, for a show waiting on it; its day shows on the artwork.
+    /// The next episode still to air, for a show waiting on it; its day shows over the name.
     var airing: UpcomingEpisode?
+    /// Room at the top for the service's logo and the New badge, growing with the text so they never overlap the details.
+    @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileTopInset
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
-            VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-                artwork
-                details
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .contentShape(.rect)
+            artwork
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -47,56 +44,71 @@ struct WatchingTile: View {
     }
 
     private var artwork: some View {
-        CardBackdrop(card: card)
-            .aspectRatio(HomeViewConstants.cardAspectRatio, contentMode: .fit)
+        details
+            .padding(Metrics.spacingSmall)
+            .padding(.top, topInset)
+            .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
+            .background { CardBackdrop(card: card) }
             .overlay(alignment: .top) { corners }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
+                    .strokeBorder(.white.opacity(HomeViewConstants.tileEdgeOpacity), lineWidth: HomeViewConstants.tileEdgeWidth)
+            }
+            .contentShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .matchedTransitionSource(id: zoomID, in: zoom)
     }
 
-    /// The service's logo in the top-left corner, like an app icon, and New or the day it airs in the top-right.
+    /// The service's logo in the top-left corner, like an app icon, and New in the top-right for an episode out this week.
     private var corners: some View {
         HStack(alignment: .top) {
             if let provider = card.provider {
                 ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
+                    .shadow(color: .black.opacity(HomeViewConstants.logoShadowOpacity), radius: HomeViewConstants.logoShadowRadius)
             }
             Spacer(minLength: 0)
-            if let airing, isWaiting {
-                Badge(AirDay(day: airing.day).text)
-            } else if card.hasNewEpisode {
+            if card.hasNewEpisode, !isWaiting {
                 Badge(Text("New"))
             }
         }
-        .padding(Metrics.spacingXSmall)
+        .padding(Metrics.spacingSmall)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+            if let airing, isWaiting {
+                Label { AirDay(day: airing.day).text } icon: { Image(systemName: HomeViewConstants.Symbol.airs) }
+                    .font(TextRole.eyebrow.font)
+                    .textCase(.uppercase)
+            }
             Text(card.name)
-                .font(.subheadline.weight(.semibold))
+                .font(TextRole.cardTitle.font)
                 .lineLimit(HomeViewConstants.nameLineLimit)
                 .multilineTextAlignment(.leading)
             nextLine
-                .font(.footnote)
-                .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
+                .font(TextRole.meta.font)
+                .lineLimit(HomeViewConstants.nameLineLimit)
                 .contentTransition(.numericText())
-            if let progress = card.progress, !isWaiting {
-                TileProgress(progress: progress, season: episode?.seasonNumber ?? progress.currentSeasonNumber)
-                    .padding(.top, Metrics.spacingTiny)
+            if let progress = card.progress {
+                let season = episode?.seasonNumber ?? progress.currentSeasonNumber
+                TileProgress.caption(progress, season: season)?
+                    .font(TextRole.eyebrow.font.monospacedDigit())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Metrics.spacingXSmall)
+                TileProgress(progress: progress, season: season)
             }
         }
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(.white)
     }
 
-    /// "S2 · E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.
+    /// "Next S2, E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.
     @ViewBuilder private var nextLine: some View {
         if let episode, card.readyEpisode != nil || airing != nil {
-            EpisodeLine(episode: episode)
+            Text("\(Text("Next").fontWeight(.bold)) S\(episode.seasonNumber), E\(episode.episodeNumber) · \(episode.name)")
         } else if card.failedToLoad {
             Label("Couldn't load its episodes", systemImage: HomeViewConstants.Symbol.failed)
         } else {
-            Text(verbatim: "S1 · E1 · Loading episode")
+            Text(verbatim: "S1, E1 · Loading episode")
                 .redacted(reason: .placeholder)
         }
     }
