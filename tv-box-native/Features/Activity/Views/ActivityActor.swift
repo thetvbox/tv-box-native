@@ -1,5 +1,7 @@
 import SwiftUI
 import TVBoxActivity
+import TVBoxCore
+import TVBoxData
 import TVBoxDesignSystem
 
 /// Whoever did something in the feed, by face: their monogram, or a plain circle for someone the member list doesn't know yet.
