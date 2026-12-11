@@ -370,7 +370,7 @@ What iOS 18 users see differently: no Liquid Glass (bars, buttons, the undo pop-
 
 Written 2026-12-11 while the Mac was away, waiting on its build and tests: the iOS 18 minimum, the Adaptive helpers and every screen on them, the lint rule, the age check, the intents marked iOS 27 only, the widget's check opening the show before iOS 27, the age framework linked as optional, and the docs. The Control Center button and Siri still run their intent before iOS 27 and say to open the app if they can't reach it; test them on iOS 18 and improve from there.
 
-On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, lint, package coverage (99.78%) and dead code pass, and all 228 UI tests pass on iOS 27. What's left needs the iOS 18 simulator.
+On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build checks the iOS 26 frameworks are linked as optional (so iOS 18 can open it), lint, package coverage (99.78%) and dead code pass, and all 228 UI tests pass on iOS 27. What's left needs the iOS 18 simulator.
 
 **1. Groundwork**
 - [ ] Add the iOS 18 simulator to the Mac (Xcode Settings › Components; Xcode 27's command line offers none, so the owner adds it) and a `verify.sh` setup step that checks for it (`legacyruntime` makes the iOS 18 test iPhone once it's there)
@@ -384,6 +384,8 @@ On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, lint, packa
 - [x] Modifiers for the tab bar's minimize, scroll edge effects, background extension, and the link indicator, each doing nothing on iOS 18
 - [x] Every screen moves to these helpers, and a SwiftLint rule forbids the newer APIs anywhere else, so new code stays iOS 18-safe
 - [ ] Check every symbol effect, chart, and SwiftUI modifier the compiler doesn't flag still looks right on iOS 18
+- [ ] On iOS 18, look for the list chevron iOS 26 hides: Activity's rows (it would sit beside the bookmark chip) and the other rows using `hidesNavigationLinkIndicator()`
+- [ ] Try the widget's check opening the app and marking the episode on iOS 18 (an intent that opens the app when run) instead of only opening the show
 
 **3. Behaviour that differs**
 - [x] Age check: on iOS 18 the app skips Apple's age range (iOS 26+) and uses the birthday given at sign-up, which `AgeGate` already falls back to
