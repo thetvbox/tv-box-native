@@ -30,10 +30,11 @@ DEVICE_ONLY_FILES = (
 # Code only the device runs: the live services, system callbacks (a shake among them), system sheets a UI test can't answer,
 # and actions only VoiceOver can take.
 DEVICE_ONLY_FUNCTIONS = (
-    "AgeGateView.askApple(",
-    "AgeGateView.declaredAge(",
+    "AppleAgeGate.askApple(",
+    "AgeGateBody.declaredAge(",
     "AppEnvironment.live",
     "DataServices.live",
+    "DataServices.onDeviceCatchUp",
     "DataServices.tourCatalog",
     "NotificationLink.init(payload:",
     "ShowHandoff.route(from:",

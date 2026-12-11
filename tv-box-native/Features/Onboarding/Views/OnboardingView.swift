@@ -170,7 +170,7 @@ struct OnboardingView: View {
             }
         }
         // A way back to the sign-in screen for anyone who signed in with the wrong account, in the system's overflow menu.
-        ToolbarOverflowMenu {
+        AdaptiveOverflowMenu {
             Button("Sign Out", systemImage: OnboardingViewConstants.Symbol.signOut, role: .destructive) {
                 Task { await authModel.signOut() }
             }

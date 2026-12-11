@@ -5,7 +5,7 @@ import Foundation
 public struct ShowEntityQuery: EntityStringQuery {
     public init() {}
 
-    @available(iOS 27, macOS 27, *)
+    @available(iOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     public func entities(for identifiers: [Int]) async throws -> [ShowEntity] {

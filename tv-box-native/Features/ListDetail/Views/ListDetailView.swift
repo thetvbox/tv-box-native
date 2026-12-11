@@ -114,7 +114,7 @@ struct ListDetailView: View {
             }
         }
         if model?.isOwner == true {
-            ToolbarOverflowMenu {
+            AdaptiveOverflowMenu {
                 Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
                     confirmingDelete = true
                 }

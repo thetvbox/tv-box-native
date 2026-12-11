@@ -19,7 +19,7 @@ let supabase = Target.Dependency.product(name: "Supabase", package: "supabase-sw
 let package = Package(
     name: "TVBoxKit",
     defaultLocalization: "en",
-    platforms: [.iOS("18.0"), .macOS("15.0")],
+    platforms: [.iOS("18.0"), .macOS("27.0")],
     products: [
         .library(name: "TVBoxCore", targets: ["TVBoxCore"]),
         .library(name: "TVBoxData", targets: ["TVBoxData"]),

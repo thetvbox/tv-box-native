@@ -10,7 +10,7 @@ public struct CloseButton: View {
     }
 
     public var body: some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             Button(role: .close, action: action)
         } else {
             Button(action: action) {
@@ -36,7 +36,7 @@ public struct ConfirmButton: View {
     }
 
     public var body: some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             if let title {
                 Button(role: .confirm, action: action) { title }
             } else {
@@ -50,12 +50,54 @@ public struct ConfirmButton: View {
     }
 }
 
+/// A sheet's cancel button: iOS 26's own, or iOS 18's Cancel in words.
+public struct CancelButton: View {
+    private let action: () -> Void
+
+    public init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    public var body: some View {
+        if #available(iOS 26, *) {
+            Button(role: .cancel, action: action)
+        } else {
+            Button(role: .cancel, action: action) { Text("Cancel", bundle: .module) }
+        }
+    }
+}
+
+/// Rarely used actions: iOS 27's own overflow menu in the bar, or iOS 18's More menu in the top corner.
+public struct AdaptiveOverflowMenu<Content: View>: ToolbarContent {
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some ToolbarContent {
+        if #available(iOS 27, *) {
+            ToolbarOverflowMenu { content }
+        } else {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    content
+                } label: {
+                    Label { Text("More", bundle: .module) } icon: { Image(systemName: AppSymbols.more) }
+                }
+            }
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         Text(verbatim: "Sheet")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton {} }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton {} }
+                ToolbarItem(placement: .topBarLeading) { CancelButton {} }
+                AdaptiveOverflowMenu { Button("Delete", role: .destructive) {} }
             }
     }
 }

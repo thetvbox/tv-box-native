@@ -108,7 +108,7 @@ struct NotificationsListView: View {
 
     /// Clearing everything is rare and can't be undone, so it waits in the system's overflow menu behind a confirmation.
     private var clearAllMenu: some ToolbarContent {
-        ToolbarOverflowMenu {
+        AdaptiveOverflowMenu {
             Button("Clear All", systemImage: NotificationsViewConstants.delete, role: .destructive) { confirmingClear = true }
         }
     }

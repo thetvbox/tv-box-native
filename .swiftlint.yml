@@ -50,7 +50,7 @@ custom_rules:
     severity: error
   adaptive_apis_only:
     name: "Newer-iOS features through the Adaptive helpers"
-    regex: '(GlassEffectContainer|\.glassEffect\(|buttonStyle\(\.glass|role: \.(close|confirm)\b|tabBarMinimizeBehavior|scrollEdgeEffectHidden|backgroundExtensionEffect|navigationLinkIndicatorVisibility|navigationSubtitle)'
+    regex: '(GlassEffectContainer|\.glassEffect\(|buttonStyle\(\.glass|role: \.(close|confirm)\b|tabBarMinimizeBehavior|scrollEdgeEffectHidden|backgroundExtensionEffect|navigationLinkIndicatorVisibility|navigationSubtitle|ToolbarOverflowMenu|sectionIndexLabel|listSectionIndexVisibility)'
     excluded: 'TVBoxDesignSystem/Adaptive/'
     message: "Use the helpers in TVBoxDesignSystem/Adaptive so iOS 18 gets its fallback."
     severity: error

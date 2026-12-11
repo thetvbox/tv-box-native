@@ -15,7 +15,10 @@ enum ShowHandoff {
         activity.webpageURL = WebLink.show(route.id)
         activity.isEligibleForHandoff = true
         activity.userInfo = [idKey: route.id, nameKey: route.name, posterKey: route.posterPath ?? ""]
-        activity.appEntityIdentifier = EntityIdentifier(for: ShowEntity.self, identifier: route.id)
+        // Telling Siri which show is on screen arrived in iOS 18.2; Handoff works without it.
+        if #available(iOS 18.2, *) {
+            activity.appEntityIdentifier = EntityIdentifier(for: ShowEntity.self, identifier: route.id)
+        }
     }
 
     /// The show another device was on, or nil when the activity isn't one of ours.

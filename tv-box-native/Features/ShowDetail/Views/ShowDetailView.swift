@@ -242,7 +242,7 @@ struct ShowDetailView: View {
         }
         // Dropping is rare and final-sounding, so it waits in the system's overflow menu.
         if model.tracking.canDrop {
-            ToolbarOverflowMenu {
+            AdaptiveOverflowMenu {
                 let dropped = model.tracking.isDropped
                 Button(
                     dropped ? "Pick Back Up" : "Drop Show",

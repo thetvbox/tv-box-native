@@ -367,6 +367,12 @@ icon() {
     ls .verify/icon
 }
 
+# Lists the simulator runtimes and devices installed, such as the iOS 18 one the app also has to run on.
+runtimes() {
+    xcrun simctl list runtimes
+    xcrun simctl list devices available | grep -E "^-- |iPhone" | head -40
+}
+
 # Renders each icon idea in .verify/icon-options/<name>.icon beside it as <name>-<rendition>.png, to compare before choosing.
 icons() {
     local bundle
@@ -382,7 +388,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage

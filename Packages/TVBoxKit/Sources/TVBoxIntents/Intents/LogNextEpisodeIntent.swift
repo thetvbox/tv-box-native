@@ -6,7 +6,7 @@ public struct LogNextEpisodeIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Next Episode"
     // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Marks the next episode of a show you're watching as watched.")
-    @available(iOS 27, macOS 27, *)
+    @available(iOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     @Parameter(title: "Show")

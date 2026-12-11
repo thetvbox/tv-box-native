@@ -4,7 +4,7 @@ import Foundation
 /// Opens a show's page in the app, from Spotlight, Siri, or Shortcuts.
 public struct OpenShowIntent: OpenIntent {
     public static let title: LocalizedStringResource = "Open Show"
-    @available(iOS 27, macOS 27, *)
+    @available(iOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     @Parameter(title: "Show")

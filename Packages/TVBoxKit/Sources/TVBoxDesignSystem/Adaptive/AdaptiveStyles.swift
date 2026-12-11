@@ -4,7 +4,7 @@ import SwiftUI
 public extension View {
     /// A filled action button: prominent Liquid Glass, or iOS 18's filled capsule.
     @ViewBuilder func prominentActionStyle() -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             buttonStyle(.glassProminent)
         } else {
             buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
@@ -13,7 +13,7 @@ public extension View {
 
     /// A quieter action button beside a prominent one: Liquid Glass, or iOS 18's tinted capsule.
     @ViewBuilder func secondaryActionStyle() -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             buttonStyle(.glass)
         } else {
             buttonStyle(.bordered).buttonBorderShape(.capsule)
@@ -22,7 +22,7 @@ public extension View {
 
     /// A floating surface in the given shape: Liquid Glass, or iOS 18's regular material.
     @ViewBuilder func adaptiveGlass(in shape: some Shape) -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             glassEffect(.regular, in: shape)
         } else {
             background(.regularMaterial, in: shape)
@@ -32,7 +32,7 @@ public extension View {
     #if os(iOS)
     /// Hides the soft fade where content scrolls under a bar; iOS 18 has no such fade.
     @ViewBuilder func hidesScrollEdgeEffect(for edges: Edge.Set) -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             scrollEdgeEffectHidden(true, for: edges)
         } else {
             self
@@ -41,7 +41,7 @@ public extension View {
 
     /// Mirrors artwork under the bars beside it; on iOS 18 the artwork simply stops at its edge.
     @ViewBuilder func extendsBackgroundUnderBars() -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             backgroundExtensionEffect()
         } else {
             self
@@ -50,7 +50,7 @@ public extension View {
 
     /// Hides a list row's chevron; iOS 18 keeps it.
     @ViewBuilder func hidesNavigationLinkIndicator() -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             navigationLinkIndicatorVisibility(.hidden)
         } else {
             self
@@ -61,6 +61,24 @@ public extension View {
     @ViewBuilder func adaptiveNavigationSubtitle(_ subtitle: Text) -> some View {
         if #available(iOS 26, *) {
             navigationSubtitle(subtitle)
+        } else {
+            self
+        }
+    }
+
+    /// The letter a section shows in the list's index; iOS 18's lists have no index.
+    @ViewBuilder func adaptiveSectionIndexLabel(_ label: Text) -> some View {
+        if #available(iOS 26, *) {
+            sectionIndexLabel(label)
+        } else {
+            self
+        }
+    }
+
+    /// Shows the list's letter index along its edge; iOS 18's lists have none.
+    @ViewBuilder func showsSectionIndex() -> some View {
+        if #available(iOS 26, *) {
+            listSectionIndexVisibility(.visible)
         } else {
             self
         }
@@ -88,7 +106,7 @@ public struct AdaptiveGlassGroup<Content: View>: View {
     }
 
     public var body: some View {
-        if #available(iOS 26, macOS 26, *) {
+        if #available(iOS 26, *) {
             GlassEffectContainer(spacing: spacing) { content }
         } else {
             content

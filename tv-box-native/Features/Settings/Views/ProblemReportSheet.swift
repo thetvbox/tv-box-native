@@ -82,7 +82,7 @@ struct ProblemReportSheet: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if model.filedIssue == nil {
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) {
+                CancelButton {
                     if hasDraft { confirmingDiscard = true } else { dismiss() }
                 }
                 .disabled(model.isSending)

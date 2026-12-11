@@ -5,4 +5,5 @@ public enum AppSymbols {
     public static let available = "checkmark.circle.fill"
     public static let unavailable = "xmark.circle.fill"
     public static let close = "xmark.circle.fill"
+    public static let more = "ellipsis.circle"
 }

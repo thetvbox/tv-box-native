@@ -56,7 +56,7 @@ struct MemberProfileView: View {
 
     /// Report and Block in the system's overflow menu, out of the way of everyday actions as Messages keeps them.
     private var safetyMenu: some ToolbarContent {
-        ToolbarOverflowMenu {
+        AdaptiveOverflowMenu {
             Button {
                 reporting = true
             } label: {

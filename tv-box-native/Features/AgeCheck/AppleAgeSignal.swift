@@ -4,9 +4,9 @@ import TVBoxShell
 
 /// Apple's Declared Age Range, which answers with its own sheet rather than a stand-in.
 struct AppleAgeSignal: AgeSignal {
-    /// Before iOS 26 Apple can't say, so the birthday given at sign-up stands.
+    /// Before iOS 26.2 Apple can't say, so the birthday given at sign-up stands.
     @concurrent nonisolated func isRequired() async throws -> Bool {
-        guard #available(iOS 26, *) else { return false }
+        guard #available(iOS 26.2, *) else { return false }
         return try await AgeRangeService.shared.isEligibleForAgeFeatures
     }
 

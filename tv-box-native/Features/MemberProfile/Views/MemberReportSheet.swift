@@ -98,7 +98,7 @@ struct MemberReportSheet: View {
             }
         } else {
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) { dismiss() }
+                CancelButton { dismiss() }
                     .disabled(isSending)
             }
             ToolbarItem(placement: .confirmationAction) {

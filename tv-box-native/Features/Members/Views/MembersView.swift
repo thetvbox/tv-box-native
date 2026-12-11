@@ -48,10 +48,10 @@ struct MembersView: View {
                 } header: {
                     SectionTitle(Text(verbatim: section.letter))
                 }
-                .sectionIndexLabel(Text(verbatim: section.letter))
+                .adaptiveSectionIndexLabel(Text(verbatim: section.letter))
             }
         }
-        .listSectionIndexVisibility(.visible)
+        .showsSectionIndex()
         .refreshable { await model.refresh() }
     }
 }
