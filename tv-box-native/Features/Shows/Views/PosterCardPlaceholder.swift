@@ -10,7 +10,7 @@ struct PosterCardPlaceholder: View {
             Palette.quietFill
                 .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: ShowsViewConstants.posterCornerRadius, style: .continuous))
-                .alignmentGuide(.posterBottom) { $0[.bottom] }
+                .posterBottomGuide()
             Text(verbatim: ShowsViewConstants.placeholderTitle)
                 .font(.footnote.weight(.semibold))
                 .lineLimit(titleLines, reservesSpace: true)

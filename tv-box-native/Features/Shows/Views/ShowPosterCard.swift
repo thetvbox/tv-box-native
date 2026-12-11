@@ -21,7 +21,7 @@ struct ShowPosterCard: View {
                     }
                 }
                 .motionSensitiveAnimation(.snappy, value: provider?.name)
-                .alignmentGuide(.posterBottom) { $0[.bottom] }
+                .posterBottomGuide()
             Text(show.name)
                 .font(.footnote.weight(.semibold))
                 .lineLimit(titleLines ?? .max, reservesSpace: titleLines != nil)

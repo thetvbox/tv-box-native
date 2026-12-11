@@ -12,7 +12,7 @@ struct SearchPosterShelf: View {
     let section: String
     let shows: [TmdbShowSummary]
     /// How many cards to hold places for while the shows are on the way, so nothing on the page moves as they land.
-    var expected = 0
+    let expected: Int
     var ranked = false
     /// A line under a show's poster, such as the day it leaves.
     var captions: [Int: Text] = [:]
