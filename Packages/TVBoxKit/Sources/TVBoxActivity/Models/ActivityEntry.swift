@@ -52,9 +52,6 @@ public nonisolated struct ActivityBurst: Identifiable, Equatable, Sendable {
     /// True for a run of finishes, false for a run of ratings.
     public var finished: Bool { events.first?.finished ?? false }
 
-    /// When the newest of them happened.
-    public var at: Date? { events.first?.at }
-
     /// The ratings among them, for the average a burst of ratings shows.
     public var averageRating: Double? {
         let ratings = events.compactMap(\.rating)

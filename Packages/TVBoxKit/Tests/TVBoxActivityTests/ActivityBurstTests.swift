@@ -69,7 +69,7 @@ struct ActivityBurstTests {
         #expect(burst.actorID == graceID)
         #expect(!burst.finished)
         #expect(burst.averageRating == 4)
-        #expect(burst.at == DataFixtures.date("2026-06-01T11:00:00Z"))
+        #expect(burst.events.first?.at == DataFixtures.date("2026-06-01T11:00:00Z"), "newest first")
         #expect(burst.id.hasPrefix("burst-"))
         #expect(entries.dropFirst().map(\.id) == model.days.first?.items.suffix(2).map(\.id))
     }
@@ -100,7 +100,6 @@ struct ActivityBurstTests {
         let burst = ActivityBurst(events: [])
         #expect(burst.averageRating == nil)
         #expect(burst.actorID == nil)
-        #expect(burst.at == nil)
         #expect(!burst.finished)
         #expect(burst.id == "burst-")
     }
