@@ -8,13 +8,13 @@ enum SearchViewConstants {
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
     static let gridPlaceholders = 12
     static let shelfPosterWidth: CGFloat = 112
-    /// The Top 10's posters, a size up from the other shelves so the page's headline reads first.
-    static let rankedPosterWidth: CGFloat = 136
     static let serviceTileWidth: CGFloat = 76
     static let serviceLogoSize: CGFloat = 60
     static let serviceLogoCorner: CGFloat = 14
     static let serviceNameLines = 2
     static let rankSize: CGFloat = 56
+    static let genreColumns = 2
+    static let genreTileHeight: CGFloat = 56
     /// Stand-in service chips while the charts load, and the words they blur out.
     static let placeholderServices = 4
     static let placeholderServiceName = "Service"
@@ -45,5 +45,6 @@ enum SearchViewConstants {
         static let addToWatchlist = "bookmark"
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
+        static let chevron = "chevron.forward"
     }
 }
