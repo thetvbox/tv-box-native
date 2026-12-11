@@ -172,11 +172,22 @@ tour() {
     xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
         --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi
     rm -rf "$BUILD_DIR/tour-$name.xcresult" "$out"
+    # With .verify/record present, the tour is also filmed, to catch jumps and flickers a screenshot can't show.
+    local recorder=""
+    if [[ -f .verify/record ]]; then
+        mkdir -p .verify/recordings
+        xcrun simctl io "$udid" recordVideo --codec h264 --force ".verify/recordings/$name.mp4" >/dev/null 2>&1 &
+        recorder="$!"
+    fi
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
         -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
         -test-timeouts-enabled YES -default-test-execution-time-allowance "$TOUR_TEST_ALLOWANCE" \
         "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || status=$?
+    if [[ -n "$recorder" ]]; then
+        kill -INT "$recorder" 2>/dev/null || true
+        wait "$recorder" 2>/dev/null || true
+    fi
     xcrun simctl ui "$udid" increase_contrast disabled
     if [[ -d "$BUILD_DIR/tour-$name.xcresult" ]]; then
         xcrun xcresulttool export attachments --path "$BUILD_DIR/tour-$name.xcresult" --output-path "$out" >/dev/null
