@@ -2,6 +2,27 @@
 
 Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web app. Engineering rules live in `.claude/skills/tv-box-native-development/SKILL.md` and the roadmap in `docs/IMPLEMENTATION_PLAN.md`. The first rule: iOS native first, parity with the web app second.
 
+New here? Start with the quick start below, then read [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Quick start
+
+You need a Mac with the latest Xcode (iOS 27 SDK) and [Homebrew](https://brew.sh). No keys are needed to run the app on sample data.
+
+```sh
+git clone https://github.com/<you>/tv-box-native.git   # your fork
+cd tv-box-native
+cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift
+./scripts/verify.sh setup      # installs SwiftLint, XcodeGen, Periphery, xcbeautify
+./scripts/verify.sh generate   # creates tv-box-native.xcodeproj from project.yml
+open tv-box-native.xcodeproj
+```
+
+In Xcode, choose an iPhone simulator, then **Product › Scheme › Edit Scheme › Run › Arguments** and tick `-uitest -uitest-scenario ready`. Press Run: the app starts signed in, on the same offline sample shows, people, and ratings the UI tests use, and never touches the network. Swap `ready` for `signedOut`, `onboarding`, `watching`, or `locked` to start elsewhere.
+
+To run against the real backend instead, leave that argument unticked and fill in `Secrets.swift` (ask the owner for the shared values). Running on your own iPhone also needs your own Apple team: change `DEVELOPMENT_TEAM` in `project.yml` locally and don't commit it.
+
+Before you open a pull request, run `./scripts/verify.sh lint`, `coverage`, and `build`, plus the UI tests your change touches (see [Everyday commands](#everyday-commands)).
+
 ## Layout
 
 | Path | Contents |
@@ -16,7 +37,7 @@ Native SwiftUI iOS 27 app for TV Box, on the same Supabase backend as the web ap
 
 ## Setup
 
-1. Copy `tv-box-native/Core/Secrets.example.swift.txt` to `tv-box-native/Core/Secrets.swift` and fill in the keys.
+1. Copy `tv-box-native/Core/Secrets.example.swift.txt` to `tv-box-native/Core/Secrets.swift`; fill in the keys only to use the real backend.
 2. `./scripts/verify.sh setup` installs SwiftLint, XcodeGen, Periphery, and xcbeautify with Homebrew. On a new Mac, also run `sudo DevToolsSecurity -enable` once, or the first UI test run stops behind a hidden password prompt.
 3. `./scripts/verify.sh generate` creates the Xcode project.
 
