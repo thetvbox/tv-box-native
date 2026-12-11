@@ -78,18 +78,15 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
-    func testARunOfFinishesFoldsIntoOneLineWithItsPostersAndItsPersonsMenu() {
+    func testARunOfRatingsFoldsIntoOneLineWithItsPostersAndItsPersonsMenu() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.heavyArgument])
         app.buttons["Everyone"].tapWhenReady()
 
         // Only a run's line names the shows it starts with.
-        let burst = app.element(containing: "including Long Show")
-        for _ in 0..<UITimeout.longPageSwipes where !burst.exists {
-            app.swipeUp()
-        }
-        XCTAssertTrue(burst.exists, "Ada's finishes of unknown date read as one line")
-        app.scroll(to: burst)
-        XCTAssertTrue(burst.label.hasPrefix("Ada Lovelace finished"))
+        let burst = app.element(containing: "including New Show 1")
+        app.scroll(toExisting: burst)
+        XCTAssertTrue(burst.label.hasPrefix("Ada Lovelace rated 7 shows"))
+        XCTAssertTrue(app.element(containing: "and 2 more").exists)
         burst.press(forDuration: UITimeout.longPress)
         app.buttons["Compare with @ada"].tapWhenReady()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].appears(timeout: UITimeout.element))

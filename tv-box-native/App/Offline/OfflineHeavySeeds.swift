@@ -21,10 +21,15 @@ nonisolated enum OfflineHeavySeeds {
         }
     }
 
+    /// Most of her finished shows, rated an hour apart, then a few new ones rated minutes ago without being watched.
     static func ratings(now: Date) -> [ShowRating] {
-        (0..<Heavy.ratedShows).compactMap { show in
-            OfflineRows.decode(ShowRating.self, OfflineRows.showRow(Person.ada, show: Heavy.firstShowID + show, name: name(show), extra: [
-                "rating": Heavy.rating, "rated_at": OfflineRows.timestamp(hoursAgo: Double(show), now: now)
+        let finished = (0..<Heavy.ratedShows).map { (show: $0, name: name($0), hoursAgo: Double($0)) }
+        let fresh = (0..<Heavy.freshRatings).map { index in
+            (show: Heavy.shows + index, name: "New Show \(index + 1)", hoursAgo: Double(index) * Heavy.freshHoursApart)
+        }
+        return (fresh + finished).compactMap { show, name, hoursAgo in
+            OfflineRows.decode(ShowRating.self, OfflineRows.showRow(Person.ada, show: Heavy.firstShowID + show, name: name, extra: [
+                "rating": Heavy.rating, "rated_at": OfflineRows.timestamp(hoursAgo: hoursAgo, now: now)
             ]))
         }
     }

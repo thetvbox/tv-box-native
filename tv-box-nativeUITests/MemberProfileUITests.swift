@@ -32,7 +32,7 @@ final class MemberProfileUITests: XCTestCase {
 
         let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
         app.scroll(to: rated)
-        XCTAssertTrue(rated.label.contains("172"), "Ada's two ratings and the heavy library's 170")
+        XCTAssertTrue(rated.label.contains("179"), "Ada's two ratings, the heavy library's 170, and seven fresh ones")
     }
 
     @MainActor
