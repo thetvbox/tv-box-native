@@ -11,6 +11,9 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    /// The system shows a friend's rating as a notification a moment after launch, for a UI test to tap.
+    static let localPushArgument = "-uitest-local-push"
+    static let localPushDelay: TimeInterval = 4
     /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
     static let motionArgument = "-uitest-motion"
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }

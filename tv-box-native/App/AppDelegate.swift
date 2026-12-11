@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if environment.isOffline {
             // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and no test waits on them.
             UIView.setAnimationsEnabled(false)
+            Task { await OfflineLocalPush.scheduleIfAsked() }
         } else {
             // UI tests leave Siri, Spotlight, and the widgets unanswered, so the system asking for the shows never reloads Home mid-test.
             WatchNextRegistry.register(AppWatchNext(environment: environment))
