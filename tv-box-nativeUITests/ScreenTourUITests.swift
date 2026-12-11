@@ -167,7 +167,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "26b-search-trending")
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
-        apple.tap()
+        apple.tapWhenReady()
         XCTAssertTrue(apple.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         capture(app, "26c-search-apple-tv")
         app.searchField().tapAndType(Tour.searchQuery)

@@ -48,7 +48,11 @@ struct RecapBackdrop: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: Metrics.spacingSmall), count: RecapViewConstants.wallColumns)
         return LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
             ForEach(Array(paths.prefix(RecapViewConstants.wallPosters).enumerated()), id: \.offset) { _, path in
-                PosterImage(path: path, size: .w185)
+                // A poster that can't load is a plain dim tile, not a placeholder icon, so the wall stays a wall of artwork.
+                Palette.quietFill
+                    .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
+                    .overlay { RemoteImage(url: TmdbImage.poster(path, size: .w185)) { Color.clear } }
+                    .clipShape(.rect(cornerRadius: ShowsViewConstants.posterCornerRadius, style: .continuous))
             }
         }
         .padding(.horizontal, -Metrics.spacingExtraLarge)

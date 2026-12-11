@@ -85,7 +85,10 @@ struct ActivityView: View {
             }
             if !model.watching.isEmpty {
                 Section {
+                    // Only the shelf runs edge to edge; the header keeps the inset the day headings have.
                     WatchingShelf(model: model)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 } header: {
                     Button {
                         stack.open(.friendsWatching)
@@ -105,8 +108,6 @@ struct ActivityView: View {
                     .accessibilityHint(Text("Shows everything friends are watching."))
                     .accessibilityIdentifier(AccessibilityID.Activity.seeAllWatching)
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
             }
             ForEach(model.days) { day in
                 Section {
