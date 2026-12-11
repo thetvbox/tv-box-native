@@ -6,6 +6,7 @@ public struct LogUpNextIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Up Next"
     // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Marks the episode waiting at the top of Up Next as watched.")
+    @available(iOS 27, macOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     public init() {}

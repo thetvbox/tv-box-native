@@ -10,7 +10,42 @@ struct AgeGateView<Content: View>: View {
     let signal: any AgeSignal
     let onSignOut: () -> Void
     @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            AppleAgeGate(gate: gate, signal: signal, onSignOut: onSignOut, content: content)
+        } else {
+            AgeGateBody(gate: gate, signal: signal, askApple: nil, onSignOut: onSignOut, content: content)
+        }
+    }
+}
+
+/// The gate from iOS 26, where Apple's own sheet can ask someone to share their age range.
+@available(iOS 26, *)
+private struct AppleAgeGate<Content: View>: View {
+    let gate: AgeGate
+    let signal: any AgeSignal
+    let onSignOut: () -> Void
+    let content: Content
     @Environment(\.requestAgeRange) private var requestAgeRange
+
+    var body: some View {
+        AgeGateBody(gate: gate, signal: signal, askApple: askApple, onSignOut: onSignOut, content: content)
+    }
+
+    private func askApple() async throws -> DeclaredAge {
+        try await AppleAgeSignal.declaredAge(asking: AgeRangeRequest(ask: requestAgeRange))
+    }
+}
+
+/// The app once someone may use it, or why they can't yet.
+private struct AgeGateBody<Content: View>: View {
+    let gate: AgeGate
+    let signal: any AgeSignal
+    /// Apple's sheet, which iOS 18 doesn't have.
+    let askApple: (() async throws -> DeclaredAge)?
+    let onSignOut: () -> Void
+    let content: Content
 
     var body: some View {
         Group {
@@ -26,7 +61,7 @@ struct AgeGateView<Content: View>: View {
                     Text("You need to be \(AgePolicy.minimumAge) or older to use TV Box.")
                 } actions: {
                     Button("Sign Out", action: onSignOut)
-                        .buttonStyle(.glass)
+                        .secondaryActionStyle()
                         .accessibilityIdentifier(AccessibilityID.AgeCheck.signOut)
                 }
             case .failed:
@@ -48,11 +83,10 @@ struct AgeGateView<Content: View>: View {
 
     private func declaredAge() async throws -> DeclaredAge {
         if let age = try await signal.standInAge() { return age }
+        guard let askApple else { throw AppleAgeCheckUnavailable() }
         return try await askApple()
     }
-
-    /// Apple's own sheet asking someone to share their age range.
-    private func askApple() async throws -> DeclaredAge {
-        try await AppleAgeSignal.declaredAge(asking: AgeRangeRequest(ask: requestAgeRange))
-    }
 }
+
+/// Apple's age sheet asked for on a system without it, which the gate shows as a check that didn't answer.
+private struct AppleAgeCheckUnavailable: Error {}

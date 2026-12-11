@@ -7,6 +7,7 @@ public struct WhatsNextIntent: AppIntent {
     public static let title: LocalizedStringResource = "What's Next"
     // periphery:ignore - the system reads it from the intent's metadata
     public static let description = IntentDescription("Lists the episodes out and waiting for you, most recently watched show first.")
+    @available(iOS 27, macOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     public init() {}

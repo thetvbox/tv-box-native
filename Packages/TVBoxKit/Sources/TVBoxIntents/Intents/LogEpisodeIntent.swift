@@ -5,6 +5,7 @@ import Foundation
 struct LogEpisodeIntent: AppIntent {
     static let title: LocalizedStringResource = "Log Episode"
     static let description = IntentDescription("Marks an episode of a show as watched.")
+    @available(iOS 27, macOS 27, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     @Parameter(title: "Show")

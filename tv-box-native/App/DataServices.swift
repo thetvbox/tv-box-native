@@ -10,6 +10,12 @@ import TVBoxSocial
 
 /// The catalog, scores, streaming, and library backends every show screen reads from.
 struct DataServices {
+    /// Apple Intelligence's writer from iOS 26; before it, no catch-up is offered.
+    private static func onDeviceCatchUp() -> any CatchUpWriter {
+        guard #available(iOS 26, *) else { return NoCatchUpWriter() }
+        return OnDeviceCatchUpWriter()
+    }
+
     let showDetail: ShowDetailServices
     let search: SearchServices
     /// Each service's charts and the links that open a show in its app.
@@ -40,7 +46,7 @@ struct DataServices {
             groupWatched: library.watched,
             guide: shared.guide,
             region: region,
-            catchUp: OnDeviceCatchUpWriter()
+            catchUp: Self.onDeviceCatchUp()
         )
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)

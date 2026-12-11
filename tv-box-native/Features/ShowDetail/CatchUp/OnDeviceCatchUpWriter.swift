@@ -2,6 +2,7 @@ import FoundationModels
 import TVBoxShowDetail
 
 /// Writes with Apple Intelligence's on-device model, so episode summaries never leave the phone.
+@available(iOS 26, *)
 nonisolated struct OnDeviceCatchUpWriter: CatchUpWriter {
     var isAvailable: Bool {
         SystemLanguageModel.default.isAvailable
