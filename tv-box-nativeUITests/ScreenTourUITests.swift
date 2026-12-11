@@ -175,6 +175,15 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "27-search-results")
         app.buttons[AccessibilityID.Search.filters].firstMatch.tapWhenReady()
         capture(app, "28-search-filters")
+
+        let browse = launch(UILaunch.Scenario.watching)
+        browse.waitForHome()
+        browse.openSearch()
+        let drama = browse.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Drama")).firstMatch
+        browse.scroll(to: drama)
+        drama.tap()
+        XCTAssertTrue(browse.otherElements[AccessibilityID.Search.browse].appears(timeout: UITimeout.element))
+        capture(browse, "28a-search-genre")
     }
 
     @MainActor

@@ -11,6 +11,8 @@ struct SearchView: View {
     let routes: AppRoutes
     @State private var model: SearchModel
     @State private var attempt = 0
+    /// Where the page is scrolled, put back at the top whenever it turns into another page.
+    @State private var scroll = ScrollPosition(edge: .top)
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -32,6 +34,11 @@ struct SearchView: View {
         BrowseKey(filterIDs: filters.map(\.id), isTyping: !routes.searchQuery.isEmpty, attempt: attempt)
     }
 
+    /// Which page the scroll view shows: the browse page, a genre or service's shows, or matches for what's typed.
+    private var page: SearchPage {
+        SearchPage(filterIDs: filters.map(\.id), isSearching: model.isSearching)
+    }
+
     var body: some View {
         @Bindable var routes = routes
         NavigationStack(path: $routes.searchPath) {
@@ -39,6 +46,9 @@ struct SearchView: View {
                 content
                     .padding(.bottom, Metrics.spacingLarge)
             }
+            .scrollPosition($scroll)
+            // A new page opens at its top, under the large title, instead of where the last one was scrolled to.
+            .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
@@ -208,6 +218,11 @@ private struct BrowseKey: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.filterIDs == rhs.filterIDs && lhs.isTyping == rhs.isTyping && lhs.attempt == rhs.attempt
     }
+}
+
+private struct SearchPage: Equatable {
+    let filterIDs: [String]
+    let isSearching: Bool
 }
 
 private struct SearchKey: Equatable {

@@ -24,7 +24,7 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Leaves").exists)
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         XCTAssertTrue(app.staticTexts["Trending This Week"].exists)
-        app.scroll(to: app.element(containing: "Charts from Movie of the Night"))
+        app.scroll(to: app.element(containing: "Browse by Genre"))
 
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
@@ -164,6 +164,8 @@ final class SearchUITests: XCTestCase {
         drama.tap()
 
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.browse].appears(timeout: UITimeout.element))
+        // The genre's shows open at their top, not where the front page was scrolled to.
+        XCTAssertTrue(app.element(containing: "Popular Shows").waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
     }
 
     /// Turns a filter on in the filter sheet, then closes it.
