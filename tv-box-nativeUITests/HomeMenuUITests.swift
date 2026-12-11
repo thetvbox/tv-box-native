@@ -7,6 +7,8 @@ final class HomeMenuUITests: XCTestCase {
 
     @MainActor
     private func choose(_ action: String, on card: XCUIElement, in app: XCUIApplication) {
+        // A press while the last menu is still closing, or the tile still redrawing, can land as a tap and open the show.
+        card.waitForStillness()
         card.press(forDuration: UITimeout.longPress)
         app.buttons[action].tapWhenReady()
     }
