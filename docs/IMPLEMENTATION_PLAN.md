@@ -14,6 +14,7 @@ Engineering rules: `.claude/skills/tv-box-native-development/SKILL.md`.
 | Auth | Passkey + email OTP + Sign in with Apple on Supabase Auth; account-setup state machine from the RN app | Real sessions, JWT refresh |
 | Product direction | iOS native first, parity second (SKILL.md Rule 0) | Owner's standing instruction: the web defines what the app does, never how |
 | Appearance | System (default), Light, and Dark chosen in Settings, opened from Profile | Rule 9 requires all three modes; settings live where iOS apps keep them |
+| Minimum iOS | iOS 18; iOS 26 and later get Liquid Glass and the newest system touches, iOS 18 the standard iOS 18 styles, with every difference behind one shared helper | The owner's friend is on iOS 18 (owner, 2026-12-11); iOS 27 runs on iPhone 11 and later, iOS 18 adds the iPhone XS, XS Max, and XR and anyone who hasn't updated |
 | Siri and Shortcuts | App Intents run in the app's own process (`allowedExecutionTargets = .main`, iOS 27) with its Supabase session, no shared Keychain or personal access token | One identity, nothing to copy or revoke; decided in Phase 8 |
 | Push | Direct APNs from a native-owned `send-apns` Edge Function, fired by its own trigger with its own once-only claim (`notifications.apns_pushed_at`); device tokens in the additive `apns_devices` table | Native tokens can't use the Expo relay, and the web's `send-push` keeps working untouched |
 | App lock | Opt-in "Require Face ID" in Settings (off by default), with an app-switcher privacy cover while it's on | How iOS apps such as Notes and WhatsApp do it; forcing a lock on a TV tracker isn't native |
@@ -361,6 +362,38 @@ The owner tried the TestFlight build and found Home's layout odd, sizes inconsis
 - [ ] Import Netflix's viewing-history file (Account, Profile, Viewing activity, Download all) into the Diary through the share sheet
 - [ ] Year in Review's story pages keep their own expressive type; revisit with the owner which parts read as inconsistent with Profile
 - [ ] Carry the text roles and chips through the remaining screens (Settings, members, notifications, catch-up, onboarding); lists and profiles share Home's tiles as of 2026-12-08
+
+### Phase 12 — iOS 18 support (owner's request, 2026-12-11)
+The owner's friend is on iOS 18, so the app goes down to iOS 18 while iOS 26 and 27 keep everything they have. Apple went from iOS 18 straight to 26, so three versions are supported: 18, 26, and 27. The iOS way: newer features are used where they exist and fall back to iOS 18's own standard styles where they don't, never a hand-drawn imitation of Liquid Glass. Starts once the redesign review (Phase 11's last item) passes on the Mac.
+
+What iOS 18 users see differently: no Liquid Glass (bars, buttons, the undo pop-up, and Settings' card use iOS 18's materials), a tab bar that doesn't shrink on scroll, Done instead of the round close button, no edge effects on the welcome screen and Year in Review, and the age check by the sign-up birthday. Everything else (passkeys, Face ID, pushes, widgets, charts, zoom transitions, the redesigned pages) works the same.
+
+**1. Groundwork**
+- [ ] Add the iOS 18 simulator to the Mac (Xcode Settings › Components) and a `verify.sh` setup step that checks for it
+- [ ] Lower the deployment target to 18.0 for the app, widgets, notification service, and UI tests in `project.yml`, and `.iOS("18.0")` in `Package.swift`
+- [ ] Build, and take the compiler's list of every API newer than iOS 18 as the full worklist (a search of the code finds about 40 places: glass button styles in 21 files, 5 glass groups, 2 glass backgrounds, close buttons in 14 sheets, the tab bar's minimize, 2 scroll edge effects, a background extension, a link indicator, the age check, and the in-app intents)
+
+**2. One place for the differences** (`TVBoxDesignSystem/Adaptive`)
+- [ ] `.prominentAction()` and `.secondaryAction()`: glass prominent and glass buttons on iOS 26+, bordered prominent and bordered on iOS 18
+- [ ] `.adaptiveGlass(in:)` and `AdaptiveGlassGroup`: Liquid Glass and its container on iOS 26+, the regular material and a plain stack on iOS 18
+- [ ] `CloseButton`: the system close button on iOS 26+, Done on iOS 18
+- [ ] Modifiers for the tab bar's minimize, scroll edge effects, background extension, and the link indicator, each doing nothing on iOS 18
+- [ ] Every screen moves to these helpers, and a SwiftLint rule forbids the newer APIs anywhere else, so new code stays iOS 18-safe
+- [ ] Check every symbol effect, chart, and SwiftUI modifier the compiler doesn't flag still looks right on iOS 18
+
+**3. Behaviour that differs**
+- [ ] Age check: on iOS 18 the app skips Apple's age range (iOS 26+) and uses the birthday given at sign-up, which `AgeGate` already falls back to
+- [ ] Siri, Shortcuts, the widget's check-off, and the Control Center button: `allowedExecutionTargets = .main` is iOS 27 only, so test where each runs on iOS 18 and 26; any that would run outside the app opens the app to finish instead of sharing the sign-in with the widget (keeps the Phase 8 decision)
+- [ ] App icon: confirm the Icon Composer icon shows correctly on iOS 18's home screen, with a flat fallback set if not
+
+**4. Testing**
+- [ ] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100%
+- [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one
+- [ ] CI builds and runs the package tests against iOS 18 as well
+- [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review) and tries it on their phone
+
+**5. Docs**
+- [ ] SKILL.md's Rule 0 and README's quick start say iOS 18 is supported, newest features first with standard fallbacks, and how to test on both
 
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
