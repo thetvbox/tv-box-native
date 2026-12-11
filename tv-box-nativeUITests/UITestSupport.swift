@@ -38,7 +38,7 @@ enum UILaunch {
         static let locked = "locked"
     }
 
-    static let sampleName = "Tarun"
+    static let sampleName = "Jordan"
     static let sampleShow = "Severance"
 
     static let offlineArgument = "-uitest"

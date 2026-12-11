@@ -31,9 +31,9 @@ struct AccountSetupModelTests {
         age: TimeInterval = adultAge
     ) async -> AccountSetupModel {
         let model = makeModel(backend: backend, counter: counter)
-        model.username = "tarun"
-        model.firstName = " Tarun "
-        model.lastName = "Ravipati"
+        model.username = "jordan"
+        model.firstName = " Jordan "
+        model.lastName = "Lee"
         model.pickBirthday(Date.now.addingTimeInterval(-age * Self.secondsPerYear))
         await model.checkAvailability()
         return model
@@ -57,17 +57,17 @@ struct AccountSetupModelTests {
     @Test func freeUsernameIsAvailable() async {
         let backend = FakeAuthBackend()
         let model = makeModel(backend: backend)
-        model.username = "tarun_1"
+        model.username = "jordan_1"
         await model.checkAvailability()
         #expect(model.availability == .available)
-        #expect(backend.checkedUsernames == ["tarun_1"])
+        #expect(backend.checkedUsernames == ["jordan_1"])
     }
 
     @Test func takenUsernameIsReported() async {
         let backend = FakeAuthBackend()
         backend.usernameIsAvailable = false
         let model = makeModel(backend: backend)
-        model.username = "tarun"
+        model.username = "jordan"
         await model.checkAvailability()
         #expect(model.availability == .taken)
     }
@@ -76,7 +76,7 @@ struct AccountSetupModelTests {
         let backend = FakeAuthBackend()
         backend.availabilityError = TestError()
         let model = makeModel(backend: backend)
-        model.username = "tarun"
+        model.username = "jordan"
         await model.checkAvailability()
         #expect(model.availability == .idle)
         #expect(model.errorMessage == "boom")
@@ -85,12 +85,12 @@ struct AccountSetupModelTests {
     @Test func createAccountWaitsForEveryRequiredAnswer() async {
         let backend = FakeAuthBackend()
         let model = makeModel(backend: backend)
-        model.username = "tarun"
+        model.username = "jordan"
         await model.checkAvailability()
-        model.firstName = "Tarun"
+        model.firstName = "Jordan"
         model.lastName = "  "
         #expect(!model.canCreate, "a last name is still needed")
-        model.lastName = "Ravipati"
+        model.lastName = "Lee"
         #expect(model.canCreate)
 
         await model.createAccount()
@@ -110,8 +110,8 @@ struct AccountSetupModelTests {
 
         await model.createAccount()
 
-        #expect(backend.createdAccounts.map(\.username) == ["tarun"])
-        #expect(backend.createdAccounts.first?.firstName == "Tarun")
+        #expect(backend.createdAccounts.map(\.username) == ["jordan"])
+        #expect(backend.createdAccounts.first?.firstName == "Jordan")
         #expect(backend.createdAccounts.first?.displayName == nil)
         #expect(counter.calls == 1)
     }

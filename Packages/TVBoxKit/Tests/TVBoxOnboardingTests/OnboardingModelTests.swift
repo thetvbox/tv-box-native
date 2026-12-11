@@ -57,31 +57,31 @@ struct OnboardingModelTests {
     }
 
     @Test func namesArePrefilledFromTheUser() {
-        let model = makeModel(user: .sample(firstName: "Tarun", lastName: "Ravipati", profileCompletedAt: nil), missing: [.birthday])
-        #expect(model.firstName == "Tarun")
-        #expect(model.lastName == "Ravipati")
+        let model = makeModel(user: .sample(firstName: "Jordan", lastName: "Lee", profileCompletedAt: nil), missing: [.birthday])
+        #expect(model.firstName == "Jordan")
+        #expect(model.lastName == "Lee")
     }
 
     @Test func continueIsDisabledUntilBothNamesAreFilled() {
         let model = makeModel()
         #expect(!model.canContinue)
-        model.firstName = "Tarun"
+        model.firstName = "Jordan"
         #expect(!model.canContinue)
         model.lastName = "   "
         #expect(!model.canContinue, "whitespace-only must not count")
-        model.lastName = "Ravipati"
+        model.lastName = "Lee"
         #expect(model.canContinue)
     }
 
     @Test func advancingTheNameStepSavesTrimmedNamesAndMovesOn() async {
         let backend = FakeProfileBackend()
         let model = makeModel(backend: backend)
-        model.firstName = "  Tarun "
-        model.lastName = "Ravipati"
+        model.firstName = "  Jordan "
+        model.lastName = "Lee"
 
         await model.advance()
 
-        #expect(backend.savedNames == ["Tarun Ravipati"])
+        #expect(backend.savedNames == ["Jordan Lee"])
         #expect(model.currentStep == .birthday)
     }
 
@@ -159,8 +159,8 @@ struct OnboardingModelTests {
         backend.failure = TestError()
         let finished = FinishCounter()
         let model = makeModel(backend: backend, finished: finished)
-        model.firstName = "Tarun"
-        model.lastName = "Ravipati"
+        model.firstName = "Jordan"
+        model.lastName = "Lee"
 
         await model.advance()
 
@@ -182,8 +182,8 @@ struct OnboardingModelTests {
 
     @Test func goBackReturnsToThePreviousStepAndClearsTheError() async {
         let model = makeModel()
-        model.firstName = "Tarun"
-        model.lastName = "Ravipati"
+        model.firstName = "Jordan"
+        model.lastName = "Lee"
         await model.advance()
         #expect(model.currentStep == .birthday)
 

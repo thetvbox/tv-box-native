@@ -23,7 +23,7 @@ final class MemberProfileUITests: XCTestCase {
         app.buttons[AccessibilityID.MemberProfile.follow].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "0 Followers"))
         app.buttons[AccessibilityID.Profile.following].tap()
-        XCTAssertTrue(app.element(containing: "Tarun Ravipati").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Jordan Lee").appears(timeout: UITimeout.element))
     }
 
     @MainActor

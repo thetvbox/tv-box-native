@@ -26,7 +26,7 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
         app.openSettings()
 
-        XCTAssertTrue(app.element(containing: "@tarun").appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "@jordan").appears(timeout: UITimeout.navigation))
         let signOut = app.buttons[AccessibilityID.Settings.signOut]
         app.scroll(to: signOut)
         signOut.tap()

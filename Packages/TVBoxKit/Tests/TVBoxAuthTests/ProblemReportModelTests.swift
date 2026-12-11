@@ -7,7 +7,7 @@ import TVBoxTestSupport
 @MainActor
 struct ProblemReportModelTests {
     private func makeModel(_ backend: RecordingReportBackend) -> ProblemReportModel {
-        ProblemReportModel(backend: backend, username: "tarun", appVersion: "1.0", device: "iOS 27.2 · iPhone")
+        ProblemReportModel(backend: backend, username: "jordan", appVersion: "1.0", device: "iOS 27.2 · iPhone")
     }
 
     @Test func sendingNeedsATitleAndWhatHappened() async {
@@ -35,7 +35,7 @@ struct ProblemReportModelTests {
         let report = try #require(backend.reports.first)
         #expect(report.title == "Crash on Search")
         #expect(report.description.count == AuthConstants.reportDescriptionLimit)
-        #expect(report.username == "tarun")
+        #expect(report.username == "jordan")
         #expect(report.appVersion == "1.0")
         #expect(report.userAgent == "iOS 27.2 · iPhone")
         #expect(report.page == AuthConstants.reportPage)
@@ -72,7 +72,7 @@ struct ProblemReportModelTests {
 
         let url = try await backend.send(
             ProblemReport(
-                title: "Crash", description: "It crashed", username: "tarun", page: "iOS app", appVersion: "1.0", userAgent: "iPhone"
+                title: "Crash", description: "It crashed", username: "jordan", page: "iOS app", appVersion: "1.0", userAgent: "iPhone"
             )
         )
 

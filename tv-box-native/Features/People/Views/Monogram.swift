@@ -59,7 +59,7 @@ struct PersonName: Equatable {
         return name
     }
 
-    /// "Tarun Ravipati", or the username when there are no names.
+    /// "Jordan Lee", or the username when there are no names.
     var full: String {
         let formatted = components.formatted(.name(style: .medium))
         return formatted.isEmpty ? username : formatted

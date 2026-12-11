@@ -11,23 +11,23 @@ struct AppUserTests {
     }
 
     @Test func firstNameIsUsedWithoutADisplayName() {
-        #expect(AppUser.sample().nameForDisplay == "Tarun")
+        #expect(AppUser.sample().nameForDisplay == "Jordan")
     }
 
     @Test func aBlankDisplayNameCountsAsMissing() {
         var user = AppUser.sample()
         user.displayName = "   "
-        #expect(user.nameForDisplay == "Tarun")
+        #expect(user.nameForDisplay == "Jordan")
         user.displayName = ""
-        #expect(user.nameForDisplay == "Tarun")
+        #expect(user.nameForDisplay == "Jordan")
     }
 
     @Test func aBlankFirstNameFallsBackToTheUsername() {
-        #expect(AppUser.sample(firstName: " ").nameForDisplay == "tarun")
+        #expect(AppUser.sample(firstName: " ").nameForDisplay == "jordan")
     }
 
     @Test func usernameIsTheLastResort() {
-        #expect(AppUser.sample(firstName: nil).nameForDisplay == "tarun")
+        #expect(AppUser.sample(firstName: nil).nameForDisplay == "jordan")
     }
 
     @Test func decodesTheDatabaseColumnNames() throws {

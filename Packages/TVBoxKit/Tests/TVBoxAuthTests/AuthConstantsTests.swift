@@ -2,7 +2,7 @@ import Testing
 @testable import TVBoxAuth
 
 struct AuthConstantsTests {
-    @Test(arguments: ["abc", "tarun_k", "A1_b2", "a2345678901234567890"])
+    @Test(arguments: ["abc", "jordan_k", "A1_b2", "a2345678901234567890"])
     func acceptsValidUsernames(_ username: String) {
         #expect(AuthConstants.isValidUsername(username))
     }
