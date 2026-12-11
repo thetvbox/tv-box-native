@@ -14,7 +14,7 @@ struct ActivityRow: View {
         HStack(alignment: .center, spacing: Metrics.spacingSmall) {
             NavigationLink(value: destination) {
                 HStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    monogram(for: item.actorID, size: ActivityViewConstants.rowMonogramSize)
+                    ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.rowMonogramSize)
                     VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                         Text("\(sentence) \(Text("· \(when)").foregroundStyle(Palette.secondaryText))")
                             .font(.subheadline)
@@ -65,13 +65,14 @@ struct ActivityRow: View {
         }
     }
 
-    /// The stars someone gave, or how many episodes a finish took, with a dot in the app's blue while it's new.
+    /// The stars someone gave and how many episodes a finish took, with a dot in the app's blue while it's new.
     @ViewBuilder private var details: some View {
         HStack(spacing: Metrics.spacingXSmall) {
             if case .show(let event) = item {
                 if let rating = event.rating {
                     StarRow(rating: rating)
-                } else if let episodes = event.episodeCount {
+                }
+                if let episodes = event.episodeCount {
                     Text("^[\(episodes) episode](inflect: true)")
                         .textRole(.meta)
                 }
@@ -86,17 +87,6 @@ struct ActivityRow: View {
                 .fill(Palette.accent)
                 .frame(width: ActivityViewConstants.newDotSize, height: ActivityViewConstants.newDotSize)
                 .accessibilityHidden(true)
-        }
-    }
-
-    private func monogram(for id: UUID, size: CGFloat) -> some View {
-        Group {
-            if let member = model.member(id) {
-                Monogram(name: PersonName(member), size: size, textStyle: .caption)
-            } else {
-                Circle().fill(Palette.quietFill)
-                    .frame(width: size, height: size)
-            }
         }
     }
 
@@ -127,7 +117,7 @@ struct ActivityRow: View {
 
     /// "Ada finished The Bear", with the names in bold; VoiceOver reads it for every kind of row.
     private var sentence: Text {
-        let who = Text(name(of: item.actorID, fallback: actorUsername)).fontWeight(.semibold)
+        let who = Text(model.displayName(of: item.actorID, fallback: actorUsername)).fontWeight(.semibold)
         switch item {
         case .show(let event):
             let show = Text(event.showName).fontWeight(.semibold)
@@ -135,7 +125,8 @@ struct ActivityRow: View {
             if event.finished { return Text("\(who) finished \(show)") }
             return Text("\(who) rated \(show)")
         case .follow(let event):
-            let followed = Text(name(of: event.followedID, fallback: event.followedUsername, asObject: true)).fontWeight(.semibold)
+            let name = model.displayName(of: event.followedID, fallback: event.followedUsername, asObject: true)
+            let followed = Text(name).fontWeight(.semibold)
             return Text("\(who) followed \(followed)")
         }
     }
@@ -160,14 +151,7 @@ struct ActivityRow: View {
     }
 
     private var when: Text {
-        item.isUndated ? Text("A while ago") : Text(item.at, format: .relative(presentation: .named))
-    }
-
-    /// "You" for the member, or "you" when they were followed, otherwise the person's name.
-    private func name(of id: UUID, fallback: String?, asObject: Bool = false) -> String {
-        if model.isMe(id) { return asObject ? String(localized: "you") : String(localized: "You") }
-        if let member = model.member(id) { return PersonName(member).full }
-        return fallback.map { "@\($0)" } ?? String(localized: "Someone")
+        item.relativeWhen
     }
 }
 

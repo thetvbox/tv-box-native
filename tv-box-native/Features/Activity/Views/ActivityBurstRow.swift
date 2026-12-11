@@ -10,7 +10,7 @@ struct ActivityBurstRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Metrics.spacingSmall) {
-            monogram
+            ActorMonogram(id: burst.actorID, model: model, size: ActivityViewConstants.rowMonogramSize)
             VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
                 Text("\(sentence) \(Text("· \(when)").foregroundStyle(Palette.secondaryText))")
                     .font(.subheadline)
@@ -57,33 +57,16 @@ struct ActivityBurstRow: View {
         }
     }
 
-    @ViewBuilder private var monogram: some View {
-        if let actorID = burst.actorID, let member = model.member(actorID) {
-            Monogram(name: PersonName(member), size: ActivityViewConstants.rowMonogramSize, textStyle: .caption)
-        } else {
-            Circle().fill(Palette.quietFill)
-                .frame(width: ActivityViewConstants.rowMonogramSize, height: ActivityViewConstants.rowMonogramSize)
-        }
-    }
-
     /// "Grace rated 12 shows" or "You finished 4 shows", the name in bold.
     private var sentence: Text {
-        let who = Text(name).fontWeight(.semibold)
-        let count = burst.events.count
-        if burst.finished { return Text("\(who) finished ^[\(count) show](inflect: true)") }
-        return Text("\(who) rated ^[\(count) show](inflect: true)")
+        let who = Text(model.displayName(of: burst.actorID, fallback: burst.events.first?.username)).fontWeight(.semibold)
+        let shows = Text("^[\(burst.events.count) show](inflect: true)")
+        return burst.finished ? Text("\(who) finished \(shows)") : Text("\(who) rated \(shows)")
     }
 
-    private var name: String {
-        guard let actorID = burst.actorID else { return String(localized: "Someone") }
-        if model.isMe(actorID) { return String(localized: "You") }
-        if let member = model.member(actorID) { return PersonName(member).full }
-        return burst.events.first?.username.map { "@\($0)" } ?? String(localized: "Someone")
-    }
-
+    /// When the newest of them happened.
     private var when: Text {
-        guard let at = burst.at, burst.events.first?.atUnknown == false else { return Text("A while ago") }
-        return Text(at, format: .relative(presentation: .named))
+        burst.events.first.map { ActivityFeedItem.show($0).relativeWhen } ?? Text("A while ago")
     }
 
     /// The line in words for VoiceOver, naming the shows it starts with.
@@ -91,4 +74,16 @@ struct ActivityBurstRow: View {
         let names = burst.events.prefix(ActivityViewConstants.burstPosters).map(\.showName).formatted(.list(type: .and))
         return Text("\(sentence), \(when), including \(names)")
     }
+}
+
+#Preview {
+    @Previewable @State var model = PreviewSamples.activity
+    List {
+        ForEach(model.days.flatMap(\.entries)) { entry in
+            if case .burst(let burst) = entry {
+                ActivityBurstRow(burst: burst, model: model)
+            }
+        }
+    }
+    .task { await model.load() }
 }
