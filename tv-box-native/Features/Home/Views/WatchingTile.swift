@@ -119,7 +119,8 @@ struct WatchingTile: View {
         } else {
             UpNextStatusLine.spoken(card)
         }
-        guard let progress = card.progress, let season = episode?.seasonNumber else { return status }
+        guard let progress = card.progress else { return status }
+        let season = episode?.seasonNumber ?? progress.currentSeasonNumber
         return Text("\(status), \(TileProgress.spoken(progress, season: season))")
     }
 }

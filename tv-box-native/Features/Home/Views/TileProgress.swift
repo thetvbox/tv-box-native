@@ -64,18 +64,33 @@ private struct EarlierSeasons: View {
     }
 }
 
-/// A tick per episode of the season, filled for each one watched; a long season's ticks close up into one bar.
+/// A tick per episode of the season, filled for each one watched; a long season's ticks close up into one smooth bar.
 private struct EpisodeTicks: View {
     let segment: SeasonSegment
 
     var body: some View {
-        HStack(spacing: segment.total > HomeViewConstants.maxEpisodeTicks ? 0 : HomeViewConstants.tickSpacing) {
-            ForEach(0..<segment.total, id: \.self) { index in
-                Capsule().fill(index < segment.watched ? AnyShapeStyle(.white) : AnyShapeStyle(track))
+        HStack(spacing: closesUp ? 0 : HomeViewConstants.tickSpacing) {
+            ForEach(0..<pieces, id: \.self) { index in
+                (closesUp ? AnyShape(.rect) : AnyShape(.capsule))
+                    .fill(index < filled ? AnyShapeStyle(.white) : AnyShapeStyle(track))
             }
         }
         .frame(height: HomeViewConstants.tileProgressHeight)
         .frame(maxWidth: .infinity)
+        .clipShape(.capsule)
+    }
+
+    private var closesUp: Bool {
+        segment.total > HomeViewConstants.maxEpisodeTicks
+    }
+
+    private var pieces: Int {
+        min(segment.total, HomeViewConstants.maxBarSegments)
+    }
+
+    /// Pieces filled: one per episode watched, scaled down for a longer season, full only once it's all watched.
+    private var filled: Int {
+        segment.watched >= segment.total ? pieces : min(pieces - 1, (segment.watched * pieces + segment.total - 1) / segment.total)
     }
 
     private var track: Color {

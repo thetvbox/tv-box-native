@@ -41,6 +41,8 @@ enum HomeViewConstants {
     static let maxSeasonDots = 4
     /// Episodes in a season drawn as separate ticks; a longer season's ticks close up into one bar.
     static let maxEpisodeTicks = 13
+    /// The most pieces a closed-up bar is drawn in, so a daily show's long season stays light to draw.
+    static let maxBarSegments = 100
     static let tickSpacing: CGFloat = 2
     static let dotSize: CGFloat = 7
     static let dotStroke: CGFloat = 1.5
