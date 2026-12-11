@@ -24,12 +24,6 @@ struct SearchHome: View {
             if !model.genres.isEmpty {
                 GenreGrid(genres: model.genres) { onPick(.genre($0)) }
             }
-            if !model.charts.isEmpty {
-                Text("Each service ranks its own Top 10. Charts from Movie of the Night.")
-                    .textRole(.meta)
-                    .foregroundStyle(Palette.secondaryText)
-                    .padding(.horizontal, Metrics.spacingMedium)
-            }
         }
         // While the field is active its suggestions stand in for the page, as in the TV app.
         .opacity(isSearching ? 0 : 1)

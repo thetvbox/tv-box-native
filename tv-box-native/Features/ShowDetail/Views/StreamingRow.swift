@@ -66,13 +66,11 @@ struct StreamingRow: View {
         return Text("Set a service if you watch it somewhere")
     }
 
-    /// Where the answer came from, and the way to correct it, kept small under the card.
+    /// Whether the group chose the service, and the way to correct it, kept small under the card; sources live in Credits.
     private var footer: some View {
         HStack(alignment: .firstTextBaseline) {
             if model.streamingOverride != nil {
                 Label("Set by your group", systemImage: ShowDetailViewConstants.Symbol.group)
-            } else {
-                Text("Data from JustWatch")
             }
             Spacer(minLength: Metrics.spacingXSmall)
             Button(model.provider == nil ? "Set Service" : "Change Service", action: onChange)
