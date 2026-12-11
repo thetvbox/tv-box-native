@@ -63,6 +63,8 @@ struct RootView: View {
             }
         }
         .tint(Palette.accent)
+        // Hides the scroll bar along the side of every page.
+        .scrollIndicators(.hidden, axes: .vertical)
         .environment(\.backgroundMotion, !environment.isOffline || OfflineConstants.keepsMotion)
         .environment(\.imagePipeline, environment.images)
         .environment(\.hidesSpoilers, environment.viewing.hidesSpoilers)
