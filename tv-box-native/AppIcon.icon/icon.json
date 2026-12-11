@@ -3,8 +3,8 @@
     {
       "value": {
         "linear-gradient": [
-          "srgb:0.23922,0.54510,1.00000,1.00000",
-          "srgb:0.03922,0.24706,0.65882,1.00000"
+          "srgb:1.00000,1.00000,1.00000,1.00000",
+          "srgb:0.90196,0.90196,0.92157,1.00000"
         ],
         "orientation": {
           "start": {
@@ -22,8 +22,8 @@
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "srgb:0.11373,0.30980,0.65882,1.00000",
-          "srgb:0.02353,0.07451,0.19216,1.00000"
+          "srgb:0.22745,0.22745,0.24314,1.00000",
+          "srgb:0.05490,0.05490,0.06275,1.00000"
         ],
         "orientation": {
           "start": {
@@ -51,8 +51,16 @@
             }
           ],
           "glass": true,
-          "image-name": "play.svg",
-          "name": "Play"
+          "name": "Play",
+          "image-name-specializations": [
+            {
+              "value": "play-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "play.svg"
+            }
+          ]
         }
       ],
       "name": "Play",
@@ -79,7 +87,15 @@
               "value": "screen-dark.svg"
             }
           ],
-          "name": "Screen"
+          "name": "Screen",
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,0.35000"
+              }
+            }
+          ]
         }
       ],
       "name": "Screen",
