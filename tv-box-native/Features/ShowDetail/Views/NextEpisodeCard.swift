@@ -63,7 +63,7 @@ struct NextEpisodeCard: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: ShowDetailViewConstants.nextMarkSize, height: ShowDetailViewConstants.nextMarkSize)
         }
-        .buttonStyle(.glassProminent)
+        .prominentActionStyle()
         .buttonBorderShape(.circle)
         .tint(Palette.prominentFill)
         .allowsHitTesting(!marking)

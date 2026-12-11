@@ -36,7 +36,7 @@ struct HomeView: View {
                     .padding(.bottom, Metrics.spacingLarge)
             }
             .navigationTitle(typeSize.isAccessibilitySize ? model.greeting.title : model.greeting.title(name: user.nameForDisplay))
-            .navigationSubtitle(subtitle)
+            .adaptiveNavigationSubtitle(subtitle)
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { bell }
@@ -117,7 +117,7 @@ struct HomeView: View {
             } description: {
                 Text("Mark an episode watched on any show and it'll show up here.")
             }
-            GlassEffectContainer {
+            AdaptiveGlassGroup {
                 GlassActionButton(title: "Find a Show", systemImage: HomeViewConstants.Symbol.findShow, style: .prominent) {
                     routes.selectedTab = .search
                 }

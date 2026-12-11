@@ -104,7 +104,7 @@ struct ShowDetailView: View {
             VStack(spacing: Metrics.spacingSmall) {
                 ErrorText(message: message)
                 Button("Try Again") { Task { await model.retryParts() } }
-                    .buttonStyle(.glass)
+                    .secondaryActionStyle()
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.retryParts)
             }
             .frame(maxWidth: .infinity)
@@ -210,7 +210,7 @@ struct ShowDetailView: View {
                         guard let number = model.selectedSeason else { return }
                         Task { await model.selectSeason(number) }
                     }
-                    .buttonStyle(.glass)
+                    .secondaryActionStyle()
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.retrySeason)
                 }
                 .detailRow()

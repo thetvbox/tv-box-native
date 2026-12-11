@@ -45,7 +45,7 @@ struct EpisodeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+                    CloseButton { dismiss() }
                 }
             }
             .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
@@ -96,10 +96,10 @@ struct EpisodeSheet: View {
 
     /// Mark Watched, or Unmark, beside a menu for a day picked on the calendar or none at all.
     private func actions(isWatched: Bool) -> some View {
-        GlassEffectContainer {
+        AdaptiveGlassGroup {
             AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
                 markButton(isWatched: isWatched)
-                    .buttonStyle(.glassProminent)
+                    .prominentActionStyle()
                     .tint(isWatched ? Palette.secondaryFill : Palette.prominentFill)
                 Menu {
                     Button("On a Date…", systemImage: ShowsViewConstants.Symbol.calendar) { choosingDate = true }
@@ -113,7 +113,7 @@ struct EpisodeSheet: View {
                         .foregroundStyle(Palette.secondaryFillLabel)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentActionStyle()
                 .tint(Palette.secondaryFill)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeDate)
             }
@@ -148,7 +148,7 @@ struct EpisodeSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                .secondaryActionStyle()
                 .controlSize(.large)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.revealSynopsis)
             } else {

@@ -56,7 +56,7 @@ struct SettingsView: View {
                 if account.isDeleting {
                     ProgressView("Deleting Account…")
                         .padding(Metrics.spacingLarge)
-                        .glassEffect(in: .rect(cornerRadius: SettingsViewConstants.progressCornerRadius))
+                        .adaptiveGlass(in: .rect(cornerRadius: SettingsViewConstants.progressCornerRadius))
                 }
             }
             .interactiveDismissDisabled(account.isDeleting || signingOut)
@@ -65,7 +65,7 @@ struct SettingsView: View {
             .accessibilityIdentifier(AccessibilityID.Settings.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+                    CloseButton { dismiss() }
                 }
             }
             .confirmationDialog("Sign out of TV Box?", isPresented: $confirmingSignOut, titleVisibility: .visible) {

@@ -30,7 +30,7 @@ struct ListPickerSheet: View {
                         Text(message)
                     } actions: {
                         Button("Try Again") { Task { await model.loadLists() } }
-                            .buttonStyle(.glass)
+                            .secondaryActionStyle()
                             .accessibilityIdentifier(AccessibilityID.ShowDetail.retryLists)
                     }
                     .background(.background)
@@ -47,7 +47,7 @@ struct ListPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                    CloseButton { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("New List", systemImage: ShowDetailViewConstants.Symbol.newList) {

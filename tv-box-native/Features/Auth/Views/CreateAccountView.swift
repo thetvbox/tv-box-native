@@ -115,7 +115,7 @@ struct CreateAccountView: View {
             if model.isBusy {
                 ProgressView()
             } else {
-                Button("Create", role: .confirm, action: create)
+                ConfirmButton(Text("Create"), action: create)
                     .disabled(!model.canCreate)
                     .accessibilityIdentifier(AccessibilityID.AccountSetup.createSubmit)
             }

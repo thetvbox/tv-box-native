@@ -183,7 +183,7 @@ private struct ActivityEmptyState: View {
                 NavigationLink(value: PeopleRoute.members) {
                     Label("Find People", systemImage: ActivityViewConstants.Symbol.findPeople)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentActionStyle()
                 .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
                 everyoneButton
             }

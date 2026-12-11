@@ -85,7 +85,7 @@ struct MemberReportSheet: View {
                         Image(systemName: MemberProfileViewConstants.Symbol.block)
                     }
                 }
-                .buttonStyle(.glass)
+                .secondaryActionStyle()
                 .accessibilityIdentifier(AccessibilityID.MemberProfile.reportBlock)
             }
         }
@@ -94,7 +94,7 @@ struct MemberReportSheet: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if sent {
             ToolbarItem(placement: .confirmationAction) {
-                Button(role: .confirm) { dismiss() }
+                ConfirmButton { dismiss() }
             }
         } else {
             ToolbarItem(placement: .cancellationAction) {
@@ -108,7 +108,7 @@ struct MemberReportSheet: View {
                     Button("Send", systemImage: MemberProfileViewConstants.Symbol.send) {
                         Task { await send() }
                     }
-                    .buttonStyle(.glassProminent)
+                    .prominentActionStyle()
                     .disabled(reason == nil)
                     .accessibilityIdentifier(AccessibilityID.MemberProfile.reportSend)
                 }

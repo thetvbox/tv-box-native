@@ -23,7 +23,7 @@ struct RewatchesHeader: View {
             } label: {
                 Label("Log Rewatch", systemImage: ShowDetailViewConstants.Symbol.rewatch)
             }
-            .buttonStyle(.glass)
+            .secondaryActionStyle()
             .accessibilityIdentifier(AccessibilityID.ShowDetail.logRewatch)
         }
     }

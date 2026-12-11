@@ -74,7 +74,7 @@ struct SearchFilterSheet: View {
                         .disabled(filters.isEmpty)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", role: .confirm) { dismiss() }
+                    ConfirmButton(Text("Done")) { dismiss() }
                 }
             }
             .sensoryFeedback(.selection, trigger: filters)

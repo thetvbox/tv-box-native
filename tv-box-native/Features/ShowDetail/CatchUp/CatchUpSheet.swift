@@ -20,7 +20,7 @@ struct CatchUpSheet: View {
                             failureText
                         } actions: {
                             Button("Try Again") { attempt += 1 }
-                                .buttonStyle(.glass)
+                                .secondaryActionStyle()
                         }
                     } else {
                         retelling
@@ -29,11 +29,11 @@ struct CatchUpSheet: View {
                 .padding(Metrics.spacingLarge)
             }
             .navigationTitle("Catch Me Up")
-            .navigationSubtitle(subtitle)
+            .adaptiveNavigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                    CloseButton { dismiss() }
                 }
                 if model.phase == .written {
                     ToolbarItem(placement: .primaryAction) {

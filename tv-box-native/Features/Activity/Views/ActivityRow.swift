@@ -24,7 +24,7 @@ struct ActivityRow: View {
                 .accessibilityLabel(spoken)
             }
             .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
+            .hidesNavigationLinkIndicator()
             .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
             trailingAction
         }

@@ -14,7 +14,7 @@ struct AccountErrorView: View {
             Text(message)
         } actions: {
             Button("Try Again", action: onRetry)
-                .buttonStyle(.glassProminent)
+                .prominentActionStyle()
                 .accessibilityIdentifier(AccessibilityID.AccountError.retry)
             Button("Sign Out", role: .destructive, action: onSignOut)
                 .accessibilityIdentifier(AccessibilityID.AccountError.signOut)

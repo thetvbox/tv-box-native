@@ -9,7 +9,7 @@ struct ShowActionsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        GlassEffectContainer(spacing: Metrics.spacingXSmall) {
+        AdaptiveGlassGroup(spacing: Metrics.spacingXSmall) {
             AdaptiveStack(
                 regular: HStackLayout(spacing: Metrics.spacingXSmall),
                 accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingXSmall)
@@ -58,9 +58,9 @@ struct ShowActionsView: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier(id)
         if isOn {
-            button.buttonStyle(.glassProminent)
+            button.prominentActionStyle()
         } else {
-            button.buttonStyle(.glass)
+            button.secondaryActionStyle()
         }
     }
 }

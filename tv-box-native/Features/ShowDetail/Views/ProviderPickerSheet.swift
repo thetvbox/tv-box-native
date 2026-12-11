@@ -51,7 +51,7 @@ struct ProviderPickerSheet: View {
                         Text(message)
                     } actions: {
                         Button("Try Again") { Task { await model.loadProviderChoices() } }
-                            .buttonStyle(.glass)
+                            .secondaryActionStyle()
                             .accessibilityIdentifier(AccessibilityID.ShowDetail.retryProviders)
                     }
                 } else if model.providerChoices == nil {
@@ -71,7 +71,7 @@ struct ProviderPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                    CloseButton { dismiss() }
                 }
             }
             .task { await model.loadProviderChoices() }

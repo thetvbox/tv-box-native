@@ -136,7 +136,7 @@ struct SearchView: View {
                 Text("No shows here match those filters.")
             } actions: {
                 Button("Clear Filters") { routes.searchTokens = [] }
-                    .buttonStyle(.glass)
+                    .secondaryActionStyle()
                     .accessibilityIdentifier(AccessibilityID.Search.clearFilters)
             }
         } else {

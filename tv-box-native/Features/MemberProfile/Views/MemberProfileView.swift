@@ -109,7 +109,7 @@ struct MemberProfileView: View {
                 Button("Unblock") {
                     Task { await unblock() }
                 }
-                .buttonStyle(.glassProminent)
+                .prominentActionStyle()
                 .tint(Palette.prominentFill)
                 .accessibilityLabel(Text("Unblock @\(route.username)"))
                 .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)

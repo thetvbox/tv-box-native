@@ -95,7 +95,7 @@ struct RootView: View {
                 document.page
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button(role: .close) { legalDocument = nil }
+                            CloseButton { legalDocument = nil }
                         }
                     }
             }

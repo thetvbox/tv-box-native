@@ -2,6 +2,7 @@ import SwiftUI
 import TVBoxActivity
 import TVBoxCore
 import TVBoxData
+import TVBoxDesignSystem
 import TVBoxHome
 import TVBoxIntents
 import TVBoxNotifications
@@ -46,7 +47,7 @@ struct MainTabView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .minimizesTabBarOnScroll()
         .environment(\.appRoutes, environment.routes)
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, user: user, data: environment.data, routes: environment.routes)

@@ -15,7 +15,7 @@ struct WelcomeLayout<Hero: View, Actions: View>: View {
                     .padding(.horizontal, Metrics.spacingLarge)
                 Spacer(minLength: Metrics.spacingLarge)
                 // One glass container renders the buttons together; spaced wider than its merge distance, each stays its own shape.
-                GlassEffectContainer(spacing: Metrics.spacingXSmall) {
+                AdaptiveGlassGroup(spacing: Metrics.spacingXSmall) {
                     VStack(spacing: Metrics.spacingMedium) { actions }
                 }
                     .frame(maxWidth: Metrics.formMaxWidth)
@@ -25,7 +25,7 @@ struct WelcomeLayout<Hero: View, Actions: View>: View {
             .frame(maxWidth: .infinity, minHeight: height)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeEffectHidden(true, for: .bottom)
+        .hidesScrollEdgeEffect(for: .bottom)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .background {
             ZStack {

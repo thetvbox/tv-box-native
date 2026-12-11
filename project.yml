@@ -3,7 +3,7 @@ name: tv-box-native
 options:
   bundleIdPrefix: com.thetvbox
   deploymentTarget:
-    iOS: "27.0"
+    iOS: "18.0"
 
 settings:
   base:
@@ -87,6 +87,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         MARKETING_VERSION: "1.1"
+        # Apple's age range and on-device model arrived in iOS 26, so they're linked as optional and iOS 18 launches without them.
+        OTHER_LDFLAGS: "$(inherited) -weak_framework DeclaredAgeRange -weak_framework FoundationModels"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
         REGISTER_APP_GROUPS: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor

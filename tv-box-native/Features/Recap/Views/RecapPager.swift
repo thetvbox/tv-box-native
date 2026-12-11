@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxData
+import TVBoxDesignSystem
 import TVBoxRecap
 
 /// The year's chapters as full-screen pages under the bars, a gentle tap as each lands: a wall of posters, then a glow per page.
@@ -30,7 +31,7 @@ struct RecapPager: View {
             .scrollTargetBehavior(RecapPaging(pages: !typeSize.isAccessibilitySize))
             .scrollIndicators(.hidden)
             // The glow runs up behind the bar's glass buttons rather than under a band that dims it.
-            .scrollEdgeEffectHidden(true, for: .top)
+            .hidesScrollEdgeEffect(for: .top)
             .ignoresSafeArea()
             .accessibilityIdentifier(AccessibilityID.Recap.screen)
         }

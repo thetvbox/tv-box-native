@@ -41,7 +41,7 @@ struct HistoryFilterSheet: View {
                         .accessibilityIdentifier(AccessibilityID.Profile.filterClear)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { dismiss() }
+                    ConfirmButton { dismiss() }
                         .accessibilityIdentifier(AccessibilityID.Profile.filterDone)
                 }
             }

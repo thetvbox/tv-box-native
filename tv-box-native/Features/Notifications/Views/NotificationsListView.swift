@@ -30,7 +30,7 @@ struct NotificationsListView: View {
                 .toolbar {
                     if !notifications.items.isEmpty { clearAllMenu }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { dismiss() }
+                        CloseButton { dismiss() }
                     }
                 }
                 .confirmationDialog("Clear All Notifications?", isPresented: $confirmingClear, titleVisibility: .visible) {

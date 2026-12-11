@@ -153,19 +153,28 @@ struct EmptyUpNextView: View {
     }
 }
 
-/// Marks the episode watched in the app, without opening it; the widget redraws when the app saves.
+/// Marks the episode watched in the app without opening it; before iOS 27, which can't run it in the app, it opens the show.
 struct CheckButton: View {
     let episode: WaitingEpisode
 
     var body: some View {
-        Button(intent: LogNextEpisodeIntent(show: episode.show)) {
-            Image(systemName: WidgetConstants.Symbol.check)
-                .font(.caption.weight(.bold))
-                .frame(width: WidgetConstants.checkSize, height: WidgetConstants.checkSize)
+        if #available(iOS 27, *) {
+            Button(intent: LogNextEpisodeIntent(show: episode.show)) { check }
+                .secondaryActionStyle()
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(Text("Mark \(episode.showName) \(episode.code) Watched"))
+        } else if let url = GlanceLink.url(for: episode.show) {
+            Link(destination: url) { check }
+                .secondaryActionStyle()
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(Text("Open \(episode.showName) to Mark \(episode.code) Watched"))
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text("Mark \(episode.showName) \(episode.code) Watched"))
+    }
+
+    private var check: some View {
+        Image(systemName: WidgetConstants.Symbol.check)
+            .font(.caption.weight(.bold))
+            .frame(width: WidgetConstants.checkSize, height: WidgetConstants.checkSize)
     }
 }
 

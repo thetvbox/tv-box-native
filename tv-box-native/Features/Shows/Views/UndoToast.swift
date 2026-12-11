@@ -48,7 +48,7 @@ private struct UndoToast: ViewModifier {
                     Label("Undo", systemImage: ShowsViewConstants.undoSymbol)
                         .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glassProminent)
+                .prominentActionStyle()
                 .accessibilityIdentifier(AccessibilityID.Undo.button)
             }
         }
@@ -56,7 +56,7 @@ private struct UndoToast: ViewModifier {
         .padding(.leading, Metrics.spacingMedium)
         .padding(.trailing, action.canUndo ? Metrics.spacingTiny : Metrics.spacingMedium)
         .padding(.vertical, Metrics.spacingTiny)
-        .glassEffect(.regular, in: .capsule)
+        .adaptiveGlass(in: .capsule)
         .padding(.horizontal, Metrics.spacingMedium)
         .padding(.bottom, Metrics.spacingXSmall)
         .accessibilityElement(children: .contain)

@@ -4,4 +4,5 @@ public enum AppSymbols {
     public static let passkey = "person.badge.key.fill"
     public static let available = "checkmark.circle.fill"
     public static let unavailable = "xmark.circle.fill"
+    public static let close = "xmark.circle.fill"
 }

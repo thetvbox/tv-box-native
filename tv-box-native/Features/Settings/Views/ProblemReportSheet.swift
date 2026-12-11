@@ -74,7 +74,7 @@ struct ProblemReportSheet: View {
             Text("Your report is filed, and you can follow it on GitHub.")
         } actions: {
             Link("View Report", destination: issue)
-                .buttonStyle(.glass)
+                .secondaryActionStyle()
                 .accessibilityIdentifier(AccessibilityID.Settings.reportLink)
         }
     }
@@ -95,14 +95,14 @@ struct ProblemReportSheet: View {
                     Button("Send", systemImage: SettingsViewConstants.sendSymbol) {
                         Task { await model.send() }
                     }
-                    .buttonStyle(.glassProminent)
+                    .prominentActionStyle()
                     .disabled(!model.canSend)
                     .accessibilityIdentifier(AccessibilityID.Settings.reportSend)
                 }
             }
         } else {
             ToolbarItem(placement: .confirmationAction) {
-                Button(role: .confirm) { dismiss() }
+                ConfirmButton { dismiss() }
             }
         }
     }

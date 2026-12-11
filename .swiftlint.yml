@@ -48,3 +48,9 @@ custom_rules:
     regex: '/\*'
     message: "Use a one-line // comment instead of a block comment."
     severity: error
+  adaptive_apis_only:
+    name: "Newer-iOS features through the Adaptive helpers"
+    regex: '(GlassEffectContainer|\.glassEffect\(|buttonStyle\(\.glass|role: \.(close|confirm)\b|tabBarMinimizeBehavior|scrollEdgeEffectHidden|backgroundExtensionEffect|navigationLinkIndicatorVisibility|navigationSubtitle)'
+    excluded: 'TVBoxDesignSystem/Adaptive/'
+    message: "Use the helpers in TVBoxDesignSystem/Adaptive so iOS 18 gets its fallback."
+    severity: error

@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxDesignSystem
 import TVBoxRecap
 
 /// Year in Review, full screen: a page per chapter of the member's year, the year picked from the title, and the year's card to share.
@@ -43,7 +44,7 @@ struct RecapView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(role: .close) { dismiss() }
+            CloseButton { dismiss() }
                 .accessibilityIdentifier(AccessibilityID.Recap.close)
         }
         if let card, let year = model.recap?.year {

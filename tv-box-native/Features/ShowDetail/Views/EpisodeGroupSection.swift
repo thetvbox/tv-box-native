@@ -32,7 +32,7 @@ struct EpisodeGroupSection: View {
             VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
                 ErrorText(message: group.errorMessage ?? "", alignment: .leading)
                 Button("Try Again") { Task { await group.load() } }
-                    .buttonStyle(.glass)
+                    .secondaryActionStyle()
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.retryEpisodeGroup)
             }
         case .idle, .loading:

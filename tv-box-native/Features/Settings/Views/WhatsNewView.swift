@@ -25,7 +25,7 @@ struct WhatsNewView: View {
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             if let onContinue {
-                GlassEffectContainer {
+                AdaptiveGlassGroup {
                     GlassActionButton(title: "Continue", style: .prominent, action: onContinue)
                         .accessibilityIdentifier(AccessibilityID.Settings.whatsNewContinue)
                 }
