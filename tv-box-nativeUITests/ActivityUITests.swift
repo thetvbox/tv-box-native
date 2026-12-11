@@ -176,6 +176,8 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
         let (first, then) = add.exists ? (add, remove) : (remove, add)
         first.tap()
+        // A press while the menu is still closing can land as a tap and open the show.
+        row.waitForStillness()
         row.press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
         then.tap()
