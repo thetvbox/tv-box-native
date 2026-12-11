@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Each service's own charts, like Top Charts in the App Store: its Top 10 as it ranks them, what arrived, and what is leaving.
+/// Each service's charts, like Top Charts in the App Store: Top 10, arrivals, and departures, holding its place from the start.
 struct ServiceChartsSection: View {
     let model: SearchModel
     let zoom: Namespace.ID
@@ -12,96 +12,104 @@ struct ServiceChartsSection: View {
     let userID: UUID
 
     var body: some View {
-        if let chart {
+        if model.chartsPhase != .failed, !(model.chartsPhase == .loaded && model.charts.isEmpty) {
+            let chart = model.pickedChart
             VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
                 VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                    header(chart)
-                    let top = model.shows(in: chart.top)
-                    if top.isEmpty {
-                        LoadingIndicator()
-                            .frame(maxWidth: .infinity, minHeight: SearchViewConstants.chartPlaceholderHeight)
-                    } else {
-                        shelf(top, section: SearchViewConstants.chartSection(chart.service, SearchViewConstants.topList), ranked: true)
-                            .accessibilityIdentifier(AccessibilityID.Search.topChart)
-                    }
-                    Text("Ranked by \(chart.name). Charts from Movie of the Night.")
-                        .textRole(.meta)
-                        .foregroundStyle(Palette.secondaryText)
+                    SectionHeader(Text("Top 10"))
                         .padding(.horizontal, Metrics.spacingMedium)
+                    picker(chart)
+                    top(chart)
                 }
-                let arriving = model.shows(in: chart.arriving)
-                if !arriving.isEmpty {
-                    titled(Text("New on \(chart.name)")) {
-                        shelf(arriving, section: SearchViewConstants.chartSection(chart.service, SearchViewConstants.arrivingList))
-                    }
-                }
-                let leaving = model.shows(in: chart.leaving)
-                if !leaving.isEmpty {
-                    titled(Text("Leaving \(chart.name) Soon")) {
-                        shelf(
-                            leaving,
-                            section: SearchViewConstants.chartSection(chart.service, SearchViewConstants.leavingList),
-                            captions: departures(chart)
-                        )
-                    }
+                if let chart {
+                    list(chart.arriving, of: chart, title: Text("New on \(chart.name)"), name: SearchViewConstants.arrivingList)
+                    list(
+                        chart.leaving, of: chart, title: Text("Leaving \(chart.name) Soon"), name: SearchViewConstants.leavingList,
+                        captions: departures(chart.leaving)
+                    )
                     .accessibilityIdentifier(AccessibilityID.Search.leaving)
                 }
             }
-            .task(id: chart.service) { await model.loadChartShows(for: chart.service) }
-            .motionSensitiveAnimation(.snappy, value: chart.service)
-            .sensoryFeedback(.selection, trigger: chart.service)
+            .task(id: chart?.service) {
+                guard let service = chart?.service else { return }
+                await model.loadChartShows(for: service)
+                await model.prefetchChartTops()
+            }
+            .sensoryFeedback(.selection, trigger: chart?.service)
+            // A service with fewer lists closes the gap smoothly instead of snapping.
+            .motionSensitiveAnimation(Motion.entrance, value: chart?.service)
         }
     }
 
-    private var chart: ServiceChart? {
-        model.pickedChart
-    }
-
-    /// "Top 10 on Netflix" over a chip per service, the picked one filled, like the category chips in the App Store.
-    private func header(_ chart: ServiceChart) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            SectionHeader(Text("Top 10 on \(chart.name)"))
-                .padding(.horizontal, Metrics.spacingMedium)
-                .contentTransition(.opacity)
-            ScrollView(.horizontal) {
-                HStack(spacing: Metrics.spacingXSmall) {
+    /// A chip per service, the picked one filled, like the category chips in the App Store; stand-ins hold the row until they load.
+    private func picker(_ chart: ServiceChart?) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Metrics.spacingXSmall) {
+                if let chart {
                     ForEach(model.charts) { option in
-                        let picked = option.service == chart.service
                         Button(option.name) { model.pickChart(option.service) }
-                            .buttonStyle(ChipButtonStyle(isSelected: picked))
+                            .buttonStyle(.chip(isSelected: option.service == chart.service))
                             .accessibilityIdentifier(AccessibilityID.Search.serviceChip(option.service))
                     }
+                } else {
+                    ForEach(0..<SearchViewConstants.placeholderServices, id: \.self) { _ in
+                        Button(SearchViewConstants.placeholderServiceName) {}
+                            .buttonStyle(.chip)
+                            .redacted(reason: .placeholder)
+                            .disabled(true)
+                    }
+                    .placeholderBreathing()
+                    .accessibilityHidden(true)
                 }
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Streaming services"))
-            .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Streaming services"))
+        .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
+    }
+
+    @ViewBuilder private func top(_ chart: ServiceChart?) -> some View {
+        let shows = chart.map { model.isLoading($0.top) ? [] : model.shows(in: $0.top) } ?? []
+        if chart == nil || !shows.isEmpty || model.isLoading(chart?.top ?? []) {
+            shelf(
+                shows,
+                expected: chart?.top.count ?? SearchViewConstants.shelfLimit,
+                section: section(chart, SearchViewConstants.topList),
+                ranked: true
+            )
+            .accessibilityIdentifier(AccessibilityID.Search.topChart)
         }
     }
 
-    private func titled(_ title: Text, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(title)
-                .padding(.horizontal, Metrics.spacingMedium)
-            content()
+    /// One of the service's other lists under its own heading, holding its places while it loads and gone when it has nothing.
+    @ViewBuilder private func list(
+        _ list: [ChartShow], of chart: ServiceChart, title: Text, name: String, captions: [Int: Text] = [:]
+    ) -> some View {
+        let loading = model.isLoading(list)
+        let shows = loading ? [] : model.shows(in: list)
+        if loading || !shows.isEmpty {
+            shelf(shows, expected: list.count, section: section(chart, name), title: title, captions: captions)
         }
-        .accessibilityElement(children: .contain)
+    }
+
+    private func section(_ chart: ServiceChart?, _ list: String) -> String {
+        SearchViewConstants.chartSection(chart?.service ?? SearchViewConstants.placeholderSection, list)
     }
 
     private func shelf(
-        _ shows: [TmdbShowSummary], section: String, ranked: Bool = false, captions: [Int: Text] = [:]
-    ) -> some View {
+        _ shows: [TmdbShowSummary], expected: Int, section: String, title: Text? = nil, ranked: Bool = false, captions: [Int: Text] = [:]
+    ) -> SearchPosterShelf {
         SearchPosterShelf(
-            title: nil, section: section, shows: shows, ranked: ranked, captions: captions,
+            title: title, section: section, shows: shows, expected: expected, ranked: ranked, captions: captions,
             model: model, zoom: zoom, library: library, userID: userID
         )
     }
 
     /// "Leaves Dec 5" under each leaving show whose day is known.
-    private func departures(_ chart: ServiceChart) -> [Int: Text] {
-        chart.leaving.reduce(into: [:]) { captions, show in
+    private func departures(_ list: [ChartShow]) -> [Int: Text] {
+        list.reduce(into: [:]) { captions, show in
             if let day = show.day {
                 captions[show.tmdbID] = Text("Leaves \(day, format: .dateTime.month(.abbreviated).day())")
             }
@@ -110,10 +118,7 @@ struct ServiceChartsSection: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     @Previewable @Namespace var zoom
     let environment = PreviewSamples.environment()
     NavigationStack {

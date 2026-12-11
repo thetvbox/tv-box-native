@@ -6,10 +6,14 @@ enum UITimeout {
     static let swipes = 12
     static let longPageSwipes = 30
     static let tabBarSwipes = 3
+    /// Enough to reach the end of a feed narrowed to one person.
+    static let shortFeedSwipes = 3
     static let retries = 4
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
     static let poll: TimeInterval = 0.1
+    /// How long a test that may hang in the simulator's accessibility audit gets before it gives up and retries.
+    static let stuckAudit: TimeInterval = 60
 }
 
 enum UIWait {
@@ -42,16 +46,24 @@ enum UILaunch {
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    static let localPushArgument = "-uitest-local-push"
     static let airingArgument = "-uitest-airing"
+    static let liveCatalogArgument = "-uitest-live-catalog"
     static let recapArgument = "-uitest-recap"
+    /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.
+    static let heavyArgument = "-uitest-heavy"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    static let noPasscodeArgument = "-uitest-no-passcode"
+    static let ageCheckArgument = "-uitest-age-check"
+    static let minorArgument = "-uitest-minor"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"
+    /// Keeps backgrounds and placeholders moving, which UI tests otherwise hold still for steady screenshots.
+    static let motionArgument = "-uitest-motion"
     static let goneArgument = "-uitest-gone"
     static let validCode = "123456"
     static let wrongCode = "000000"
-    static let inviteCode = "tvbox-invite"
 
     static let darkModeArguments = [darkModeMarker]
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -137,42 +149,6 @@ enum RecapSeed {
     }
 }
 
-enum ShowID {
-    static let bear = 136_315
-    static let shogun = 126_308
-    static let severance = 95_396
-    static let slowHorses = 95_480
-    static let lighthouseKeepers = 990_100
-    static let longWinter = 990_101
-    static let andor = 83_867
-}
-
-enum Fault {
-    static let sampleUserID = "5A3B1C2D-0000-4000-8000-0000000000A1"
-    static let adaID = "00000000-0000-4000-8000-00000000ADA0"
-    static let andorID = String(ShowID.andor)
-    static let account = "resolveAccount()"
-    static let home = "fetchShowSummaries(userID:)"
-    static let markWatched = "upsert(_:)"
-    static let activity = "fetchRecentAllUsers(limit:)"
-    static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
-    static let members = "fetchAll()"
-    static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID
-    static let adasRatings = "fetch(userID:limit:)ShowRating" + adaID
-    static let showDiary = "fetchOne(userID:showID:)ShowRating"
-    static let listDetail = "fetchList(id:)"
-    static let trending = "trendingShows()"
-    static let search = "searchShows(query:)"
-    static let browse = "discoverShows(providerIDs:genreIDs:region:)"
-    static let andor = "showDetail(id:)" + andorID
-    static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
-    static let notifications = "fetchRecent(userID:limit:)Notifications"
-    static let showProgress = "fetch(userID:showID:limit:)"
-    static let services = "allTvProviders(region:)"
-    static let listMembership = "fetchMembership(userID:showID:)"
-    static let report = "send(_:)"
-}
-
 extension XCUIApplication {
     @MainActor
     func homeTitle(for name: String) -> XCUIElement {
@@ -218,9 +194,23 @@ extension XCUIApplication {
         return buttons.matching(identifier: AccessibilityID.Notifications.bell).matching(matchesLabel).firstMatch
     }
 
+    /// The navigation bar's own overflow button, which holds a page's rarer actions.
+    var overflowMenuButton: XCUIElement {
+        buttons[UITestLabel.overflowMenu].firstMatch
+    }
+
+    /// Opens the system's overflow menu and picks an item by name, since the menu shows its items without their identifiers.
+    @MainActor
+    func chooseFromOverflowMenu(_ item: String) {
+        overflowMenuButton.tapWhenReady()
+        collectionViews.buttons[item].tapWhenReady()
+    }
+
     @MainActor
     func openTab(_ title: String) {
-        let tab = tabBars.buttons[title]
+        // An iPad shows its tabs along the top and iPhone Duo down the side, as plain buttons rather than a tab bar.
+        let bar = tabBars.firstMatch
+        let tab = bar.exists ? bar.buttons[title] : buttons[title].firstMatch
         // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
         var swipes = 0
         while !tab.waitForExistence(timeout: UITimeout.stillness), swipes < UITimeout.tabBarSwipes {
@@ -234,7 +224,9 @@ extension XCUIApplication {
     @MainActor
     func openSearch() {
         openTab("Search")
-        XCTAssertTrue(descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch.appears(timeout: UITimeout.element))
+        // Placeholders hold the Top 10's place first, so wait for its posters.
+        let top = descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
+        XCTAssertTrue(top.buttons.firstMatch.appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -269,14 +261,15 @@ extension XCUIApplication {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
         let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
-        // A snapshot rather than exists-then-frame: the undo toast can leave between the two, and its frame would then fail the test.
-        let toastTop = (try? otherElements[AccessibilityID.Undo.toast].snapshot())?.frame.minY ?? barTop
+        // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
+        let toast = otherElements[AccessibilityID.Undo.toast]
+        let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop
         return element.frame.maxY <= min(barTop, toastTop)
     }
 
     @MainActor
     func openHomeList(_ name: String) {
-        let lists = scrollViews[AccessibilityID.Home.lists]
+        let lists = descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
         scroll(toExisting: lists)
         let list = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         scroll(to: list)
@@ -293,9 +286,9 @@ extension XCUIApplication {
 
     /// Opens a part of the profile's library, such as "Finished", on its own page.
     @MainActor
-    func showSection(_ title: String) {
+    func showSection(_ title: String, up: Bool = true) {
         let row = buttons[AccessibilityID.Profile.library(title.lowercased())]
-        scroll(to: row)
+        scroll(to: row, up: up)
         row.tap()
         XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }

@@ -26,6 +26,19 @@ final class ShowRatingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testARatingFromSomeoneNoLongerInTheGroupSaysSo() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHomeTile(ShowID.shogun)
+        app.buttons[AccessibilityID.Home.card(ShowID.shogun)].tap()
+        let group = app.buttons[AccessibilityID.ShowDetail.groupScore]
+        app.scroll(to: group, up: false, limit: UITimeout.longPageSwipes)
+
+        group.tap()
+
+        XCTAssertTrue(app.element(containing: "A former member").appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
     func testRatingASeasonEstimatesTheShowUntilTheShowIsRated() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

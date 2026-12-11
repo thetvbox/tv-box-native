@@ -16,7 +16,7 @@ nonisolated enum OfflineGroupSeeds {
                      watched: Group.shogunEpisodesWatched, hoursAgo: Group.shogunHoursAgo, episodeNames: Group.shogunEpisodeNames),
             WatchRun(person: Person.grace, show: Show.bear, name: "The Bear", total: Show.bearTotalEpisodes,
                      watched: Group.bearEpisodesWatched, hoursAgo: Group.bearHoursAgo)
-        ].flatMap { run in (1...run.watched).compactMap { episode(run, number: $0, now: now) } }
+        ].flatMap { $0.episodes(now: now) }
     }
 
     static func ratings(now: Date) -> [ShowRating] {
@@ -77,7 +77,8 @@ nonisolated enum OfflineGroupSeeds {
             lists.append(list)
             items += shelf.shows.enumerated().map { index, show in
                 let added = at.addingTimeInterval(-Double(index) * OfflineConstants.secondsPerMinute)
-                return ShowListItem.draft(listID: list.id, show: ShowRef(id: show.0, name: show.1, posterPath: nil), at: added)
+                let ref = ShowRef(id: show.0, name: show.1, posterPath: OfflineRows.tourPoster(show.0))
+                return ShowListItem.draft(listID: list.id, show: ref, at: added)
             }
         }
         return (lists, items)
@@ -90,15 +91,6 @@ nonisolated enum OfflineGroupSeeds {
             "description": shelf.description as Any? ?? NSNull(), "created_at": at, "updated_at": at
         ])
     }
-
-    private static func episode(_ run: WatchRun, number: Int, now: Date) -> EpisodeWatched? {
-        let watchedAt = OfflineRows.timestamp(hoursAgo: run.hoursAgo, now: now)
-        return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(run.person, show: run.show, name: run.name, extra: [
-            "show_total_episodes": run.total, "season_number": 1, "episode_number": number,
-            "episode_name": run.episodeNames.indices.contains(number - 1) ? run.episodeNames[number - 1] as Any : NSNull(),
-            "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": NSNull(), "created_at": watchedAt
-        ]))
-    }
 }
 
 /// One member's seeded list and its shows, newest first.
@@ -107,15 +99,4 @@ private nonisolated struct SeededList {
     let name: String
     var description: String?
     let shows: [(Int, String)]
-}
-
-/// The first episodes of a show one member watched, all at the same time.
-private nonisolated struct WatchRun {
-    let person: UUID
-    let show: Int
-    let name: String
-    let total: Int
-    let watched: Int
-    let hoursAgo: Double
-    var episodeNames: [String] = []
 }

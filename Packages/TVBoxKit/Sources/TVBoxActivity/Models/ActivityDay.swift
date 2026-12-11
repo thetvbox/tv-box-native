@@ -5,8 +5,16 @@ import TVBoxData
 public nonisolated struct ActivityDay: Identifiable, Equatable, Sendable {
     public let day: Date?
     public let items: [ActivityFeedItem]
+    /// The day's items as the feed shows them, with each person's run of finishes or ratings folded into one line.
+    public let entries: [ActivityEntry]
 
     public var id: Date { day ?? .distantPast }
+
+    init(day: Date?, items: [ActivityFeedItem]) {
+        self.day = day
+        self.items = items
+        entries = ActivityEntry.collapse(items)
+    }
 
     /// The items grouped by the day they happened, newest day first, with the undated ones last.
     static func group(_ items: [ActivityFeedItem], calendar: Calendar) -> [ActivityDay] {

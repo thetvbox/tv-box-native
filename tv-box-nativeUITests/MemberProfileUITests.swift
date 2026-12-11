@@ -27,6 +27,15 @@ final class MemberProfileUITests: XCTestCase {
     }
 
     @MainActor
+    func testATenThousandEpisodeLibraryOpensItsProfileWithEveryRating() {
+        let app = UILaunch.adasProfile(extraArguments: [UILaunch.heavyArgument])
+
+        let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
+        app.scroll(to: rated)
+        XCTAssertTrue(rated.label.contains("179"), "Ada's two ratings, the heavy library's 170, and seven fresh ones")
+    }
+
+    @MainActor
     func testACompareThatCannotLoadOffersToTryAgain() {
         let app = UILaunch.adasProfile(extraArguments: UILaunch.failArguments(Fault.adasRatings, after: 1))
 
@@ -81,6 +90,6 @@ final class MemberProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.buttons[AccessibilityID.ListDetail.more].exists)
+        XCTAssertFalse(app.overflowMenuButton.exists)
     }
 }

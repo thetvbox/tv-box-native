@@ -5,7 +5,6 @@ enum AccessibilityID {
     enum SignIn {
         static let passkey = "sign-in.passkey"
         static let email = "sign-in.email"
-        static let privacyPolicy = "sign-in.privacy-policy"
         static let apple = "sign-in.apple"
         static let emailClose = "sign-in.email-close"
     }
@@ -20,11 +19,14 @@ enum AccessibilityID {
     }
 
     enum AccountSetup {
-        static let choiceTitle = "account-setup.choice-title"
-        static let create = "account-setup.create"
         static let link = "account-setup.link"
+        static let cancel = "account-setup.cancel"
+        static let firstName = "account-setup.first-name"
+        static let lastName = "account-setup.last-name"
+        static let displayName = "account-setup.display-name"
+        static let birthdayPicker = "account-setup.birthday-picker"
+        static let signedInAs = "account-setup.signed-in-as"
         static let usernameField = "account-setup.username-field"
-        static let inviteField = "account-setup.invite-field"
         static let usernameAvailable = "account-setup.username-available"
         static let usernameTaken = "account-setup.username-taken"
         static let createSubmit = "account-setup.create-submit"
@@ -39,19 +41,17 @@ enum AccessibilityID {
         static let advance = "onboarding.advance"
         static let skip = "onboarding.skip"
         static let back = "onboarding.back"
-        static let signOut = "onboarding.sign-out"
-        static let more = "onboarding.more"
     }
 
     enum Home {
         static let screen = "home.screen"
-        static let nowWatching = "home.now-watching"
-        static let comingUp = "home.coming-up"
+        static let continueWatching = "home.continue-watching"
+        static let airingSoon = "home.airing-soon"
         static let watchlist = "home.watchlist"
         static let watchlistSeeAll = "home.watchlist.see-all"
         static let caughtUp = "home.caught-up"
-        static let summary = "home.summary"
         static let lists = "home.lists"
+        static let listsSeeAll = "home.lists.see-all"
 
         /// One list's tile on Home's shelf, by the list's ID.
         static func list(_ id: UUID) -> String {
@@ -72,12 +72,23 @@ enum AccessibilityID {
 
     }
 
+    enum AgeCheck {
+        static let signOut = "age-check.sign-out"
+        static let retry = "age-check.retry"
+    }
+
     enum MemberProfile {
         static let screen = "member-profile.screen"
         static let follow = "member-profile.follow"
         static let compare = "member-profile.compare"
         static let share = "member-profile.share"
         static let retry = "member-profile.retry"
+        static let confirmBlock = "member-profile.confirm-block"
+        static let unblock = "member-profile.unblock"
+        static let reportSheet = "member-profile.report.sheet"
+        static let reportDetails = "member-profile.report.details"
+        static let reportSend = "member-profile.report.send"
+        static let reportBlock = "member-profile.report.block"
     }
 
     enum ShowDiary {
@@ -94,7 +105,6 @@ enum AccessibilityID {
 
     enum ListDetail {
         static let screen = "list-detail.screen"
-        static let more = "list-detail.more"
         static let share = "list-detail.share"
         static let retry = "list-detail.retry"
 
@@ -116,6 +126,7 @@ enum AccessibilityID {
         static let topChart = "search.top-chart"
         static let chartPicker = "search.chart-picker"
         static let leaving = "search.leaving"
+        static let loading = "search.loading"
     }
 
     enum ShowDetail {
@@ -125,7 +136,7 @@ enum AccessibilityID {
         static let nowWatching = "show-detail.now-watching"
         static let watchlist = "show-detail.watchlist"
         static let lists = "show-detail.lists"
-        static let more = "show-detail.more"
+        static let episodesPane = "show-detail.episodes-pane"
         static let progress = "show-detail.progress"
         static let markAll = "show-detail.mark-all"
         static let nextUp = "show-detail.next-up"
@@ -245,6 +256,20 @@ enum AccessibilityID {
         static let reportDiscard = "settings.report.discard"
         static let reportCancel = "settings.report.cancel"
         static let reportLink = "settings.report.link"
+        static let blockedMembers = "settings.blocked-members"
+        static let terms = "settings.terms"
+        static let privacy = "settings.privacy"
+        static let contact = "settings.contact"
+        static let acknowledgements = "settings.acknowledgements"
+    }
+
+    enum BlockedMembers {
+        static let screen = "blocked-members.screen"
+        static let retry = "blocked-members.retry"
+        /// One blocked member's row, by username.
+        static func member(_ username: String) -> String {
+            "blocked-members.member.\(username)"
+        }
     }
 
     enum Watchlist {
@@ -260,7 +285,6 @@ enum AccessibilityID {
         static let bell = "notifications.bell"
         static let list = "notifications.list"
         static let retry = "notifications.retry"
-        static let more = "notifications.more"
         static let confirmClear = "notifications.confirm-clear"
 
         /// One notification in the list, by its ID.

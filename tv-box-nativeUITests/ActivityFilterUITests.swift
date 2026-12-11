@@ -14,50 +14,49 @@ final class ActivityFilterUITests: XCTestCase {
     }
 
     @MainActor
-    func testPickingSomeoneNarrowsWhatEveryoneIsWatchingToThem() {
+    func testTappingAFaceNarrowsTheFeedAndWatchingToThemAndAllShowsEveryoneAgain() {
+        let app = openEveryone()
+        let grace = app.element(containing: "Grace Hopper rated Slow Horses")
+        let people = app.descendants(matching: .any)[AccessibilityID.Activity.people].firstMatch
+        XCTAssertTrue(people.appears(timeout: UITimeout.element))
+
+        people.buttons["Ada Lovelace"].tap()
+        XCTAssertTrue(people.buttons["Ada Lovelace"].isSelected)
+        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").exists)
+        for _ in 0..<UITimeout.shortFeedSwipes where !grace.exists {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertFalse(grace.exists, "only Ada's rows are left, all the way down")
+
+        app.scroll(to: people, up: false)
+        people.buttons[AccessibilityID.Activity.everyonePerson].tap()
+        app.scroll(toExisting: grace)
+    }
+
+    @MainActor
+    func testTheGenresMenuNarrowsWhatFriendsAreWatchingAndAllGenresShowsEveryShowAgain() {
         let app = openEveryone()
         app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
-        XCTAssertTrue(app.navigationBars["Watching Now"].appears(timeout: UITimeout.element))
-
-        let filters = app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters]
+        let bar = app.navigationBars["Watching Now"]
+        XCTAssertTrue(bar.appears(timeout: UITimeout.element))
         let grace = app.element(containing: "@grace · 5 of 8")
-        filters.tap()
-        pick("Ada Lovelace", in: app)
-        XCTAssertTrue(grace.disappears(timeout: UITimeout.element))
-
-        filters.tap()
-        app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
-        closeSheet(in: app)
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
-    }
 
-    @MainActor
-    func testPickingOnlyYourselfShowsNothingBeingWatchedUntilTheFiltersAreCleared() {
-        let app = openEveryone()
-        app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
-        XCTAssertTrue(app.navigationBars["Watching Now"].appears(timeout: UITimeout.element))
+        let genres = bar.buttons[AccessibilityID.Activity.genres]
+        genres.tapWhenReady()
+        app.buttons["War & Politics"].tapWhenReady()
+        XCTAssertTrue(grace.disappears(timeout: UITimeout.element), "The Bear isn't a war story")
+        XCTAssertTrue(app.element(containing: "@ada").exists)
 
-        let filters = app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters]
-        filters.tap()
-        pick(UILaunch.sampleName, in: app)
+        genres.tapWhenReady()
+        app.buttons["All Genres"].tapWhenReady()
+        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+
+        // Friends watch nothing of yours, so your own face leaves the grid empty with a way back.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", UILaunch.sampleName)).firstMatch.tapWhenReady()
         XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
-
-        filters.tap()
-        app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
-        closeSheet(in: app)
-        XCTAssertTrue(app.element(containing: "@grace · 5 of 8").appears(timeout: UITimeout.element))
-    }
-
-    /// Turns a person on in the filter sheet, then closes it.
-    @MainActor
-    private func pick(_ name: String, in app: XCUIApplication) {
-        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
-        closeSheet(in: app)
-    }
-
-    @MainActor
-    private func closeSheet(in app: XCUIApplication) {
-        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
+        app.buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
+        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
     }
 
     @MainActor

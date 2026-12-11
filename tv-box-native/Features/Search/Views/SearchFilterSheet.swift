@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxSearch
 
@@ -120,10 +119,7 @@ private struct TrailingSymbolLabelStyle: LabelStyle {
 
 #Preview {
     @Previewable @State var filters: [SearchFacet] = []
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     SearchFilterBar(options: model.options(for: filters), filters: $filters)
         .padding()
         .task {

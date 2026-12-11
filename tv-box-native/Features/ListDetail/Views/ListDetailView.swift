@@ -60,8 +60,10 @@ struct ListDetailView: View {
 
     private func grid(_ list: ShowList, model: ListDetailModel) -> some View {
         ScrollView {
-            VStack(spacing: Metrics.spacingLarge) {
+            // The collage beside its shows on a wide screen, as Music shows a playlist on iPad.
+            WideColumns {
                 ListHeader(list: list, owner: route.owner, items: model.items)
+            } trailing: {
                 if model.items.isEmpty {
                     ContentUnavailableView(
                         "No Shows Yet",
@@ -88,9 +90,9 @@ struct ListDetailView: View {
     private func tile(_ item: ShowListItem, model: ListDetailModel) -> some View {
         let source = ListDetailViewConstants.zoomPrefix + String(item.showID)
         return NavigationLink(value: PeopleRoute.show(ShowRoute(item, zoomSource: source))) {
-            ListShowTile(item: item)
+            HomePoster(path: item.showPosterPath, name: item.showName)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .zoomSource(source)
         .accessibilityIdentifier(AccessibilityID.ListDetail.show(item.showID))
         .contextMenu {
@@ -110,13 +112,12 @@ struct ListDetailView: View {
                 }
                 .accessibilityIdentifier(AccessibilityID.ListDetail.share)
             }
-            if model?.isOwner == true {
-                Menu("More", systemImage: ListDetailViewConstants.Symbol.more) {
-                    Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
-                        confirmingDelete = true
-                    }
+        }
+        if model?.isOwner == true {
+            ToolbarOverflowMenu {
+                Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
+                    confirmingDelete = true
                 }
-                .accessibilityIdentifier(AccessibilityID.ListDetail.more)
             }
         }
     }
@@ -160,21 +161,6 @@ private struct ListHeader: View {
         .padding(.top, Metrics.spacingSmall)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// One show on a list: its poster with the name beneath.
-private struct ListShowTile: View {
-    let item: ShowListItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

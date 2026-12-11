@@ -55,3 +55,40 @@ public final class FakeMembersBackend: MembersBackend, @unchecked Sendable {
         return members
     }
 }
+
+public final class FakeMemberSafetyBackend: MemberSafetyBackend, @unchecked Sendable {
+    public var blocked: [UUID]
+    public var failure: (any Error)?
+    public private(set) var reports: [FakeMemberReport] = []
+
+    public init(blocked: [UUID] = []) {
+        self.blocked = blocked
+    }
+
+    public func fetchBlocked(by userID: UUID) async throws -> [UUID] {
+        if let failure { throw failure }
+        return blocked
+    }
+
+    public func block(_ memberID: UUID, by userID: UUID) async throws {
+        if let failure { throw failure }
+        blocked.append(memberID)
+    }
+
+    public func unblock(_ memberID: UUID, by userID: UUID) async throws {
+        if let failure { throw failure }
+        blocked.removeAll { $0 == memberID }
+    }
+
+    public func report(_ memberID: UUID, reason: MemberReportReason, details: String?) async throws {
+        if let failure { throw failure }
+        reports.append(FakeMemberReport(memberID: memberID, reason: reason, details: details))
+    }
+}
+
+/// A report the fake backend was sent.
+public struct FakeMemberReport: Sendable {
+    public let memberID: UUID
+    public let reason: MemberReportReason
+    public let details: String?
+}

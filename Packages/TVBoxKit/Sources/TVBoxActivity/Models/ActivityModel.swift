@@ -135,13 +135,18 @@ public final class ActivityModel {
         prune()
     }
 
-    public func toggle(person id: UUID) {
-        if selectedPeople.remove(id) == nil { selectedPeople.insert(id) }
+    /// Narrows the feed to one person, or back to everyone in view with nil.
+    public func show(only person: UUID?) {
+        selectedPeople = person.map { [$0] } ?? []
         prune()
     }
 
     public func toggle(genre id: Int) {
         if selectedGenres.remove(id) == nil { selectedGenres.insert(id) }
+    }
+
+    public func clearGenres() {
+        selectedGenres = []
     }
 
     public func clearFilters() {
@@ -240,8 +245,7 @@ public final class ActivityModel {
 
     /// Unfollows with an undo, the way every removal in the app works.
     public func unfollow(_ member: Member) async {
-        let message = String(localized: "Unfollowed @\(member.username)", bundle: .module)
-        await follows.unfollow(member.id, undoMessage: message)
+        await follows.unfollow(member)
     }
 
     public func dismissSaveError() {

@@ -4,7 +4,6 @@ import Foundation
 enum NotificationsViewConstants {
     static let bell = "bell"
     static let delete = "trash"
-    static let more = "ellipsis"
     static let ratingFractionDigits = 1
     static let avatarSize: CGFloat = 40
     static let unreadDotSize: CGFloat = 8

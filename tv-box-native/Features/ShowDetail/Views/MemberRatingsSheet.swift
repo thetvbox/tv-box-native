@@ -10,15 +10,9 @@ struct MemberRatingsSheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if ratings.isEmpty {
-                    ContentUnavailableView("No Ratings Yet", systemImage: ShowDetailViewConstants.Symbol.noRatings)
-                } else {
-                    List(ratings) { rating in
-                        row(rating)
-                            .solidListRow()
-                    }
-                }
+            List(ratings) { rating in
+                row(rating)
+                    .solidListRow()
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -57,5 +51,7 @@ struct MemberRatingsSheet: View {
 }
 
 #Preview {
-    MemberRatingsSheet(title: "Group Ratings", ratings: [])
+    @Previewable @State var model = PreviewSamples.showDetail()
+    MemberRatingsSheet(title: "Group Ratings", ratings: model.memberRatings())
+        .task { await model.load() }
 }

@@ -10,6 +10,16 @@ public nonisolated struct SeasonSegment: Equatable, Sendable {
         self.watched = watched
         self.total = total
     }
+
+    /// How much of the season is watched, from 0 to 1.
+    public var fraction: Double {
+        total > 0 ? Double(watched) / Double(total) : 0
+    }
+
+    /// Every episode of the season is watched.
+    public var isComplete: Bool {
+        total > 0 && watched == total
+    }
 }
 
 public nonisolated struct SeasonProgress: Equatable, Sendable {

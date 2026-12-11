@@ -169,13 +169,11 @@ struct OnboardingView: View {
                     .accessibilityIdentifier(AccessibilityID.Onboarding.back)
             }
         }
-        // A way back to the sign-in screen for anyone who signed in with the wrong account, tucked in More like Mail's.
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("More", systemImage: OnboardingViewConstants.Symbol.more) {
-                Button("Sign Out", role: .destructive) { Task { await authModel.signOut() } }
-                    .accessibilityIdentifier(AccessibilityID.Onboarding.signOut)
+        // A way back to the sign-in screen for anyone who signed in with the wrong account, in the system's overflow menu.
+        ToolbarOverflowMenu {
+            Button("Sign Out", systemImage: OnboardingViewConstants.Symbol.signOut, role: .destructive) {
+                Task { await authModel.signOut() }
             }
-            .accessibilityIdentifier(AccessibilityID.Onboarding.more)
         }
     }
 

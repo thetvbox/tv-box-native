@@ -133,7 +133,7 @@ final class ProfileUITests: XCTestCase {
         app.buttons["Remove"].tapWhenReady()
         XCTAssertTrue(slowHorses.disappears(timeout: UITimeout.element))
 
-        app.buttons[AccessibilityID.Undo.button].tapWhenReady()
+        app.tapUndo()
         XCTAssertTrue(slowHorses.appears(timeout: UITimeout.element))
     }
 

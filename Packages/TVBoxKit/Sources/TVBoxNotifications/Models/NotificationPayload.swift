@@ -15,6 +15,15 @@ public nonisolated struct NotificationPayload: Sendable {
         actor = userInfo[NotificationsConstants.Payload.actor] as? String
     }
 
+    /// A payload the way the send-apns function writes one about a show, for UI tests that deliver it as a local notification.
+    public static func userInfo(show: ShowRef, actor: String) -> [AnyHashable: Any] {
+        [
+            NotificationsConstants.Payload.showID: show.id,
+            NotificationsConstants.Payload.showName: show.name,
+            NotificationsConstants.Payload.actor: actor
+        ]
+    }
+
     /// The show a push is about, when it names one.
     public var show: ShowRef? {
         guard let showID, let showName else { return nil }

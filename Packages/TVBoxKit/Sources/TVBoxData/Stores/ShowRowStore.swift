@@ -38,6 +38,13 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         errorMessage = nil
     }
 
+    /// Shows rows kept from last time before anything is read, so a screen draws at once; the next read replaces them.
+    func restore(_ kept: [Row]) {
+        guard phase == .idle else { return }
+        rows = kept
+        phase = .loaded
+    }
+
     /// Reads the rows, keeping what's here instead when a change was made while the read ran.
     public func load() async {
         let before = writes

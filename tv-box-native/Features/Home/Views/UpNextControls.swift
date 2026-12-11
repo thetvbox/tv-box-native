@@ -62,11 +62,7 @@ extension UpNextActions {
             play: { card in
                 Task {
                     let links = (try? await data.guide.links(showID: card.id, region: data.region)) ?? []
-                    if let link = WatchLink.preferred(links, streamingOn: card.provider?.name) {
-                        openURL(link.playURL)
-                    } else {
-                        open(card)
-                    }
+                    WatchLink.preferred(links, streamingOn: card.provider?.name).map { openURL($0.playURL) } ?? open(card)
                 }
             },
             hide: { showID in Task { await model.hide(showID: showID) } }

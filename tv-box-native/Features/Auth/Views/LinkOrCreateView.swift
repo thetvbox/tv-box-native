@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxDesignSystem
 
-/// Shown when a session exists but no account matched: a welcome page that pushes Create Account or Link Account forms.
+/// Shown when a session exists but no account matched: the setup form, with linking an existing account one push away.
 struct LinkOrCreateView: View {
     let authModel: AuthModel
     @State private var model: AccountSetupModel
@@ -11,7 +11,6 @@ struct LinkOrCreateView: View {
     @State private var code = ""
 
     private enum Route: Hashable {
-        case create
         case linkEmail
         case linkCode(email: String)
     }
@@ -23,11 +22,12 @@ struct LinkOrCreateView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            AccountChoiceView(
-                onCreate: { path.append(.create) },
-                onLink: { path.append(.linkEmail) },
-                onSignOut: { Task { await authModel.signOut() } }
+            CreateAccountView(
+                model: model,
+                onLinkExisting: { path.append(.linkEmail) },
+                onCancel: { Task { await authModel.signOut() } }
             )
+            .readableContentWidth(Metrics.formMaxWidth)
             .navigationDestination(for: Route.self) { route in
                 destination(route)
                     .navigationBarTitleDisplayMode(.inline)
@@ -36,16 +36,18 @@ struct LinkOrCreateView: View {
         .onChange(of: path) { model.dismissError() }
     }
 
-    @ViewBuilder
+    /// Each setup page, its fields kept to the sign-in buttons' width on a wide screen.
     private func destination(_ route: Route) -> some View {
+        page(route).readableContentWidth(Metrics.formMaxWidth)
+    }
+
+    @ViewBuilder
+    private func page(_ route: Route) -> some View {
         switch route {
-        case .create:
-            CreateAccountView(model: model)
-                .navigationTitle("Create Account")
         case .linkEmail:
             EmailEntryForm(
                 email: $email,
-                footer: "Enter the email on the account you already use. We'll send it a code to confirm it's yours.",
+                footer: "Enter the email on your TV Box account. We'll send it a code, then this sign-in opens that account from now on.",
                 error: model.errorMessage,
                 isBusy: model.isBusy
             ) {
@@ -55,7 +57,7 @@ struct LinkOrCreateView: View {
                     path.append(.linkCode(email: email))
                 }
             }
-            .navigationTitle("Link Account")
+            .navigationTitle("Connect Your Account")
         case .linkCode(let address):
             CodeEntryForm(
                 email: address,

@@ -36,6 +36,7 @@ struct ProfileLibraryPage: View {
             }
         }
         .navigationTitle(Text(section.title))
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.large)
         .accessibilityIdentifier(AccessibilityID.Profile.libraryPage(section.name))
         .toolbar { toolbar }

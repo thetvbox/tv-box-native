@@ -52,6 +52,20 @@ struct ProfileModelTests {
         }
     }
 
+    @Test func aProfileOpenedAgainShowsAtOnceAndReadsItselfAgainOnlyWhenStale() async {
+        seed()
+        let model = makeModel()
+        await model.refreshIfStale()
+        #expect(model.phase == .idle, "nothing to refresh before the first read")
+        await model.load()
+        follows.follows.append(DataFixtures.follow(follower: UUID(), followed: userID))
+
+        await model.refreshIfStale()
+        #expect(model.followerCount == 2)
+        await model.refreshIfStale(now: .now.addingTimeInterval(.staleProfile))
+        #expect(model.followerCount == 3)
+    }
+
     @Test func loadingGathersStatsTheDiaryAndFollows() async {
         seed()
         let model = makeModel()
@@ -202,4 +216,9 @@ struct ProfileModelTests {
 
         #expect(model.followerIDs == [DataFixtures.otherUserID])
     }
+}
+
+private extension TimeInterval {
+    /// Longer than a profile stays current.
+    static let staleProfile: TimeInterval = 120
 }

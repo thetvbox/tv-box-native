@@ -36,7 +36,7 @@ struct NextEpisodeCard: View {
                     }
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Up Next, Season \(episode.seasonNumber), Episode \(episode.episodeNumber), \(episode.name)"))
                 .accessibilityHint(Text("Scrolls to the episode."))
@@ -67,11 +67,11 @@ struct NextEpisodeCard: View {
         .buttonBorderShape(.circle)
         .tint(Palette.prominentFill)
         .allowsHitTesting(!marking)
+        .accessibilityLabel(Text("Mark Season \(episode.seasonNumber), Episode \(episode.episodeNumber) Watched"))
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.markNextUp)
         .contextMenu {
             WatchDateMenuItems(onPick: { date in Task { await model.markWatched(episode, on: date) } }, onChooseDate: onChooseDate)
         }
-        .accessibilityLabel(Text("Mark Season \(episode.seasonNumber), Episode \(episode.episodeNumber) Watched"))
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.markNextUp)
     }
 }
 

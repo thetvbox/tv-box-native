@@ -20,7 +20,10 @@ final class FailureUITests: XCTestCase {
         let app = UILaunch.failing(Fault.home, Fault.markWatched)
         app.retry(AccessibilityID.Home.retry)
 
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark")).firstMatch.tapWhenReady()
+        let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.card.")).firstMatch
+        XCTAssertTrue(tile.appears(timeout: UITimeout.element))
+        tile.press(forDuration: UITimeout.longPress)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark S")).firstMatch.tapWhenReady()
 
         XCTAssertTrue(app.alerts["Couldn't Save"].appears(timeout: UITimeout.element))
         app.alerts.buttons["OK"].tap()

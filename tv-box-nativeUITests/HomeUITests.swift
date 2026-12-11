@@ -37,10 +37,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Marked The Bear S1 E4 watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 5"))
 
-        // The toast slides up from the tab bar, so it's tapped once it has come to rest rather than where it started.
-        let undo = app.buttons[AccessibilityID.Undo.button]
-        undo.waitForStillness()
-        undo.tap()
+        app.tapUndo()
         XCTAssertTrue(card(app, ShowID.bear).waitForLabel(containing: "Season 1, Episode 4"))
     }
 
@@ -85,17 +82,17 @@ final class HomeUITests: XCTestCase {
         app.buttons["Remove from Continue Watching"].tapWhenReady()
         XCTAssertTrue(card(app, ShowID.bear).disappears(timeout: UITimeout.element))
 
-        app.buttons[AccessibilityID.Undo.button].tapWhenReady()
+        app.tapUndo()
         XCTAssertTrue(card(app, ShowID.bear).appears(timeout: UITimeout.element))
     }
 
     @MainActor
-    func testComingUpListsTheNextEpisodeStillToAir() {
+    func testAiringSoonListsTheNextEpisodeStillToAir() {
         let app = launchWatching()
-        let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
-        app.scroll(toExisting: comingUp)
+        let airingSoon = app.otherElements[AccessibilityID.Home.airingSoon]
+        app.scroll(toExisting: airingSoon)
 
-        XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))
+        XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
     }
 
     @MainActor
@@ -104,16 +101,17 @@ final class HomeUITests: XCTestCase {
 
         XCTAssertTrue(card(app, ShowID.longWinter).waitForLabel(containing: "The Long Winter, All Caught Up"))
         XCTAssertTrue(card(app, ShowID.lighthouseKeepers).label.contains("airs"))
-        let comingUp = app.otherElements[AccessibilityID.Home.comingUp]
-        app.scroll(toExisting: comingUp)
-        XCTAssertTrue(comingUp.buttons.element(boundBy: 0).label.contains("Severance"))
-        XCTAssertTrue(comingUp.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
+        XCTAssertTrue(card(app, ShowID.saltMarsh).label.contains("Episode 2, coming soon"))
+        let airingSoon = app.otherElements[AccessibilityID.Home.airingSoon]
+        app.scroll(toExisting: airingSoon)
+        XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
+        XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
     }
 
     @MainActor
     func testAShowOnTheWatchlistOpensWithItsPage() {
         let app = launchWatching()
-        let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]
+        let watchlist = app.descendants(matching: .any)[AccessibilityID.Home.watchlist].firstMatch
         app.scroll(toExisting: watchlist)
 
         let slowHorses = watchlist.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch
@@ -177,7 +175,7 @@ final class HomeUITests: XCTestCase {
     func testAnEmptyHomeOffersToFindAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
-        XCTAssertFalse(app.otherElements[AccessibilityID.Home.nowWatching].exists)
+        XCTAssertFalse(app.otherElements[AccessibilityID.Home.continueWatching].exists)
 
         app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
 

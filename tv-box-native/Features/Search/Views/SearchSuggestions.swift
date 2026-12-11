@@ -48,10 +48,7 @@ struct SearchSuggestions: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     let environment = PreviewSamples.environment()
     NavigationStack {
         List { SearchSuggestions(model: model, routes: environment.routes) }

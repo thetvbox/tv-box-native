@@ -94,6 +94,7 @@ public final class OnboardingModel {
         if let error = error as? OnboardingError, let message = error.errorDescription { return message }
         if let error = error as? BackendError, let message = error.errorDescription { return message }
         if error is URLError { return String(localized: "You're offline. Check your connection and try again.", bundle: .module) }
+        if SupabaseSchema.isObjectionable(error) { return String(localized: "That name isn't allowed. Try another.", bundle: .module) }
         return String(localized: "Couldn't save your profile. Try again.", bundle: .module)
     }
 

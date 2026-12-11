@@ -29,9 +29,6 @@ nonisolated enum MeshMotion {
         static let blue = "GlowBlue"
         static let violet = "GlowViolet"
         static let teal = "GlowTeal"
-        static let pink = "GlowPink"
-        static let amber = "GlowAmber"
-        static let mint = "GlowMint"
     }
 }
 

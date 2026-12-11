@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// One show: a stretchy hero, quick actions, where it streams, progress, ratings, rewatches, and every episode by season.
+/// One show: hero, actions, streaming, progress, ratings, rewatches, and episodes, which sit beside the rest on a wide screen.
 struct ShowDetailView: View {
     let route: ShowRoute
     @State private var model: ShowDetailModel
@@ -17,6 +17,7 @@ struct ShowDetailView: View {
     /// Whether the page has already opened on the next episode, so coming back to it doesn't scroll again.
     @State private var focused = false
     @State private var openedEpisode: TmdbEpisode?
+    @State private var isWide = false
     @Namespace private var stills
 
     init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
@@ -32,34 +33,21 @@ struct ShowDetailView: View {
     }
 
     private func page(scrollingWith proxy: ScrollViewProxy) -> some View {
-        List {
-            ShowHeroView(route: route, show: model.show)
-                .listRowInsets(EdgeInsets())
-                .detailRow()
-            switch model.phase {
-            case .loaded:
-                loadedRows(proxy)
-            case .failed:
-                ShowLoadFailure(model: model).detailRow()
-            default:
-                LoadingIndicator()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Metrics.spacingLarge)
-                    .detailRow()
+        HStack(spacing: 0) {
+            mainList(proxy)
+            if isWide {
+                List {
+                    if model.phase == .loaded { episodeRows }
+                }
+                .listStyle(.plain)
+                .accessibilityIdentifier(AccessibilityID.ShowDetail.episodesPane)
             }
         }
-        .listStyle(.plain)
+        .fitsTwoColumns($isWide)
         .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
-        .ignoresSafeArea(edges: .top)
         .navigationTitle(titleShown ? model.show?.name ?? route.name : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y > ShowDetailViewConstants.titleRevealOffset
-        } action: { _, shown in
-            titleShown = shown
-        }
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
         .task {
             guard model.phase == .idle else { return }
             await model.load()
@@ -80,6 +68,35 @@ struct ShowDetailView: View {
         .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
         .sensoryFeedback(.success, trigger: model.savedMarks)
         .sensoryFeedback(.selection, trigger: jumpedTo)
+    }
+
+    /// The hero and everything about the show, with the episodes under it unless they have their own column.
+    private func mainList(_ proxy: ScrollViewProxy) -> some View {
+        List {
+            ShowHeroView(route: route, show: model.show)
+                .listRowInsets(EdgeInsets())
+                .detailRow()
+            switch model.phase {
+            case .loaded:
+                loadedRows(proxy)
+                if !isWide { episodeRows }
+            case .failed:
+                ShowLoadFailure(model: model).detailRow()
+            default:
+                LoadingIndicator()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Metrics.spacingLarge)
+                    .detailRow()
+            }
+        }
+        .listStyle(.plain)
+        .ignoresSafeArea(edges: .top)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y > ShowDetailViewConstants.titleRevealOffset
+        } action: { _, shown in
+            titleShown = shown
+        }
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
     }
 
     @ViewBuilder private func loadedRows(_ proxy: ScrollViewProxy) -> some View {
@@ -129,9 +146,13 @@ struct ShowDetailView: View {
         sectionHeader("Ratings")
         ShowScoresView(model: model)
             .detailRow()
+    }
+
+    /// The season picker over the selected season's episodes.
+    @ViewBuilder private var episodeRows: some View {
         if !model.realSeasons.isEmpty {
             SeasonHeader(model: model) { prompt = .season }
-                .padding(.top, Metrics.spacingLarge)
+                .padding(.top, isWide ? Metrics.spacingXSmall : Metrics.spacingLarge)
                 .detailRow()
                 .id(ShowDetailViewConstants.episodesAnchor)
             episodes
@@ -219,26 +240,19 @@ struct ShowDetailView: View {
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.share)
             }
         }
+        // Dropping is rare and final-sounding, so it waits in the system's overflow menu.
         if model.tracking.canDrop {
-            ToolbarItem(placement: .primaryAction) { moreMenu }
-        }
-    }
-
-    /// Dropping is rare and final-sounding, so it lives in the ellipsis menu like Music's album actions.
-    private var moreMenu: some View {
-        let dropped = model.tracking.isDropped
-        return Menu {
-            Button(
-                dropped ? "Pick Back Up" : "Drop Show",
-                systemImage: dropped ? ShowDetailViewConstants.Symbol.pickUp : ShowDetailViewConstants.Symbol.drop,
-                role: dropped ? nil : .destructive
-            ) {
-                Task { await model.toggleDropped() }
+            ToolbarOverflowMenu {
+                let dropped = model.tracking.isDropped
+                Button(
+                    dropped ? "Pick Back Up" : "Drop Show",
+                    systemImage: dropped ? ShowDetailViewConstants.Symbol.pickUp : ShowDetailViewConstants.Symbol.drop,
+                    role: dropped ? nil : .destructive
+                ) {
+                    Task { await model.toggleDropped() }
+                }
             }
-        } label: {
-            Label("More", systemImage: ShowDetailViewConstants.Symbol.more)
         }
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.more)
     }
 
     private func title(for prompt: DatePrompt) -> LocalizedStringKey {

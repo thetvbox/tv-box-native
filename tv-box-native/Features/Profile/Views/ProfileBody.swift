@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// A profile below its header on one grouped page: counts that open pages, the ratings, recent diary days, shelves, and dropped shows.
+/// A profile on one grouped page: header, counts, and ratings, then diary days, shelves, and dropped shows, side by side when wide.
 struct ProfileBody<Header: View>: View {
     let model: ProfileModel
     let owner: ProfileOwner
@@ -11,7 +11,7 @@ struct ProfileBody<Header: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+            WideColumns(spacing: Metrics.spacingExtraLarge) {
                 VStack(spacing: Metrics.spacingLarge) {
                     VStack(spacing: Metrics.spacingMedium) {
                         header
@@ -28,10 +28,13 @@ struct ProfileBody<Header: View>: View {
                     }
                 }
                 .padding(.horizontal, Metrics.spacingMedium)
-                ProfileDiaryCard(model: model, owner: owner)
-                ProfileWatchlistShelf(model: model, owner: owner)
-                ProfileListsShelf(model: model, owner: owner)
-                ProfileDroppedRow(model: model, owner: owner)
+            } trailing: {
+                LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+                    ProfileDiaryCard(model: model, owner: owner)
+                    ProfileWatchlistShelf(model: model, owner: owner)
+                    ProfileListsShelf(model: model, owner: owner)
+                    ProfileDroppedRow(model: model, owner: owner)
+                }
             }
             .padding(.bottom, Metrics.spacingLarge)
         }

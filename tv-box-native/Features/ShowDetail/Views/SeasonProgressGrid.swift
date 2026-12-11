@@ -27,7 +27,7 @@ struct SeasonProgressGrid: View {
     }
 
     private var isFinished: Bool {
-        progress.segments.allSatisfy { $0.watched == $0.total }
+        progress.segments.allSatisfy(\.isComplete)
     }
 }
 
@@ -37,35 +37,24 @@ private struct SeasonCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
-                Text("Season \(segment.seasonNumber)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if isDone {
-                    Image(systemName: ShowDetailViewConstants.Symbol.seasonDone)
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(Palette.success)
-                } else {
-                    Text("\(segment.watched)/\(segment.total)")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(Palette.secondaryText)
-                        .contentTransition(.numericText(value: Double(segment.watched)))
+            // The count drops under the name on a narrow cell, so neither is ever cut short.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                    name
+                    Spacer(minLength: 0)
+                    count
+                }
+                VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                    name
+                    count
                 }
             }
-            Capsule()
-                .fill(Palette.quietFill)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(isDone ? Palette.success : Palette.accent)
-                        .scaleEffect(x: fraction, y: 1, anchor: .leading)
-                }
+            ProgressCapsule(fraction: segment.fraction, fill: isDone ? Palette.success : Palette.accent, track: Palette.card)
                 .frame(height: Metrics.progressCapsuleHeight)
         }
         .padding(Metrics.spacingSmall)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.card, in: .rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
+        .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous)
                 .strokeBorder(isCurrent ? Palette.accent : .clear, lineWidth: ShowDetailViewConstants.currentSeasonStroke)
@@ -78,11 +67,28 @@ private struct SeasonCell: View {
     }
 
     private var isDone: Bool {
-        segment.total > 0 && segment.watched == segment.total
+        segment.isComplete
     }
 
-    private var fraction: CGFloat {
-        segment.total > 0 ? CGFloat(segment.watched) / CGFloat(segment.total) : 0
+    private var name: some View {
+        Text("Season \(segment.seasonNumber)")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .fixedSize()
+    }
+
+    @ViewBuilder private var count: some View {
+        if isDone {
+            Image(systemName: ShowDetailViewConstants.Symbol.seasonDone)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Palette.success)
+        } else {
+            Text("\(segment.watched)/\(segment.total)")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(Palette.secondaryText)
+                .contentTransition(.numericText(value: Double(segment.watched)))
+                .fixedSize()
+        }
     }
 
     private var spoken: Text {

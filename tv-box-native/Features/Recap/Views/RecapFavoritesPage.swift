@@ -8,10 +8,16 @@ struct RecapFavoritesPage: View {
     let played: Bool
 
     var body: some View {
+        RecapFitting(counts: RecapViewConstants.favoriteCounts) { count in
+            page(showing: Array(shows.prefix(count)))
+        }
+    }
+
+    private func page(showing shown: [RecapShow]) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
             RecapHeading("Most Watched")
                 .recapReveal(played)
-            ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, show in
                 RecapShowRow(show: show, rank: index + 1) {
                     Text("^[\(show.count) episode](inflect: true)")
                 }

@@ -13,9 +13,12 @@ from collections import defaultdict
 
 APP_SOURCES = (pathlib.Path("tv-box-native"), pathlib.Path("Packages/TVBoxKit/Sources/TVBoxDesignSystem"))
 PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
+# Files only a device runs, or only the App Store screenshots, which load real shows from TMDB outside the UI suite.
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
     "App/Intents/AppWatchNext.swift",
+    "App/Offline/TourArtworkLoader.swift",
+    "Features/AgeCheck/AppleAgeSignal.swift",
     "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
     "Features/Auth/PasskeyAuthorizer.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
@@ -24,11 +27,14 @@ DEVICE_ONLY_FILES = (
     "Features/Notifications/SystemRemoteRegistrar.swift",
     "Features/Shell/LocalDeviceAuthenticator.swift",
 )
-# Code only the device runs: the live services, system callbacks, system sheets a UI test can't answer, and actions only
-# VoiceOver can take.
+# Code only the device runs: the live services, system callbacks (a shake among them), system sheets a UI test can't answer,
+# and actions only VoiceOver can take.
 DEVICE_ONLY_FUNCTIONS = (
+    "AgeGateView.askApple(",
+    "AgeGateView.declaredAge(",
     "AppEnvironment.live",
     "DataServices.live",
+    "DataServices.tourCatalog",
     "NotificationLink.init(payload:",
     "ShowHandoff.route(from:",
     "AppRoutes.continueHandoff(",
@@ -37,6 +43,9 @@ DEVICE_ONLY_FUNCTIONS = (
     "SignInView.offerSavedPasskey",
     "TVBoxAppIntents.includedPackages",
     "StarRatingControl.adjust(",
+    "UIWindow.motionEnded(",
+    "View.onShake(",
+    "ShakeToReport.",
 )
 
 

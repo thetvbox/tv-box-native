@@ -28,7 +28,7 @@ struct ProviderPickerSheet: View {
                         } label: {
                             HStack(spacing: Metrics.spacingSmall) {
                                 ProviderLogo(path: choice.logoPath)
-                                Text(choice.name)
+                                Text(ServiceName.display(choice.name))
                                     .foregroundStyle(Color.primary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if choice.name == model.provider?.name {

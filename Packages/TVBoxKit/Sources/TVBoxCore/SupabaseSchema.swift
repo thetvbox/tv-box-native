@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 
 /// Table, RPC, Edge Function, and column names of the shared Supabase project.
 public nonisolated enum SupabaseSchema {
@@ -11,7 +12,6 @@ public nonisolated enum SupabaseSchema {
         public static let currentAppUserID = "current_app_user_id"
         public static let claimAccountByEmail = "claim_account_by_email"
         public static let usernameAvailable = "username_available"
-        public static let redeemInvite = "redeem_invite"
     }
 
     public enum EdgeFunction {
@@ -38,7 +38,6 @@ public nonisolated enum SupabaseSchema {
         public static let userID = "user_id"
         public static let dateOfBirth = "date_of_birth"
         public static let candidate = "candidate"
-        public static let code = "code"
         public static let secondaryAccessToken = "secondary_access_token"
 
         public static let userSelectList = [
@@ -47,4 +46,14 @@ public nonisolated enum SupabaseSchema {
     }
 
     public static let uniqueViolationCode = "23505"
+}
+
+public nonisolated extension SupabaseSchema {
+    /// The message the database turns a name or list name down with when it holds a slur or an explicit word.
+    static let objectionableText = "objectionable_text"
+
+    /// True when the database refused a save for its wording.
+    static func isObjectionable(_ error: any Error) -> Bool {
+        (error as? PostgrestError)?.message == objectionableText
+    }
 }

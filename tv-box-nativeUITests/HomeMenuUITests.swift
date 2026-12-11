@@ -7,6 +7,8 @@ final class HomeMenuUITests: XCTestCase {
 
     @MainActor
     private func choose(_ action: String, on card: XCUIElement, in app: XCUIApplication) {
+        // A press while the last menu is still closing, or the tile still redrawing, can land as a tap and open the show.
+        card.waitForStillness()
         card.press(forDuration: UITimeout.longPress)
         app.buttons[action].tapWhenReady()
     }
@@ -37,7 +39,7 @@ final class HomeMenuUITests: XCTestCase {
     func testAShowOnTheWatchlistShelfCanBeRemovedFromItsMenu() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]
+        let watchlist = app.descendants(matching: .any)[AccessibilityID.Home.watchlist].firstMatch
         app.scroll(toExisting: watchlist)
         let slowHorses = watchlist.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch
         app.scroll(to: slowHorses)
@@ -45,5 +47,32 @@ final class HomeMenuUITests: XCTestCase {
         choose("Remove from Watchlist", on: slowHorses, in: app)
 
         XCTAssertTrue(watchlist.disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testPlayLeavesForTheStreamingApp() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        let card = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(card.appears(timeout: UITimeout.element))
+
+        card.press(forDuration: UITimeout.longPress)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play on")).firstMatch.tapWhenReady()
+
+        let left = app.wait(for: .runningBackground, timeout: UITimeout.element)
+        XCTAssertTrue(left || app.buttons[AccessibilityID.ShowDetail.share].exists, "Play opens the service's app, or else the show")
+    }
+
+    @MainActor
+    func testAnUndoThatCannotSaveSaysSo() {
+        let app = UILaunch.failing(Fault.removeRow)
+        app.waitForHome()
+        let card = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(card.appears(timeout: UITimeout.element))
+
+        choose("Remove from Continue Watching", on: card, in: app)
+        app.tapUndo()
+
+        XCTAssertTrue(app.element(containing: "Couldn't undo").appears(timeout: UITimeout.element))
     }
 }

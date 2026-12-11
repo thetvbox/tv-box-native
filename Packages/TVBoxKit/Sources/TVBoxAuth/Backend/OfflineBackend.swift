@@ -5,6 +5,8 @@ import TVBoxOnboarding
 /// Answers sign-in, account, and profile calls from memory so UI tests run offline.
 public final class OfflineBackend: AuthBackend, ProfileBackend {
     private var resolution: AccountResolution
+    /// The address the last emailed code went to; nil after Sign in with Apple, which can keep it private.
+    private var signedInEmail: String?
     private let faults: OfflineFaults
 
     public init(scenario: UITestScenario, faults: OfflineFaults = OfflineFaults()) {
@@ -24,6 +26,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
 
     public func signInWithApple(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws {
         try await faults.failIfAsked()
+        signedInEmail = nil
         resolution = .needsAccount
     }
 
@@ -44,6 +47,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     public func verifyEmailOTP(email: String, code: String) async throws {
         try await faults.failIfAsked()
         try requireValid(code)
+        signedInEmail = email
         resolution = .needsAccount
     }
 
@@ -52,10 +56,13 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         return username != AuthConstants.offlineTakenUsername
     }
 
-    public func createAccount(username: String, inviteCode: String) async throws {
+    public func signedInLogin() async -> SignedInLogin? {
+        resolution == .signedOut ? nil : SignedInLogin(email: signedInEmail)
+    }
+
+    public func createAccount(_ account: NewAccount) async throws {
         try await faults.failIfAsked()
-        guard inviteCode == AuthConstants.offlineInviteCode else { throw AuthBackendError.invalidInvite }
-        resolution = .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
+        resolution = .account(.sample(firstName: account.firstName, lastName: account.lastName))
     }
 
     public func sendLinkCode(email: String) async throws {

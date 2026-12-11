@@ -1,8 +1,22 @@
 // Builds APNs requests for the iPhone app: the alert payload, the provider token, and which responses mean a token is gone.
 
+import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { base64UrlToBytes, bytesToBase64Url } from './native.ts'
 
 export type ApnsEnvironment = 'sandbox' | 'production'
+
+export interface Device {
+  token: string
+  environment: ApnsEnvironment
+}
+
+export interface ApnsCredentials {
+  p8: string
+  keyId: string
+  teamId: string
+}
+
+const DEFAULT_TOPIC = 'com.thetvbox.ios'
 
 export interface NotificationRow {
   user_id: string
@@ -111,4 +125,56 @@ export async function providerToken(p8: string, keyId: string, teamId: string, i
   const signingInput = `${base64UrlJSON({ alg: 'ES256', kid: keyId })}.${base64UrlJSON({ iss: teamId, iat: issuedAt })}`
   const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(signingInput))
   return `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`
+}
+
+/** The team's APNs auth key, or null until all three secrets are set. */
+export function apnsCredentials(): ApnsCredentials | null {
+  const p8 = Deno.env.get('APNS_KEY_P8')
+  const keyId = Deno.env.get('APNS_KEY_ID')
+  const teamId = Deno.env.get('APNS_TEAM_ID')
+  return p8 && keyId && teamId ? { p8, keyId, teamId } : null
+}
+
+/** Sends one alert to each phone and forgets the phones Apple says are gone. */
+export async function pushToDevices(
+  supabase: SupabaseClient,
+  devices: Device[],
+  payload: Record<string, unknown>,
+  credentials: ApnsCredentials,
+): Promise<{ sent: number; removed: number }> {
+  const { p8, keyId, teamId } = credentials
+  const authorization = `bearer ${await currentProviderToken(p8, keyId, teamId, Math.floor(Date.now() / 1000))}`
+  const topic = Deno.env.get('APNS_TOPIC') ?? DEFAULT_TOPIC
+  const body = JSON.stringify(payload)
+
+  let sent = 0
+  const gone: string[] = []
+  await Promise.all(devices.map(async (device) => {
+    try {
+      const res = await fetch(apnsURL(device.environment, device.token), {
+        method: 'POST',
+        headers: {
+          authorization,
+          'apns-topic': topic,
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+          'content-type': 'application/json',
+        },
+        body,
+      })
+      if (res.ok) {
+        sent++
+        return
+      }
+      const reason = ((await res.json().catch(() => ({}))) as { reason?: string }).reason
+      if (isGoneToken(res.status)) gone.push(device.token)
+      else if (reason === 'ExpiredProviderToken') forgetProviderToken()
+      else console.error('APNs refused a push', res.status, reason)
+    } catch (err) {
+      console.error('APNs request failed', err)
+    }
+  }))
+
+  if (gone.length > 0) await supabase.from('apns_devices').delete().in('token', gone)
+  return { sent, removed: gone.length }
 }

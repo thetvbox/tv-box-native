@@ -4,12 +4,16 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Everything friends are watching now, as a grid, narrowed by the same filters as the feed.
+/// Everything friends are watching now, as a grid under the same row of faces as the feed, with a Genres menu to narrow it.
 struct FriendsWatchingView: View {
     let model: ActivityModel
 
     var body: some View {
         ScrollView {
+            if model.people.count > 1 {
+                ActivityPeopleRow(model: model)
+                    .padding(.top, Metrics.spacingXSmall)
+            }
             PosterGrid(spacing: Metrics.spacingMedium) {
                 ForEach(model.watching) { entry in
                     FriendWatchingTile(entry: entry, model: model)
@@ -21,7 +25,7 @@ struct FriendsWatchingView: View {
         .navigationTitle("Watching Now")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ActivityFilterButton(model: model)
+                GenreMenu(model: model)
             }
         }
         .overlay {
@@ -42,6 +46,36 @@ struct FriendsWatchingView: View {
                 }
             }
         }
+    }
+}
+
+/// The genres of what friends are watching as a menu of checkmarks, like Mail's filter, with no counts to read.
+private struct GenreMenu: View {
+    let model: ActivityModel
+
+    var body: some View {
+        Menu {
+            ForEach(model.genres) { genre in
+                Toggle(genre.genre.name, isOn: picked(genre))
+            }
+            if !model.selectedGenres.isEmpty {
+                Divider()
+                Button("All Genres", systemImage: ActivityViewConstants.Symbol.clearGenres) { model.clearGenres() }
+            }
+        } label: {
+            Label("Genres", systemImage: symbol)
+        }
+        .disabled(model.genres.isEmpty)
+        .sensoryFeedback(.selection, trigger: model.selectedGenres)
+        .accessibilityIdentifier(AccessibilityID.Activity.genres)
+    }
+
+    private var symbol: String {
+        model.selectedGenres.isEmpty ? ActivityViewConstants.Symbol.filter : ActivityViewConstants.Symbol.filterOn
+    }
+
+    private func picked(_ genre: ActivityGenre) -> Binding<Bool> {
+        Binding(get: { model.selectedGenres.contains(genre.id) }, set: { _ in model.toggle(genre: genre.id) })
     }
 }
 

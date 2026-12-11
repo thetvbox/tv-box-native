@@ -26,10 +26,16 @@ nonisolated enum OfflineRows {
         timestamp(now.addingTimeInterval(-TimeInterval(daysAgo) * OfflineConstants.Watching.secondsPerDay))
     }
 
+    /// A seeded row's poster: none in UI tests, and one the App Store screenshots swap for the show's real poster.
+    static func tourPoster(_ show: Int) -> String? {
+        OfflineConstants.usesLiveCatalog ? "/\(OfflineConstants.tourPosterPrefix)\(show)" : nil
+    }
+
     /// The columns every per-show row shares, merged with the row's own.
     static func showRow(_ userID: UUID, show: Int, name: String, extra: [String: Any]) -> [String: Any] {
         let base: [String: Any] = [
-            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": show, "show_name": name, "show_poster_path": NSNull()
+            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": show, "show_name": name,
+            "show_poster_path": tourPoster(show) as Any? ?? NSNull()
         ]
         return base.merging(extra) { _, new in new }
     }

@@ -4,8 +4,8 @@ import UIKit
 /// A pan that only starts when the finger moves more sideways than up or down, so a vertical drag still scrolls the page.
 struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onChange: (CGFloat) -> Void
-    let onEnd: (CGFloat) -> Void
-    let onCancel: () -> Void
+    /// Where the finger lifted, or nil when the system cancelled the pan.
+    let onEnd: (CGFloat?) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
         Coordinator()
@@ -22,7 +22,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
         switch recognizer.state {
         case .began, .changed: onChange(position)
         case .ended: onEnd(position)
-        default: onCancel()
+        default: onEnd(nil)
         }
     }
 

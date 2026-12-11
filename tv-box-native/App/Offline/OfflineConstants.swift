@@ -11,12 +11,26 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
+    /// The system shows a friend's rating as a notification a moment after launch, for a UI test to tap.
+    static let localPushArgument = "-uitest-local-push"
+    static let localPushDelay: TimeInterval = 4
     /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
     static let motionArgument = "-uitest-motion"
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
+    static let noPasscodeArgument = "-uitest-no-passcode"
+    /// Somewhere the law has apps check age through Apple, with an adult answering.
+    static let ageCheckArgument = "-uitest-age-check"
+    /// Somewhere the law has apps check age through Apple, with someone under 18 answering.
+    static let minorArgument = "-uitest-minor"
+    /// Real show details and artwork from TMDB beside the seeded library and friends, for App Store screenshots.
+    static let liveCatalogArgument = "-uitest-live-catalog"
+    static var usesLiveCatalog: Bool { ProcessInfo.processInfo.arguments.contains(liveCatalogArgument) }
+    /// The poster a seeded row carries in that mode, which the screenshots' artwork loader turns into the show's real one.
+    static let tourPosterPrefix = "tour-poster-"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
     static let posterPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFElEQVR42mOMCLvGwMDAxMDAgKAAHKIBimXoskUAAAAASUVORK5CYII="
     /// A 16 by 9 pixel blue-to-violet PNG, the still every offline episode address answers with.
@@ -64,11 +78,14 @@ nonisolated enum OfflineConstants {
         static let andorRating = 4.5
     }
 
-    /// What `-uitest-airing` adds to `watching`: a show whose next episode has no date yet, and one announced with no episodes.
+    /// What `-uitest-airing` adds to `watching`: shows waiting on a dated episode and an undated one, and one announced with none.
     enum Airing {
         static let argument = "-uitest-airing"
         static let lighthouseKeepers = 990_100
         static let longWinter = 990_101
+        static let saltMarsh = 990_102
+        static let saltMarshEpisodes = 2
+        static let saltMarshHoursAgo = 3.0
         static let lighthouseEpisodes = 4
         static let lighthouseWatched = 2
         static let lighthouseHoursAgo = 2.0
@@ -88,6 +105,22 @@ nonisolated enum OfflineConstants {
         static let specials = 10
         static let firstSpecialID = 990_000
         static let specialRuntimeMinutes = 60
+    }
+
+    /// What `-uitest-heavy` adds to `watching`: Ada with 200 finished shows of 50 episodes, mostly undated and rated.
+    enum Heavy {
+        static let argument = "-uitest-heavy"
+        static let shows = 200
+        static let episodesPerShow = 50
+        static let ratedShows = 170
+        /// One episode in this many has a date; the rest were marked watched on a day nobody remembers.
+        static let datedEvery = 80
+        static let firstShowID = 980_000
+        static let rating = 4.0
+        static let runtimeMinutes = 42
+        /// Shows Ada rated in the last hour without watching, which Activity folds into one "rated 7 shows" line.
+        static let freshRatings = 7
+        static let freshHoursApart = 0.1
     }
 
     /// The other members of the `watching` scenario's group.

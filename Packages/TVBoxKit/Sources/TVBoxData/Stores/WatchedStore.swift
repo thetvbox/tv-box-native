@@ -53,6 +53,18 @@ public final class WatchedStore {
         return local + fetchedSummaries.filter { episodesByShow[$0.showID] == nil }
     }
 
+    /// The server's per-show totals as last read, to keep for next time.
+    var keptSummaries: [ShowWatchSummary] {
+        fetchedSummaries
+    }
+
+    /// Shows watch totals kept from last time before any are read; the next read replaces them.
+    func restoreSummaries(_ kept: [ShowWatchSummary]) {
+        guard summariesPhase == .idle else { return }
+        fetchedSummaries = kept
+        summariesPhase = .loaded
+    }
+
     /// Reads the server's per-show watch totals.
     public func loadSummaries() async {
         summariesPhase = .loading

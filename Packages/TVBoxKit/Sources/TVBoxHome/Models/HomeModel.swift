@@ -25,6 +25,8 @@ public final class HomeModel {
     /// Shows with a mark still saving, so a quick second tap doesn't mark the episode after it too.
     @ObservationIgnored var marking: Set<Int> = []
     @ObservationIgnored let logger = Logger(subsystem: HomeConstants.subsystem, category: HomeConstants.logCategory)
+    /// The shows in progress as last worked out, kept until the library's rows change.
+    @ObservationIgnored private var nowWatchingCache: (revisions: [Int], shows: [ShowActivity])?
 
     public init(library: UserLibrary, services: HomeServices) {
         self.library = library
@@ -38,15 +40,22 @@ public final class HomeModel {
         Greeting.current(now: services.now(), calendar: services.calendar)
     }
 
-    /// Shows started but not finished, hidden, or dropped, most recently watched first.
+    /// Shows started but not finished, hidden, or dropped, most recently watched first; worked out again only when the library changes.
     public var nowWatching: [ShowActivity] {
-        ShowActivityFilters.nowWatching(ShowActivitySummary.summarize(
+        let revisions = [
+            library.ratings.revision, library.watched.revision, library.started.revision,
+            library.dismissed.revision, library.dropped.revision
+        ]
+        if let cached = nowWatchingCache, cached.revisions == revisions { return cached.shows }
+        let shows = ShowActivityFilters.nowWatching(ShowActivitySummary.summarize(
             ratings: library.ratings.rows,
             summaries: library.watched.summaries,
             started: library.started.rows,
             dismissed: library.dismissed.rows,
             dropped: library.dropped.rows
         ))
+        nowWatchingCache = (revisions, shows)
+        return shows
     }
 
     /// Every show in progress as a card, most recently watched first.
@@ -135,10 +144,10 @@ public final class HomeModel {
         return UpcomingEpisode(showID: id, showName: show.name, episode: airing.episode, day: airing.day)
     }
 
-    /// Loads Home the first time, or again after a failure.
+    /// Loads Home the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
-        phase = .loading
+        phase = library.isRestored && phase == .idle ? .loaded : .loading
         await refresh()
     }
 

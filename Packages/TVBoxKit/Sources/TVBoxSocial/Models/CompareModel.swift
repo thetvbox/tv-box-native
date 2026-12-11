@@ -10,6 +10,8 @@ public final class CompareModel {
     public private(set) var loadError: String?
     public private(set) var comparison: RatingComparison?
     public private(set) var genres: [GenreShare] = []
+    /// The genre chart reads TMDB for every sampled show, so it fills in after the rest instead of holding the screen back.
+    public private(set) var genresPhase: LoadPhase = .idle
 
     @ObservationIgnored private let myID: UUID
     @ObservationIgnored private let theirID: UUID
@@ -30,9 +32,11 @@ public final class CompareModel {
         myID == theirID
     }
 
-    /// Reads both members' ratings the first time, or again after a failure, then the genres of what they rated.
+    /// Reads both members' ratings, shows the screen, then reads the genres; a genre read cut short is picked up on the next load.
     public func load() async {
-        guard phase.needsLoad, !isSelf else { return }
+        guard !isSelf else { return }
+        if phase == .loaded, genresPhase == .idle { await loadGenres() }
+        guard phase.needsLoad else { return }
         phase = .loading
         loadError = nil
         let (myID, theirID, ratings) = (myID, theirID, ratings)
@@ -48,16 +52,21 @@ public final class CompareModel {
             phase = .failed
             return
         }
-        // The genres arrive with the rest, so the screen appears whole rather than its genre chart pushing the shows down.
-        await loadGenres()
         phase = .loaded
+        await loadGenres()
     }
 
     private func loadGenres() async {
+        genresPhase = .loading
         let details = await catalog.showDetails(ids: Array(Set(mineRated + theirsRated)))
+        guard !Task.isCancelled else {
+            genresPhase = .idle
+            return
+        }
         genres = GenreShare.top(
             mine: mineRated, theirs: theirsRated, genres: details.mapValues(\.genres), count: SocialConstants.comparedGenres
         )
+        genresPhase = .loaded
     }
 
     /// The most recently rated shows, enough to read genres from without asking TMDB about every show ever rated.

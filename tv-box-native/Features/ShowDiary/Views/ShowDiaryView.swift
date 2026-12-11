@@ -14,6 +14,7 @@ struct ShowDiaryView: View {
     var body: some View {
         content
             .navigationTitle(show.name)
+            .readableContentWidth()
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier(AccessibilityID.ShowDiary.screen)
             .toolbar {

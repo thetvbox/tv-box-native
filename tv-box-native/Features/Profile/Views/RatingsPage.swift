@@ -32,6 +32,7 @@ struct RatingsPage: View {
             }
         }
         .navigationTitle(title)
+        .readableContentWidth()
         .navigationBarTitleDisplayMode(.large)
         .accessibilityIdentifier(AccessibilityID.Profile.ratingsPage)
         .refreshable { await model.refresh() }

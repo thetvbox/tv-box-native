@@ -15,6 +15,7 @@ struct FollowListPage: View {
     var body: some View {
         content
             .navigationTitle(list == .followers ? "Followers" : "Following")
+            .readableContentWidth()
             .navigationBarTitleDisplayMode(.large)
             .accessibilityIdentifier(AccessibilityID.Profile.followList)
             .task { await members.load() }

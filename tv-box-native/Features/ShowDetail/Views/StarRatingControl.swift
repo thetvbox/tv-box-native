@@ -32,9 +32,7 @@ struct StarRatingControl: View {
             dragRating = ratingAt(position)
         } onEnd: { position in
             dragRating = nil
-            onChange(ratingAt(position))
-        } onCancel: {
-            dragRating = nil
+            if let position { onChange(ratingAt(position)) }
         })
         .sensoryFeedback(.selection, trigger: dragRating)
         .sensoryFeedback(.selection, trigger: taps)

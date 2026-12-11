@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Profile's way into Year in Review: the latest year on a drifting glow that zooms open into the full review.
+/// Profile's way into Year in Review: the latest year in white on near-black under a blue eyebrow, zooming open into it.
 struct RecapEntryCard: View {
     let year: Int
     let zoom: Namespace.ID
@@ -18,13 +18,15 @@ struct RecapEntryCard: View {
                     .font(.headline)
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(.white)
             .padding(Metrics.spacingMedium)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                DriftingMesh(colors: MeshPalette.story(0))
-                    .clipShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
+                RoundedRectangle(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous)
+                    .fill(RecapViewConstants.ink)
+                    .strokeBorder(.white.opacity(RecapViewConstants.entryEdgeOpacity), lineWidth: 1)
             }
+            .environment(\.colorScheme, .dark)
             .contentShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
         }
         .buttonStyle(.pressable)
@@ -33,7 +35,9 @@ struct RecapEntryCard: View {
     }
 
     private var eyebrow: Text {
-        Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review").font(.subheadline.weight(.semibold))
+        Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Palette.accent)
     }
 
     private var title: Text {

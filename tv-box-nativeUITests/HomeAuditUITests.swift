@@ -45,7 +45,7 @@ final class HomeAuditUITests: XCTestCase {
     func testComingUpAndTheWatchlistPassTheAuditInDarkMode() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
         app.waitForHome()
-        let watchlist = app.scrollViews[AccessibilityID.Home.watchlist]
+        let watchlist = app.descendants(matching: .any)[AccessibilityID.Home.watchlist].firstMatch
         app.scroll(toExisting: watchlist)
         app.scroll(to: watchlist.buttons.firstMatch)
         try audit(app)
@@ -55,7 +55,7 @@ final class HomeAuditUITests: XCTestCase {
     func testYourListsPassTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        let lists = app.scrollViews[AccessibilityID.Home.lists]
+        let lists = app.descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
         app.scroll(toExisting: lists)
         app.scroll(to: lists.buttons.firstMatch)
         try audit(app)

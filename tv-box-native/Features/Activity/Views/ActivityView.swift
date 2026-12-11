@@ -4,7 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The Activity tab: what friends are watching now as a shelf, then who finished, rated, and followed what, day by day.
+/// The Activity tab: faces to narrow it to one person, what friends watch now, then the day-by-day feed with binges folded.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -29,6 +29,7 @@ struct ActivityView: View {
             content
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
                 .navigationTitle("Activity")
+                .readableContentWidth()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
@@ -62,6 +63,12 @@ struct ActivityView: View {
 
     private var feed: some View {
         List {
+            if model.people.count > 1 {
+                ActivityPeopleRow(model: model)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             if let message = model.loadError {
                 Section {
                     ErrorText(message: message, alignment: .center)
@@ -78,7 +85,10 @@ struct ActivityView: View {
             }
             if !model.watching.isEmpty {
                 Section {
+                    // Only the shelf runs edge to edge; the header keeps the inset the day headings have.
                     WatchingShelf(model: model)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 } header: {
                     Button {
                         stack.open(.friendsWatching)
@@ -98,47 +108,45 @@ struct ActivityView: View {
                     .accessibilityHint(Text("Shows everything friends are watching."))
                     .accessibilityIdentifier(AccessibilityID.Activity.seeAllWatching)
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
             }
             ForEach(model.days) { day in
                 Section {
-                    ForEach(day.items) { item in
-                        ActivityRow(item: item, model: model, library: library)
+                    ForEach(day.entries) { entry in
+                        switch entry {
+                        case .single(let item): ActivityRow(item: item, model: model, library: library)
+                        case .burst(let burst): ActivityBurstRow(burst: burst, model: model)
+                        }
                     }
                 } header: {
                     SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
                 }
             }
         }
+        .listStyle(.plain)
         .refreshable {
             await model.refresh()
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
+        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.entries).map(\.id))
     }
 
-    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
+    /// Following and Everyone sit in the bar like Recents in Phone, staying put as the feed scrolls; the faces narrow it further.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             scopePicker
                 .frame(maxWidth: ActivityViewConstants.scopeWidth)
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            ActivityFilterButton(model: model)
-        }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
-    /// Following and Everyone as segments, turning into a menu at the largest text sizes.
+    /// Following and Everyone as segments; the bar caps its own text size, so they fit at every size.
     private var scopePicker: some View {
         Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)
             Text("Everyone").tag(ActivityScope.everyone)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .adaptivePickerStyle()
+        .pickerStyle(.segmented)
         .sensoryFeedback(.selection, trigger: model.scope)
     }
 }
@@ -149,19 +157,13 @@ private struct WatchingShelf: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
-                    FriendWatchingTile(entry: entry, model: model)
-                        .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
-                }
+        Shelf {
+            ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
+                FriendWatchingTile(entry: entry, model: model)
+                    .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
             }
-            .scrollTargetLayout()
-            .padding(.vertical, Metrics.spacingXSmall)
         }
-        .scrollTargetBehavior(.viewAligned)
-        .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .contentMargins(.vertical, Metrics.spacingXSmall, for: .scrollContent)
         .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Activity.watching)

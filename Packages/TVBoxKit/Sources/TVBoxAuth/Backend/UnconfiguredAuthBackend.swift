@@ -16,7 +16,8 @@ public nonisolated struct UnconfiguredAuthBackend: AuthBackend {
     public func sendEmailOTP(email: String) async throws { throw AuthBackendError.notConfigured }
     public func verifyEmailOTP(email: String, code: String) async throws { throw AuthBackendError.notConfigured }
     public func isUsernameAvailable(_ username: String) async throws -> Bool { throw AuthBackendError.notConfigured }
-    public func createAccount(username: String, inviteCode: String) async throws { throw AuthBackendError.notConfigured }
+    public func signedInLogin() async -> SignedInLogin? { nil }
+    public func createAccount(_ account: NewAccount) async throws { throw AuthBackendError.notConfigured }
     public func sendLinkCode(email: String) async throws { throw AuthBackendError.notConfigured }
     public func linkExistingAccount(email: String, code: String) async throws { throw AuthBackendError.notConfigured }
     public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }

@@ -47,7 +47,7 @@ struct ProfileStatsView: View {
             .profileCard()
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(Text(title)), \(value)"))
         .accessibilityAddTraits(.isButton)

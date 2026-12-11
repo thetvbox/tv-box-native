@@ -1,0 +1,23 @@
+name: Feature idea
+description: Suggest something new or better for the iOS app.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would this help with
+      description: The problem or moment you have in mind, not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How it could work. If iOS has a built-in way (a widget, Siri, a Live Activity, a system sheet), say which.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Apps that do this well
+      description: Optional. Screenshots or names of apps to learn from.

@@ -17,7 +17,11 @@ public final class ProfileModel {
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
+    @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
+    @ObservationIgnored private var refreshedAt: Date?
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
+    /// The stats and rating chart as last worked out, kept until ratings or watches change.
+    @ObservationIgnored private var statsCache: (revisions: [Int], summary: ProfileSummary)?
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
@@ -31,11 +35,23 @@ public final class ProfileModel {
     public var undo: UndoSlot { library.undo }
 
     public var stats: ProfileStats {
-        ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries)
+        summary.stats
     }
 
     public var ratings: RatingDistribution {
-        RatingDistribution(ratings: library.ratings.rows)
+        summary.ratings
+    }
+
+    /// The counts and the rating chart, worked out again only after a rating or a watch changes.
+    private var summary: ProfileSummary {
+        let revisions = [library.ratings.revision, library.watched.revision]
+        if let cached = statsCache, cached.revisions == revisions { return cached.summary }
+        let summary = ProfileSummary(
+            stats: ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries),
+            ratings: RatingDistribution(ratings: library.ratings.rows)
+        )
+        statsCache = (revisions, summary)
+        return summary
     }
 
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
@@ -80,10 +96,34 @@ public final class ProfileModel {
         await library.follows.load()
     }
 
-    /// Loads everything the profile shows the first time, or again after a failure.
+    /// Loads the profile the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
-        phase = .loading
+        phase = library.isRestored && phase == .idle ? .loaded : .loading
+        await refresh()
+    }
+
+    /// The library's rows and the diary's, to keep for the next launch.
+    public var snapshot: LibrarySnapshot {
+        var kept = library.snapshot
+        kept.dated = datedWatched
+        kept.undated = undatedRows
+        return kept
+    }
+
+    /// Fills the library and the diary from rows kept last time, before anything is read.
+    public func restore(_ kept: LibrarySnapshot) {
+        guard phase == .idle else { return }
+        library.restore(kept)
+        datedWatched = kept.dated
+        undatedRows = kept.undated
+        diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: kept.dated, rewatches: library.rewatches.rewatches)
+        undatedDiary = DiaryBuilder.undatedEntries(kept.undated)
+    }
+
+    /// Reads a profile already on screen again in place when it was last read a while ago, so going back to it is instant and current.
+    public func refreshIfStale(now: Date = .now) async {
+        guard phase == .loaded, let refreshedAt, now.timeIntervalSince(refreshedAt) > ProfileConstants.staleAfterSeconds else { return }
         await refresh()
     }
 
@@ -93,23 +133,25 @@ public final class ProfileModel {
         let userID = library.userID
         let watched = services.watched
         async let diaryRows = Self.read { try await watched.fetchRecent(userID: userID, datedOnly: true) }
-        async let undatedRows = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
+        async let undatedRead = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
         await withDiscardingTaskGroup { group in
             group.addTask { await self.library.reloadStatuses() }
             group.addTask { await self.library.watched.loadSummaries() }
             group.addTask { await self.library.lists.load() }
             group.addTask { await self.library.follows.load() }
         }
-        let (dated, undated) = await (diaryRows, undatedRows)
+        let (dated, undated) = await (diaryRows, undatedRead)
         if let message = baseLoadError ?? dated.error ?? undated.error {
             loadError = message
             phase.fail()
             return
         }
         datedWatched = dated.rows
+        undatedRows = undated.rows
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded
+        refreshedAt = .now
         if detailsPhase == .loaded { detailsPhase = .idle }
         await loadProviders()
     }
@@ -166,4 +208,10 @@ public final class ProfileModel {
 private nonisolated struct Fetched<Row: Sendable>: Sendable {
     let rows: [Row]
     let error: String?
+}
+
+/// The profile's counts and rating chart, kept together so they're worked out at once.
+private struct ProfileSummary {
+    let stats: ProfileStats
+    let ratings: RatingDistribution
 }

@@ -99,7 +99,8 @@ struct SearchView: View {
             failure { attempt += 1 }
         case .loaded where model.results.isEmpty:
             ContentUnavailableView.search(text: model.searchedQuery)
-        case .loaded:
+        // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
+        case .loading where !model.results.isEmpty, .loaded:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                 header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
                 filtered(identifier: AccessibilityID.Search.results)
@@ -167,24 +168,31 @@ struct SearchView: View {
 
     private func grid(_ shows: [TmdbShowSummary]) -> some View {
         PosterGrid(rowSpacing: Metrics.spacingMedium) {
-            ForEach(shows) { show in
+            ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
                 let source = SearchViewConstants.zoom(SearchViewConstants.gridSection, show.id)
                 NavigationLink(value: ShowRoute(show).zooming(from: source)) {
                     ShowPosterCard(show: show, provider: model.badges[show.id])
                         .matchedTransitionSource(id: source, in: zoom)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
-                .transition(.opacity.combined(with: .scale(scale: SearchViewConstants.appearingScale)))
+                .shelfEntrance(at: index)
             }
         }
-        .motionSensitiveAnimation(.snappy, value: shows.map(\.id))
+        .motionSensitiveAnimation(Motion.entrance, value: shows.map(\.id))
     }
 
+    /// Placeholder posters in the grid's own layout, so the shows land where they were waited for.
     private var loading: some View {
-        LoadingIndicator()
-            .frame(maxWidth: .infinity)
-            .padding(.top, Metrics.spacingScreenTop)
+        PosterGrid(rowSpacing: Metrics.spacingMedium) {
+            ForEach(0..<SearchViewConstants.gridPlaceholders, id: \.self) { _ in
+                PosterCardPlaceholder()
+            }
+        }
+        .placeholderBreathing()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading"))
+        .accessibilityIdentifier(AccessibilityID.Search.loading)
     }
 
     private func failure(retry: @escaping () -> Void) -> some View {

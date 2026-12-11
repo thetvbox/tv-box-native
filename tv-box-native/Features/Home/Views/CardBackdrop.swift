@@ -3,38 +3,23 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// A show's wide artwork, darkened toward the bottom so white text on it stays readable; it drifts as the page scrolls.
+/// A show's wide artwork, a quiet fill while it loads, or the app's blue for a show TMDB has no artwork for yet.
 struct CardBackdrop: View {
     let card: UpNextCard
-    var drifts = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let drift = drifting ? HomeViewConstants.driftDistance : 0
         base
-            .overlay {
-                RemoteImage(url: url)
-                .scaleEffect(drifting ? HomeViewConstants.driftScale : 1)
-                .scrollTransition(axis: .vertical) { content, phase in
-                    content.offset(y: phase.value * -drift)
-                }
-            }
-            .overlay { scrim }
+            .overlay { RemoteImage(url: url) }
             .clipped()
             .accessibilityHidden(true)
     }
 
-    /// Black behind artwork on its way, or the app's blue for a show TMDB has no artwork for yet.
     @ViewBuilder private var base: some View {
         if let show = card.show, show.backdropPath == nil, show.posterPath == nil {
             Rectangle().fill(Palette.prominentFill.gradient)
         } else {
-            Color.black
+            Palette.quietFill
         }
-    }
-
-    private var drifting: Bool {
-        drifts && !reduceMotion
     }
 
     /// The wide backdrop once the show has loaded, or its poster when TMDB has no backdrop.
@@ -42,18 +27,6 @@ struct CardBackdrop: View {
         guard let show = card.show else { return nil }
         if let backdrop = show.backdropPath { return TmdbImage.backdrop(backdrop, size: .w780) }
         return TmdbImage.poster(show.posterPath, size: .w780)
-    }
-
-    private var scrim: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .black.opacity(HomeViewConstants.scrimTopOpacity), location: 0),
-                .init(color: .black.opacity(HomeViewConstants.scrimMiddleOpacity), location: HomeViewConstants.scrimMiddle),
-                .init(color: .black.opacity(HomeViewConstants.scrimBottomOpacity), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
     }
 }
 

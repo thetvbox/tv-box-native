@@ -54,6 +54,8 @@ struct SeasonHeader: View {
             }
             .font(.footnote)
             .foregroundStyle(Palette.secondaryText)
+            .frame(minHeight: Metrics.minimumTapTarget)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Season \(season) group rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))

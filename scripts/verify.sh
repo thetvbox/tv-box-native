@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 
 DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
 SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
+# The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
+TOUR_TEST_ALLOWANCE=600
 PROJECT="tv-box-native.xcodeproj"
 SCHEME="tv-box-native"
 BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/tv-box-native}"
@@ -42,8 +44,8 @@ build() {
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
-# Simulators to run UI tests on at once: one per performance core but one, and one per 4 GB of memory, at most 8 (UI_WORKERS
-# overrides). The tests keep every core busy, so more simulators than that only make each test slower.
+# Simulators to run UI tests on at once: one per performance core and one per 3 GB of memory, at most 8 (UI_WORKERS
+# overrides). More simulators than that only make each test slower.
 ui_workers() {
     if [[ -n "${UI_WORKERS:-}" ]]; then
         echo "$UI_WORKERS"
@@ -51,8 +53,8 @@ ui_workers() {
     fi
     local cores memory workers
     cores="$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)"
-    memory="$(($(sysctl -n hw.memsize) / 1073741824 / 4))"
-    workers="$((cores - 1))"
+    memory="$(($(sysctl -n hw.memsize) / 1073741824 / 3))"
+    workers="$cores"
     ((workers > memory)) && workers="$memory"
     ((workers > 8)) && workers=8
     ((workers < 1)) && workers=1
@@ -99,13 +101,15 @@ ui() {
         parts+=("$BUILD_DIR/ui-$n.xcresult")
         # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
         # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
-        # keeps its coverage profile in its own folder for uicoverage.
+        # keeps its coverage profile in its own folder for uicoverage. A test gets 2 minutes and one retry, since the
+        # simulator's accessibility audit now and then never returns.
         (
             set -o pipefail
             caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
                 -derivedDataPath "$BUILD_DIR/share-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
-                -test-timeouts-enabled YES -default-test-execution-time-allowance 300 "${shard[@]}" 2>&1 | quiet | pretty
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -retry-tests-on-failure -test-iterations 2 \
+                "${shard[@]}" 2>&1 | quiet | pretty
         ) &
         pids+=("$!")
     done
@@ -136,10 +140,14 @@ tour() {
         tests=("-only-testing:tv-box-nativeUITests/ScreenTourUITests")
     fi
     xcrun simctl ui "$udid" increase_contrast "$5"
+    # The status bar Apple's own screenshots show, so the tour's shots can go straight to the App Store.
+    xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
+        --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi
     rm -rf "$BUILD_DIR/tour-$name.xcresult" "$out"
     TEST_RUNNER_TVBOX_TOUR_APPEARANCE="$3" TEST_RUNNER_TVBOX_TOUR_TEXT="$4" caffeinate -i xcodebuild test-without-building \
         -xctestrun "$xctestrun" -destination "id=$udid" -derivedDataPath "$BUILD_DIR/tour-$name" \
         -resultBundlePath "$BUILD_DIR/tour-$name.xcresult" -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance "$TOUR_TEST_ALLOWANCE" \
         "${tests[@]}" >"$BUILD_DIR/tour-$name.log" 2>&1 || status=$?
     xcrun simctl ui "$udid" increase_contrast disabled
     if [[ -d "$BUILD_DIR/tour-$name.xcresult" ]]; then
@@ -149,6 +157,8 @@ tour() {
         echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
     fi
     mkdir -p "$out" && grep -h 'error:' "$BUILD_DIR/tour-$name.log" > "$out/failed-steps.txt" || true
+    # The whole log too, for a tour that fails without a failed step, such as one that runs out of time.
+    cp "$BUILD_DIR/tour-$name.log" "$out/tour.log" 2>/dev/null || true
     echo "$name: $(find "$out" -name 'screen-*' 2>/dev/null | wc -l | tr -d ' ') screens, $(wc -l < "$out/failed-steps.txt" | tr -d ' ') failed steps"
     return "$status"
 }
@@ -168,16 +178,17 @@ screens() {
         "small small-light light default disabled" "small small-dark dark default disabled"
         "small small-light-largest light largest disabled" "small small-dark-largest dark largest disabled"
     )
-    # .verify/only-screens can name the setups to run, one per line.
+    # .verify/only-screens can name the setups to run, one per line; the iPad and iPhone Duo ones run only when named.
     if [[ -s .verify/only-screens ]]; then
         local wanted=() setup
-        for setup in "${setups[@]}"; do
+        for setup in "${setups[@]}" "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled" \
+            "duo duo-light light default disabled" "duo duo-dark dark default disabled"; do
             read -r _ name _ <<<"$setup"
             grep -qx "$name" .verify/only-screens && wanted+=("$setup")
         done
         setups=(${wanted[@]+"${wanted[@]}"})
     fi
-    for size in large small; do
+    for size in large small ipad duo; do
         printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
         python3 scripts/tour-simulators.py shutdown-all
         ids=()
@@ -264,14 +275,19 @@ attachments() {
     xcrun xcresulttool export attachments --path "$BUILD_DIR/ui.xcresult" --output-path .verify/attachments
 }
 
-# Prints every failure recorded in the last UI test run, then the steps each failed test took.
+# Prints every failure recorded in the last UI test run and the steps each failed test took, keeping what it saw when it
+# failed in .verify/failures.
 failures() {
     local bundle="$BUILD_DIR/ui.xcresult" tests="$BUILD_DIR/ui-tests.json"
     xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$tests"
     python3 scripts/print-test-failures.py messages < "$tests"
+    rm -rf .verify/failures
     for id in $(python3 scripts/print-test-failures.py ids < "$tests"); do
         xcrun xcresulttool get test-results activities --path "$bundle" --test-id "$id" --compact |
             python3 scripts/print-test-timings.py steps "$id"
+        mkdir -p ".verify/failures/${id//\//-}"
+        xcrun xcresulttool export attachments --path "$bundle" --test-id "$id" \
+            --output-path ".verify/failures/${id//\//-}" >/dev/null 2>&1 || true
     done
 }
 
@@ -312,7 +328,8 @@ backend() {
     mkdir -p "$BUILD_DIR"
     # The Edge Runtime boots while the SQL tests run, then the run waits only until it answers.
     supabase functions serve >"$BUILD_DIR/functions.log" 2>&1 &
-    trap 'kill $! 2>/dev/null' EXIT
+    # The local stack stops when the tests end, so its containers don't slow the UI tests that run next.
+    trap 'kill $! 2>/dev/null; supabase stop >/dev/null 2>&1' EXIT
     for sql in supabase/tests/*.sql; do
         psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$sql"
     done

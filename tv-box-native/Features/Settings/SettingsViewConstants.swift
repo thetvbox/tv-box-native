@@ -19,11 +19,6 @@ enum SettingsViewConstants {
     static let darkLineOpacity = 0.35
     static let lightLineOpacity = 0.2
     static let featureSymbolWidth: CGFloat = 44
-    static let tmdbURL = URL(string: "https://www.themoviedb.org/")
-    static let tvmazeURL = URL(string: "https://www.tvmaze.com/")
-    static let omdbURL = URL(string: "https://www.omdbapi.com/")
-    static let justWatchURL = URL(string: "https://www.justwatch.com/")
-    static let externalLink = "arrow.up.forward.square"
     static let selected = "checkmark.circle.fill"
     static let reportSymbol = "exclamationmark.bubble"
     static let reportSentSymbol = "checkmark.bubble.fill"

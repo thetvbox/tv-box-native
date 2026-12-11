@@ -78,6 +78,21 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
+    func testARunOfRatingsFoldsIntoOneLineWithItsPostersAndItsPersonsMenu() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.heavyArgument])
+        app.buttons["Everyone"].tapWhenReady()
+
+        // Only a run's line names the shows it starts with.
+        let burst = app.element(containing: "including New Show 1")
+        app.scroll(toExisting: burst)
+        XCTAssertTrue(burst.label.hasPrefix("Ada Lovelace rated 7 shows"))
+        XCTAssertTrue(app.element(containing: "and 2 more").exists)
+        burst.press(forDuration: UITimeout.longPress)
+        app.buttons["Compare with @ada"].tapWhenReady()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testARowOpensItsShow() {
         let app = openActivity()
         showEveryone(app)
@@ -142,5 +157,29 @@ final class ActivityUITests: XCTestCase {
         app.buttons["Find People"].tapWhenReady()
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Members.screen].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testARowFollowsWhoItMentionsAndSavesItsShow() {
+        let app = openActivity()
+        let follow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity.follow.")).firstMatch
+        app.scroll(to: follow)
+        follow.tap()
+        XCTAssertTrue(follow.disappears(timeout: UITimeout.element), "Once followed, the row stops offering it")
+
+        // Saving lives in a row's long press, so the feed stays quiet.
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        app.scroll(to: row)
+        let add = app.buttons["Add to Watchlist"]
+        let remove = app.buttons["Remove from Watchlist"]
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
+        let (first, then) = add.exists ? (add, remove) : (remove, add)
+        first.tap()
+        // The Undo banner now covers the row's lower half, so the second press goes near its top.
+        row.waitForStillness()
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
+        then.tap()
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 import Testing
 import TVBoxCore
 @testable import TVBoxOnboarding
@@ -87,7 +88,7 @@ struct OnboardingModelTests {
     @Test func underageBirthdayIsBlockedAndNotSaved() async {
         let backend = FakeProfileBackend()
         let model = makeModel(missing: [.birthday], backend: backend)
-        model.pickBirthday(Calendar.current.date(byAdding: .year, value: -10, to: .now) ?? .now)
+        model.pickBirthday(Calendar.current.date(byAdding: .year, value: -17, to: .now) ?? .now)
 
         await model.advance()
 
@@ -171,6 +172,9 @@ struct OnboardingModelTests {
         backend.failure = URLError(.notConnectedToInternet)
         await model.advance()
         #expect(model.errorMessage?.contains("offline") == true)
+        backend.failure = PostgrestError(code: "23514", message: SupabaseSchema.objectionableText)
+        await model.advance()
+        #expect(model.errorMessage == "That name isn't allowed. Try another.")
         backend.failure = BackendError.server("Saving your profile isn't set up yet.")
         await model.advance()
         #expect(model.errorMessage == "Saving your profile isn't set up yet.")

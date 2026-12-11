@@ -19,7 +19,8 @@ struct RecapView: View {
                 .toolbar { toolbar }
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
-        .fontDesign(.rounded)
+        // Dark whatever the phone's appearance, like a film: the year's posters glow against black.
+        .preferredColorScheme(.dark)
         .onChange(of: model.recap?.year, initial: true) {
             chapter = .opening
             card = renderCard()

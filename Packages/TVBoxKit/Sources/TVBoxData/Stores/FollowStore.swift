@@ -33,6 +33,14 @@ public final class FollowStore: ReadingStore {
         followers.contains { $0.followerID == memberID }
     }
 
+    /// Shows follows kept from last time before anything is read; the next read replaces them.
+    func restore(following kept: [Follow], followers keptFollowers: [Follow]) {
+        guard phase == .idle else { return }
+        following = kept
+        followers = keptFollowers
+        phase = .loaded
+    }
+
     /// Reads both lists, keeping any follow or unfollow still on its way to the server.
     public func load() async {
         await read {
@@ -86,6 +94,12 @@ public final class FollowStore: ReadingStore {
             saveError = DataError.message(for: error)
             return false
         }
+    }
+
+    /// Unfollows a member with an undo, the way every removal in the app works.
+    @discardableResult
+    public func unfollow(_ member: Member) async -> Bool {
+        await unfollow(member.id, undoMessage: String(localized: "Unfollowed @\(member.username)", bundle: .module))
     }
 
     public func dismissSaveError() {

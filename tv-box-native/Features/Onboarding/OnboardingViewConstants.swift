@@ -7,7 +7,7 @@ enum OnboardingViewConstants {
     static let fieldsID = "onboarding.fields"
 
     enum Symbol {
-        static let more = "ellipsis"
+        static let signOut = "rectangle.portrait.and.arrow.right"
         static let name = "person.text.rectangle.fill"
         static let birthday = "birthday.cake.fill"
         static let displayName = "face.smiling.inverse"

@@ -47,27 +47,36 @@ struct DataServices {
         let activity = ActivityServices(
             library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
         )
-        let members = MemberServices(home: home, profile: profile, activity: activity, members: shared.members, catalog: catalog)
+        let members = MemberServices(
+            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog
+        )
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: shared.guide, region: region),
             guide: shared.guide,
             region: region,
-            members: MemberCache(backends: library, services: members, preferences: .standard),
+            members: MemberCache(backends: library, services: members, preferences: .standard, snapshots: .standard()),
             preferences: .standard
         )
     }
 
+    /// TMDB itself, for the App Store screenshots' real shows and artwork.
+    static var tourCatalog: TmdbClient {
+        TmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.tmdbAPIKey)
+    }
+
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
     static func offline(scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults) -> DataServices {
-        let tmdb = OfflineCatalog(faults: faults)
+        let tmdb: any TmdbService = OfflineConstants.usesLiveCatalog ? tourCatalog : OfflineCatalog(faults: faults)
         let scores = OfflineScores(faults: faults)
         let overrides = OfflineStreamingOverrideBackend(faults: faults)
         let seeded = scenario == .watching
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
+        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
+        let groupRatings = OfflineGroupSeeds.ratings(now: now) + (heavy ? OfflineHeavySeeds.ratings(now: now) : [])
         let ratings = OfflineShowRowBackend<ShowRating>(
-            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + OfflineGroupSeeds.ratings(now: now) : [],
+            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings : [],
             usernames: usernames,
             faults: faults
         )
@@ -76,7 +85,8 @@ struct DataServices {
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
-        let library = offlineLibrary(ratings: ratings, seeded: seeded, now: now, faults: faults)
+        let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
+        let library = offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults)
         let guide = OfflineStreamingGuide(faults: faults)
         let services = ShowDetailServices(
             catalog: catalog,
@@ -100,29 +110,37 @@ struct DataServices {
         let activity = ActivityServices(
             library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog
         )
-        let members = MemberServices(home: home, profile: profile, activity: activity, members: directory, catalog: catalog)
+        let members = MemberServices(
+            home: home, profile: profile, activity: activity, members: directory,
+            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), catalog: catalog
+        )
         return DataServices(
             showDetail: services,
             search: SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: OfflineConstants.region),
             guide: guide,
             region: OfflineConstants.region,
-            members: MemberCache(backends: library, services: members, preferences: preferences),
+            // Nothing kept between UI test runs, so no test starts from another's rows.
+            members: MemberCache(
+                backends: library, services: members, preferences: preferences, snapshots: LibrarySnapshotStore(directory: nil)
+            ),
             preferences: preferences
         )
     }
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
     private static func offlineLibrary(
-        ratings: OfflineShowRowBackend<ShowRating>, seeded: Bool, now: Date, faults: OfflineFaults
+        ratings: OfflineShowRowBackend<ShowRating>, follows: OfflineFollowsBackend, seeded: Bool, now: Date, faults: OfflineFaults
     ) -> LibraryBackends {
         let userID = AppUser.sample().id
         let usernames = OfflineSocialSeeds.usernames
         let lists = seeded ? OfflineGroupSeeds.lists(now: now) : ([], [])
         let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
         let airing = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Airing.argument)
+        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
             + (airing ? OfflineAiringSeeds.watched(userID: userID, now: now) : [])
+            + (heavy ? OfflineHeavySeeds.watched(now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
             + (airing ? OfflineAiringSeeds.started(userID: userID, now: now) : [])
@@ -137,7 +155,7 @@ struct DataServices {
             dropped: OfflineShowRowBackend<ShowDropped>(usernames: usernames, faults: faults),
             rewatches: OfflineRewatchBackend(rows: seeded ? rewatches : [], faults: faults),
             lists: OfflineListsBackend(lists: lists.0, items: lists.1, faults: faults),
-            follows: OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
+            follows: follows
         )
     }
 }
@@ -151,6 +169,7 @@ struct SharedBackends {
     let members: any MembersBackend
     let groupChanges: any GroupChangesBackend
     let guide: any StreamingGuideBackend
+    let safety: any MemberSafetyBackend
 }
 
 /// What the per-member screens read from besides the member's library.
@@ -159,6 +178,7 @@ struct MemberServices {
     let profile: ProfileServices
     let activity: ActivityServices
     let members: any MembersBackend
+    let safety: any MemberSafetyBackend
     let catalog: ShowCatalog
 }
 
@@ -168,28 +188,51 @@ final class MemberCache {
     private let backends: LibraryBackends
     private let services: MemberServices
     private let preferences: UserDefaults
+    /// Each member's library as last read, so a launch draws Home and profiles at once while they read the server again.
+    private let snapshots: LibrarySnapshotStore
     private var currentLibrary: UserLibrary?
+    private var keptSnapshot: LibrarySnapshot?
     private var currentHome: HomeModel?
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
     private var currentActivity: ActivityModel?
+    private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
 
-    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults) {
+    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults, snapshots: LibrarySnapshotStore) {
         self.backends = backends
         self.services = services
         self.preferences = preferences
+        self.snapshots = snapshots
+    }
+
+    /// Keeps the signed-in member's library and every profile opened this session for the next launch, off the main thread.
+    func keepSnapshots() {
+        let mine = currentLibrary.map { [($0.userID, currentProfile?.snapshot ?? $0.snapshot)] } ?? []
+        let others = publicProfiles.filter { $0.value.phase == .loaded }.map { ($0.key, $0.value.snapshot) }
+        let snapshots = snapshots
+        Task.detached(priority: .utility) {
+            for (memberID, snapshot) in mine + others { snapshots.write(snapshot, userID: memberID) }
+        }
+    }
+
+    /// Forgets every kept library, as signing out does.
+    func forgetSnapshots() {
+        snapshots.removeAll()
     }
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
         let library = UserLibrary(userID: userID, backends: backends)
+        keptSnapshot = snapshots.read(userID: userID)
+        if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library
         currentHome = nil
         currentProfile = nil
         currentDirectory = nil
         currentActivity = nil
+        currentBlocks = nil
         publicProfiles = [:]
         return library
     }
@@ -206,6 +249,7 @@ final class MemberCache {
         let library = library(for: userID)
         if let currentProfile { return currentProfile }
         let profile = ProfileModel(library: library, services: services.profile)
+        if let keptSnapshot { profile.restore(keptSnapshot) }
         currentProfile = profile
         return profile
     }
@@ -217,6 +261,15 @@ final class MemberCache {
         let directory = MembersModel(backend: services.members, follows: library.follows, userID: userID)
         currentDirectory = directory
         return directory
+    }
+
+    /// Who the member has blocked, shared by every profile and Settings.
+    func blocks(for userID: UUID) -> BlockList {
+        _ = library(for: userID)
+        if let currentBlocks { return currentBlocks }
+        let blocks = BlockList(backend: services.safety, userID: userID)
+        currentBlocks = blocks
+        return blocks
     }
 
     /// The group feed, sharing the member's follows with Members and Profile.
@@ -237,6 +290,7 @@ final class MemberCache {
     func publicProfile(of memberID: UUID) -> ProfileModel {
         if let profile = publicProfiles[memberID] { return profile }
         let profile = ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
+        if let kept = snapshots.read(userID: memberID) { profile.restore(kept) }
         publicProfiles[memberID] = profile
         return profile
     }

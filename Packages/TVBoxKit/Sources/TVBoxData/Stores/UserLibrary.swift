@@ -65,6 +65,39 @@ public final class UserLibrary {
         follows = FollowStore(backend: backends.follows, userID: userID, undo: undo)
     }
 
+    /// True once rows kept from a past launch fill the library, so screens can draw before the server answers.
+    public private(set) var isRestored = false
+
+    /// What the library has read, to keep for the next launch; the diary's rows are Profile's to add.
+    public var snapshot: LibrarySnapshot {
+        var kept = LibrarySnapshot()
+        kept.ratings = ratings.rows
+        kept.watchlist = watchlist.rows
+        kept.started = started.rows
+        kept.dismissed = dismissed.rows
+        kept.dropped = dropped.rows
+        kept.rewatches = rewatches.rewatches
+        kept.summaries = watched.keptSummaries
+        kept.lists = lists.lists
+        kept.following = follows.following
+        kept.followers = follows.followers
+        return kept
+    }
+
+    /// Fills every store nothing has read yet from rows kept last time; each store's next read replaces them.
+    public func restore(_ kept: LibrarySnapshot) {
+        ratings.restore(kept.ratings)
+        watchlist.restore(kept.watchlist)
+        started.restore(kept.started)
+        dismissed.restore(kept.dismissed)
+        dropped.restore(kept.dropped)
+        rewatches.restore(kept.rewatches)
+        watched.restoreSummaries(kept.summaries)
+        lists.restore(kept.lists)
+        follows.restore(following: kept.following, followers: kept.followers)
+        isRestored = true
+    }
+
     /// Loads every per-show status that hasn't loaded yet, all at once.
     public func loadStatuses() async {
         let loads = pendingStatusLoads()

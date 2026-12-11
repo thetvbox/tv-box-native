@@ -13,7 +13,8 @@ struct RecapShowRow<Detail: View>: View {
         AdaptiveStack {
             if let rank {
                 Text(rank, format: .number)
-                    .font(.title.weight(.heavy))
+                    .font(.title.weight(.bold))
+                    .foregroundStyle(RecapViewConstants.secondaryInk)
                     .monospacedDigit()
             }
             PosterImage(path: show.posterPath, size: .w185, compact: true)
@@ -23,6 +24,7 @@ struct RecapShowRow<Detail: View>: View {
                     .font(.headline)
                 detail
                     .font(.subheadline.weight(.medium))
+                    .foregroundStyle(RecapViewConstants.secondaryInk)
             }
         }
         .accessibilityElement(children: .combine)

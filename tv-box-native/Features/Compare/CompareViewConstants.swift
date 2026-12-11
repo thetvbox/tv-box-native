@@ -19,6 +19,8 @@ enum CompareViewConstants {
     static let overlapRow = "overlap"
     static let legendDot: CGFloat = 10
     static let genreRowHeight: CGFloat = 52
+    /// The rows the genre chart holds while it loads, as many as it shows at most.
+    static let placeholderGenreRows: CGFloat = 6
     static let shareTickStep = 0.25
     static let shareTicks = Array(stride(from: 0.0, through: 1.0, by: shareTickStep))
 

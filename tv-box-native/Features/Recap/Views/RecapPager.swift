@@ -1,7 +1,8 @@
 import SwiftUI
+import TVBoxData
 import TVBoxRecap
 
-/// The year's chapters as full-screen pages, a gentle tap as each one lands, reaching under the bars so every glow fills the screen.
+/// The year's chapters as full-screen pages under the bars, a gentle tap as each lands: a wall of posters, then a glow per page.
 struct RecapPager: View {
     let recap: YearRecap
     let card: Image?
@@ -15,7 +16,8 @@ struct RecapPager: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(recap.chapters.enumerated()), id: \.element) { index, chapter in
-                        RecapPage(palette: index, height: proxy.size.height + insets.top + insets.bottom, insets: insets) { played in
+                        let height = proxy.size.height + insets.top + insets.bottom
+                        RecapPage(backdrop: backdrop(for: index), height: height, insets: insets) { played in
                             RecapChapterView(chapter: chapter, recap: recap, card: card, played: played, startOver: startOver)
                         }
                         .accessibilityElement(children: .contain)
@@ -33,6 +35,22 @@ struct RecapPager: View {
             .accessibilityIdentifier(AccessibilityID.Recap.screen)
         }
         .sensoryFeedback(.selection, trigger: chapter)
+    }
+
+    /// The poster wall for the opening, then the year's top shows in turn, so each page has its own glow.
+    private func backdrop(for index: Int) -> RecapBackdrop.Style {
+        guard index > 0 else { return .wall(wallPosters) }
+        let shows = recap.topShows
+        guard !shows.isEmpty else { return .glow(nil) }
+        return .glow(shows[(index - 1) % shows.count].posterPath)
+    }
+
+    /// The year's most watched shows, then the rest it finished, each once, repeated to fill the wall when the year was short.
+    private var wallPosters: [String?] {
+        var seen = Set<String>()
+        let paths = recap.topShows.map(\.posterPath) + recap.finished.map(\.showPosterPath)
+        let unique = paths.compactMap { $0 }.filter { seen.insert($0).inserted }
+        return (0..<RecapViewConstants.wallPosters).map { unique.isEmpty ? nil : unique[$0 % unique.count] }
     }
 
     private func startOver() {

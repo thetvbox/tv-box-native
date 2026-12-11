@@ -16,16 +16,16 @@ final class SupportUITests: XCTestCase {
         follow.swipeLeft()
         app.buttons["Delete"].tapWhenReady()
         XCTAssertTrue(follow.disappears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Notifications.more].tapWhenReady()
-        app.buttons["Clear All"].tapWhenReady()
+        app.chooseFromOverflowMenu("Clear All")
         app.buttons.matching(identifier: AccessibilityID.Notifications.confirmClear).firstMatch.tapWhenReady()
 
         XCTAssertTrue(app.element(containing: "No notifications yet").appears(timeout: UITimeout.element))
     }
 
     @MainActor
-    func testAProblemThatFailsToSendKeepsTheReportAndSendsOnRetry() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.failArgument, Fault.report])
+    func testAProblemThatFailsToSendShowsItWorkingKeepsTheReportAndSendsOnRetry() {
+        let arguments = [UILaunch.slowArgument, Fault.report, UILaunch.failArgument, Fault.report]
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
         app.waitForHome()
         app.openSettings()
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
@@ -37,6 +37,7 @@ final class SupportUITests: XCTestCase {
         details.tapAndType("Typing a long name froze the list.")
         let send = app.buttons[AccessibilityID.Settings.reportSend]
         send.tap()
+        XCTAssertTrue(app.activityIndicators.firstMatch.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.alerts["Couldn't Send"].appears(timeout: UITimeout.element))
         app.alerts.buttons.firstMatch.tap()
         send.tapWhenReady()

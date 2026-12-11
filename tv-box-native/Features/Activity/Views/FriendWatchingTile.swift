@@ -26,7 +26,7 @@ struct FriendWatchingTile: View {
             }
             .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityIdentifier(AccessibilityID.Activity.tile(entry.id))
         .contextMenu {
             if let member = model.member(entry.userID) {

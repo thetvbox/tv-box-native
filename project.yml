@@ -86,7 +86,7 @@ targets:
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.1"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
         REGISTER_APP_GROUPS: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
@@ -117,7 +117,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: TVBoxWidgets/TVBoxWidgets.entitlements
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.1"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.widgets
         SKIP_INSTALL: YES
 
@@ -143,7 +143,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.1"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.notification-service
         SKIP_INSTALL: YES
 
@@ -160,7 +160,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.1"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.tv-box-nativeUITests
         TEST_TARGET_NAME: tv-box-native
 
@@ -171,6 +171,9 @@ schemes:
         tv-box-native: all
     run:
       config: Debug
+      # Tick in Edit Scheme > Arguments to run on the built-in sample data, with no keys or network.
+      commandLineArguments:
+        "-uitest -uitest-scenario ready": false
     test:
       config: Debug
       gatherCoverageData: true

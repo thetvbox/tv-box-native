@@ -1,17 +1,17 @@
 import SwiftUI
 
 /// A mesh of nine colours whose inner points drift slowly; still, with no clock running, under Reduce Motion or `backgroundMotion` off.
-public struct DriftingMesh: View {
+struct DriftingMesh: View {
     let colors: [Color]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.backgroundMotion) private var backgroundMotion
 
     /// Takes nine colours, row by row from the top left, such as one of `MeshPalette`'s.
-    public init(colors: [Color]) {
+    init(colors: [Color]) {
         self.colors = colors
     }
 
-    public var body: some View {
+    var body: some View {
         Group {
             if reduceMotion || !backgroundMotion {
                 mesh(at: 0)
@@ -49,6 +49,6 @@ public extension EnvironmentValues {
 }
 
 #Preview {
-    DriftingMesh(colors: MeshPalette.story(0))
+    DriftingMesh(colors: MeshPalette.welcome)
         .ignoresSafeArea()
 }

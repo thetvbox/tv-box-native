@@ -11,7 +11,6 @@ enum ListDetailViewConstants {
         static let empty = "rectangle.stack.badge.plus"
         static let remove = "minus.circle"
         static let share = "square.and.arrow.up"
-        static let more = "ellipsis"
         static let delete = "trash"
     }
 }

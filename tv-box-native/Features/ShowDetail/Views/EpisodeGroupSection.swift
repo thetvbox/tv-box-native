@@ -14,6 +14,7 @@ struct EpisodeGroupSection: View {
                 .accessibilityAddTraits(.isHeader)
             content
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeGroup)
     }
 

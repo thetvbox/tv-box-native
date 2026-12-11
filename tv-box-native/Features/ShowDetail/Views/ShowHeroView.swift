@@ -24,6 +24,7 @@ struct ShowHeroView: View {
                 RemoteImage(url: backdropURL)
             }
             .clipped()
+            .backgroundExtensionEffect()
             .overlay { fade }
             .visualEffect { content, proxy in
                 let pull = max(0, proxy.frame(in: .scrollView(axis: .vertical)).minY)
@@ -65,6 +66,7 @@ struct ShowHeroView: View {
                 if let facts {
                     Text(verbatim: facts)
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

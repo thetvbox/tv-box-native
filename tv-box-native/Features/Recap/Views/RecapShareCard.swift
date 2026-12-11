@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxRecap
 
-/// The image Year in Review shares: the year's headline numbers on a still glow, shaped like a story and drawn at a fixed text size.
+/// The shared image: the year's headline numbers in white on near-black with the app's blue, story-shaped at a fixed text size.
 struct RecapShareCard: View {
     let recap: YearRecap
 
@@ -16,7 +16,8 @@ struct RecapShareCard: View {
             .font(.headline)
             Spacer()
             Text(recap.year, format: .number.grouping(.never))
-                .font(.system(size: RecapViewConstants.shareCardYearSize, weight: .black))
+                .font(.system(size: RecapViewConstants.shareCardYearSize, weight: .bold))
+                .tracking(RecapViewConstants.figureTracking)
                 .lineLimit(1)
                 .minimumScaleFactor(RecapViewConstants.minimumTextScale)
             Text("My year in TV")
@@ -40,7 +41,9 @@ struct RecapShareCard: View {
             if let top = recap.topShows.first {
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text("Most Watched")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(.bold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.accent)
                     Text(top.name)
                         .font(.title3.weight(.bold))
                         .lineLimit(1)
@@ -48,21 +51,21 @@ struct RecapShareCard: View {
                 .padding(.top, Metrics.spacingXSmall)
             }
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(.white)
         .padding(Metrics.spacingExtraLarge)
         .frame(width: RecapViewConstants.shareCardWidth, height: RecapViewConstants.shareCardHeight, alignment: .leading)
-        .background { DriftingMesh(colors: MeshPalette.story(0)) }
-        .environment(\.backgroundMotion, false)
+        .background(RecapViewConstants.ink)
+        .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
-        .fontDesign(.rounded)
     }
 
     private func stat(_ value: Int, _ title: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             Text(value, format: .number)
-                .font(.title.weight(.heavy))
+                .font(.title.weight(.bold))
             Text(title)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(RecapViewConstants.secondaryInk)
         }
     }
 }

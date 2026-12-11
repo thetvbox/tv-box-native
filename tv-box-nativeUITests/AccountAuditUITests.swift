@@ -6,32 +6,25 @@ final class AccountAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testAccountChoicePassesTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
-        try audit(app)
-    }
-
-    @MainActor
-    func testAccountChoicePassesTheAuditInDarkMode() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount, extraArguments: UILaunch.darkModeArguments)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
-        try audit(app)
-    }
-
-    @MainActor
-    func testAccountChoicePassesTheAuditAtTheLargestTextSize() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount, extraArguments: UILaunch.largestTextArguments)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears(timeout: UITimeout.element))
-        try audit(app)
+    private func openSetup(_ arguments: [String] = []) -> XCUIApplication {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount, extraArguments: arguments)
+        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
+        return app
     }
 
     @MainActor
     func testCreateAccountPassesTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.needsAccount)
-        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
-        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
-        try audit(app)
+        try audit(openSetup())
+    }
+
+    @MainActor
+    func testCreateAccountPassesTheAuditInDarkMode() throws {
+        try audit(openSetup(UILaunch.darkModeArguments))
+    }
+
+    @MainActor
+    func testCreateAccountPassesTheAuditAtTheLargestTextSize() throws {
+        try audit(openSetup(UILaunch.largestTextArguments))
     }
 
     @MainActor

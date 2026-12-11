@@ -8,7 +8,8 @@ struct CountUpNumber: View {
 
     var body: some View {
         CountingText(value: played ? Double(value) : 0)
-            .font(.system(size: size, weight: .heavy))
+            .font(.system(size: size, weight: .bold))
+            .tracking(RecapViewConstants.figureTracking)
             .lineLimit(1)
             .minimumScaleFactor(RecapViewConstants.minimumTextScale)
             .animation(.easeOut(duration: RecapViewConstants.countSeconds), value: played)

@@ -19,6 +19,8 @@ nonisolated enum DataSchema {
         static let seasonSplits = "season_splits"
         static let follows = "follows"
         static let users = "users"
+        static let blocks = "blocks"
+        static let memberReports = "member_reports"
     }
 
     nonisolated enum Column {
@@ -51,6 +53,8 @@ nonisolated enum DataSchema {
         static let tmdbSeason = "tmdb_season"
         static let followerID = "follower_id"
         static let followedID = "followed_id"
+        static let blockerID = "blocker_id"
+        static let blockedID = "blocked_id"
     }
 
     nonisolated enum Select {

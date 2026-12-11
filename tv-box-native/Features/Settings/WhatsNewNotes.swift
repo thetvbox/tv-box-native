@@ -12,13 +12,23 @@ struct WhatsNewFeature: Identifiable {
 /// What this release brings, shown once after an update and always in Settings.
 enum WhatsNewNotes {
     /// The release these notes describe; bump it with new notes so updated devices see them once.
-    static let version = "1.0"
+    static let version = "1.1"
 
     static let features = [
         WhatsNewFeature(
-            title: "Now Watching",
-            detail: "Your shows in progress as cards with the next episode, a tap away from watched.",
+            title: "Everything You're Watching",
+            detail: "Every show in progress on Home at once, with the next episode and how far through the season you are.",
             symbol: "play.rectangle.on.rectangle.fill"
+        ),
+        WhatsNewFeature(
+            title: "Top 10 on Every Service",
+            detail: "Search shows what's really popular on Netflix, Prime Video, Disney+, HBO Max, and Apple TV.",
+            symbol: "chart.bar.fill"
+        ),
+        WhatsNewFeature(
+            title: "Watch in One Tap",
+            detail: "Where to Watch opens the show right in its streaming app.",
+            symbol: "play.circle.fill"
         ),
         WhatsNewFeature(
             title: "Catch Me Up",
@@ -29,16 +39,6 @@ enum WhatsNewNotes {
             title: "Widgets and Siri",
             detail: "Check off the next episode from the Home Screen, the Lock Screen, Control Center, or Siri.",
             symbol: "widget.small"
-        ),
-        WhatsNewFeature(
-            title: "Activity",
-            detail: "What your friends are watching and rating, as it happens, with a push when it's about you.",
-            symbol: "person.2.wave.2.fill"
-        ),
-        WhatsNewFeature(
-            title: "Year in Review",
-            detail: "Your year in TV as full-screen stories, with a card to share.",
-            symbol: "sparkles"
         )
     ]
 }

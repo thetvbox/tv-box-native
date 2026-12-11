@@ -28,9 +28,7 @@ struct NotificationsListView: View {
                 .navigationTitle("Notifications")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if !notifications.items.isEmpty {
-                        ToolbarItem(placement: .topBarLeading) { moreMenu }
-                    }
+                    if !notifications.items.isEmpty { clearAllMenu }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { dismiss() }
                     }
@@ -108,14 +106,11 @@ struct NotificationsListView: View {
         }
     }
 
-    /// Clearing everything is rare and can't be undone, so it waits in the ellipsis menu behind a confirmation.
-    private var moreMenu: some View {
-        Menu {
+    /// Clearing everything is rare and can't be undone, so it waits in the system's overflow menu behind a confirmation.
+    private var clearAllMenu: some ToolbarContent {
+        ToolbarOverflowMenu {
             Button("Clear All", systemImage: NotificationsViewConstants.delete, role: .destructive) { confirmingClear = true }
-        } label: {
-            Label("More", systemImage: NotificationsViewConstants.more)
         }
-        .accessibilityIdentifier(AccessibilityID.Notifications.more)
     }
 
     private func title(for day: NotificationDay) -> Text {

@@ -37,6 +37,11 @@ nonisolated final class OfflineFollowsBackend: FollowsBackend {
         return rows.withLock { $0.removeAll { $0.followerID == followerID && $0.followedID == followedID } }
     }
 
+    /// Ends any follow between two members, either way, as a block does in the database.
+    func endFollows(between first: UUID, and second: UUID) {
+        rows.withLock { $0.removeAll { Set([$0.followerID, $0.followedID]) == Set([first, second]) } }
+    }
+
     func fetchAll(limit: Int) async throws -> [Follow] {
         try await faults.failIfAsked()
         return rows.withLock { Array($0.sorted { $0.createdAt > $1.createdAt }.prefix(limit)) }

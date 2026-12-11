@@ -14,6 +14,15 @@ struct PushPayloadTests {
         #expect(NotificationPayload(userInfo: [:]).show == nil)
     }
 
+    @Test func aPayloadWrittenForATestReadsBackAsTheServerWouldSendIt() {
+        let show = ShowRef(id: 95_396, name: "Severance", posterPath: nil)
+
+        let payload = NotificationPayload(userInfo: NotificationPayload.userInfo(show: show, actor: "grace"))
+
+        #expect(payload.show == show)
+        #expect(payload.actor == "grace")
+    }
+
     @Test func followsAndShowsEachOfferTheirButton() {
         let categories = PushCategory.all
 

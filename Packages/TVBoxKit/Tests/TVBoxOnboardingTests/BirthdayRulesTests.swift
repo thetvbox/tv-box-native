@@ -6,9 +6,9 @@ struct BirthdayRulesTests {
     @Test func exactlyMinimumAgeIsOldEnough() throws {
         let calendar = Calendar(identifier: .gregorian)
         let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 24)))
-        let thirteenth = try #require(calendar.date(from: DateComponents(year: 2013, month: 10, day: 24)))
-        let dayBefore = try #require(calendar.date(from: DateComponents(year: 2013, month: 10, day: 25)))
-        #expect(BirthdayRules.isOldEnough(thirteenth, now: now, calendar: calendar))
+        let eighteenth = try #require(calendar.date(from: DateComponents(year: 2008, month: 10, day: 24)))
+        let dayBefore = try #require(calendar.date(from: DateComponents(year: 2008, month: 10, day: 25)))
+        #expect(BirthdayRules.isOldEnough(eighteenth, now: now, calendar: calendar))
         #expect(!BirthdayRules.isOldEnough(dayBefore, now: now, calendar: calendar))
     }
 

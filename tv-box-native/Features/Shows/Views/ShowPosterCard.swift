@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
@@ -8,6 +7,8 @@ import TVBoxSearch
 struct ShowPosterCard: View {
     let show: TmdbShowSummary
     var provider: ResolvedProvider?
+    /// Lines the title always takes, on a shelf; nil lets it wrap freely in a grid.
+    var titleLines: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -20,8 +21,10 @@ struct ShowPosterCard: View {
                     }
                 }
                 .motionSensitiveAnimation(.snappy, value: provider?.name)
+                .posterBottomGuide()
             Text(show.name)
                 .font(.footnote.weight(.semibold))
+                .lineLimit(titleLines ?? .max, reservesSpace: titleLines != nil)
             if let year {
                 Text(verbatim: year)
                     .font(.caption)
@@ -37,10 +40,7 @@ struct ShowPosterCard: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     ScrollView {
         PosterGrid {
             ForEach(model.trending) { ShowPosterCard(show: $0) }

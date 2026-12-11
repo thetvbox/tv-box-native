@@ -10,6 +10,7 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public var availabilityError: (any Error)?
     public var availabilityGate: AsyncGate?
     public var createAccountError: (any Error)?
+    public var login: SignedInLogin?
     public var linkError: (any Error)?
     public var registrationChallenge = PasskeyRegistrationChallenge(
         challenge: Data("register".utf8),
@@ -22,8 +23,7 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
 
     public private(set) var completedPasskeyChallengeIDs: [String] = []
     public private(set) var checkedUsernames: [String] = []
-    public private(set) var createdUsernames: [String] = []
-    public private(set) var redeemedInviteCodes: [String] = []
+    public private(set) var createdAccounts: [NewAccount] = []
     public private(set) var sentLinkCodes: [String] = []
     public private(set) var linkedAccounts: [String] = []
     public private(set) var appleSignIns: [String] = []
@@ -66,10 +66,13 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
         return usernameIsAvailable
     }
 
-    public func createAccount(username: String, inviteCode: String) async throws {
+    public func signedInLogin() async -> SignedInLogin? {
+        login
+    }
+
+    public func createAccount(_ account: NewAccount) async throws {
         if let createAccountError { throw createAccountError }
-        redeemedInviteCodes.append(inviteCode)
-        createdUsernames.append(username)
+        createdAccounts.append(account)
     }
 
     public func sendLinkCode(email: String) async throws {

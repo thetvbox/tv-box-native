@@ -10,8 +10,8 @@ struct EpisodeRow: View {
     let watch: EpisodeWatched?
     let hasAired: Bool
     let airDate: String?
-    var isNextUp = false
-    var hidesSpoilers = false
+    let isNextUp: Bool
+    let hidesSpoilers: Bool
     let stills: Namespace.ID
     let onToggle: () -> Void
     let onOpen: () -> Void
@@ -115,6 +115,7 @@ struct EpisodeRow: View {
                 hasAired: model.hasAired(episode),
                 airDate: model.airDate(of: episode),
                 isNextUp: episode.key == model.nextUp?.key,
+                hidesSpoilers: false,
                 stills: stills
             ) {} onOpen: {}
         }

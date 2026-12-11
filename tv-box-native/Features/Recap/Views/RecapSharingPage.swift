@@ -11,7 +11,7 @@ struct RecapSharingPage: View {
     var body: some View {
         VStack(spacing: Metrics.spacingLarge) {
             Text("That Was Your \(year, format: .number.grouping(.never))")
-                .font(.largeTitle.weight(.heavy))
+                .font(.largeTitle.weight(.bold))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .recapReveal(played)
@@ -28,17 +28,19 @@ struct RecapSharingPage: View {
                 RecapShareLink(card: card, year: year) {
                     Label("Share Your Year", systemImage: RecapViewConstants.Symbol.share)
                         .font(.headline)
-                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                // A solid fill rather than glass: the accessibility audit judges glass by the system's appearance, not this page's dark.
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(Palette.prominentFill)
                 .controlSize(.extraLarge)
                 .accessibilityIdentifier(AccessibilityID.Recap.shareYear)
             }
             Button(action: startOver) {
                 Label("Start Over", systemImage: RecapViewConstants.Symbol.startOver)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(RecapViewConstants.secondaryInk)
                     .frame(minHeight: Metrics.minimumTapTarget)
                     .contentShape(.rect)
             }

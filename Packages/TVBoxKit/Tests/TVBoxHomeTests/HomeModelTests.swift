@@ -129,7 +129,7 @@ struct HomeModelTests {
 
         await model.hide(showID: HomeHarness.bear)
         #expect(!model.cards.contains { $0.id == HomeHarness.bear })
-        #expect(model.undo.current?.message == "Removed from Up Next")
+        #expect(model.undo.current?.message == "Removed from Continue Watching")
 
         await model.undo.perform()
         #expect(model.cards.contains { $0.id == HomeHarness.bear })

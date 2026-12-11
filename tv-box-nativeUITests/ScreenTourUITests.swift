@@ -1,21 +1,25 @@
 import XCTest
 
+/// The tour's settings from verify.sh, the names its attachments go by, and what it types and drags.
+private enum Tour {
+    static let appearance = "TVBOX_TOUR_APPEARANCE"
+    static let textSize = "TVBOX_TOUR_TEXT"
+    static let dark = "dark"
+    static let largest = "largest"
+    static let screenPrefix = "screen-"
+    static let treePrefix = "tree-"
+    static let auditPrefix = "audit-"
+    static let searchQuery = "s"
+    static let email = "ada@example.com"
+    static let birthdayYear = "1990"
+    static let yearWheel = 2
+    static let dragStart = CGVector(dx: 0.5, dy: 0.85)
+    static let dragEnd = CGVector(dx: 0.5, dy: 0.15)
+    static let dragPressSeconds: TimeInterval = 0.1
+}
+
 /// Walks every screen, keeping a screenshot, VoiceOver's accessibility tree, and audit findings of each, for `verify.sh screens`.
 final class ScreenTourUITests: XCTestCase {
-    private enum Tour {
-        static let appearance = "TVBOX_TOUR_APPEARANCE"
-        static let textSize = "TVBOX_TOUR_TEXT"
-        static let dark = "dark"
-        static let largest = "largest"
-        static let screenPrefix = "screen-"
-        static let treePrefix = "tree-"
-        static let auditPrefix = "audit-"
-        static let searchQuery = "s"
-        static let email = "ada@example.com"
-        static let birthdayYear = "1990"
-        static let yearWheel = 2
-    }
-
     private var settings: [String: String] { ProcessInfo.processInfo.environment }
 
     override func setUp() async throws {
@@ -37,7 +41,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "03-code")
 
         let policy = launch(UILaunch.Scenario.signedOut)
-        policy.buttons[AccessibilityID.SignIn.privacyPolicy].tapWhenReady()
+        policy.links[LegalLink.privacy].tapWhenReady()
         XCTAssertTrue(policy.navigationBars["Privacy Policy"].appears())
         capture(policy, "04-privacy-policy")
     }
@@ -45,13 +49,12 @@ final class ScreenTourUITests: XCTestCase {
     @MainActor
     func testSettingUpTheAccount() {
         let app = launch(UILaunch.Scenario.needsAccount)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.choiceTitle].appears())
-        capture(app, "05-account-choice")
-        app.buttons[AccessibilityID.AccountSetup.create].tapWhenReady()
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears())
-        capture(app, "06-create-account")
-        back(app)
-        app.buttons[AccessibilityID.AccountSetup.link].tapWhenReady()
+        capture(app, "05-create-account")
+        app.fillInNewAccount(username: "ada")
+        capture(app, "06-create-account-filled")
+        app.scroll(to: app.buttons[AccessibilityID.AccountSetup.link])
+        app.buttons[AccessibilityID.AccountSetup.link].tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears())
         capture(app, "07-link-account")
 
@@ -79,7 +82,7 @@ final class ScreenTourUITests: XCTestCase {
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureContinueWatching(app)
-        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.comingUp])
+        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.airingSoon])
         capture(app, "13-home-coming-up")
         let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
         app.scroll(to: seeAll)
@@ -139,7 +142,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "23-catch-up")
         app.buttons["Close"].tap()
 
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming])
+        // Above the group's score, so a short screen scrolls back up to it.
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
         app.buttons[AccessibilityID.ShowDetail.streaming].tap()
         XCTAssertTrue(app.searchFields.firstMatch.appears())
         capture(app, "24-provider-picker")
@@ -163,8 +167,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "26b-search-trending")
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
-        apple.tap()
-        XCTAssertTrue(app.element(containing: "Ranked by Apple TV").appears())
+        apple.tapWhenReady()
+        XCTAssertTrue(apple.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         capture(app, "26c-search-apple-tv")
         app.searchField().tapAndType(Tour.searchQuery)
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears())
@@ -203,7 +207,8 @@ final class ScreenTourUITests: XCTestCase {
         app.showSection("Diary")
         capture(app, "34-profile-diary")
         back(app)
-        app.showSection("Finished")
+        // Above the diary, so a short screen scrolls back up to it.
+        app.showSection("Finished", up: false)
         capture(app, "35-profile-history")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
         XCTAssertTrue(app.buttons["Done"].appears())
@@ -211,7 +216,7 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons["Done"].tap()
         back(app)
         app.openProfileList("Weekend Binges")
-        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.more].appears())
+        XCTAssertTrue(app.buttons[AccessibilityID.ListDetail.share].appears())
         capture(app, "37-list")
     }
 
@@ -253,7 +258,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "45-settings-about")
         credits.tap()
         capture(app, "46-credits")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back(app)
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
         app.scroll(to: report, up: false)
         report.tap()
@@ -271,13 +276,13 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "48-recap-opening")
         let sharing = app.recapPage("sharing")
         for page in 49..<(49 + UITimeout.swipes) where !sharing.exists {
-            app.swipeUp()
+            turnPage(app)
             capture(app, "\(page)-recap")
         }
     }
 }
 
-private extension ScreenTourUITests {
+extension ScreenTourUITests {
     /// The appearance and text size this run of the tour is for.
     var style: [String] {
         (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])
@@ -328,9 +333,18 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.navigationBars["Watching Now"].appears())
     }
 
+    /// Turns a full-screen page with a long drag, which works on an iPad's taller screen too, where a quick swipe falls short.
+    @MainActor
+    func turnPage(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: Tour.dragStart)
+            .press(forDuration: Tour.dragPressSeconds, thenDragTo: window.coordinate(withNormalizedOffset: Tour.dragEnd))
+    }
+
     @MainActor
     func back(_ app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Found by name, since iPhone Duo moves Back into a toolbar down the side, out of the navigation bar.
+        app.buttons["BackButton"].firstMatch.tap()
     }
 
     /// Home, then a tile opening its show on the next episode.
@@ -341,7 +355,7 @@ extension ScreenTourUITests {
         let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
         XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
         capture(app, "12b-show-on-next-episode")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.markNextUp], up: false, limit: UITimeout.longPageSwipes)
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], up: false, limit: UITimeout.longPageSwipes)
         capture(app, "12c-show-next-episode-card")
         back(app)
     }

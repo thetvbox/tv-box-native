@@ -34,10 +34,7 @@ struct SearchPosterMenu: View {
 }
 
 #Preview {
-    @Previewable @State var model = SearchModel(
-        services: PreviewSamples.search,
-        recents: RecentSearches(userID: PreviewSamples.user.id)
-    )
+    @Previewable @State var model = PreviewSamples.searchModel
     let environment = PreviewSamples.environment()
     VStack {
         if let show = model.trending.first {
