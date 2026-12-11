@@ -21,8 +21,9 @@ enum RecapViewConstants {
     static let wallOpacity = 0.85
     static let wallFade = 0.75
     /// The words on a page: white, and a softer white for the lines under the headline figures.
-    static let secondaryInkOpacity = 0.82
-    static let secondaryInk = Color.white.opacity(secondaryInkOpacity)
+    static let secondaryInkWhite = 0.82
+    /// Opaque, so the accessibility audit reads its contrast as people see it rather than blending it over white.
+    static let secondaryInk = Color(white: secondaryInkWhite)
     /// Every month's bar but the busiest one.
     static let mutedBarOpacity = 0.2
     static let mutedBar = Color.white.opacity(mutedBarOpacity)
