@@ -4,28 +4,19 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// One thing someone did as one clean line like Messages: face, sentence and when, stars or episodes, and the show's poster.
+/// One thing someone did, like a post in a feed: the show's poster, who and when, what they did, the show, and its stars.
 struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel
     let library: UserLibrary
 
     var body: some View {
-        HStack(alignment: .center, spacing: Metrics.spacingSmall) {
+        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
             NavigationLink(value: destination) {
-                HStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                    ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.rowMonogramSize)
-                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                        Text("\(sentence) \(Text("· \(when)").foregroundStyle(Palette.secondaryText))")
-                            .font(.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
-                        details
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if case .show(let event) = item {
-                        PosterImage(path: event.showPosterPath, size: .w185, compact: true)
-                            .frame(width: ActivityViewConstants.rowPosterWidth)
-                            .zoomSource(zoomID)
+                Group {
+                    switch item {
+                    case .show(let event): showContent(event)
+                    case .follow(let event): followContent(event)
                     }
                 }
                 .contentShape(.rect)
@@ -35,7 +26,7 @@ struct ActivityRow: View {
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
             .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
-            followButton
+            trailingAction
         }
         .padding(.vertical, Metrics.spacingXSmall)
         .contextMenu {
@@ -65,18 +56,72 @@ struct ActivityRow: View {
         }
     }
 
-    /// The stars someone gave and how many episodes a finish took, with a dot in the app's blue while it's new.
-    @ViewBuilder private var details: some View {
-        HStack(spacing: Metrics.spacingXSmall) {
-            if case .show(let event) = item {
+    /// The poster, then who did it and when, what they did, the show's name, and the stars or episodes it took.
+    private func showContent(_ event: GroupActivityEvent) -> some View {
+        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+            PosterImage(path: event.showPosterPath, size: .w185, compact: true)
+                .frame(width: ActivityViewConstants.cardPosterWidth)
+                .zoomSource(zoomID)
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                byline
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                    Text(verb(event))
+                        .textRole(.eyebrow)
+                        .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
+                    Text("· \(when)")
+                        .lineLimit(1)
+                }
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+                .padding(.top, Metrics.spacingTiny)
+                Text(event.showName)
+                    .textRole(.cardTitle)
+                    .lineLimit(ActivityViewConstants.showNameLines)
                 if let rating = event.rating {
                     StarRow(rating: rating)
                 }
                 if let episodes = event.episodeCount {
                     Text("^[\(episodes) episode](inflect: true)")
                         .textRole(.meta)
+                        .foregroundStyle(Palette.secondaryText)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Both people's faces overlapping, then the sentence and when.
+    private func followContent(_ event: FollowActivityEvent) -> some View {
+        HStack(spacing: Metrics.spacingSmall) {
+            ZStack(alignment: .bottomTrailing) {
+                ActorMonogram(id: event.followerID, model: model, size: ActivityViewConstants.rowMonogramSize)
+                ActorMonogram(id: event.followedID, model: model, size: ActivityViewConstants.followedMonogramSize)
+                    .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
+                    .offset(x: ActivityViewConstants.followedOffset, y: ActivityViewConstants.followedOffset)
+            }
+            .padding(.trailing, ActivityViewConstants.followedOffset)
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                sentence
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: Metrics.spacingXSmall) {
+                    when
+                    newDot
+                }
+                .textRole(.meta)
+                .foregroundStyle(Palette.secondaryText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The person's face and name, and a dot while it's new.
+    private var byline: some View {
+        HStack(spacing: Metrics.spacingXSmall) {
+            ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.bylineMonogramSize)
+            Text(model.displayName(of: item.actorID, fallback: actorUsername))
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
             newDot
         }
     }
@@ -90,15 +135,22 @@ struct ActivityRow: View {
         }
     }
 
-    /// Following someone the feed just introduced, or following back; nothing when you already do.
-    @ViewBuilder private var followButton: some View {
-        if case .follow(let event) = item, let suggested {
-            Button(model.isMe(event.followedID) ? "Follow Back" : "Follow") {
-                Task { await model.follow(suggested) }
+    /// Saving a friend's show for later, or following someone the feed just introduced; nothing when there's nothing to do.
+    @ViewBuilder private var trailingAction: some View {
+        switch item {
+        case .show(let event) where !isTracked(event.showID):
+            WatchlistChip(event: event, library: library)
+        case .follow(let event):
+            if let suggested {
+                Button(model.isMe(event.followedID) ? "Follow Back" : "Follow") {
+                    Task { await model.follow(suggested) }
+                }
+                .buttonStyle(.chip)
+                .accessibilityLabel(Text("Follow @\(suggested.username)"))
+                .accessibilityIdentifier(AccessibilityID.Activity.followSuggested(item.id))
             }
-            .buttonStyle(.chip)
-            .accessibilityLabel(Text("Follow @\(suggested.username)"))
-            .accessibilityIdentifier(AccessibilityID.Activity.followSuggested(item.id))
+        default:
+            EmptyView()
         }
     }
 
@@ -113,6 +165,12 @@ struct ActivityRow: View {
     /// True once the member has rated or started the show, when saving it for later would mean nothing.
     private func isTracked(_ showID: Int) -> Bool {
         library.ratings.contains(showID: showID) || library.started.contains(showID: showID)
+    }
+
+    /// "Finished", "Rated", or "Rated Season 2".
+    private func verb(_ event: GroupActivityEvent) -> LocalizedStringKey {
+        if let season = event.seasonNumber { return "Rated Season \(season)" }
+        return event.finished ? "Finished" : "Rated"
     }
 
     /// "Ada finished The Bear", with the names in bold; VoiceOver reads it for every kind of row.
@@ -178,7 +236,41 @@ struct StarRow: View {
     }
 }
 
-/// Saves a friend's show to the watchlist or takes it off, for a row's long press and its swipe.
+/// Saves a friend's show to the watchlist or takes it off again.
+private enum WatchlistSaving {
+    static func toggle(_ event: GroupActivityEvent, in library: UserLibrary) async {
+        if library.watchlist.contains(showID: event.showID) {
+            let message = String(localized: "Removed \(event.showName) from Watchlist")
+            await library.watchlist.remove(showID: event.showID, undoMessage: message)
+        } else {
+            let show = ShowRef(id: event.showID, name: event.showName, posterPath: event.showPosterPath)
+            await library.watchlist.save(WatchlistItem.draft(userID: library.userID, show: show, at: .now))
+        }
+    }
+}
+
+/// A bookmark chip, the same size as Follow, that saves a friend's show to the watchlist or takes it off.
+private struct WatchlistChip: View {
+    let event: GroupActivityEvent
+    let library: UserLibrary
+
+    var body: some View {
+        let saved = library.watchlist.contains(showID: event.showID)
+        Button {
+            Task { await WatchlistSaving.toggle(event, in: library) }
+        } label: {
+            Label(saved ? "Saved" : "Save", systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save)
+                .labelStyle(.iconOnly)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(ChipButtonStyle(isSelected: saved))
+        .sensoryFeedback(.success, trigger: saved) { _, now in now }
+        .accessibilityLabel(saved ? Text("Remove \(event.showName) from Watchlist") : Text("Add \(event.showName) to Watchlist"))
+        .accessibilityIdentifier(AccessibilityID.Activity.save(event.showID))
+    }
+}
+
+/// The same choice in a row's long press and its swipe.
 private struct WatchlistMenuButton: View {
     let event: GroupActivityEvent
     let library: UserLibrary
@@ -186,22 +278,13 @@ private struct WatchlistMenuButton: View {
     var body: some View {
         let saved = library.watchlist.contains(showID: event.showID)
         Button {
-            Task {
-                if saved {
-                    let message = String(localized: "Removed \(event.showName) from Watchlist")
-                    await library.watchlist.remove(showID: event.showID, undoMessage: message)
-                } else {
-                    let show = ShowRef(id: event.showID, name: event.showName, posterPath: event.showPosterPath)
-                    await library.watchlist.save(WatchlistItem.draft(userID: library.userID, show: show, at: .now))
-                }
-            }
+            Task { await WatchlistSaving.toggle(event, in: library) }
         } label: {
             Label(
                 saved ? "Remove from Watchlist" : "Add to Watchlist",
                 systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save
             )
         }
-        .accessibilityIdentifier(AccessibilityID.Activity.save(event.showID))
     }
 }
 

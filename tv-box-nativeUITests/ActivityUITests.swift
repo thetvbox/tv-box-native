@@ -167,7 +167,7 @@ final class ActivityUITests: XCTestCase {
         follow.tap()
         XCTAssertTrue(follow.disappears(timeout: UITimeout.element), "Once followed, the row stops offering it")
 
-        // Saving lives in a row's long press, so the feed stays quiet.
+        // A row's long press offers saving too.
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
         app.scroll(to: row)
         let add = app.buttons["Add to Watchlist"]
@@ -181,5 +181,12 @@ final class ActivityUITests: XCTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
         then.tap()
+
+        // The bookmark chip beside the row does the same in one tap.
+        let chip = app.buttons[AccessibilityID.Activity.save(ShowID.slowHorses)]
+        app.scroll(to: chip)
+        let before = chip.label
+        chip.tap()
+        XCTAssertTrue(UIWait.until(UITimeout.element) { chip.label != before }, "The chip flips between Add and Remove")
     }
 }

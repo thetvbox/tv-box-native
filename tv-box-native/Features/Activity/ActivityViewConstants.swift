@@ -6,6 +6,11 @@ enum ActivityViewConstants {
     static let scopeWidth: CGFloat = 260
     static let rowMonogramSize: CGFloat = 36
     static let rowPosterWidth: CGFloat = 44
+    static let cardPosterWidth: CGFloat = 64
+    static let bylineMonogramSize: CGFloat = 22
+    static let followedMonogramSize: CGFloat = 22
+    static let followedOffset: CGFloat = 8
+    static let showNameLines = 2
     /// The faces in the row of people the feed narrows to, the ring around the picked one, and the room each takes.
     static let faceSize: CGFloat = 52
     static let faceRing: CGFloat = 2.5

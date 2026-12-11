@@ -122,7 +122,6 @@ struct ActivityView: View {
                 }
             }
         }
-        .listStyle(.plain)
         .refreshable {
             await model.refresh()
             model.markSeen()
