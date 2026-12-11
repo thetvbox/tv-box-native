@@ -11,7 +11,7 @@ The TV Box app for iPhone and iPad, built in SwiftUI for iOS 27. It shares its S
 **1. Get the code and tools**
 
 ```sh
-git clone https://github.com/<you>/tv-box-native.git
+git clone https://github.com/thetvbox/tv-box-native.git   # or your fork if you're not on the team
 cd tv-box-native
 cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift
 ./scripts/verify.sh setup

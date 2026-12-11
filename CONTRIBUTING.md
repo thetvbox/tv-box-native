@@ -10,11 +10,11 @@ Thanks for helping build TV Box. A few rules keep `main` always shippable.
 
 ## How changes reach main
 
-1. Fork the repository on GitHub and clone your fork.
-2. Create a branch from `main`, named for the change, such as `fix/notification-tap` or `feature/season-ratings`.
+1. **Team Watermelon members** (the Contributors team) clone this repository and push branches to it directly. **Everyone else** forks it on GitHub and pushes branches to their fork.
+2. Name the branch for the change, such as `fix/notification-tap` or `feature/season-ratings`, and branch from `main`.
 3. Commit in small, focused commits with clear, imperative messages.
-4. Push the branch to your fork and open a pull request into `thetvbox/tv-box-native:main`, filling in the template.
-5. The owner approves CI for your pull request, reviews it, and merges it once CI is green and every conversation is resolved. A new push after approval needs a fresh review.
+4. Open a pull request into `thetvbox/tv-box-native:main` and fill in the template.
+5. CI runs on every pull request (for anyone outside the team, once the owner approves it). The owner reviews and merges once CI is green and every conversation is resolved. A new push after approval needs a fresh review.
 
 Nobody but the owner can push to `main`, merge into it, force-push it, or delete it. Pull requests are merged by squash or rebase, so `main` stays a straight line.
 
