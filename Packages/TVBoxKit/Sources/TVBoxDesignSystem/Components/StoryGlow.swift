@@ -11,6 +11,5 @@ public struct StoryGlow: View {
 
 #Preview {
     StoryGlow()
-        .frame(height: 160)
         .padding()
 }
