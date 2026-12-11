@@ -176,9 +176,9 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
         let (first, then) = add.exists ? (add, remove) : (remove, add)
         first.tap()
-        // A press while the menu is still closing can land as a tap and open the show.
+        // The Undo banner now covers the row's lower half, so the second press goes near its top.
         row.waitForStillness()
-        row.press(forDuration: UITimeout.longPress)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
         then.tap()
     }
