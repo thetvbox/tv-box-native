@@ -30,7 +30,10 @@ struct RecapSharingPage: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                // A solid fill rather than glass: the accessibility audit judges glass by the system's appearance, not this page's dark.
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(Palette.prominentFill)
                 .controlSize(.extraLarge)
                 .accessibilityIdentifier(AccessibilityID.Recap.shareYear)
             }
