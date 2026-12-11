@@ -39,7 +39,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         logger.error("APNs registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
-    nonisolated func userNotificationCenter(
+    // Main-actor, not nonisolated: iOS takes these answers only on the main thread, and one from elsewhere closed the app.
+    func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
@@ -47,7 +48,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return [.banner, .list, .sound, .badge]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let payload = NotificationPayload(userInfo: response.notification.request.content.userInfo)
         switch response.actionIdentifier {
         case PushCategory.Action.followBack: await followBack(payload.actor)
