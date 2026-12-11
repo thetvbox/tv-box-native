@@ -18,6 +18,8 @@ public final class HomeModel {
     var providers: [Int: ResolvedProvider] = [:]
     var resolvedProviders: Set<Int> = []
     var failedShows: Set<Int> = []
+    /// True once Home has read everything its cards need at least once.
+    public internal(set) var hasEnriched = false
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: HomeServices
@@ -56,6 +58,11 @@ public final class HomeModel {
         ))
         nowWatchingCache = (revisions, shows)
         return shows
+    }
+
+    /// True until the first full read places every show, since a show not yet placed would sit in Continue Watching and then move.
+    public var isSettling: Bool {
+        !hasEnriched && cards.contains { $0.status == nil && !$0.failedToLoad }
     }
 
     /// Every show in progress as a card, most recently watched first.

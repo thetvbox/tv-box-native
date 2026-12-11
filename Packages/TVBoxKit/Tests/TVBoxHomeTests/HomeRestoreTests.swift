@@ -21,6 +21,18 @@ struct HomeRestoreTests {
         #expect(model.cards.map(\.id).contains(HomeHarness.shogun))
     }
 
+    @Test func keptShowsWaitToBePlacedTogetherUntilTheFirstFullRead() async {
+        var kept = LibrarySnapshot()
+        kept.started = [DataFixtures.started(show: HomeHarness.shogun, name: "Shōgun", at: "2026-03-01T00:00:00Z")]
+        harness.library.restore(kept)
+        let model = harness.model()
+
+        #expect(model.isSettling, "a kept show has no next episode yet, so it isn't placed")
+        await model.load()
+        #expect(!model.isSettling)
+        #expect(model.hasEnriched)
+    }
+
     @Test func aHomeWithNothingKeptWaitsForItsFirstRead() async {
         harness.started.failure = TestError()
         let model = harness.model()

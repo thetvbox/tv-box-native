@@ -74,6 +74,9 @@ struct HomeView: View {
             }
             if sections.cards.isEmpty {
                 empty
+            } else if model.isSettling {
+                // Shows kept from last launch wait here until each one's place is known, instead of landing and then moving.
+                HomePlaceholder()
             } else {
                 WatchingSections(sections: sections, zoom: zoom, actions: actions)
             }
