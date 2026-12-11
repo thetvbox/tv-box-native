@@ -171,6 +171,9 @@ schemes:
         tv-box-native: all
     run:
       config: Debug
+      # Tick in Edit Scheme > Arguments to run on the built-in sample data, with no keys or network.
+      commandLineArguments:
+        "-uitest -uitest-scenario ready": false
     test:
       config: Debug
       gatherCoverageData: true
