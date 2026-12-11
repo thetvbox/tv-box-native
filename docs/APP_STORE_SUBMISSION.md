@@ -8,7 +8,7 @@ TV Box is iPhone and iPad only. Leave the **macOS App** and **tvOS App** entries
 
 - **Build:** the one uploaded **Dec 6 at 7:46 PM**. In TestFlight, check it shows as ready, not processing. Earlier builds have the old sign-up screens, so don't submit those.
 - **Try it once on your iPhone:** install that build from TestFlight, sign out, and create a new account with an email that has never used TV Box. It should show one Create Your Account screen with a username, your name, and your birthday, and no invite code. That's exactly what Apple's reviewer will do.
-- **Screenshots:** unzip `TV Box App Store Screenshots v2.zip` (not the older zip: its iPhone shots are a size this page no longer takes).
+- **Screenshots:** unzip `TV Box App Store Screenshots v3.zip` (the redesigned app, with a made-up member, Jordan Lee; the older zips show the old design).
 - **Your phone number**, for App Review's contact details.
 
 ## 1. iOS App › 1.0 Prepare for Submission
