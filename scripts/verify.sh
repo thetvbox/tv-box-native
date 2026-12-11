@@ -10,6 +10,8 @@ IOS18_RUNTIME_VERSIONS="${IOS18_RUNTIME_VERSIONS:-18.7 18.6 18.5 18.4 18.3 18.2 
 IOS18_SIMULATOR="${IOS18_SIMULATOR:-iPhone 16 Pro Max iOS 18}"
 # Where each simulator keeps its share's coverage profile: share-1, share-2 for iOS 27 and share18-1 for iOS 18.
 UI_SHARES="${UI_SHARES:-share}"
+# Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
+IOS26_FRAMEWORKS="DeclaredAgeRange FoundationModels"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
 TOUR_TEST_ALLOWANCE=600
 # The longest one UI test may run before it fails and runs again; CI's slower runners set more.
@@ -47,6 +49,25 @@ coverage() {
 build() {
     xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
         -derivedDataPath "$BUILD_DIR/derived" -enableCodeCoverage YES -quiet COMPILER_INDEX_STORE_ENABLE=YES
+    weaklinks
+}
+
+# Fails when a framework newer than iOS 18 is linked as required, which would stop the app opening on iOS 18 at all.
+weaklinks() {
+    local app="$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app" binary framework kind status=0
+    for binary in "$app/$SCHEME" "$app/$SCHEME.debug.dylib"; do
+        [[ -f "$binary" ]] || continue
+        for framework in $IOS26_FRAMEWORKS; do
+            kind="$(otool -l "$binary" | awk -v name="/$framework.framework/" '$1 == "cmd" { cmd = $2 } $1 == "name" && index($2, name) { print cmd }')"
+            if [[ "$kind" == "LC_LOAD_WEAK_DYLIB" ]]; then
+                echo "$framework is optional in $(basename "$binary")"
+            elif [[ -n "$kind" ]]; then
+                echo "$framework is linked as required in $(basename "$binary"); add -weak_framework $framework to OTHER_LDFLAGS" >&2
+                status=1
+            fi
+        done
+    done
+    return "$status"
 }
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
@@ -433,7 +454,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | weaklinks | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
