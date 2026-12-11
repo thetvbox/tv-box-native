@@ -19,7 +19,8 @@ extension HomeModel {
         guard !Task.isCancelled else { return }
         failedShows.formUnion(unloaded.filter { library.watched.phase(forShow: $0) == .failed })
         await loadSeasons(neededSeasons.filter { rereadingSeasons || seasons[$0] == nil })
-        hasEnriched = true
+        // A read before any show has arrived places nothing, so it doesn't count.
+        if !ids.isEmpty { hasEnriched = true }
     }
 
     private func loadShows(_ ids: [Int]) async {

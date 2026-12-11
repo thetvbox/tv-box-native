@@ -33,6 +33,14 @@ struct HomeRestoreTests {
         #expect(model.hasEnriched)
     }
 
+    @Test func aReadBeforeAnyShowArrivesDoesntCountAsPlacingThem() async {
+        let model = harness.model()
+
+        await model.enrich()
+
+        #expect(!model.hasEnriched)
+    }
+
     @Test func aHomeWithNothingKeptWaitsForItsFirstRead() async {
         harness.started.failure = TestError()
         let model = harness.model()
