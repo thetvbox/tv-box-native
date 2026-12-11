@@ -60,8 +60,8 @@ jobs:
   ui:
     needs: verify
     runs-on: xcode-27
-    # Hosted runners spend about 8 minutes readying simulators before the first test, so a shard needs well over 15.
-    timeout-minutes: 40
+    # Hosted runners take about 8 minutes to ready simulators and run each UI test several times slower than a desktop Mac.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
