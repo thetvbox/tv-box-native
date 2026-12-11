@@ -45,11 +45,12 @@ struct RecapPager: View {
         return .glow(shows[(index - 1) % shows.count].posterPath)
     }
 
-    /// The year's most watched shows, then the rest it finished, each once.
+    /// The year's most watched shows, then the rest it finished, each once, repeated to fill the wall when the year was short.
     private var wallPosters: [String?] {
         var seen = Set<String>()
         let paths = recap.topShows.map(\.posterPath) + recap.finished.map(\.showPosterPath)
-        return paths.compactMap { $0 }.filter { seen.insert($0).inserted }.map { Optional($0) }
+        let unique = paths.compactMap { $0 }.filter { seen.insert($0).inserted }
+        return (0..<RecapViewConstants.wallPosters).map { unique.isEmpty ? nil : unique[$0 % unique.count] }
     }
 
     private func startOver() {

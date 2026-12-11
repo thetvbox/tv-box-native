@@ -32,14 +32,13 @@ struct RecapBackdrop: View {
     @ViewBuilder private var artwork: some View {
         switch style {
         case .glow(let path):
-            if let path {
-                RemoteImage(url: TmdbImage.poster(path, size: .w185))
-                    .blur(radius: RecapViewConstants.glowBlur)
-                    .opacity(RecapViewConstants.glowOpacity)
-                    .saturation(RecapViewConstants.glowSaturation)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .clipped()
-            }
+            // With no poster there is nothing to load and the page stays plain near-black.
+            RemoteImage(url: TmdbImage.poster(path, size: .w185)) { Color.clear }
+                .blur(radius: RecapViewConstants.glowBlur)
+                .opacity(RecapViewConstants.glowOpacity)
+                .saturation(RecapViewConstants.glowSaturation)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .clipped()
         case .wall(let paths):
             wall(paths)
         }
