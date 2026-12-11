@@ -55,8 +55,6 @@ enum HomeViewConstants {
     static let shelfPosterWidth: CGFloat = 116
     static let listTileWidth: CGFloat = 150
     static let placeholderTileCount = 4
-    /// A profile shows this many lists before its title opens the rest.
-    static let listsPreviewCount = 4
     static let previewWidth: CGFloat = 320
     static let previewOverviewLines = 4
     static let nameLineLimit = 2

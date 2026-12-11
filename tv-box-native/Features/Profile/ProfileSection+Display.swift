@@ -34,4 +34,15 @@ extension ProfileSection {
         case .lists: ProfileViewConstants.Symbol.lists
         }
     }
+
+    /// The colour behind the section's symbol, so each row is known at a glance as in Settings.
+    var tint: Color {
+        switch self {
+        case .diary: .orange
+        case .history: .green
+        case .watchlist: .blue
+        case .dropped: .red
+        case .lists: .indigo
+        }
+    }
 }

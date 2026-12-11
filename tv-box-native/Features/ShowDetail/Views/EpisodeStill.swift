@@ -29,13 +29,13 @@ struct EpisodeStill: View {
             .accessibilityHidden(true)
     }
 
-    /// The show's backdrop, faded, under the episode's number in large numerals.
+    /// The show's backdrop, faded, under the episode's number in large rounded numerals.
     private var placeholder: some View {
         ZStack {
             RemoteImage(url: TmdbImage.backdrop(backdropPath, size: size))
                 .opacity(ShowDetailViewConstants.placeholderBackdropOpacity)
             Text(episode.episodeNumber, format: .number)
-                .font(.system(.largeTitle, weight: .bold))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(Palette.secondaryText)
                 .minimumScaleFactor(ShowDetailViewConstants.actionMinimumScale)
         }

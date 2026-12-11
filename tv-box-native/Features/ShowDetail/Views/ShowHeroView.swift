@@ -66,7 +66,6 @@ struct ShowHeroView: View {
                 if let facts {
                     Text(verbatim: facts)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
