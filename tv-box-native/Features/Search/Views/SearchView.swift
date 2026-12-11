@@ -11,6 +11,8 @@ struct SearchView: View {
     let routes: AppRoutes
     @State private var model: SearchModel
     @State private var attempt = 0
+    /// Where the page is scrolled, put back at the top whenever it turns into another page.
+    @State private var scroll = ScrollPosition(edge: .top)
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -44,8 +46,9 @@ struct SearchView: View {
                 content
                     .padding(.bottom, Metrics.spacingLarge)
             }
-            // Each page is its own scroll view, so a new one opens at its top under the large title, as a pushed page would.
-            .id(page)
+            .scrollPosition($scroll)
+            // A new page opens at its top instead of where the last one was scrolled to; one scroll view keeps the filter sheet open.
+            .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
