@@ -12,22 +12,14 @@ struct RecapBackdrop: View {
     }
 
     let style: Style
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ZStack(alignment: .top) {
             RecapViewConstants.ink
-            switch style {
-            case .glow(let path):
-                if let path {
-                    RemoteImage(url: TmdbImage.poster(path, size: .w185))
-                        .blur(radius: RecapViewConstants.glowBlur)
-                        .opacity(RecapViewConstants.glowOpacity)
-                        .saturation(RecapViewConstants.glowSaturation)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .clipped()
-                }
-            case .wall(let paths):
-                wall(paths)
+            // At the largest text sizes the words fill the page, so the artwork steps back rather than sit behind them.
+            if !typeSize.isAccessibilitySize {
+                artwork
             }
             RecapViewConstants.ink.opacity(RecapViewConstants.veilOpacity)
             LinearGradient(colors: [.clear, RecapViewConstants.ink], startPoint: .top, endPoint: .bottom)
@@ -35,6 +27,22 @@ struct RecapBackdrop: View {
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var artwork: some View {
+        switch style {
+        case .glow(let path):
+            if let path {
+                RemoteImage(url: TmdbImage.poster(path, size: .w185))
+                    .blur(radius: RecapViewConstants.glowBlur)
+                    .opacity(RecapViewConstants.glowOpacity)
+                    .saturation(RecapViewConstants.glowSaturation)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .clipped()
+            }
+        case .wall(let paths):
+            wall(paths)
+        }
     }
 
     private func wall(_ paths: [String?]) -> some View {

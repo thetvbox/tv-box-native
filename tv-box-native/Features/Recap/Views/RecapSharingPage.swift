@@ -28,7 +28,6 @@ struct RecapSharingPage: View {
                 RecapShareLink(card: card, year: year) {
                     Label("Share Your Year", systemImage: RecapViewConstants.Symbol.share)
                         .font(.headline)
-                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)

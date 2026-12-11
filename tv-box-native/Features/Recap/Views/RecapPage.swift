@@ -21,7 +21,6 @@ struct RecapPage<Content: View>: View {
             .padding(.top, insets.top + Metrics.spacingLarge)
             .padding(.bottom, insets.bottom + Metrics.spacingLarge)
             .frame(maxWidth: .infinity, minHeight: height)
-            .foregroundStyle(.white)
             .background { RecapBackdrop(style: backdrop) }
             .onScrollVisibilityChange(threshold: RecapViewConstants.revealThreshold) { visible in
                 if visible { played = true }

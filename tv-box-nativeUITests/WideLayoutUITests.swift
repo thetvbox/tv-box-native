@@ -50,7 +50,12 @@ final class WideLayoutUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.screen].firstMatch.appears(timeout: UITimeout.element))
         let row = app.element(containing: "Grace Hopper followed Linus")
-        app.scroll(toExisting: row)
+        // Dragged by the leading edge, clear of the Watching Now shelf, which takes a swipe from the middle as its own.
+        for _ in 0..<UITimeout.swipes where !row.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.3)))
+        }
+        XCTAssertTrue(row.exists)
         let window = app.windows.firstMatch.frame
         XCTAssertLessThanOrEqual(row.frame.width, WideLayout.readableWidth)
         XCTAssertGreaterThanOrEqual(row.frame.minX, (window.width - WideLayout.readableWidth) / 2)
