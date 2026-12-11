@@ -36,6 +36,21 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheTopTenHoldsItsPlaceWhileTheChartsLoad() {
+        let slowCharts = [UILaunch.slowArgument, "charts(region:)"]
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: slowCharts + [UILaunch.motionArgument])
+        app.openTab("Search")
+
+        XCTAssertTrue(app.staticTexts["Top 10"].appears(timeout: UITimeout.navigation), "the section stands before its charts arrive")
+        let netflix = app.buttons[AccessibilityID.Search.serviceChip("netflix")]
+        XCTAssertFalse(netflix.exists, "the services are still breathing placeholders")
+        XCTAssertTrue(netflix.appears(timeout: UITimeout.element))
+        let top = app.descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
+        let shogun = top.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Shōgun")).firstMatch
+        XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testTypingShowsOnlyTheMatchingShows() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

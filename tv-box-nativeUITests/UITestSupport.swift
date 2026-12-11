@@ -58,6 +58,8 @@ enum UILaunch {
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"
+    /// Keeps backgrounds and placeholders moving, which UI tests otherwise hold still for steady screenshots.
+    static let motionArgument = "-uitest-motion"
     static let goneArgument = "-uitest-gone"
     static let validCode = "123456"
     static let wrongCode = "000000"

@@ -54,7 +54,7 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testTheWelcomeBackgroundDriftsWhenMotionIsOn() {
-        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: ["-uitest-motion"])
+        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: [UILaunch.motionArgument])
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 

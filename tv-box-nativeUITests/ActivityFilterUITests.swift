@@ -51,6 +51,12 @@ final class ActivityFilterUITests: XCTestCase {
         genres.tapWhenReady()
         app.buttons["All Genres"].tapWhenReady()
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+
+        // Friends watch nothing of yours, so your own face leaves the grid empty with a way back.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", UILaunch.sampleName)).firstMatch.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
+        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
     }
 
     @MainActor
