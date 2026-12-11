@@ -396,7 +396,7 @@ On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build
 - [ ] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100% (`legacyui` then `uicoverage`; iOS 27 alone passed all 228 tests at 99.57%, the rest being iOS 18 fallbacks)
 - [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one (`legacyscreens`)
 - [ ] ~~CI builds and runs the package tests against iOS 18 as well~~ The package tests run on the Mac itself, not a simulator, so the iOS 18 checks are the UI tests above
-- [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review) and tries it on their phone
+- [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review; steps in `docs/TESTFLIGHT.md`) and tries it on their phone
 
 **5. Docs**
 - [x] SKILL.md's Rule 0 and README's quick start say iOS 18 is supported, newest features first with standard fallbacks, and how to test on both
