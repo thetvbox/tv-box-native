@@ -370,32 +370,34 @@ What iOS 18 users see differently: no Liquid Glass (bars, buttons, the undo pop-
 
 Written 2026-12-11 while the Mac was away, waiting on its build and tests: the iOS 18 minimum, the Adaptive helpers and every screen on them, the lint rule, the age check, the intents marked iOS 27 only, the widget's check opening the show before iOS 27, the age framework linked as optional, and the docs. The Control Center button and Siri still run their intent before iOS 27 and say to open the app if they can't reach it; test them on iOS 18 and improve from there.
 
+On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, lint, package coverage (99.78%) and dead code pass, and all 228 UI tests pass on iOS 27. What's left needs the iOS 18 simulator.
+
 **1. Groundwork**
-- [ ] Add the iOS 18 simulator to the Mac (Xcode Settings › Components) and a `verify.sh` setup step that checks for it
-- [ ] Lower the deployment target to 18.0 for the app, widgets, notification service, and UI tests in `project.yml`, and `.iOS("18.0")` in `Package.swift`
-- [ ] Build, and take the compiler's list of every API newer than iOS 18 as the full worklist (a search of the code finds about 40 places: glass button styles in 21 files, 5 glass groups, 2 glass backgrounds, close buttons in 14 sheets, the tab bar's minimize, 2 scroll edge effects, a background extension, a link indicator, the age check, and the in-app intents)
+- [ ] Add the iOS 18 simulator to the Mac (Xcode Settings › Components; Xcode 27's command line offers none, so the owner adds it) and a `verify.sh` setup step that checks for it (`legacyruntime` makes the iOS 18 test iPhone once it's there)
+- [x] Lower the deployment target to 18.0 for the app, widgets, notification service, and UI tests in `project.yml`, and `.iOS("18.0")` in `Package.swift`
+- [x] Build, and take the compiler's list of every API newer than iOS 18 as the full worklist (a search of the code finds about 40 places: glass button styles in 21 files, 5 glass groups, 2 glass backgrounds, close buttons in 14 sheets, the tab bar's minimize, 2 scroll edge effects, a background extension, a link indicator, the age check, and the in-app intents)
 
 **2. One place for the differences** (`TVBoxDesignSystem/Adaptive`)
-- [ ] `.prominentAction()` and `.secondaryAction()`: glass prominent and glass buttons on iOS 26+, bordered prominent and bordered on iOS 18
-- [ ] `.adaptiveGlass(in:)` and `AdaptiveGlassGroup`: Liquid Glass and its container on iOS 26+, the regular material and a plain stack on iOS 18
-- [ ] `CloseButton`: the system close button on iOS 26+, Done on iOS 18
-- [ ] Modifiers for the tab bar's minimize, scroll edge effects, background extension, and the link indicator, each doing nothing on iOS 18
-- [ ] Every screen moves to these helpers, and a SwiftLint rule forbids the newer APIs anywhere else, so new code stays iOS 18-safe
+- [x] `.prominentAction()` and `.secondaryAction()`: glass prominent and glass buttons on iOS 26+, bordered prominent and bordered on iOS 18
+- [x] `.adaptiveGlass(in:)` and `AdaptiveGlassGroup`: Liquid Glass and its container on iOS 26+, the regular material and a plain stack on iOS 18
+- [x] `CloseButton`: the system close button on iOS 26+, Done on iOS 18 (plus `CancelButton`, `ConfirmButton`, and `AdaptiveOverflowMenu`, which the first build also asked for)
+- [x] Modifiers for the tab bar's minimize, scroll edge effects, background extension, and the link indicator, each doing nothing on iOS 18
+- [x] Every screen moves to these helpers, and a SwiftLint rule forbids the newer APIs anywhere else, so new code stays iOS 18-safe
 - [ ] Check every symbol effect, chart, and SwiftUI modifier the compiler doesn't flag still looks right on iOS 18
 
 **3. Behaviour that differs**
-- [ ] Age check: on iOS 18 the app skips Apple's age range (iOS 26+) and uses the birthday given at sign-up, which `AgeGate` already falls back to
+- [x] Age check: on iOS 18 the app skips Apple's age range (iOS 26+) and uses the birthday given at sign-up, which `AgeGate` already falls back to
 - [ ] Siri, Shortcuts, the widget's check-off, and the Control Center button: `allowedExecutionTargets = .main` is iOS 27 only, so test where each runs on iOS 18 and 26; any that would run outside the app opens the app to finish instead of sharing the sign-in with the widget (keeps the Phase 8 decision)
 - [ ] App icon: confirm the Icon Composer icon shows correctly on iOS 18's home screen, with a flat fallback set if not
 
 **4. Testing**
-- [ ] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100%
-- [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one
-- [ ] CI builds and runs the package tests against iOS 18 as well
+- [ ] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100% (`legacyui` then `uicoverage`; iOS 27 alone passed all 228 tests at 99.57%, the rest being iOS 18 fallbacks)
+- [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one (`legacyscreens`)
+- [ ] ~~CI builds and runs the package tests against iOS 18 as well~~ The package tests run on the Mac itself, not a simulator, so the iOS 18 checks are the UI tests above
 - [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review) and tries it on their phone
 
 **5. Docs**
-- [ ] SKILL.md's Rule 0 and README's quick start say iOS 18 is supported, newest features first with standard fallbacks, and how to test on both
+- [x] SKILL.md's Rule 0 and README's quick start say iOS 18 is supported, newest features first with standard fallbacks, and how to test on both
 
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
