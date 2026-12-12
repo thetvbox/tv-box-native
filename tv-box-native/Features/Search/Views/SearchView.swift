@@ -34,6 +34,11 @@ struct SearchView: View {
         BrowseKey(filterIDs: filters.map(\.id), isTyping: !routes.searchQuery.isEmpty, attempt: attempt)
     }
 
+    /// Suggestions are for an empty field: recent searches, services, and genres.
+    private var suggesting: Bool {
+        routes.searchQuery.isEmpty && routes.searchTokens.isEmpty
+    }
+
     /// Which page the scroll view shows: the browse page, a genre or service's shows, or matches for what's typed.
     private var page: SearchPage {
         SearchPage(filterIDs: filters.map(\.id), isSearching: model.isSearching)
@@ -65,6 +70,8 @@ struct SearchView: View {
             Label(token.name, systemImage: token.symbol)
         }
         .searchSuggestions { SearchSuggestions(model: model, routes: routes) }
+        // Said outright rather than left to the suggestions going empty, which iOS 18 sometimes misses, leaving them over the results.
+        .searchSuggestions(suggesting ? .automatic : .hidden, for: .menu)
         .onSubmit(of: .search) { model.recents.remember(routes.searchQuery) }
         .onChange(of: routes.searchPath.count) { old, new in
             guard new > old, model.isSearching else { return }
