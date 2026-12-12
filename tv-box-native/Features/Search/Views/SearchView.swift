@@ -220,9 +220,13 @@ private struct BrowseKey: Equatable {
     }
 }
 
-private struct SearchPage: Hashable {
+private struct SearchPage: Equatable {
     let filterIDs: [String]
     let isSearching: Bool
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.filterIDs == rhs.filterIDs && lhs.isSearching == rhs.isSearching
+    }
 }
 
 private struct SearchKey: Equatable {
