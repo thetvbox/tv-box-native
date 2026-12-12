@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Profile's way into Year in Review: the latest year on a drifting glow that zooms open into the full review.
+/// Profile's way into Year in Review: a card like the stats beside it with a soft wash of blue, zooming open into the full review.
 struct RecapEntryCard: View {
     let year: Int
     let zoom: Namespace.ID
@@ -16,13 +16,14 @@ struct RecapEntryCard: View {
                 Spacer(minLength: 0)
                 Image(systemName: RecapViewConstants.Symbol.forward)
                     .font(.headline)
+                    .foregroundStyle(Palette.secondaryText)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(.primary)
             .padding(Metrics.spacingMedium)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                StoryGlow()
+                wash
                     .clipShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
             }
             .contentShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
@@ -32,8 +33,22 @@ struct RecapEntryCard: View {
         .accessibilityIdentifier(AccessibilityID.Recap.open)
     }
 
+    /// The card's own fill with the accent fading in from the top corner, so it stands out without a rainbow.
+    private var wash: some View {
+        Palette.card
+            .overlay {
+                LinearGradient(
+                    colors: [Palette.accent.opacity(RecapViewConstants.entryWashOpacity), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+    }
+
     private var eyebrow: Text {
-        Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review").font(.subheadline.weight(.semibold))
+        Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.accent)
     }
 
     private var title: Text {
@@ -41,7 +56,7 @@ struct RecapEntryCard: View {
     }
 
     private var subtitle: Text {
-        Text("What you watched, finished, and loved.").font(.subheadline)
+        Text("What you watched, finished, and loved.").font(.subheadline).foregroundStyle(Palette.secondaryText)
     }
 }
 

@@ -71,7 +71,6 @@ enum HomeViewConstants {
         static let empty = "play.tv"
         static let findShow = "magnifyingglass"
         static let failed = "exclamationmark.triangle"
-        static let seeAll = "chevron.forward"
         static let airs = "calendar"
     }
 }

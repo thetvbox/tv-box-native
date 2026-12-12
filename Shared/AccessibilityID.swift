@@ -45,6 +45,7 @@ enum AccessibilityID {
 
     enum Home {
         static let screen = "home.screen"
+        static let summary = "home.summary"
         static let continueWatching = "home.continue-watching"
         static let airingSoon = "home.airing-soon"
         static let watchlist = "home.watchlist"
