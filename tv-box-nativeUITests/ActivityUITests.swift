@@ -165,7 +165,11 @@ final class ActivityUITests: XCTestCase {
         row.waitForStillness()
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
+        // iOS 18 drops a tap on a menu that's still opening, or on the page while the menu is still closing.
+        then.waitForStillness()
         then.tap()
+        XCTAssertTrue(then.disappears(timeout: UITimeout.element))
+        app.waitForStillness()
 
         // The bookmark chip beside the row does the same in one tap.
         let chip = app.buttons[AccessibilityID.Activity.save(ShowID.slowHorses)]
