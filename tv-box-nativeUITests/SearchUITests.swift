@@ -171,7 +171,8 @@ final class SearchUITests: XCTestCase {
     /// Turns a filter on in the filter sheet, then closes it.
     @MainActor
     private func pickFilter(_ name: String, in app: XCUIApplication) {
-        // iOS 18 can lose a tap while the keyboard's suggestions fade, so Filter is tapped again if its sheet doesn't open.
+        // iOS 18 takes a moment to fade the empty field's suggestions once typing starts, and a tap then lands on one.
+        XCTAssertTrue(app.staticTexts["Streaming Services"].disappears(timeout: UITimeout.element))
         app.waitForStillness()
         let sheet = app.navigationBars["Filter"]
         for _ in 0..<UITimeout.retries where !sheet.exists {
