@@ -9,16 +9,22 @@ struct MemberRow: View {
     let model: MembersModel
 
     var body: some View {
-        NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
-            content
+        // The link and Follow sit side by side, since iOS 18 lets a tap anywhere on a link's row press a button inside it.
+        AdaptiveStack {
+            NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
+                person
+            }
+            .buttonStyle(.plain)
+            .hidesNavigationLinkIndicator()
+            .accessibilityIdentifier(AccessibilityID.Members.row(member.username))
+            trailing
         }
-        .accessibilityIdentifier(AccessibilityID.Members.row(member.username))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeAction }
         .contextMenu { menu }
     }
 
-    private var content: some View {
-        AdaptiveStack {
+    private var person: some View {
+        HStack(spacing: Metrics.spacingSmall) {
             Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize, textStyle: .subheadline)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(PersonName(member).full)
@@ -29,16 +35,20 @@ struct MemberRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            if model.isMe(member) {
-                Text("You")
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-            } else {
-                // The button takes its width first, so a narrow row wraps the name rather than breaking Follow mid-word.
-                FollowButton(isFollowing: model.isFollowing(member), name: member.username) { toggle() }
-                    .layoutPriority(1)
-                    .accessibilityIdentifier(AccessibilityID.Members.follow(member.username))
-            }
+        }
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if model.isMe(member) {
+            Text("You")
+                .font(.subheadline)
+                .foregroundStyle(Palette.secondaryText)
+        } else {
+            // The button takes its width first, so a narrow row wraps the name rather than breaking Follow mid-word.
+            FollowButton(isFollowing: model.isFollowing(member), name: member.username) { toggle() }
+                .layoutPriority(1)
+                .accessibilityIdentifier(AccessibilityID.Members.follow(member.username))
         }
     }
 
