@@ -11,12 +11,16 @@ public struct SecondaryTextButton: View {
     }
 
     public var body: some View {
-        Button(title, action: action)
-            .buttonStyle(.plain)
-            .font(.footnote)
-            .foregroundStyle(Palette.secondaryText)
-            .frame(minHeight: Metrics.minimumTapTarget)
-            .contentShape(Rectangle())
+        // The tap target lives in the label, since a plain button on iOS 18 answers only to its label, not to frames added around it.
+        Button(action: action) {
+            Text(title)
+                .font(.footnote)
+                .padding(.horizontal, Metrics.spacingSmall)
+                .frame(minHeight: Metrics.minimumTapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Palette.secondaryText)
     }
 }
 
