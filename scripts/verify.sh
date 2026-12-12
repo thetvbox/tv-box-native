@@ -72,6 +72,13 @@ weaklinks() {
 
 simulator() { xcrun simctl bootstatus "$SIMULATOR_NAME" -b; }
 
+# Shuts every simulator down and deletes the UI test pools, so the next run clones fresh ones: for a pool whose simulator has
+# started refusing to launch the test runner ("denied by service delegate").
+freshsimulators() {
+    xcrun simctl shutdown all
+    xcrun simctl list devices | grep -E " UI [0-9]+ \(" | grep -oE '[0-9A-F-]{36}' | while read -r udid; do xcrun simctl delete "$udid"; done
+}
+
 # Simulators to run UI tests on at once: one per performance core and one per 3 GB of memory, at most 8 (UI_WORKERS
 # overrides). More simulators than that only make each test slower.
 ui_workers() {
@@ -466,7 +473,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | weaklinks | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | weaklinks | freshsimulators | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
