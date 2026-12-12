@@ -171,9 +171,13 @@ final class SearchUITests: XCTestCase {
     /// Turns a filter on in the filter sheet, then closes it.
     @MainActor
     private func pickFilter(_ name: String, in app: XCUIApplication) {
-        // iOS 18 shows suggestions for a moment as the results arrive, so the tap waits for the page to settle.
+        // iOS 18 can lose a tap while the keyboard's suggestions fade, so Filter is tapped again if its sheet doesn't open.
         app.waitForStillness()
-        app.buttons[AccessibilityID.Search.filters].tapWhenReady()
+        let sheet = app.navigationBars["Filter"]
+        for _ in 0..<UITimeout.retries where !sheet.exists {
+            app.buttons[AccessibilityID.Search.filters].tapWhenReady()
+            _ = sheet.appears(timeout: UITimeout.element)
+        }
         app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
         app.navigationBars["Filter"].buttons["Done"].tap()
     }

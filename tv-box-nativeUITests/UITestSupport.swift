@@ -249,10 +249,9 @@ extension XCUIApplication {
     @MainActor
     func scroll(to element: XCUIElement, up: Bool = true, limit: Int = UITimeout.swipes) {
         var swipes = 0
-        // An element already scrolled past, above the bar or out of the page's memory, is looked for back the other way.
+        // An element not found ahead may have been scrolled past, so the search then heads back the other way.
         while !isUncovered(element), swipes < limit * 2 {
-            let ahead = (swipes < limit) == up && !isAboveTheBar(element)
-            if ahead { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
+            if (swipes < limit) == up { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
             swipes += 1
         }
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
