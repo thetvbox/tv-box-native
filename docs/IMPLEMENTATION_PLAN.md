@@ -395,7 +395,7 @@ On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build
 
 **4. Testing**
 - [x] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100% (`legacyui` then `uicoverage`: all 228 pass on iOS 27 and iOS 18, UI coverage 100%, 2026-12-11; on iOS 18 the audit leaves out its own pickers, bar items, capital section headers, and grey text it can't restyle, and the inline-link tests open the same pages from Settings)
-- [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one (`legacyscreens`)
+- [x] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one (`legacyscreens`, 72 screens each in light and dark, 2026-12-11; it caught the empty field's suggestions lingering over results, now hidden as soon as typing starts)
 - [ ] ~~CI builds and runs the package tests against iOS 18 as well~~ The package tests run on the Mac itself, not a simulator, so the iOS 18 checks are the UI tests above
 - [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review; steps in `docs/TESTFLIGHT.md`) and tries it on their phone
 
