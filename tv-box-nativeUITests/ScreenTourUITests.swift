@@ -198,14 +198,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "30-activity")
         openWatchingNow(app)
         capture(app, "31-watching-now")
-        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
-        let ada = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Ada Lovelace")).firstMatch
-        XCTAssertTrue(ada.appears())
-        capture(app, "31a-activity-filters")
-        ada.flipWhenReady()
-        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
-        capture(app, "31b-activity-filtered")
+        captureActivityFilters(app)
     }
 
     @MainActor
@@ -302,6 +295,19 @@ final class ScreenTourUITests: XCTestCase {
 }
 
 extension ScreenTourUITests {
+    /// Watching Now's filter sheet, then the chips for the person picked in it.
+    @MainActor
+    func captureActivityFilters(_ app: XCUIApplication) {
+        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
+        let ada = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Ada Lovelace")).firstMatch
+        XCTAssertTrue(ada.appears())
+        capture(app, "31a-activity-filters")
+        ada.flipWhenReady()
+        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
+        capture(app, "31b-activity-filtered")
+    }
+
     /// The appearance and text size this run of the tour is for.
     var style: [String] {
         (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])
