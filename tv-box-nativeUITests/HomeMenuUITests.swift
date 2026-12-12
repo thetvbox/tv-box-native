@@ -32,7 +32,8 @@ final class HomeMenuUITests: XCTestCase {
 
         app.openTab("Profile")
         app.showSection("Diary")
-        app.scroll(toExisting: app.element(containing: "Date Unknown"))
+        // Matched in any case, since iOS 18 reads section headers in capitals.
+        app.scroll(toExisting: app.element(mentioning: "Date Unknown"))
     }
 
     @MainActor

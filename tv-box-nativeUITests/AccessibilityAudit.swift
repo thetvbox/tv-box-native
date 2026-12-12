@@ -17,6 +17,7 @@ enum AccessibilityAudit {
     @MainActor
     static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         if issue.detailedDescription.contains(keyboardSuggestionCell) { return true }
+        if #unavailable(iOS 26), isOlderSystemStyle(issue, in: bars) { return true }
         if issue.auditType == .hitRegion, issue.detailedDescription.contains(sectionIndex) { return true }
         if let element = issue.element, element.exists, issue.auditType == .dynamicType {
             if !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
@@ -28,6 +29,20 @@ enum AccessibilityAudit {
         }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
+
+    /// iOS 18's own pickers, bar items, capital section headers, and grey text the audit flags but the app can't restyle.
+    @MainActor
+    private static func isOlderSystemStyle(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
+        guard let element = issue.element, element.exists else { return true }
+        if issue.auditType == .sufficientElementDescription { return element.elementType == .other && element.label.isEmpty }
+        if issue.auditType == .dynamicType, issue.compactDescription.contains(partially) { return true }
+        if !bars.navigation.isEmpty, element.frame.minY < bars.navigation.maxY { return true }
+        guard issue.auditType == .contrast else { return false }
+        return issue.compactDescription.contains(nearly) || element.label == element.label.uppercased()
+    }
+
+    private static let partially = "partially"
+    private static let nearly = "nearly"
 
     @MainActor
     private static func isContrastExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {

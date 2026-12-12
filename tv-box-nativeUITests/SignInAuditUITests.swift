@@ -28,19 +28,34 @@ final class SignInAuditUITests: XCTestCase {
 
     @MainActor
     func testPrivacyPolicyPassesTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
-        app.links[LegalLink.privacy].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Privacy Policy"].appears(timeout: UITimeout.navigation))
+        let app = openLegal(LegalLink.privacy, titled: "Privacy Policy")
         try audit(app)
     }
 
     @MainActor
     func testTermsOfUsePassTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: arguments)
-        app.links[LegalLink.terms].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Terms of Use"].appears(timeout: UITimeout.navigation))
+        let app = openLegal(LegalLink.terms, titled: "Terms of Use", extraArguments: arguments)
         try audit(app)
+    }
+
+    /// Opens a legal page from the sign-in agreement, or from Settings on iOS 18, whose inline links UI tests can't see.
+    @MainActor
+    private func openLegal(_ link: String, titled title: String, extraArguments: [String] = []) -> XCUIApplication {
+        let app: XCUIApplication
+        if #available(iOS 26, *) {
+            app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: extraArguments)
+            app.links[link].tapWhenReady()
+        } else {
+            app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: extraArguments)
+            app.waitForHome()
+            app.openSettings()
+            let row = app.buttons[title]
+            app.scroll(to: row)
+            row.tap()
+        }
+        XCTAssertTrue(app.navigationBars[title].appears(timeout: UITimeout.navigation))
+        return app
     }
 
     @MainActor

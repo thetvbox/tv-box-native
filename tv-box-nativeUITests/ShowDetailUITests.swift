@@ -79,10 +79,7 @@ final class ShowDetailUITests: XCTestCase {
     @MainActor
     func testMarkAllWatchedSkipsTheEpisodeStillToAir() {
         let app = launchOnSeverance()
-        let markAll = app.buttons[AccessibilityID.ShowDetail.markAll]
-        app.scroll(to: markAll)
-
-        markAll.tap()
+        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
         app.buttons["Today"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 18 episodes watched").appears(timeout: UITimeout.element))
         XCTAssertTrue(progress(app, reads: "18 of 19 watched · 1 to go"))

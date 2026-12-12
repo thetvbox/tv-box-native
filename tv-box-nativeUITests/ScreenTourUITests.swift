@@ -40,6 +40,8 @@ final class ScreenTourUITests: XCTestCase {
         XCTAssertTrue(app.textFields[AccessibilityID.Form.codeField].appears())
         capture(app, "03-code")
 
+        // UI tests can't see a sentence's inline links on iOS 18; Settings opens the same page there.
+        guard #available(iOS 26, *) else { return }
         let policy = launch(UILaunch.Scenario.signedOut)
         policy.links[LegalLink.privacy].tapWhenReady()
         XCTAssertTrue(policy.navigationBars["Privacy Policy"].appears())
@@ -352,8 +354,7 @@ extension ScreenTourUITests {
 
     @MainActor
     func back(_ app: XCUIApplication) {
-        // Found by name, since iPhone Duo moves Back into a toolbar down the side, out of the navigation bar.
-        app.buttons["BackButton"].firstMatch.tap()
+        app.backButton.tap()
     }
 
     /// Home, then a tile opening its show on the next episode.

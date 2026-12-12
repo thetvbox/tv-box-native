@@ -83,7 +83,7 @@ final class AccountSetupUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].disappears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Form.changeEmail].tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.element))
-        app.buttons["BackButton"].firstMatch.tap()
+        app.backButton.tap()
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
     }
 }

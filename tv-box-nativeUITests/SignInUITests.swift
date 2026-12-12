@@ -75,7 +75,9 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheTermsAndPrivacyPolicyOpenFromTheAgreementAndClose() {
+    func testTheTermsAndPrivacyPolicyOpenFromTheAgreementAndClose() throws {
+        // iOS 18 offers a sentence's inline links to VoiceOver's rotor but not to UI tests, so this runs from iOS 26.
+        guard #available(iOS 26, *) else { throw XCTSkip("Inline links aren't separate elements to UI tests on iOS 18.") }
         for (link, title) in [(LegalLink.terms, "Terms of Use"), (LegalLink.privacy, "Privacy Policy")] {
             app.links[link].tapWhenReady()
             let page = app.navigationBars[title]

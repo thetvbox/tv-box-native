@@ -29,9 +29,7 @@ final class ShowLogUITests: XCTestCase {
     @MainActor
     func testFinishingOnAChosenDayOpensARewatchLogThatTakesTodayOrADay() {
         let app = openAndor()
-        let markAll = app.buttons[AccessibilityID.ShowDetail.markAll]
-        app.scroll(to: markAll)
-        markAll.tap()
+        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
         app.buttons["On a Date…"].tapWhenReady()
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 4 episodes watched").appears(timeout: UITimeout.element))
@@ -47,9 +45,7 @@ final class ShowLogUITests: XCTestCase {
     @MainActor
     func testARewatchCanBeDeletedAndTheDateSheetClosedWithoutSaving() {
         let app = openAndor()
-        let markAll = app.buttons[AccessibilityID.ShowDetail.markAll]
-        app.scroll(to: markAll)
-        markAll.tap()
+        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
         app.buttons["Today"].tapWhenReady()
         logRewatch(app, choice: "On a Date…")
         app.buttons["Close"].tapWhenReady()

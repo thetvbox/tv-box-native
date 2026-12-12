@@ -76,6 +76,8 @@ final class OnboardingUITests: XCTestCase {
         completeTheNameStep()
         completeTheBirthdayStep()
 
+        // The keyboard rises as the step opens and lifts Skip with it, so the tap waits for it to settle.
+        app.waitForStillness()
         app.buttons[AccessibilityID.Onboarding.skip].tapWhenReady()
         app.waitForHome(of: "Ada")
     }
