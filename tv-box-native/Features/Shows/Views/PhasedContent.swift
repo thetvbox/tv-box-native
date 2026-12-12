@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxData
+import TVBoxDesignSystem
 
 /// A screen's content by load phase: what loaded, why it failed with Try Again, or a placeholder meanwhile.
 struct PhasedContent<Loaded: View, Failure: View, Placeholder: View>: View {
@@ -23,11 +24,15 @@ extension PhasedContent where Placeholder == LoadingIndicator {
     }
 }
 
-/// The large system spinner a screen shows while its first read runs.
+/// The large system spinner a screen shows while its first read runs, easing in only if the read is slow, like Apple's apps.
 struct LoadingIndicator: View {
+    @State private var shown = false
+
     var body: some View {
         ProgressView()
             .controlSize(.large)
+            .opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(Motion.spinnerReveal) { shown = true } }
     }
 }
 

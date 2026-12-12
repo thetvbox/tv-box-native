@@ -17,4 +17,9 @@ public nonisolated enum Motion {
     /// How faint placeholders get at the low point of their breath.
     static let placeholderFaint = 0.5
     static let placeholderBreath = 0.9
+    /// How long a read can take before its spinner shows, so a quick one opens straight onto the page with no flash.
+    static let spinnerDelay = 0.45
+    static let spinnerFade = 0.2
+    /// A loading spinner easing in only once the wait is long enough to notice.
+    public static let spinnerReveal: Animation = .easeIn(duration: spinnerFade).delay(spinnerDelay)
 }
