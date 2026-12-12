@@ -3,8 +3,8 @@
     {
       "value": {
         "linear-gradient": [
-          "srgb:1.00000,1.00000,1.00000,1.00000",
-          "srgb:0.90196,0.90196,0.92157,1.00000"
+          "srgb:0.29020,0.29020,0.30980,1.00000",
+          "srgb:0.10980,0.10980,0.11765,1.00000"
         ],
         "orientation": {
           "start": {
@@ -22,8 +22,8 @@
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "srgb:0.22745,0.22745,0.24314,1.00000",
-          "srgb:0.05490,0.05490,0.06275,1.00000"
+          "srgb:0.17255,0.17255,0.18039,1.00000",
+          "srgb:0.01961,0.01961,0.02353,1.00000"
         ],
         "orientation": {
           "start": {
@@ -54,11 +54,11 @@
           "name": "Play",
           "image-name-specializations": [
             {
-              "value": "play-light.svg"
+              "value": "play.svg"
             },
             {
               "appearance": "dark",
-              "value": "play.svg"
+              "value": "play-dark.svg"
             }
           ]
         }
@@ -80,7 +80,7 @@
           "glass": true,
           "image-name-specializations": [
             {
-              "value": "screen-light.svg"
+              "value": "screen.svg"
             },
             {
               "appearance": "dark",
