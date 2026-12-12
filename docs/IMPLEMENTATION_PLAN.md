@@ -402,6 +402,14 @@ On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build
 **5. Docs**
 - [x] SKILL.md's Rule 0 and README's quick start say iOS 18 is supported, newest features first with standard fallbacks, and how to test on both
 
+### Phase 13 — Back toward 1.0 (owner's review, 2026-12-12)
+The owner prefers 1.0's pages (commit `f323483`, the App Store screenshots of Dec 5) to the redesign, keeping every fix made since (no scroll bars, iOS 18, the launch snapshot, the faster profile data). Search's front page and the Year in Review story stay new.
+
+- [x] Activity as in 1.0: Filter in the bar beside the bell opens the sheet of switches; the row of faces and the folded runs are gone. The sheet drops the counts ("175 updates", "N shows"): people show their face and name, genres just their name, with a footer saying genres narrow Watching Now. Filters on show twice: the bar's icon fills and reads Filters On, and a row of chips over the feed and Watching Now names each person and genre with a ✕ to take it off, Clear All first, the way Search shows its filters
+- [ ] Home, Profile, and the show pages matched to 1.0's screenshots, keeping today's fixes
+- [ ] Profile's "Your Year in TV" card quieter than 1.0's pastel wash and the redesign's glow
+- [x] App icon: graphite in every appearance (owner chose it from three options, 2026-12-12). Light is #4a4a4f→#1c1c1e with a white play button, dark is #2c2c2e→#050506 with a soft grey one, and the tinted look keeps the white play for iOS to colour. Researched from Apple's WWDC26 icon guidance: one shape in every mode, a dark icon reads as intended on a light home screen (Apple TV, Flighty, Oura), and white foreground tints cleanly; the white light-mode background looked like a blank placeholder
+
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 

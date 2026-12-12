@@ -105,18 +105,6 @@ struct SearchFilterSheet: View {
     }
 }
 
-/// The words then a small symbol, for a chip that removes itself.
-private struct TrailingSymbolLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Metrics.spacingTiny) {
-            configuration.title
-            configuration.icon
-                .imageScale(.small)
-                .foregroundStyle(Palette.secondaryText)
-        }
-    }
-}
-
 #Preview {
     @Previewable @State var filters: [SearchFacet] = []
     @Previewable @State var model = PreviewSamples.searchModel

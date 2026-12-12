@@ -14,27 +14,30 @@ final class ActivityFilterUITests: XCTestCase {
     }
 
     @MainActor
-    func testTappingAFaceNarrowsTheFeedAndWatchingToThemAndAllShowsEveryoneAgain() {
+    func testPickingSomeoneNarrowsTheFeedShowsThemAsAChipAndTheChipTakesThemOff() {
         let app = openEveryone()
         let grace = app.element(containing: "Grace Hopper rated Slow Horses")
-        let people = app.descendants(matching: .any)[AccessibilityID.Activity.people].firstMatch
-        XCTAssertTrue(people.appears(timeout: UITimeout.element))
+        let filters = app.navigationBars.buttons[AccessibilityID.Activity.filters]
+        filters.tapWhenReady()
+        pick("Ada Lovelace", in: app)
 
-        people.buttons["Ada Lovelace"].tap()
-        XCTAssertTrue(people.buttons["Ada Lovelace"].isSelected)
+        let chips = app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch
+        XCTAssertTrue(chips.appears(timeout: UITimeout.element), "The filters on show over the feed")
+        XCTAssertEqual(filters.label, "Filters On")
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").exists)
         for _ in 0..<UITimeout.shortFeedSwipes where !grace.exists {
             app.swipeUp(velocity: .slow)
         }
         XCTAssertFalse(grace.exists, "only Ada's rows are left, all the way down")
 
-        app.scroll(to: people, up: false)
-        people.buttons[AccessibilityID.Activity.everyonePerson].tap()
+        app.scroll(to: chips, up: false)
+        app.buttons["Remove Ada Lovelace"].tapWhenReady()
+        XCTAssertTrue(chips.disappears(timeout: UITimeout.element))
         app.scroll(toExisting: grace)
     }
 
     @MainActor
-    func testTheGenresMenuNarrowsWhatFriendsAreWatchingAndAllGenresShowsEveryShowAgain() {
+    func testFiltersNarrowWhatFriendsAreWatchingAndClearAllShowsEveryShowAgain() {
         let app = openEveryone()
         app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
         let bar = app.navigationBars["Watching Now"]
@@ -42,21 +45,43 @@ final class ActivityFilterUITests: XCTestCase {
         let grace = app.element(containing: "@grace · 5 of 8")
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
 
-        let genres = bar.buttons[AccessibilityID.Activity.genres]
-        genres.tapWhenReady()
-        app.buttons["War & Politics"].tapWhenReady()
+        bar.buttons[AccessibilityID.Activity.filters].tapWhenReady()
+        pick("War & Politics", in: app)
         XCTAssertTrue(grace.disappears(timeout: UITimeout.element), "The Bear isn't a war story")
         XCTAssertTrue(app.element(containing: "@ada").exists)
 
-        genres.tapWhenReady()
-        app.buttons["All Genres"].tapWhenReady()
+        app.buttons[AccessibilityID.Activity.clearChips].tapWhenReady()
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+    }
 
-        // Friends watch nothing of yours, so your own face leaves the grid empty with a way back.
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", UILaunch.sampleName)).firstMatch.tapWhenReady()
+    @MainActor
+    func testPickingOnlyYourselfShowsNothingBeingWatchedUntilTheFiltersAreCleared() {
+        let app = openEveryone()
+        app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
+        let bar = app.navigationBars["Watching Now"]
+        XCTAssertTrue(bar.appears(timeout: UITimeout.element))
+
+        let filters = bar.buttons[AccessibilityID.Activity.filters]
+        filters.tapWhenReady()
+        pick("You", in: app)
         XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
-        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+
+        filters.tapWhenReady()
+        app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
+        closeSheet(in: app)
+        XCTAssertTrue(app.element(containing: "@grace · 5 of 8").appears(timeout: UITimeout.element))
+    }
+
+    /// Turns a person or genre on in the filter sheet, then closes it.
+    @MainActor
+    private func pick(_ name: String, in app: XCUIApplication) {
+        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        closeSheet(in: app)
+    }
+
+    @MainActor
+    private func closeSheet(in app: XCUIApplication) {
+        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
     }
 
     @MainActor

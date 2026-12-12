@@ -90,6 +90,17 @@ public struct AdaptiveOverflowMenu<Content: View>: ToolbarContent {
     }
 }
 
+/// A gap between two trailing bar buttons so each gets its own glass, iOS 26 on; iOS 18 spaces them itself.
+public struct AdaptiveToolbarSpacer: ToolbarContent {
+    public init() {}
+
+    public var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         Text(verbatim: "Sheet")

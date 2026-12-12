@@ -198,6 +198,14 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "30-activity")
         openWatchingNow(app)
         capture(app, "31-watching-now")
+        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
+        let ada = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Ada Lovelace")).firstMatch
+        XCTAssertTrue(ada.appears())
+        capture(app, "31a-activity-filters")
+        ada.flipWhenReady()
+        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
+        capture(app, "31b-activity-filtered")
     }
 
     @MainActor

@@ -59,6 +59,20 @@ private struct ChipLabelStyle: LabelStyle {
     }
 }
 
+/// The words then a small symbol, for a chip that removes itself, like a filter's ✕.
+public struct TrailingSymbolLabelStyle: LabelStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Metrics.spacingTiny) {
+            configuration.title
+            configuration.icon
+                .imageScale(.small)
+                .foregroundStyle(Palette.secondaryText)
+        }
+    }
+}
+
 #Preview {
     HStack {
         Button {} label: { Label("Drama", systemImage: "theatermasks") }

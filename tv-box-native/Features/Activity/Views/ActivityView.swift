@@ -4,7 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The Activity tab: faces to narrow it to one person, what friends watch now, then the day-by-day feed with binges folded.
+/// The Activity tab: what friends are watching now as a shelf, then who finished, rated, and followed what, day by day.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -63,10 +63,9 @@ struct ActivityView: View {
 
     private var feed: some View {
         List {
-            if model.people.count > 1 {
-                ActivityPeopleRow(model: model)
+            if model.isFiltering {
+                ActivityFilterChips(model: model)
                     .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
             if let message = model.loadError {
@@ -111,11 +110,8 @@ struct ActivityView: View {
             }
             ForEach(model.days) { day in
                 Section {
-                    ForEach(day.entries) { entry in
-                        switch entry {
-                        case .single(let item): ActivityRow(item: item, model: model, library: library)
-                        case .burst(let burst): ActivityBurstRow(burst: burst, model: model)
-                        }
+                    ForEach(day.items) { item in
+                        ActivityRow(item: item, model: model, library: library)
                     }
                 } header: {
                     SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
@@ -126,15 +122,19 @@ struct ActivityView: View {
             await model.refresh()
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.entries).map(\.id))
+        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
     }
 
-    /// Following and Everyone sit in the bar like Recents in Phone, staying put as the feed scrolls; the faces narrow it further.
+    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             scopePicker
                 .frame(maxWidth: ActivityViewConstants.scopeWidth)
         }
+        ToolbarItem(placement: .topBarTrailing) {
+            ActivityFilterButton(model: model)
+        }
+        AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
