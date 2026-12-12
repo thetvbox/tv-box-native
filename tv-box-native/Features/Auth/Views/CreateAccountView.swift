@@ -72,6 +72,7 @@ struct CreateAccountView: View {
             SectionTitle("Name")
         } footer: {
             Text("A display name is optional. It shows on your profile instead of your first name.")
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -82,6 +83,7 @@ struct CreateAccountView: View {
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
         } footer: {
             Text("Your birthday confirms you're \(AgePolicy.minimumAge) or older. It stays private.")
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -93,6 +95,7 @@ struct CreateAccountView: View {
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.link)
         } footer: {
             Text(signedInNote)
+                .foregroundStyle(Palette.secondaryText)
                 .accessibilityIdentifier(AccessibilityID.AccountSetup.signedInAs)
         }
     }

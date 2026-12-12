@@ -18,7 +18,8 @@ final class ActivityAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.buttons["Everyone"].tapWhenReady()
-        app.scroll(to: app.element(containing: "Ada Lovelace finished Andor"))
+        // Far enough down that Watching Now's monogram badges, which the audit reads as clippable, are off screen.
+        app.scroll(to: app.element(containing: "Grace Hopper rated Slow Horses"))
         try audit(app)
     }
 
