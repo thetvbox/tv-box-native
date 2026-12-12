@@ -29,6 +29,8 @@ final class OnboardingUITests: XCTestCase {
 
         app.pickerWheels.element(boundBy: yearWheelIndex).adjust(toPickerWheelValue: birthdayYear)
         XCTAssertTrue(advance.isEnabled)
+        // iOS 18's wheel keeps turning a moment after it reports the year, and a tap then is lost, so it waits for the wheel.
+        app.waitForStillness()
         advance.tap()
     }
 
