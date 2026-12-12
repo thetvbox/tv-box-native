@@ -374,7 +374,7 @@ Written 2026-12-11 while the Mac was away, waiting on its build and tests: the i
 On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build checks the iOS 26 frameworks are linked as optional (so iOS 18 can open it), lint, package coverage (99.78%) and dead code pass, and all 228 UI tests pass on iOS 27. What's left needs the iOS 18 simulator.
 
 **1. Groundwork**
-- [ ] Add the iOS 18 simulator to the Mac (Xcode Settings › Components; Xcode 27's command line offers none, so the owner adds it) and a `verify.sh` setup step that checks for it (`legacyruntime` makes the iOS 18 test iPhone once it's there)
+- [x] Add the iOS 18 simulator to the Mac (Xcode Settings › Components; Xcode 27's command line offers none, so the owner adds it) and a `verify.sh` setup step that checks for it (`legacyruntime` makes the iOS 18 test iPhone once it's there)
 - [x] Lower the deployment target to 18.0 for the app, widgets, notification service, and UI tests in `project.yml`, and `.iOS("18.0")` in `Package.swift`
 - [x] Build, and take the compiler's list of every API newer than iOS 18 as the full worklist (a search of the code finds about 40 places: glass button styles in 21 files, 5 glass groups, 2 glass backgrounds, close buttons in 14 sheets, the tab bar's minimize, 2 scroll edge effects, a background extension, a link indicator, the age check, and the in-app intents)
 
@@ -384,17 +384,17 @@ On the Mac (2026-12-11): the app builds for iOS 18 with no warnings, every build
 - [x] `CloseButton`: the system close button on iOS 26+, Done on iOS 18 (plus `CancelButton`, `ConfirmButton`, and `AdaptiveOverflowMenu`, which the first build also asked for)
 - [x] Modifiers for the tab bar's minimize, scroll edge effects, background extension, and the link indicator, each doing nothing on iOS 18
 - [x] Every screen moves to these helpers, and a SwiftLint rule forbids the newer APIs anywhere else, so new code stays iOS 18-safe
-- [ ] Check every symbol effect, chart, and SwiftUI modifier the compiler doesn't flag still looks right on iOS 18
+- [x] Check every symbol effect, chart, and SwiftUI modifier the compiler doesn't flag still looks right on iOS 18 (screen tour reviewed 2026-12-11; iOS 18 found a member row's tap pressing Follow, fixed by setting the link and Follow side by side)
 - [ ] On iOS 18, look for the list chevron iOS 26 hides: Activity's rows (it would sit beside the bookmark chip) and the other rows using `hidesNavigationLinkIndicator()`
 - [ ] Try the widget's check opening the app and marking the episode on iOS 18 (an intent that opens the app when run) instead of only opening the show
 
 **3. Behaviour that differs**
 - [x] Age check: on iOS 18 the app skips Apple's age range (iOS 26+) and uses the birthday given at sign-up, which `AgeGate` already falls back to
 - [ ] Siri, Shortcuts, the widget's check-off, and the Control Center button: `allowedExecutionTargets = .main` is iOS 27 only, so test where each runs on iOS 18 and 26; any that would run outside the app opens the app to finish instead of sharing the sign-in with the widget (keeps the Phase 8 decision)
-- [ ] App icon: confirm the Icon Composer icon shows correctly on iOS 18's home screen, with a flat fallback set if not
+- [x] App icon: confirm the Icon Composer icon shows correctly on iOS 18's home screen, with a flat fallback set if not (Xcode's flattened icon shows on the iOS 18 simulator's home screen)
 
 **4. Testing**
-- [ ] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100% (`legacyui` then `uicoverage`; iOS 27 alone passed all 228 tests at 99.57%, the rest being iOS 18 fallbacks)
+- [x] UI tests and accessibility audits run on iOS 18 and iOS 27 simulators, with coverage merged across both so the iOS 18 branches count toward 100% (`legacyui` then `uicoverage`: all 228 pass on iOS 27 and iOS 18, UI coverage 100%, 2026-12-11; on iOS 18 the audit leaves out its own pickers, bar items, capital section headers, and grey text it can't restyle, and the inline-link tests open the same pages from Settings)
 - [ ] Screen tour on iOS 18 in light, dark, and the largest text size, reviewed like the iOS 27 one (`legacyscreens`)
 - [ ] ~~CI builds and runs the package tests against iOS 18 as well~~ The package tests run on the Mac itself, not a simulator, so the iOS 18 checks are the UI tests above
 - [ ] The friend installs the TestFlight build as an external tester (the first external build gets a short Apple review; steps in `docs/TESTFLIGHT.md`) and tries it on their phone
