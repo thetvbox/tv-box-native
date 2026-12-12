@@ -48,6 +48,7 @@ struct ShowDiaryView: View {
         let date = Text(rewatch.rewatchedAt, format: .dateTime.month(.wide).day().year())
         let icon = Text(Image(systemName: ShowDiaryViewConstants.Symbol.rewatch)).foregroundStyle(Palette.accent)
         return Text("\(icon) Rewatched \(date)")
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Text("Rewatched \(date)"))
     }
 

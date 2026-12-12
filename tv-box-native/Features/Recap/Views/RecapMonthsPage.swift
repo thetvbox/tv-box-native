@@ -9,6 +9,8 @@ struct RecapMonthsPage: View {
     let recap: YearRecap
     let played: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The month's name grows with the text size like a large title, shrinking to fit one line if it must.
+    @ScaledMetric(relativeTo: .largeTitle) private var monthSize = RecapViewConstants.monthSize
     private var calendar: Calendar { .localGregorian }
 
     var body: some View {
@@ -18,7 +20,7 @@ struct RecapMonthsPage: View {
                 let episodes = recap.episodesByMonth[busiest - 1]
                 RecapStat(title: "Busiest Month", caption: Text("^[\(episodes) episode](inflect: true) that month."), played: played) {
                     Text(month)
-                        .font(.system(size: RecapViewConstants.monthSize, weight: .bold))
+                        .font(.system(size: monthSize, weight: .bold))
                         .tracking(RecapViewConstants.figureTracking)
                         .lineLimit(1)
                         .minimumScaleFactor(RecapViewConstants.minimumTextScale)
