@@ -14,26 +14,32 @@ struct RecapPager: View {
     var body: some View {
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(recap.chapters.enumerated()), id: \.element) { index, chapter in
-                        let height = proxy.size.height + insets.top + insets.bottom
-                        RecapPage(backdrop: backdrop(for: index), height: height, insets: insets) { played in
-                            RecapChapterView(chapter: chapter, recap: recap, card: card, played: played, startOver: startOver)
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(recap.chapters.enumerated()), id: \.element) { index, chapter in
+                            let height = proxy.size.height + insets.top + insets.bottom
+                            RecapPage(backdrop: backdrop(for: index), height: height, insets: insets) { played in
+                                RecapChapterView(chapter: chapter, recap: recap, card: card, played: played, startOver: startOver)
+                            }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier(AccessibilityID.Recap.page(chapter.id))
                         }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier(AccessibilityID.Recap.page(chapter.id))
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollPosition(id: $chapter)
+                .scrollTargetBehavior(RecapPaging(pages: !typeSize.isAccessibilitySize))
+                .scrollIndicators(.hidden)
+                // The glow runs up behind the bar's glass buttons rather than under a band that dims it.
+                .hidesScrollEdgeEffect(for: .top)
+                .ignoresSafeArea()
+                .accessibilityIdentifier(AccessibilityID.Recap.screen)
+                // Pages change height with the text size, so the open one is lined back up rather than left part-scrolled.
+                .onChange(of: typeSize) {
+                    if let chapter { reader.scrollTo(chapter, anchor: .top) }
+                }
             }
-            .scrollPosition(id: $chapter)
-            .scrollTargetBehavior(RecapPaging(pages: !typeSize.isAccessibilitySize))
-            .scrollIndicators(.hidden)
-            // The glow runs up behind the bar's glass buttons rather than under a band that dims it.
-            .hidesScrollEdgeEffect(for: .top)
-            .ignoresSafeArea()
-            .accessibilityIdentifier(AccessibilityID.Recap.screen)
         }
         .sensoryFeedback(.selection, trigger: chapter)
     }
