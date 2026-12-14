@@ -118,7 +118,7 @@ nonisolated enum OfflineConstants {
         static let firstShowID = 980_000
         static let rating = 4.0
         static let runtimeMinutes = 42
-        /// Shows Ada rated in the last hour without watching, which Activity folds into one "rated 7 shows" line.
+        /// Shows Ada rated in the last hour without watching, so her run fills the top of a long feed.
         static let freshRatings = 7
         static let freshHoursApart = 0.1
     }
