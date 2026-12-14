@@ -299,10 +299,11 @@ extension ScreenTourUITests {
     @MainActor
     func captureActivityFilters(_ app: XCUIApplication) {
         app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
-        let ada = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Ada Lovelace")).firstMatch
-        XCTAssertTrue(ada.appears())
+        // The tour's feed is Following, where Grace is the friend watching.
+        let grace = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Grace Hopper")).firstMatch
+        XCTAssertTrue(grace.appears())
         capture(app, "31a-activity-filters")
-        ada.flipWhenReady()
+        grace.flipWhenReady()
         app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
         capture(app, "31b-activity-filtered")

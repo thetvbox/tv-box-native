@@ -290,6 +290,8 @@ extension XCUIApplication {
     func showSection(_ title: String, up: Bool = true) {
         let row = buttons[AccessibilityID.Profile.library(title.lowercased())]
         scroll(to: row, up: up)
+        // A row left under the bar at the top takes the bar's tap, so bring it down clear of it first.
+        if row.frame.minY < navigationBars.firstMatch.frame.maxY { swipeDown(velocity: .slow) }
         row.tap()
         XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }
