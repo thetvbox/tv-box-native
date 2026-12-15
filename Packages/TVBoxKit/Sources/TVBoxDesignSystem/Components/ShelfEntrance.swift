@@ -44,16 +44,17 @@ private struct PlaceholderBreathing: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.backgroundMotion) private var backgroundMotion
 
-    /// One phase holds still; two breathe between them.
-    private var phases: [Double] {
-        reduceMotion || !backgroundMotion ? [1] : [1, Motion.placeholderFaint]
-    }
-
+    /// Still placeholders run no animator at all, since one that cycles a single phase still keeps iOS 26 busy redrawing.
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.phaseAnimator(phases) { view, opacity in
-            view.opacity(opacity)
-        } animation: { _ in
-            .easeInOut(duration: Motion.placeholderBreath)
+        if reduceMotion || !backgroundMotion {
+            content
+        } else {
+            content.phaseAnimator([1, Motion.placeholderFaint]) { view, opacity in
+                view.opacity(opacity)
+            } animation: { _ in
+                .easeInOut(duration: Motion.placeholderBreath)
+            }
         }
     }
 }
