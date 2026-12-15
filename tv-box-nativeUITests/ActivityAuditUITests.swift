@@ -9,8 +9,7 @@ final class ActivityAuditUITests: XCTestCase {
     func testActivityPassesTheAudit() throws {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
-        // The posters' monogram badges read as clippable here; the largest-text audit below checks clipping where it can happen.
-        try audit(app, skipping: [.dynamicType, .textClipped])
+        try audit(app, skipping: .dynamicType)
     }
 
     @MainActor
@@ -18,8 +17,7 @@ final class ActivityAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.buttons["Everyone"].tapWhenReady()
-        // Far enough down that Watching Now's monogram badges, which the audit reads as clippable, are off screen.
-        app.scroll(to: app.element(containing: "Grace Hopper rated Slow Horses"))
+        app.scroll(to: app.element(containing: "Ada Lovelace finished Andor"))
         try audit(app)
     }
 

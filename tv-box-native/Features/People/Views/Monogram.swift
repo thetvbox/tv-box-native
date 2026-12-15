@@ -3,7 +3,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A person's initials on a filled circle, like Contacts, shrinking to fit the circle at large text sizes.
+/// A person's initials on a filled circle, like Contacts; past the largest standard text size they stop growing, as the circle doesn't.
 struct Monogram: View {
     let name: PersonName
     let size: CGFloat
@@ -14,6 +14,7 @@ struct Monogram: View {
             .font(.system(textStyle, design: .rounded, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(PeopleViewConstants.monogramMinimumScale)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .padding(size * PeopleViewConstants.monogramPaddingRatio)
             .foregroundStyle(.white)
             .frame(width: size, height: size)
