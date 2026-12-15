@@ -211,10 +211,11 @@ extension XCUIApplication {
         // An iPad shows its tabs along the top and iPhone Duo down the side, as plain buttons rather than a tab bar.
         let bar = tabBars.firstMatch
         let tab = bar.exists ? bar.buttons[title] : buttons[title].firstMatch
-        // Scrolling down shrinks the tab bar to the current tab, so scroll back up until the other tabs show again.
+        // Search folds the other tabs into one button that brings them back; scrolling down shrinks the bar until scrolled up.
         var swipes = 0
         while !tab.waitForExistence(timeout: UITimeout.stillness), swipes < UITimeout.tabBarSwipes {
-            swipeDown(velocity: .fast)
+            let folded = bar.exists && bar.buttons.count == 1 && searchFields.firstMatch.exists
+            if folded { bar.buttons.firstMatch.tap() } else { swipeDown(velocity: .fast) }
             swipes += 1
         }
         tab.tapWhenReady()
@@ -266,7 +267,8 @@ extension XCUIApplication {
         // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
         let toast = otherElements[AccessibilityID.Undo.toast]
         let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop
-        return element.frame.maxY <= min(barTop, toastTop)
+        // Judged by its middle, where a tap lands, since content runs on under iOS 26's floating bar.
+        return element.frame.midY <= min(barTop, toastTop)
     }
 
     @MainActor

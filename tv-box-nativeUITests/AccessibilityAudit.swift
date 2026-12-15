@@ -48,9 +48,10 @@ enum AccessibilityAudit {
     private static func isContrastExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         guard let element = issue.element else { return !bars.tab.isEmpty || !bars.keyboard.isEmpty }
         if !element.isEnabled || element.frame.maxY > bars.screen.maxY { return true }
-        if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
+        // Liquid Glass bars fade what scrolls under their edges, so text there is measured against the fade, not the page.
+        if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY - SystemBars.scrollEdge { return true }
         if !bars.keyboard.isEmpty, element.frame.maxY > bars.keyboard.minY { return true }
-        return !bars.navigation.isEmpty && element.frame.minY < bars.navigation.maxY
+        return !bars.navigation.isEmpty && element.frame.minY < bars.navigation.maxY + SystemBars.scrollEdge
     }
 }
 
@@ -134,6 +135,8 @@ struct SystemBars {
     }
 
     private static let inputView = "inputView"
+    /// How far a bar's scroll edge effect reaches into the page beside it.
+    static let scrollEdge: CGFloat = 44
 
     @MainActor
     private static func frame(of element: XCUIElement) -> CGRect {

@@ -67,7 +67,7 @@ final class ShowRatingsUITests: XCTestCase {
         app.scroll(to: drama)
         drama.tap()
 
-        XCTAssertTrue(app.tabBars.buttons["Search"].waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Search"].appears(timeout: UITimeout.navigation))
         let filters = app.buttons[AccessibilityID.Search.filters]
         XCTAssertTrue(filters.appears(timeout: UITimeout.element))
         XCTAssertTrue(filters.waitForValue("1 filter on"))
