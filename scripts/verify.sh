@@ -12,9 +12,13 @@ SYSTEMS=(
     "26|iPhone 17 Pro Max iOS 26|iPhone 17 Pro Max|26.4 26.3 26.2 26.1 26.0"
     "27|$SIMULATOR_NAME|$SIMULATOR_NAME|"
 )
-# CI gives each supported iOS its own runners, so UI_SYSTEM=18 keeps ui and runtimes to that one.
-if [[ -n "${UI_SYSTEM:-}" ]]; then
-    for system in "${SYSTEMS[@]}"; do [[ "$system" == "$UI_SYSTEM|"* ]] && SYSTEMS=("$system"); done
+# CI gives each supported iOS its own runners with UI_SYSTEM=18 and so on, and .verify/only-systems can name some, one per line,
+# to narrow a local run while fixing something only they show.
+wanted_systems="${UI_SYSTEM:-$([[ -s .verify/only-systems ]] && cat .verify/only-systems)}"
+if [[ -n "$wanted_systems" ]]; then
+    narrowed=()
+    for system in "${SYSTEMS[@]}"; do grep -qx "${system%%|*}" <<<"$wanted_systems" && narrowed+=("$system"); done
+    SYSTEMS=("${narrowed[@]}")
 fi
 # Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
 IOS26_FRAMEWORKS="DeclaredAgeRange FoundationModels"
@@ -159,6 +163,24 @@ ui() {
     return "$status"
 }
 
+# One line per finished test as the run goes, and each failure's message, marked with the iOS it ran on; xcbeautify can't
+# mark them, as it holds its output back when writing to another command.
+progress() {
+    awk -v os="iOS $1" '
+        /Test [Cc]ase .*(passed|failed|skipped)/ {
+            name = $0
+            sub(/.*[ .]test/, "test", name)
+            sub(/[]()'"'"'].*/, "", name)
+            mark = $0 ~ / passed/ ? "✔" : ($0 ~ / skipped/ ? "↷" : "✖")
+            took = match($0, /\([0-9.]+ seconds\)/) ? " " substr($0, RSTART, RLENGTH) : ""
+            print "[" os "]     " mark " " name took
+            fflush()
+            next
+        }
+        / error: |^Executed |encountered an error|Testing failed/ { print "[" os "] " $0; fflush() }
+    '
+}
+
 # Runs ui's tests on one supported iOS: on a pool of clones of its simulator kept booted between runs, each clone taking a share
 # of the classes balanced by how long they last took, and each line of the log marked with the iOS it ran on.
 ui_system() {
@@ -181,7 +203,7 @@ ui_system() {
                 -derivedDataPath "$BUILD_DIR/share-$version-$n" -resultBundlePath "$BUILD_DIR/ui-$version-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance "$UI_TEST_ALLOWANCE" -retry-tests-on-failure -test-iterations 2 \
-                "${shard[@]}" 2>&1 | quiet | pretty | awk -v os="iOS $version" '{ print "[" os "] " $0; fflush() }'
+                "${shard[@]}" 2>&1 | progress "$version"
         ) &
         pids+=("$!")
     done
