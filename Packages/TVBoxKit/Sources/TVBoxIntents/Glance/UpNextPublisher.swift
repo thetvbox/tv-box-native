@@ -20,17 +20,19 @@ public struct UpNextPublisher: Sendable {
     }
 
     /// Posters come from TMDB over the network, and every widget and control redraws through WidgetCenter and ControlCenter.
-    public static let live = UpNextPublisher(
-        fetchPoster: { url in
-            guard let (data, response) = try? await URLSession.shared.data(from: url),
-                  (response as? HTTPURLResponse)?.statusCode == IntentsConstants.okStatus else { return nil }
-            return data
-        },
-        reloadWidgets: {
-            WidgetCenter.shared.reloadAllTimelines()
-            ControlCenter.shared.reloadAllControls()
-        }
-    )
+    public static let live = UpNextPublisher(fetchPoster: downloadPoster, reloadWidgets: reloadEverything)
+
+    /// A poster's bytes from TMDB, or nothing when the network or TMDB doesn't answer with one.
+    nonisolated static func downloadPoster(_ url: URL) async -> Data? {
+        guard let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse)?.statusCode == IntentsConstants.okStatus else { return nil }
+        return data
+    }
+
+    nonisolated static func reloadEverything() {
+        WidgetCenter.shared.reloadAllTimelines()
+        ControlCenter.shared.reloadAllControls()
+    }
 
     /// Saves what the widgets can show, comparing only that much so changes further down the list don't redraw them.
     public func publish(_ episodes: [WaitingEpisode], isSignedIn: Bool, now: Date = .now) async {

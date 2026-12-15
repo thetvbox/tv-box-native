@@ -69,6 +69,12 @@ struct UpNextStoreTests {
         #expect(reloads.withLock { $0 } == 1)
     }
 
+    @Test func aPosterOnlyComesFromAWebServerThatSaysOK() async throws {
+        try Data([1]).write(to: folder)
+
+        #expect(await UpNextPublisher.downloadPoster(folder) == nil)
+    }
+
     @Test func aFolderThatCantBeWrittenLeavesTheWidgetsAsTheyWere() async throws {
         try Data().write(to: folder)
         let reloads = Mutex(0)

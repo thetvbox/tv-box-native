@@ -65,6 +65,18 @@ struct SearchModelTests {
         #expect(model.errorMessage != nil)
     }
 
+    @Test func aSearchWaitsForTypingToPauseOnTheRealClock() async {
+        tmdb.configure { $0.shows = shows }
+        let defaults = UserDefaults(suiteName: "search-\(UUID().uuidString)") ?? .standard
+        let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())
+        let services = SearchServices(tmdb: tmdb, streaming: streaming, guide: FakeStreamingGuideBackend(), region: "US")
+        let model = SearchModel(services: services, recents: RecentSearches(defaults: defaults, userID: UUID()))
+
+        await model.search("sev")
+
+        #expect(model.resultsPhase == .loaded)
+    }
+
     @Test func aSearchCancelledOnTheWayBackLeavesNoError() async {
         tmdb.configure { $0.thrown = CancellationError() }
         let model = makeModel()
