@@ -218,7 +218,8 @@ extension XCUIApplication {
             swipes += 1
         }
         tab.tapWhenReady()
-        if !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation) { tab.tap() }
+        // iOS 26 turns the Search tab into its search field once picked, so a tab that's gone has opened.
+        if tab.exists, !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation), tab.exists { tab.tap() }
     }
 
     @MainActor
