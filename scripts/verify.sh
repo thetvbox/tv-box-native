@@ -181,7 +181,7 @@ ui_system() {
                 -derivedDataPath "$BUILD_DIR/share-$version-$n" -resultBundlePath "$BUILD_DIR/ui-$version-$n.xcresult" \
                 -enableCodeCoverage YES -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance "$UI_TEST_ALLOWANCE" -retry-tests-on-failure -test-iterations 2 \
-                "${shard[@]}" 2>&1 | quiet | pretty | awk -v system="iOS $version" '{ print "[" system "] " $0; fflush() }'
+                "${shard[@]}" 2>&1 | quiet | pretty | awk -v os="iOS $version" '{ print "[" os "] " $0; fflush() }'
         ) &
         pids+=("$!")
     done
