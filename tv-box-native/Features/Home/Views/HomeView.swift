@@ -114,6 +114,7 @@ struct HomeView: View {
                 Label("Nothing in Progress", systemImage: HomeViewConstants.Symbol.empty)
             } description: {
                 Text("Mark an episode watched on any show and it'll show up here.")
+                    .foregroundStyle(Palette.secondaryText)
             }
             AdaptiveGlassGroup {
                 GlassActionButton(title: "Find a Show", systemImage: HomeViewConstants.Symbol.findShow, style: .prominent) {

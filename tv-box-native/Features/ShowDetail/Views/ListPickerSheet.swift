@@ -28,6 +28,7 @@ struct ListPickerSheet: View {
                         Label("Couldn't Load Your Lists", systemImage: AppSymbols.warning)
                     } description: {
                         Text(message)
+                            .foregroundStyle(Palette.secondaryText)
                     } actions: {
                         Button("Try Again") { Task { await model.loadLists() } }
                             .secondaryActionStyle()
@@ -39,6 +40,7 @@ struct ListPickerSheet: View {
                         "No Lists Yet",
                         systemImage: ShowDetailViewConstants.Symbol.emptyLists,
                         description: Text("Make a list to group shows your way.")
+                            .foregroundStyle(Palette.secondaryText)
                     )
                 }
             }

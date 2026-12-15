@@ -151,6 +151,7 @@ private struct SharedShowsSection: View {
                     "No Overlap Yet",
                     systemImage: CompareViewConstants.Symbol.noOverlap,
                     description: Text("Once you and @\(member.username) rate the same show, it'll show up here.")
+                        .foregroundStyle(Palette.secondaryText)
                 )
             }
             ForEach(comparison.shared) { show in

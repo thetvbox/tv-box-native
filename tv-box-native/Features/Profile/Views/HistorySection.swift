@@ -50,6 +50,7 @@ struct HistorySection: View {
             Label("No Matching Shows", systemImage: ProfileViewConstants.Symbol.filter)
         } description: {
             Text("No finished shows match those filters.")
+                .foregroundStyle(Palette.secondaryText)
         } actions: {
             Button("Clear Filters") { filter = HistoryFilter() }
                 .secondaryActionStyle()

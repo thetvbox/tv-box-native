@@ -34,6 +34,7 @@ struct BlockedMembersView: View {
                 "No Blocked Members",
                 systemImage: LegalConstants.blockedSymbol,
                 description: Text("To block someone, open their profile and choose Block from the More menu.")
+                    .foregroundStyle(Palette.secondaryText)
             )
         } else {
             List(blocked) { member in

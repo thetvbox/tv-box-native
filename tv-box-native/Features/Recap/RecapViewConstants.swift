@@ -59,8 +59,6 @@ enum RecapViewConstants {
     static let rowPosterWidth: CGFloat = 52
     static let topRatedPosterWidth: CGFloat = 120
     static let entryCornerRadius: CGFloat = 24
-    /// How strongly the accent tints the Year in Review card's corner; enough to notice, quiet beside the stats.
-    static let entryWashOpacity = 0.1
     static let transitionID = "recap"
     static let shareCardWidth: CGFloat = 360
     static let shareCardHeight: CGFloat = 640

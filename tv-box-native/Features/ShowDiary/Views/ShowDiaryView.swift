@@ -64,6 +64,7 @@ struct ShowDiaryView: View {
                         "Nothing Logged",
                         systemImage: ShowDiaryViewConstants.Symbol.empty,
                         description: Text("@\(member.username) hasn't watched or rated \(show.name) yet.")
+                            .foregroundStyle(Palette.secondaryText)
                     )
                 }
             }

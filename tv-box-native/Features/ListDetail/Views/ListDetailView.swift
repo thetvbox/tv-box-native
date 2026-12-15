@@ -46,6 +46,7 @@ struct ListDetailView: View {
                 "List Not Found",
                 systemImage: ListDetailViewConstants.Symbol.missing,
                 description: Text("This list may have been deleted.")
+                    .foregroundStyle(Palette.secondaryText)
             )
         } else if let model, let list = model.list {
             grid(list, model: model)

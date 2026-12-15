@@ -12,6 +12,7 @@ struct AccountErrorView: View {
             Label("Couldn't load your account", systemImage: AppSymbols.warning)
         } description: {
             Text(message)
+                .foregroundStyle(Palette.secondaryText)
         } actions: {
             Button("Try Again", action: onRetry)
                 .prominentActionStyle()

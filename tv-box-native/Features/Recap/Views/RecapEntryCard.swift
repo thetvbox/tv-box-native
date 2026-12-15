@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Profile's way into Year in Review: a card like the stats beside it with a soft wash of blue, zooming open into the full review.
+/// Profile's way into Year in Review: a card like the stats beside it, marked by a blue sparkle, zooming open into the full review.
 struct RecapEntryCard: View {
     let year: Int
     let zoom: Namespace.ID
@@ -22,10 +22,7 @@ struct RecapEntryCard: View {
             .foregroundStyle(.primary)
             .padding(Metrics.spacingMedium)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                wash
-                    .clipShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
-            }
+            .background(Palette.card, in: .rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
             .contentShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
         }
         .buttonStyle(.pressable)
@@ -33,22 +30,11 @@ struct RecapEntryCard: View {
         .accessibilityIdentifier(AccessibilityID.Recap.open)
     }
 
-    /// The card's own fill with the accent fading in from the top corner, so it stands out without a rainbow.
-    private var wash: some View {
-        Palette.card
-            .overlay {
-                LinearGradient(
-                    colors: [Palette.accent.opacity(RecapViewConstants.entryWashOpacity), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-    }
-
+    /// The sparkle alone in the accent, so the card stands out from the stats while its words keep their usual greys.
     private var eyebrow: Text {
-        Text("\(Image(systemName: RecapViewConstants.Symbol.open)) Year in Review")
+        Text("\(Text(Image(systemName: RecapViewConstants.Symbol.open)).foregroundStyle(Palette.accent)) Year in Review")
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.accent)
+            .foregroundStyle(Palette.secondaryText)
     }
 
     private var title: Text {

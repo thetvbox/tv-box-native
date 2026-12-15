@@ -60,6 +60,7 @@ struct WatchlistGridView: View {
                 "Nothing Saved for Later",
                 systemImage: HomeViewConstants.Symbol.removeFromWatchlist,
                 description: Text("Add a show to your watchlist from its page.")
+                    .foregroundStyle(Palette.secondaryText)
             )
         } else if shown.isEmpty {
             ContentUnavailableView.search(text: query)

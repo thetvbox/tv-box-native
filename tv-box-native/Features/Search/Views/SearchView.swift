@@ -151,6 +151,7 @@ struct SearchView: View {
                 Label("No Matching Shows", systemImage: SearchViewConstants.Symbol.filter)
             } description: {
                 Text("No shows here match those filters.")
+                    .foregroundStyle(Palette.secondaryText)
             } actions: {
                 Button("Clear Filters") { routes.searchTokens = [] }
                     .secondaryActionStyle()

@@ -63,6 +63,7 @@ struct NotificationsListView: View {
                 Label("Couldn't Load Notifications", systemImage: AppSymbols.warning)
             } description: {
                 Text(message)
+                    .foregroundStyle(Palette.secondaryText)
             } actions: {
                 GlassActionButton(title: "Try Again", style: .prominent) {
                     Task { await notifications.open(userID: userID) }
@@ -79,6 +80,7 @@ struct NotificationsListView: View {
                     "No notifications yet",
                     systemImage: NotificationsViewConstants.bell,
                     description: Text("New followers, and ratings and finished shows from people you follow, show up here.")
+                        .foregroundStyle(Palette.secondaryText)
                 )
             }
         } else {

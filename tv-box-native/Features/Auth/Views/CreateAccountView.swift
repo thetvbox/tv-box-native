@@ -78,9 +78,12 @@ struct CreateAccountView: View {
 
     private var birthdaySection: some View {
         Section {
-            // The compact picker, as in Contacts: a wheel in a scrolling form turns when people mean to scroll past it.
-            DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
-                .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
+            // A compact picker, as in Contacts (a wheel turns when people scroll past), labelled by our own text, which grows on iOS 26.
+            LabeledContent("Birthday") {
+                DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
+                    .labelsHidden()
+                    .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
+            }
         } footer: {
             Text("Your birthday confirms you're \(AgePolicy.minimumAge) or older. It stays private.")
                 .foregroundStyle(Palette.secondaryText)

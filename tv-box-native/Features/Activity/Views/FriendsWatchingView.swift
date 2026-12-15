@@ -42,6 +42,7 @@ struct FriendsWatchingView: View {
                         "Nobody's Watching Right Now",
                         systemImage: ActivityViewConstants.Symbol.empty,
                         description: Text("Shows friends are partway through land here.")
+                            .foregroundStyle(Palette.secondaryText)
                     )
                 }
             }

@@ -179,6 +179,7 @@ private struct ActivityEmptyState: View {
                 Label("Follow People You Know", systemImage: ActivityViewConstants.Symbol.empty)
             } description: {
                 Text("When you follow people, what they watch, finish, and rate shows up here.")
+                    .foregroundStyle(Palette.secondaryText)
             } actions: {
                 NavigationLink(value: PeopleRoute.members) {
                     Label("Find People", systemImage: ActivityViewConstants.Symbol.findPeople)
@@ -192,6 +193,7 @@ private struct ActivityEmptyState: View {
                 Label("Nothing New Yet", systemImage: ActivityViewConstants.Symbol.empty)
             } description: {
                 Text("The people you follow haven't finished or rated anything yet.")
+                    .foregroundStyle(Palette.secondaryText)
             } actions: {
                 everyoneButton
             }
@@ -200,6 +202,7 @@ private struct ActivityEmptyState: View {
                 "No Activity Yet",
                 systemImage: ActivityViewConstants.Symbol.empty,
                 description: Text("When anyone in the group finishes or rates a show, it shows up here.")
+                    .foregroundStyle(Palette.secondaryText)
             )
         }
     }

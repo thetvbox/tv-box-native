@@ -59,6 +59,7 @@ private struct AgeGateBody<Content: View>: View {
                     Label("TV Box Is for Adults", systemImage: AgeCheckConstants.underageSymbol)
                 } description: {
                     Text("You need to be \(AgePolicy.minimumAge) or older to use TV Box.")
+                        .foregroundStyle(Palette.secondaryText)
                 } actions: {
                     Button("Sign Out", action: onSignOut)
                         .secondaryActionStyle()

@@ -49,6 +49,7 @@ struct ProviderPickerSheet: View {
                         Label("Couldn't Load Services", systemImage: AppSymbols.warning)
                     } description: {
                         Text(message)
+                            .foregroundStyle(Palette.secondaryText)
                     } actions: {
                         Button("Try Again") { Task { await model.loadProviderChoices() } }
                             .secondaryActionStyle()
@@ -61,6 +62,7 @@ struct ProviderPickerSheet: View {
                         "No Services Listed",
                         systemImage: ShowDetailViewConstants.Symbol.streaming,
                         description: Text("TMDB lists no streaming services where you are.")
+                            .foregroundStyle(Palette.secondaryText)
                     )
                 } else if choices.isEmpty {
                     ContentUnavailableView.search(text: filter)

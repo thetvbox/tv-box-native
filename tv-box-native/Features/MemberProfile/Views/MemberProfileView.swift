@@ -104,6 +104,7 @@ struct MemberProfileView: View {
                 }
             } description: {
                 Text("You don't see each other's activity, ratings, or lists, and neither of you can follow the other.")
+                    .foregroundStyle(Palette.secondaryText)
             } actions: {
                 // Words only: the slashed hand's thin strokes blur to grey on the fill and fail the contrast audit.
                 Button("Unblock") {
@@ -120,6 +121,7 @@ struct MemberProfileView: View {
                 "No One Found",
                 systemImage: MemberProfileViewConstants.Symbol.missing,
                 description: Text("No one found with username @\(route.username).")
+                    .foregroundStyle(Palette.secondaryText)
             )
         } else if let model, model.phase == .loaded, let member {
             ProfileBody(model: model, owner: ProfileOwner(member: route, isYou: isYou)) {

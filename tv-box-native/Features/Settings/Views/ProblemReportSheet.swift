@@ -72,6 +72,7 @@ struct ProblemReportSheet: View {
                 .symbolEffect(.bounce, value: issue)
         } description: {
             Text("Your report is filed, and you can follow it on GitHub.")
+                .foregroundStyle(Palette.secondaryText)
         } actions: {
             Link("View Report", destination: issue)
                 .secondaryActionStyle()
