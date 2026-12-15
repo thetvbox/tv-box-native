@@ -3,6 +3,7 @@ import Foundation
 /// Dates, addresses, and links of the legal pages: the privacy policy, the terms of use, credits, and acknowledgements.
 enum LegalConstants {
     static let bulletGlyph = "•"
+    static let nonBreakingSpace = "\u{00A0}"
     static let privacyPolicyLastUpdated = "November 29, 2026"
     static let termsLastUpdated = "November 29, 2026"
     static let contactEmail = "ravipatitarunkumar@gmail.com"

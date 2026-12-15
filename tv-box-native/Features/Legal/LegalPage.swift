@@ -15,9 +15,9 @@ enum LegalDocument: String, Identifiable {
         }
     }
 
-    /// The title linking to the website's copy, set on the text since markdown can't link an interpolated address.
+    /// The title linking to the website's copy, kept on one line so a link never breaks in two inside a sentence.
     var link: AttributedString {
-        var link = AttributedString(localized: title)
+        var link = AttributedString(String(localized: title).replacing(" ", with: LegalConstants.nonBreakingSpace))
         link.link = URL(string: LegalConstants.website + rawValue)
         return link
     }

@@ -17,10 +17,10 @@ enum UITestLabel {
     static let popoverDismiss = "PopoverDismissRegion"
 }
 
-/// The links in the sign-in screen's agreement, found by their words since links inside text can't carry identifiers.
+/// The sign-in agreement's links, found by their words (joined by non-breaking spaces) since links in text carry no identifier.
 enum LegalLink {
-    static let terms = "Terms of Use"
-    static let privacy = "Privacy Policy"
+    static let terms = "Terms\u{00A0}of\u{00A0}Use"
+    static let privacy = "Privacy\u{00A0}Policy"
 }
 
 /// The offline services' calls, by method name and sometimes an argument, that a test makes fail or answer slowly.
