@@ -12,7 +12,6 @@ struct PosterCollage: View {
             if paths.count < DataLimits.listCoverCount {
                 PosterImage(path: paths.first ?? nil, size: size, compact: true)
             } else {
-                // Plain rows rather than a Grid, which on iOS 26 keeps measuring aspect-fit posters and never settles.
                 VStack(spacing: ShowsViewConstants.collageSpacing) {
                     ForEach(rowStarts, id: \.self) { start in
                         HStack(spacing: ShowsViewConstants.collageSpacing) {
