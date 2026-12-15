@@ -68,6 +68,18 @@ struct ListDetailModelTests {
         #expect(model.items.count == 2)
     }
 
+    @Test func aListDeletedElsewhereGoesMissingOnRefresh() async {
+        let lists = backend()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+
+        lists.lists = []
+        await model.refresh()
+
+        #expect(model.list == nil)
+        #expect(model.isMissing)
+    }
+
     @Test func aListThatIsNotThatMembersIsTreatedAsMissing() async {
         let (model, _) = makeModel(backend: backend(), ownerID: ada)
         await model.load()

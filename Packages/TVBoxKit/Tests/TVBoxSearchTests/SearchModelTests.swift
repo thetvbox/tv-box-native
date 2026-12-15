@@ -65,6 +65,16 @@ struct SearchModelTests {
         #expect(model.errorMessage != nil)
     }
 
+    @Test func aSearchCancelledOnTheWayBackLeavesNoError() async {
+        tmdb.configure { $0.thrown = CancellationError() }
+        let model = makeModel()
+
+        await model.search("sev")
+
+        #expect(model.resultsPhase == .idle)
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func aSearchCancelledWhileWaitingForTypingToPauseDoesNothing() async {
         tmdb.configure { $0.shows = shows }
         let model = makeModel { _ in throw CancellationError() }

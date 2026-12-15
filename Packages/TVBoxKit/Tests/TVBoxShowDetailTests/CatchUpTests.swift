@@ -103,6 +103,23 @@ struct CatchUpTests {
         #expect(catchUp.failure == .episodesDidNotLoad)
     }
 
+    @Test func aRetellingCancelledPartWaySaysNothingWentWrong() async {
+        let watching = ShowDetailHarness()
+        watching.watch(season: 1, episode: 1)
+        watching.watch(season: 2, episode: 1)
+        let model = watching.model(catchUp: FakeCatchUpWriter(failure: CancellationError()))
+        await model.load()
+        let writing = model.makeCatchUp()
+        await writing.write()
+        #expect(writing.failure == nil)
+
+        // The season before the current one is read only now, so this read is the one cancelled.
+        watching.tmdb.configure { $0.thrown = CancellationError() }
+        let reading = model.makeCatchUp()
+        await reading.write()
+        #expect(reading.failure == nil)
+    }
+
     @Test func thePromptIncludesTheShowsOverviewWhenThereIsOne() {
         let prompt = CatchUpPrompt.prompt(showName: "Lost", overview: "A plane crashes.", episodes: [])
 

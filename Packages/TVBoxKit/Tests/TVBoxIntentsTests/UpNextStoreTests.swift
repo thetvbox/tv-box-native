@@ -69,6 +69,20 @@ struct UpNextStoreTests {
         #expect(reloads.withLock { $0 } == 1)
     }
 
+    @Test func aFolderThatCantBeWrittenLeavesTheWidgetsAsTheyWere() async throws {
+        try Data().write(to: folder)
+        let reloads = Mutex(0)
+        let publisher = UpNextPublisher(
+            store: UpNextStore(folder: folder),
+            fetchPoster: { _ in Data([9]) },
+            reloadWidgets: { reloads.withLock { $0 += 1 } }
+        )
+
+        await publisher.publish([IntentFixtures.severance], isSignedIn: true)
+
+        #expect(reloads.withLock { $0 } == 0)
+    }
+
     @Test func spotlightCanBeFilledAndCleared() async {
         await ShowIndex().replace(with: [IntentFixtures.severance.show])
         await ShowIndex().clear()

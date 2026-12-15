@@ -41,6 +41,17 @@ struct ShowDetailStreamingTests {
         #expect(model.providerChoices?.map(\.name) == ["Apple TV+", "Netflix"])
     }
 
+    @Test func providerChoicesCancelledOnTheWayBackSayNothing() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.tmdb.configure { $0.thrown = CancellationError() }
+
+        await model.loadProviderChoices()
+
+        #expect(model.providerChoices == nil)
+        #expect(model.providerChoicesError == nil)
+    }
+
     @Test func providerChoicesThatFailToLoadSayWhy() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()
