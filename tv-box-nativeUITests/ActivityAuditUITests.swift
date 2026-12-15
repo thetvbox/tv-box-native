@@ -17,7 +17,7 @@ final class ActivityAuditUITests: XCTestCase {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.buttons["Everyone"].tapWhenReady()
-        app.scroll(to: app.element(containing: "Ada Lovelace finished Andor"))
+        app.scroll(toWhole: app.element(containing: "Ada Lovelace finished Andor"))
         try audit(app)
     }
 
