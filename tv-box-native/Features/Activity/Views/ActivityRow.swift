@@ -10,8 +10,9 @@ struct ActivityRow: View {
     let model: ActivityModel
     let library: UserLibrary
 
+    /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     var body: some View {
-        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+        AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingSmall)) {
             NavigationLink(value: destination) {
                 Group {
                     switch item {
@@ -58,7 +59,7 @@ struct ActivityRow: View {
 
     /// The poster, then who did it and when, what they did, the show's name, and the stars or episodes it took.
     private func showContent(_ event: GroupActivityEvent) -> some View {
-        HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+        AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingSmall)) {
             PosterImage(path: event.showPosterPath, size: .w185, compact: true)
                 .frame(width: ActivityViewConstants.cardPosterWidth)
                 .zoomSource(zoomID)
