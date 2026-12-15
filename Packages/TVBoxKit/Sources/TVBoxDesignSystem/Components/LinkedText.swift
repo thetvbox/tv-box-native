@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A short footnote with links inside it, drawn by iOS's own text view so each link is its own element to VoiceOver and to UI
-/// tests on every supported iOS; a tap on one goes to `open` instead of Safari.
+/// A footnote with links inside it, in iOS's own text view so each link is an element to VoiceOver and UI tests on every iOS.
 public struct LinkedText: UIViewRepresentable {
     private let text: AttributedString
     private let open: (URL) -> Void
