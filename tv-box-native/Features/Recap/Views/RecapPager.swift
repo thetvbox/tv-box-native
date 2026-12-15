@@ -16,7 +16,8 @@ struct RecapPager: View {
             let insets = proxy.safeAreaInsets
             ScrollViewReader { reader in
                 ScrollView {
-                    LazyVStack(spacing: 0) {
+                    // A plain stack of its dozen pages: on iOS 26 a lazy one kept re-measuring pages it paged past and never settled.
+                    VStack(spacing: 0) {
                         ForEach(Array(recap.chapters.enumerated()), id: \.element) { index, chapter in
                             let height = proxy.size.height + insets.top + insets.bottom
                             RecapPage(backdrop: backdrop(for: index), height: height, insets: insets) { played in

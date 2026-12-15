@@ -29,7 +29,8 @@ struct ProfileBody<Header: View>: View {
                 }
                 .padding(.horizontal, Metrics.spacingMedium)
             } trailing: {
-                LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+                // A plain stack for its four sections: on iOS 26 a lazy one kept re-measuring them at the page's end and never settled.
+                VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
                     ProfileDiaryCard(model: model, owner: owner)
                     ProfileWatchlistShelf(model: model, owner: owner)
                     ProfileListsShelf(model: model, owner: owner)
