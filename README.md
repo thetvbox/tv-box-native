@@ -42,7 +42,8 @@ Pick an iPhone simulator and press **Run**. The app opens signed in, with sample
 | `./scripts/verify.sh lint` | Checks code style |
 | `./scripts/verify.sh coverage` | Runs the package tests and checks coverage |
 | `./scripts/verify.sh build` | Builds the app and its UI tests |
-| `./scripts/verify.sh ui` | Runs the UI tests (run `build` first) |
+| `./scripts/verify.sh ui` | Runs the UI tests on iOS 18, 26, and 27 at once (run `build` first) |
+| `./scripts/verify.sh runtimes` | Installs any missing iOS simulator the UI tests run on |
 | `./scripts/verify.sh deadcode` | Finds unused code |
 | `./scripts/verify.sh screens` | Screenshots every screen in light and dark |
 | `./scripts/verify.sh backend` | Runs the database and server tests |

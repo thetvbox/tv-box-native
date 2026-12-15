@@ -5,11 +5,17 @@ cd "$(dirname "$0")/.."
 
 DESTINATION="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest}"
 SIMULATOR_NAME="${SIMULATOR_NAME:-iPhone 18 Pro Max}"
-# The oldest iOS the app supports, newest first as Apple offers them, and the simulator its UI tests and screenshots also run on.
-IOS18_RUNTIME_VERSIONS="${IOS18_RUNTIME_VERSIONS:-18.7 18.6 18.5 18.4 18.3 18.2 18.1 18.0}"
-IOS18_SIMULATOR="${IOS18_SIMULATOR:-iPhone 16 Pro Max iOS 18}"
-# Where each simulator keeps its share's coverage profile: share-1, share-2 for iOS 27 and share18-1 for iOS 18.
-UI_SHARES="${UI_SHARES:-share}"
+# Every iOS the app supports, each as: its version, the simulator its UI tests and screenshots run on, that simulator's iPhone,
+# and the runtimes Apple offers for it, newest first. Every UI test run and screen tour covers all of them together.
+SYSTEMS=(
+    "18|iPhone 16 Pro Max iOS 18|iPhone 16 Pro Max|18.7 18.6 18.5 18.4 18.3 18.2 18.1 18.0"
+    "26|iPhone 17 Pro Max iOS 26|iPhone 17 Pro Max|26.4 26.3 26.2 26.1 26.0"
+    "27|$SIMULATOR_NAME|$SIMULATOR_NAME|"
+)
+# CI gives each supported iOS its own runners, so UI_SYSTEM=18 keeps ui and runtimes to that one.
+if [[ -n "${UI_SYSTEM:-}" ]]; then
+    for system in "${SYSTEMS[@]}"; do [[ "$system" == "$UI_SYSTEM|"* ]] && SYSTEMS=("$system"); done
+fi
 # Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
 IOS26_FRAMEWORKS="DeclaredAgeRange FoundationModels"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
@@ -108,49 +114,38 @@ pretty() {
     fi
 }
 
-# Runs the UI tests on a booted pool of clones of the simulator at once, each taking a share of the classes balanced by how
-# long they last took; .verify/only-testing narrows the run and UI_SHARD=2/5 runs the second of five shares.
+# Runs the UI tests on every supported iOS at once, the simulators split evenly between them (with fewer simulators than systems,
+# as on CI, the systems take turns), then merges the results into one. .verify/only-testing narrows the run and UI_SHARD=2/5
+# runs the second of five shares on each system.
 ui() {
-    local bundle="$BUILD_DIR/ui.xcresult" status=0 workers entries destinations=() pids=() parts=() selection=() n shard xctestrun
+    local bundle="$BUILD_DIR/ui.xcresult" status=0 workers each entries system version name pids=() parts=() selection=() xctestrun
     workers="$(ui_workers)"
     xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
     [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
-    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/"$UI_SHARES"-*/Build/ProfileData
+    rm -rf "$bundle" "$BUILD_DIR"/ui-*.xcresult "$BUILD_DIR"/share*-*/Build/ProfileData
     [[ -s .verify/only-testing ]] && selection+=(--only .verify/only-testing)
     [[ -n "${UI_SHARD:-}" ]] && selection+=("$UI_SHARD")
-    # A narrowed run needs no more simulators than it has tests.
+    # A narrowed run needs no more simulators on each system than it has tests.
     entries="$(python3 scripts/ui-shard.py ${selection[@]+"${selection[@]}"} 1/1 | wc -l)"
-    ((workers > entries)) && workers="$((entries > 0 ? entries : 1))"
-    # A pool of clones of the main simulator kept booted between runs; each runs its share straight from the build. The
-    # screen tour's simulators are shut down first, in case a tour stopped before it could.
+    each="$((workers / ${#SYSTEMS[@]}))"
+    ((each < 1)) && each=1
+    ((each > entries)) && each="$((entries > 0 ? entries : 1))"
+    # The screen tour's simulators are shut down first, in case a tour stopped before it could.
     python3 scripts/tour-simulators.py shutdown
-    for id in $(python3 scripts/simulator-pool.py "$SIMULATOR_NAME" "$workers"); do destinations+=("id=$id"); done
-    ((${#destinations[@]} > 0)) || { echo "No simulators to test on" >&2; return 1; }
-    echo "Running UI tests on ${#destinations[@]} simulator(s): $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
-    for n in $(seq 1 "${#destinations[@]}"); do
-        shard=()
-        while IFS= read -r test; do [[ -n "$test" ]] && shard+=("$test"); done < <(
-            python3 scripts/ui-shard.py --times scripts/ui-test-seconds.json --times "$BUILD_DIR/ui-test-seconds.json" ${selection[@]+"${selection[@]}"} "$n/${#destinations[@]}"
-        )
-        ((${#shard[@]} > 0)) || continue
-        parts+=("$BUILD_DIR/ui-$n.xcresult")
-        # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
-        # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
-        # keeps its coverage profile in its own folder for uicoverage. A test gets UI_TEST_ALLOWANCE and one retry, since the
-        # simulator's accessibility audit now and then never returns.
-        (
-            set -o pipefail
-            caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
-                -derivedDataPath "$BUILD_DIR/$UI_SHARES-$n" -resultBundlePath "$BUILD_DIR/ui-$n.xcresult" \
-                -enableCodeCoverage YES -parallel-testing-enabled NO \
-                -test-timeouts-enabled YES -default-test-execution-time-allowance "$UI_TEST_ALLOWANCE" -retry-tests-on-failure -test-iterations 2 \
-                "${shard[@]}" 2>&1 | quiet | pretty
-        ) &
-        pids+=("$!")
+    echo "Running UI tests on iOS $(printf '%s\n' "${SYSTEMS[@]}" | cut -d'|' -f1 | paste -sd, -) with $each simulator(s) each: $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu) performance cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB memory"
+    for system in "${SYSTEMS[@]}"; do
+        IFS='|' read -r version name _ <<<"$system"
+        if ((workers >= ${#SYSTEMS[@]})); then
+            ui_system "$version" "$name" "$each" &
+            pids+=("$!")
+        else
+            ui_system "$version" "$name" "$each" || status=$?
+        fi
     done
     for pid in "${pids[@]}"; do wait "$pid" || status=$?; done
-    for n in "${!parts[@]}"; do [[ -d "${parts[n]}" ]] || unset 'parts[n]'; done
-    parts=(${parts[@]+"${parts[@]}"})
+    shopt -s nullglob
+    parts=("$BUILD_DIR"/ui-*.xcresult)
+    shopt -u nullglob
     ((${#parts[@]} > 0)) || { echo "No UI test results were written" >&2; return 1; }
     if ((${#parts[@]} == 1)); then
         mv "${parts[0]}" "$bundle"
@@ -161,6 +156,36 @@ ui() {
     xcrun xcresulttool get test-results tests --path "$bundle" --compact > "$BUILD_DIR/ui-tests.json"
     python3 scripts/print-test-timings.py record "$BUILD_DIR/ui-tests.json"
     [ "$status" -eq 0 ] || failures
+    return "$status"
+}
+
+# Runs ui's tests on one supported iOS: on a pool of clones of its simulator kept booted between runs, each clone taking a share
+# of the classes balanced by how long they last took, and each line of the log marked with the iOS it ran on.
+ui_system() {
+    local version="$1" name="$2" count="$3" destinations=() pids=() shard=() id n status=0
+    for id in $(python3 scripts/simulator-pool.py "$name" "$count"); do destinations+=("id=$id"); done
+    ((${#destinations[@]} > 0)) || { echo "No iOS $version simulator; run ./scripts/verify.sh runtimes first." >&2; return 1; }
+    for n in $(seq 1 "${#destinations[@]}"); do
+        shard=()
+        while IFS= read -r test; do [[ -n "$test" ]] && shard+=("$test"); done < <(
+            python3 scripts/ui-shard.py --times scripts/ui-test-seconds.json --times "$BUILD_DIR/ui-test-seconds.json" ${selection[@]+"${selection[@]}"} "$n/${#destinations[@]}"
+        )
+        ((${#shard[@]} > 0)) || continue
+        # caffeinate keeps the Mac awake until the run ends, so sleep can't cut a long run short.
+        # Each share runs straight from the build's .xctestrun, on its simulator itself rather than on clones of it, and
+        # keeps its coverage profile in its own folder for uicoverage. A test gets UI_TEST_ALLOWANCE and one retry, since the
+        # simulator's accessibility audit now and then never returns.
+        (
+            set -o pipefail
+            caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "${destinations[n - 1]}" \
+                -derivedDataPath "$BUILD_DIR/share-$version-$n" -resultBundlePath "$BUILD_DIR/ui-$version-$n.xcresult" \
+                -enableCodeCoverage YES -parallel-testing-enabled NO \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance "$UI_TEST_ALLOWANCE" -retry-tests-on-failure -test-iterations 2 \
+                "${shard[@]}" 2>&1 | quiet | pretty | awk -v system="iOS $version" '{ print "[" system "] " $0; fflush() }'
+        ) &
+        pids+=("$!")
+    done
+    for pid in "${pids[@]}"; do wait "$pid" || status=$?; done
     return "$status"
 }
 
@@ -223,6 +248,8 @@ screens() {
         "large large-light-contrast light default enabled" "large large-dark-contrast dark default enabled"
         "small small-light light default disabled" "small small-dark dark default disabled"
         "small small-light-largest light largest disabled" "small small-dark-largest dark largest disabled"
+        "ios18 ios18-light light default disabled" "ios18 ios18-dark dark default disabled"
+        "ios26 ios26-light light default disabled" "ios26 ios26-dark dark default disabled"
     )
     # .verify/only-screens can name the setups to run, one per line; the medium iPhone, iPad, and iPhone Duo ones run only when named.
     if [[ -s .verify/only-screens ]]; then
@@ -235,13 +262,11 @@ screens() {
         done
         setups=(${wanted[@]+"${wanted[@]}"})
     fi
-    for size in large medium small ipad duo; do
+    for size in large medium small ipad duo ios18 ios26; do
         printf '%s\n' "${setups[@]}" | grep -q "^$size " || continue
         python3 scripts/tour-simulators.py shutdown-all
         ids=()
-        while IFS= read -r id; do ids+=("$id"); done < <(
-            python3 scripts/tour-simulators.py "$size" "$(printf '%s\n' "${setups[@]}" | grep -c "^$size ")"
-        )
+        while IFS= read -r id; do ids+=("$id"); done < <(tour_simulators "$size" "$(printf '%s\n' "${setups[@]}" | grep -c "^$size ")")
         n=0
         for setup in "${setups[@]}"; do
             read -r kind name appearance text contrast <<<"$setup"
@@ -255,6 +280,18 @@ screens() {
     done
     python3 scripts/tour-simulators.py shutdown
     return "$failed"
+}
+
+# Simulators for one size of screen tour: the sizes on the newest iOS, or iosNN for clones of that supported system's simulator.
+tour_simulators() {
+    local system
+    if [[ "$1" == ios* ]]; then
+        for system in "${SYSTEMS[@]}"; do
+            [[ "$system" == "${1#ios}|"* ]] && python3 scripts/simulator-pool.py "$(cut -d'|' -f2 <<<"$system")" "$2"
+        done
+    else
+        python3 scripts/tour-simulators.py "$1" "$2"
+    fi
 }
 
 # Times the launch and scrolling (with hitches) of the longest screens on one simulator, then prints each measurement.
@@ -310,9 +347,9 @@ lookups() {
 uicoverage() {
     local app="$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app" binaries=()
     local profiles
-    # The iOS 27 run's shares and, after legacyui, the iOS 18 run's, so a fallback only iOS 18 reaches counts as covered.
+    # Every supported system's shares, so a fallback only an older iOS reaches counts as covered.
     shopt -s nullglob
-    profiles=("$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata "$BUILD_DIR"/share18-*/Build/ProfileData/*/Coverage.profdata)
+    profiles=("$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata)
     shopt -u nullglob
     xcrun llvm-profdata merge -sparse "${profiles[@]}" -o "$BUILD_DIR/ui.profdata"
     for binary in "$app/$SCHEME" "$app/$SCHEME.debug.dylib"; do
@@ -419,43 +456,21 @@ icon() {
     ls .verify/icon
 }
 
-# Installs the iOS 18 simulator runtime if it's missing and makes the iPhone the iOS 18 runs use.
-legacyruntime() {
-    local version runtime
-    if ! xcrun simctl list runtimes | grep -q "^iOS 18"; then
-        for version in $IOS18_RUNTIME_VERSIONS; do
-            xcodebuild -downloadPlatform iOS -buildVersion "$version" && break
-        done
-    fi
-    runtime="$(xcrun simctl list runtimes | awk '/^iOS 18/ {print $NF}' | tail -1)"
-    [[ -n "$runtime" ]] || { echo "No iOS 18 runtime installed" >&2; return 1; }
-    xcrun simctl list devices | grep -q "$IOS18_SIMULATOR (" || xcrun simctl create "$IOS18_SIMULATOR" "iPhone 16 Pro Max" "$runtime"
-    xcrun simctl list devices | grep "$IOS18_SIMULATOR"
-}
-
-# The whole UI suite again on iOS 18, from the same build, keeping its coverage apart for uicoverage to merge.
-legacyui() {
-    SIMULATOR_NAME="$IOS18_SIMULATOR" UI_SHARES=share18 ui
-}
-
-# The App Store screenshots, with real artwork, on iOS 18 in light and dark, into .verify/screens/ios18-light and -dark.
-legacyscreens() {
-    local xctestrun udid status=0
-    xctestrun="$(find "$BUILD_DIR/derived/Build/Products" -maxdepth 1 -name "${SCHEME}_*.xctestrun" | head -1)"
-    [[ -n "$xctestrun" ]] || { echo "No built UI tests; run ./scripts/verify.sh build first." >&2; return 1; }
-    udid="$(xcrun simctl list devices | grep "$IOS18_SIMULATOR (" | head -1 | grep -oE '[0-9A-F-]{36}')"
-    [[ -n "$udid" ]] || { echo "No iOS 18 simulator; run ./scripts/verify.sh legacyruntime first." >&2; return 1; }
-    xcrun simctl boot "$udid" 2>/dev/null || true
-    xcrun simctl bootstatus "$udid" -b
-    tour "$udid" ios18-light light default disabled "$xctestrun" || status=1
-    tour "$udid" ios18-dark dark default disabled "$xctestrun" || status=1
-    return "$status"
-}
-
-# Lists the simulator runtimes and devices installed, such as the iOS 18 one the app also has to run on.
+# Installs the runtime of each supported iOS that's missing and makes the simulator its UI tests and screen tours run on, then
+# lists what's installed.
 runtimes() {
+    local system version name kind versions offered runtime
+    for system in "${SYSTEMS[@]}"; do
+        IFS='|' read -r version name kind versions <<<"$system"
+        if ! xcrun simctl list runtimes | grep -q "^iOS $version"; then
+            for offered in $versions; do xcodebuild -downloadPlatform iOS -buildVersion "$offered" && break; done
+        fi
+        runtime="$(xcrun simctl list runtimes | awk -v want="iOS $version" 'index($0, want) == 1 { print $NF }' | tail -1)"
+        [[ -n "$runtime" ]] || { echo "No iOS $version runtime: add it in Xcode › Settings › Components" >&2; return 1; }
+        xcrun simctl list devices | grep -q "    $name (" || xcrun simctl create "$name" "$kind" "$runtime"
+    done
     xcrun simctl list runtimes
-    xcrun simctl list devices available | grep -E "^-- |iPhone" | head -40
+    xcrun simctl list devices available | grep -E "^-- |iPhone" | head -60
 }
 
 # Renders each icon idea in .verify/icon-options/<name>.icon beside it as <name>-<rendition>.png, to compare before choosing.
@@ -473,7 +488,7 @@ run() {
 }
 
 case "${1:-all}" in
-    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | legacyruntime | legacyui | legacyscreens | weaklinks | freshsimulators | backend | deadcode) run "$1" ;;
+    setup | generate | lint | package | coverage | build | simulator | ui | uicoverage | failures | timings | seed | screens | perf | archive | upload | lookups | attachments | icon | icons | runtimes | weaklinks | freshsimulators | backend | deadcode) run "$1" ;;
     all)
         run lint
         run coverage
@@ -483,7 +498,7 @@ case "${1:-all}" in
         run deadcode
         ;;
     *)
-        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|screens|perf|archive|upload|lookups|attachments|icon|icons|backend|deadcode|all]" >&2
+        echo "usage: $0 [setup|generate|lint|package|coverage|build|simulator|ui|uicoverage|failures|timings|seed|screens|perf|archive|upload|lookups|attachments|icon|icons|runtimes|freshsimulators|backend|deadcode|all]" >&2
         exit 2
         ;;
 esac

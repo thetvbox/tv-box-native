@@ -63,12 +63,15 @@ jobs:
     # Hosted runners take about 8 minutes to ready simulators and run each UI test several times slower than a desktop Mac.
     timeout-minutes: 90
     # A hosted runner has 3 cores and 7 GB, so a second simulator starves the first and app launches time out.
+    # Every supported iOS runs the whole suite, each on its own runners, and the coverage gate merges them all.
     env:
       UI_WORKERS: 1
       UI_TEST_ALLOWANCE: 300
+      UI_SYSTEM: ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
+        system: [18, 26, 27]
         shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
@@ -95,18 +98,21 @@ jobs:
       - name: Unpack the built app and tests
         run: mkdir -p "$BUILD_DIR/derived/Build" && tar -xzf ui-build.tgz -C "$BUILD_DIR/derived/Build"
 
-      - name: UI tests, shard ${{ matrix.shard }} of ${{ env.UI_SHARDS }}
+      - name: Install the iOS ${{ matrix.system }} simulator
+        run: ./scripts/verify.sh runtimes
+
+      - name: UI tests on iOS ${{ matrix.system }}, shard ${{ matrix.shard }} of ${{ env.UI_SHARDS }}
         run: UI_SHARD="${{ matrix.shard }}/${{ env.UI_SHARDS }}" ./scripts/verify.sh ui
 
       # Each shard covers only part of the app, so the coverage gate runs once all of them have finished.
       - name: Merge this shard's UI coverage
-        run: xcrun llvm-profdata merge -sparse "$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata -o "ui-${{ matrix.shard }}.profdata"
+        run: xcrun llvm-profdata merge -sparse "$BUILD_DIR"/share-*/Build/ProfileData/*/Coverage.profdata -o "ui-${{ matrix.system }}-${{ matrix.shard }}.profdata"
 
       - name: Keep this shard's UI coverage
         uses: actions/upload-artifact@v7
         with:
-          name: ui-coverage-${{ matrix.shard }}
-          path: ui-${{ matrix.shard }}.profdata
+          name: ui-coverage-${{ matrix.system }}-${{ matrix.shard }}
+          path: ui-${{ matrix.system }}-${{ matrix.shard }}.profdata
           retention-days: 1
 
       - name: Export UI test screenshots
@@ -130,7 +136,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-test-attachments-${{ matrix.shard }}
+          name: ui-test-attachments-${{ matrix.system }}-${{ matrix.shard }}
           path: .verify/attachments
           if-no-files-found: ignore
           retention-days: 7
