@@ -39,21 +39,11 @@ final class SignInAuditUITests: XCTestCase {
         try audit(app)
     }
 
-    /// Opens a legal page from the sign-in agreement, or from Settings on iOS 18, whose inline links UI tests can't see.
+    /// Opens a legal page from the sign-in agreement's link.
     @MainActor
     private func openLegal(_ link: String, titled title: String, extraArguments: [String] = []) -> XCUIApplication {
-        let app: XCUIApplication
-        if #available(iOS 26, *) {
-            app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: extraArguments)
-            app.links[link].tapWhenReady()
-        } else {
-            app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: extraArguments)
-            app.waitForHome()
-            app.openSettings()
-            let row = app.buttons[title]
-            app.scroll(to: row)
-            row.tap()
-        }
+        let app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: extraArguments)
+        app.links[link].tapWhenReady()
         XCTAssertTrue(app.navigationBars[title].appears(timeout: UITimeout.navigation))
         return app
     }

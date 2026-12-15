@@ -53,15 +53,13 @@ struct SignInView: View {
 
     /// The agreement signing in makes, its links opening each document here rather than in Safari, like Apple's own sign-up screens.
     private var consent: some View {
-        Text("By continuing, you agree to TV Box's \(LegalDocument.terms.link) and \(LegalDocument.privacy.link).")
-            .font(.footnote)
-            .foregroundStyle(Palette.secondaryText)
-            .multilineTextAlignment(.center)
-            .environment(\.openURL, OpenURLAction { url in
-                guard let document = LegalDocument(link: url) else { return .systemAction }
-                onShowLegal(document)
-                return .handled
-            })
+        LinkedText(agreement) { url in
+            if let document = LegalDocument(link: url) { onShowLegal(document) }
+        }
+    }
+
+    private var agreement: AttributedString {
+        AttributedString(localized: "By continuing, you agree to TV Box's \(LegalDocument.terms.link) and \(LegalDocument.privacy.link).")
     }
 
     /// Puts up iOS's sheet for a passkey already on this device, once; UI tests skip it, as they can't answer that sheet.
