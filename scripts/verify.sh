@@ -14,10 +14,14 @@ SYSTEMS=(
 )
 # CI gives each supported iOS its own runners with UI_SYSTEM=18 and so on, and .verify/only-systems can name some, one per line,
 # to narrow a local run while fixing something only they show.
-wanted_systems="${UI_SYSTEM:-$([[ -s .verify/only-systems ]] && cat .verify/only-systems)}"
+wanted_systems="${UI_SYSTEM:-}"
+if [[ -z "$wanted_systems" && -s .verify/only-systems ]]; then wanted_systems="$(cat .verify/only-systems)"; fi
 if [[ -n "$wanted_systems" ]]; then
     narrowed=()
-    for system in "${SYSTEMS[@]}"; do grep -qx "${system%%|*}" <<<"$wanted_systems" && narrowed+=("$system"); done
+    for system in "${SYSTEMS[@]}"; do
+        if grep -qx "${system%%|*}" <<<"$wanted_systems"; then narrowed+=("$system"); fi
+    done
+    ((${#narrowed[@]} > 0)) || { echo "No supported iOS matches $wanted_systems" >&2; exit 2; }
     SYSTEMS=("${narrowed[@]}")
 fi
 # Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
