@@ -81,6 +81,8 @@ final class SignInUITests: XCTestCase {
             let page = app.navigationBars[title]
             XCTAssertTrue(page.appears(timeout: UITimeout.navigation))
             page.buttons["Close"].tap()
+            // A tap while the page is still sliding away is lost, so the next link waits for it to go.
+            XCTAssertTrue(page.disappears(timeout: UITimeout.navigation))
             XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.navigation))
         }
     }
