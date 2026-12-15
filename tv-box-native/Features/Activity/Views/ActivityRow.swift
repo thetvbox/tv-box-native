@@ -9,6 +9,7 @@ struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel
     let library: UserLibrary
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     var body: some View {
@@ -65,12 +66,15 @@ struct ActivityRow: View {
                 .zoomSource(zoomID)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 byline
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                AdaptiveStack(
+                    regular: HStackLayout(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny),
+                    accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)
+                ) {
                     Text(verb(event))
                         .textRole(.eyebrow)
                         .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
-                    Text("· \(when)")
-                        .lineLimit(1)
+                    (typeSize.isAccessibilitySize ? when : Text("· \(when)"))
+                        .lineLimit(singleLine)
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
@@ -122,7 +126,7 @@ struct ActivityRow: View {
             ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.bylineMonogramSize)
             Text(model.displayName(of: item.actorID, fallback: actorUsername))
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(singleLine)
             newDot
         }
     }
@@ -211,6 +215,11 @@ struct ActivityRow: View {
 
     private var when: Text {
         item.relativeWhen
+    }
+
+    /// One line for names and times, unless the text is so large that they must wrap to be read whole.
+    private var singleLine: Int? {
+        typeSize.isAccessibilitySize ? nil : 1
     }
 }
 
