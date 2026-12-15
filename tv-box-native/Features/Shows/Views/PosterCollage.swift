@@ -12,9 +12,10 @@ struct PosterCollage: View {
             if paths.count < DataLimits.listCoverCount {
                 PosterImage(path: paths.first ?? nil, size: size, compact: true)
             } else {
-                Grid(horizontalSpacing: ShowsViewConstants.collageSpacing, verticalSpacing: ShowsViewConstants.collageSpacing) {
+                // Plain rows rather than a Grid, which on iOS 26 keeps measuring aspect-fit posters and never settles.
+                VStack(spacing: ShowsViewConstants.collageSpacing) {
                     ForEach(rowStarts, id: \.self) { start in
-                        GridRow {
+                        HStack(spacing: ShowsViewConstants.collageSpacing) {
                             ForEach(start..<start + ShowsViewConstants.collageColumns, id: \.self) { tile($0) }
                         }
                     }
