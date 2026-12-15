@@ -2,8 +2,6 @@ import XCTest
 
 /// Moving a page until what a test needs is on screen, clear of the bars that float over it.
 extension XCUIApplication {
-    private static let barClearance: CGFloat = 24
-
     @MainActor
     func scroll(to element: XCUIElement, up: Bool = true, limit: Int = UITimeout.swipes) {
         var swipes = 0
@@ -42,18 +40,5 @@ extension XCUIApplication {
             swipes += 1
         }
         XCTAssertTrue(element.exists, "\(element) never appeared")
-    }
-
-    /// Scrolls to an element, then drags it on until all of it clears the bar, as iOS 26's floating bar covers the page's foot.
-    @MainActor
-    func scroll(toWhole element: XCUIElement) {
-        scroll(to: element)
-        let bars = SystemBars(self)
-        let overlap = element.frame.maxY - (bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY)
-        guard overlap > 0 else { return }
-        let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = start.withOffset(CGVector(dx: 0, dy: -(overlap + Self.barClearance)))
-        start.press(forDuration: UITimeout.poll, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: UITimeout.poll)
-        waitForStillness()
     }
 }
