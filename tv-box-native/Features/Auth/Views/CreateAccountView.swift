@@ -78,8 +78,10 @@ struct CreateAccountView: View {
 
     private var birthdaySection: some View {
         Section {
-            // A compact picker, as in Contacts (a wheel turns when people scroll past), labelled by our own text, which grows on iOS 26.
-            LabeledContent("Birthday") {
+            // A compact picker as in Contacts, beside our own label, which grows on iOS 26 and leaves the picker its own control.
+            AdaptiveStack {
+                Text("Birthday")
+                Spacer(minLength: 0)
                 DatePicker("Birthday", selection: birthdayBinding, in: ...Date.now, displayedComponents: .date)
                     .labelsHidden()
                     .accessibilityIdentifier(AccessibilityID.AccountSetup.birthdayPicker)
