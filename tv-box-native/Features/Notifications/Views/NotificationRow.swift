@@ -14,11 +14,7 @@ struct NotificationRow: View {
                     .fill(Palette.accent)
                     .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
                     .opacity(isNew ? 1 : 0)
-                Monogram(
-                    name: PersonName(username: notification.actorUsername),
-                    size: NotificationsViewConstants.avatarSize,
-                    textStyle: .headline
-                )
+                Monogram(name: PersonName(username: notification.actorUsername), size: NotificationsViewConstants.avatarSize)
             }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
