@@ -29,13 +29,14 @@ struct ProfileBody<Header: View>: View {
                 }
                 .padding(.horizontal, Metrics.spacingMedium)
             } trailing: {
-                // A plain stack for its four sections: on iOS 26 a lazy one kept re-measuring them at the page's end and never settled.
+                // A plain stack at its full height: a lazy one kept re-measuring the page's end on iOS 26 and never settled.
                 VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
                     ProfileDiaryCard(model: model, owner: owner)
                     ProfileWatchlistShelf(model: model, owner: owner)
                     ProfileListsShelf(model: model, owner: owner)
                     ProfileDroppedRow(model: model, owner: owner)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.bottom, Metrics.spacingLarge)
         }
