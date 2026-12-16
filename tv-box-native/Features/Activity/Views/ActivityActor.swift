@@ -12,7 +12,7 @@ struct ActorMonogram: View {
 
     var body: some View {
         if let id, let member = model.member(id) {
-            Monogram(name: PersonName(member), size: size, textStyle: .caption)
+            Monogram(name: PersonName(member), size: size)
         } else {
             Circle().fill(Palette.quietFill)
                 .frame(width: size, height: size)

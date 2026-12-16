@@ -14,7 +14,7 @@ struct ProfileHeader: View {
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
-            Monogram(name: name, size: PeopleViewConstants.headerMonogramSize, textStyle: .largeTitle)
+            Monogram(name: name, size: PeopleViewConstants.headerMonogramSize)
                 .shadow(
                     color: Palette.accent.opacity(ProfileViewConstants.avatarGlowOpacity),
                     radius: ProfileViewConstants.avatarGlowRadius

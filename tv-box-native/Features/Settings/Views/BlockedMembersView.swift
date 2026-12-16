@@ -50,7 +50,7 @@ struct BlockedMembersView: View {
 
     private func row(_ member: Member) -> some View {
         HStack(spacing: Metrics.spacingMedium) {
-            Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize, textStyle: .subheadline)
+            Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(PersonName(member).full)
                     .font(.body.weight(.semibold))

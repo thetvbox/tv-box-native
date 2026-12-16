@@ -29,7 +29,7 @@ struct MemberRatingsSheet: View {
     private func row(_ rating: MemberRating) -> some View {
         let username = rating.username ?? ""
         return HStack(spacing: Metrics.spacingSmall) {
-            Monogram(name: PersonName(username: username), size: ShowDetailViewConstants.groupMonogramSize, textStyle: .subheadline)
+            Monogram(name: PersonName(username: username), size: ShowDetailViewConstants.groupMonogramSize)
             if rating.isYou {
                 Text("You")
                     .font(.body.weight(.semibold))

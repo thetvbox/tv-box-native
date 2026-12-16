@@ -65,7 +65,7 @@ struct FriendWatchingTile: View {
     /// The friend's monogram on the poster's corner; at the largest text sizes their handle beneath says who it is instead.
     @ViewBuilder private var badge: some View {
         if !typeSize.isAccessibilitySize, let member = model.member(entry.userID) {
-            Monogram(name: PersonName(member), size: ActivityViewConstants.tileMonogramSize, textStyle: .caption)
+            Monogram(name: PersonName(member), size: ActivityViewConstants.tileMonogramSize)
                 .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
                 .offset(x: ActivityViewConstants.tileBadgeOffset, y: ActivityViewConstants.tileBadgeOffset)
         }

@@ -2,8 +2,8 @@ import Foundation
 
 /// Sizes and SF Symbols for showing people.
 enum PeopleViewConstants {
-    static let monogramPaddingRatio = 0.12
-    static let monogramMinimumScale = 0.5
+    static let monogramFontRatio = 0.4
+    static let monogramWidthRatio = 0.8
     static let rowMonogramSize: CGFloat = 40
     static let headerMonogramSize: CGFloat = 96
 

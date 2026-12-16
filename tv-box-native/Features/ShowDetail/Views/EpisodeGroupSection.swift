@@ -43,7 +43,7 @@ struct EpisodeGroupSection: View {
 
     private func row(_ watch: GroupWatch) -> some View {
         HStack(spacing: Metrics.spacingSmall) {
-            Monogram(name: PersonName(username: watch.username), size: ShowDetailViewConstants.groupMonogramSize, textStyle: .subheadline)
+            Monogram(name: PersonName(username: watch.username), size: ShowDetailViewConstants.groupMonogramSize)
             VStack(alignment: .leading) {
                 Text(verbatim: "@\(watch.username)")
                     .font(.body.weight(.semibold))

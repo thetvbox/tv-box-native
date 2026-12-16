@@ -79,8 +79,8 @@ private struct CompareHeader: View {
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
             HStack(spacing: typeSize.isAccessibilitySize ? Metrics.spacingSmall : -CompareViewConstants.monogramOverlap) {
-                Monogram(name: you, size: CompareViewConstants.monogramSize, textStyle: .title)
-                Monogram(name: them, size: CompareViewConstants.monogramSize, textStyle: .title)
+                Monogram(name: you, size: CompareViewConstants.monogramSize)
+                Monogram(name: them, size: CompareViewConstants.monogramSize)
                     .overlay { Circle().stroke(Palette.companion, lineWidth: CompareViewConstants.ringWidth) }
             }
             Text("You & @\(username)")

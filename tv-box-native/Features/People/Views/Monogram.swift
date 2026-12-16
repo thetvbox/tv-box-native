@@ -3,23 +3,29 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A person's initials on a filled circle, like Contacts; past the largest standard text size they stop growing, as the circle doesn't.
+/// A person's initials on a filled circle, like Contacts: drawn to the circle's size, since the circle doesn't grow with the text.
 struct Monogram: View {
     let name: PersonName
     let size: CGFloat
-    var textStyle = Font.TextStyle.title2
 
     var body: some View {
+        Canvas { context, canvas in
+            let bounds = CGRect(origin: .zero, size: canvas)
+            let natural = size * PeopleViewConstants.monogramFontRatio
+            let width = context.resolve(lettering(size: natural)).measure(in: canvas).width
+            let fit = min(bounds.width * PeopleViewConstants.monogramWidthRatio / width, 1)
+            let initials = context.resolve(lettering(size: natural * fit))
+            context.draw(initials, at: CGPoint(x: bounds.midX, y: bounds.midY))
+        }
+        .frame(width: size, height: size)
+        .background(Palette.prominentFill, in: .circle)
+        .accessibilityHidden(true)
+    }
+
+    private func lettering(size: CGFloat) -> Text {
         Text(verbatim: name.initials)
-            .font(.system(textStyle, design: .rounded, weight: .semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(PeopleViewConstants.monogramMinimumScale)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .padding(size * PeopleViewConstants.monogramPaddingRatio)
+            .font(.system(size: size, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Palette.prominentFill, in: .circle)
-            .accessibilityHidden(true)
     }
 }
 
