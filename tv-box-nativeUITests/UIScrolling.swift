@@ -17,7 +17,8 @@ extension XCUIApplication {
     func isUncovered(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
-        let barTop = bars.tab.isEmpty ? bars.screen.maxY : bars.tab.minY
+        // With no tab bar, as in a sheet, a tap on the home indicator's strip goes to the system instead.
+        let barTop = bars.tab.isEmpty ? bars.screen.maxY - SystemBars.homeIndicator : bars.tab.minY
         // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
         let toast = otherElements[AccessibilityID.Undo.toast]
         let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop

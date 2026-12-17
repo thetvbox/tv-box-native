@@ -137,6 +137,8 @@ struct SystemBars {
     private static let inputView = "inputView"
     /// How far a bar's scroll edge effect reaches into the page beside it.
     static let scrollEdge: CGFloat = 44
+    /// The strip at the screen's foot that the home indicator's gestures own.
+    static let homeIndicator: CGFloat = 34
 
     @MainActor
     private static func frame(of element: XCUIElement) -> CGRect {
