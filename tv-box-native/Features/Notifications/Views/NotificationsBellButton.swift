@@ -1,7 +1,8 @@
 import SwiftUI
+import TVBoxDesignSystem
 import TVBoxNotifications
 
-/// The toolbar bell: a system badge with the unseen count, opening the list.
+/// The toolbar bell: a badge with the unseen count, opening the list.
 struct NotificationsBellButton: View {
     let notifications: NotificationsModel
     let routes: AppRoutes
@@ -10,7 +11,7 @@ struct NotificationsBellButton: View {
         Button("Notifications", systemImage: NotificationsViewConstants.bell) {
             routes.showingNotifications = true
         }
-        .badge(notifications.unseenCount)
+        .toolbarBadge(notifications.unseenCount)
         .accessibilityLabel(label)
         .accessibilityIdentifier(AccessibilityID.Notifications.bell)
     }

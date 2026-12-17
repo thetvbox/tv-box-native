@@ -5,6 +5,9 @@ public enum Metrics {
     public static let minimumTapTarget: CGFloat = 44
     public static let controlHeight: CGFloat = 50
     public static let controlCornerRadius: CGFloat = 14
+    /// The red count on a toolbar button where the system draws none.
+    public static let badgeSize: CGFloat = 18
+    public static let badgePadding: CGFloat = 5
 
     public static let spacingTiny: CGFloat = 4
     public static let spacingXSmall: CGFloat = 8

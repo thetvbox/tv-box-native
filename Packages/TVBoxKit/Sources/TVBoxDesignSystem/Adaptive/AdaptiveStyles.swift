@@ -20,6 +20,26 @@ public extension View {
         }
     }
 
+    /// A count on a toolbar button: iOS 26's own badge, or on iOS 18, whose toolbars ignore badges, a red count at its corner.
+    @ViewBuilder func toolbarBadge(_ count: Int) -> some View {
+        if #available(iOS 26, *) {
+            badge(count)
+        } else {
+            overlay(alignment: .topTrailing) {
+                if count > 0 {
+                    Text(count, format: .number)
+                        .font(.caption2.weight(.bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, Metrics.badgePadding)
+                        .frame(minWidth: Metrics.badgeSize, minHeight: Metrics.badgeSize)
+                        .background(.red, in: .capsule)
+                        .offset(x: Metrics.badgeSize / 2, y: -Metrics.badgeSize / 2)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
     /// A floating surface in the given shape: Liquid Glass, or iOS 18's regular material.
     @ViewBuilder func adaptiveGlass(in shape: some Shape) -> some View {
         if #available(iOS 26, *) {
