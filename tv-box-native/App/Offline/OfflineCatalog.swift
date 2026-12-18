@@ -57,6 +57,16 @@ nonisolated struct OfflineCatalog: TmdbService {
         return providers
     }
 
+    func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {
+        try await faults.failIfAsked()
+        return fixture.shows.values.first { $0.externalIDs?.tvdbID == tvdbID }.map(TmdbShowSummary.init)
+    }
+
+    func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
+        try await faults.failIfAsked(String(showID))
+        return fixture.catalog.filter { $0.id != showID }
+    }
+
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         try await faults.failIfAsked()
         return faults.isGone() ? [] : fixture.providerList

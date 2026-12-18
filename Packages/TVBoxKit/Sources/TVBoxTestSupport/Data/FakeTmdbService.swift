@@ -11,6 +11,8 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var providers: [Int: TmdbWatchProviders] = [:]
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
+        public var found: [Int: TmdbShowSummary] = [:]
+        public var recommended: [Int: [TmdbShowSummary]] = [:]
         public var failure: DataError?
         /// Any other error to throw, such as a cancellation, ahead of `failure`.
         public var thrown: (any Error & Sendable)?
@@ -82,6 +84,14 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         try answer { $0.providerList }.sorted { $0.priority(in: region) < $1.priority(in: region) }
+    }
+
+    public func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {
+        try answer { answers in Optional(answers.found[tvdbID]) }
+    }
+
+    public func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
+        try answer { $0.recommended[showID] ?? [] }
     }
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

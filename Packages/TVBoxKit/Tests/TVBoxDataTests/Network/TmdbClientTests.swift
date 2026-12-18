@@ -60,6 +60,24 @@ struct TmdbClientTests {
         #expect(server.requests.first?.path == "/trending/tv/week")
     }
 
+    @Test func aTvdbIDFindsItsShowOnTmdbOrNothing() async throws {
+        let (client, server) = makeClient { request in
+            request.path.hasSuffix("/371980") ? .json(#"{"tv_results":[\#(Self.show)]}"#) : .json(#"{"tv_results":[]}"#)
+        }
+
+        #expect(try await client.findShow(tvdbID: 371980)?.name == "Severance")
+        #expect(try await client.findShow(tvdbID: 1) == nil)
+        #expect(server.requests.first?.path == "/find/371980")
+        #expect(server.requests.first?.query.contains("external_source=tvdb_id") == true)
+    }
+
+    @Test func recommendationsAreReadForAShow() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[\#(Self.show)]}"#) }
+
+        #expect(try await client.recommendations(showID: 7).map(\.id) == [1])
+        #expect(server.requests.first?.path == "/tv/7/recommendations")
+    }
+
     @Test func genresAreRead() async throws {
         let (client, server) = makeClient { _ in .json(#"{"genres":[{"id":18,"name":"Drama"}]}"#) }
         let genres = try await client.tvGenres()

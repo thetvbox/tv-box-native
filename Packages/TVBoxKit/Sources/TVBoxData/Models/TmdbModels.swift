@@ -59,9 +59,20 @@ public nonisolated struct TmdbSeasonSummary: Decodable, Identifiable, Equatable,
 
 public nonisolated struct TmdbExternalIDs: Decodable, Equatable, Sendable {
     public let imdbID: String?
+    public let tvdbID: Int?
 
     enum CodingKeys: String, CodingKey {
         case imdbID = "imdb_id"
+        case tvdbID = "tvdb_id"
+    }
+}
+
+/// What TMDB knows by another site's id; only its shows matter here.
+nonisolated struct TmdbFindResults: Decodable, Sendable {
+    let tvResults: [TmdbShowSummary]
+
+    enum CodingKeys: String, CodingKey {
+        case tvResults = "tv_results"
     }
 }
 

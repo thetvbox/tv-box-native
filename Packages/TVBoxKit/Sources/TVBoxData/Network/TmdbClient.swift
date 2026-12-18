@@ -91,6 +91,22 @@ public nonisolated final class TmdbClient: TmdbService {
         return shows.filter { seen.insert($0.id).inserted }
     }
 
+    public func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {
+        let found: TmdbFindResults = try await fetch(
+            TmdbAPI.Path.find(tvdbID),
+            params: [TmdbAPI.Param.externalSource: TmdbAPI.tvdbSource],
+            timeToLive: NetworkConstants.TimeToLive.showDetail
+        )
+        return found.tvResults.first
+    }
+
+    public func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
+        let page: ResultsPage<TmdbShowSummary> = try await fetch(
+            TmdbAPI.Path.recommendations(showID), timeToLive: NetworkConstants.TimeToLive.discover
+        )
+        return page.results
+    }
+
     private func fetch<Value: Decodable & Sendable>(
         _ path: String,
         params: [String: String] = [:],

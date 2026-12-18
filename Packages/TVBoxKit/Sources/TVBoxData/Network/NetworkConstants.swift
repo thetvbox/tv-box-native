@@ -68,7 +68,10 @@ nonisolated enum TmdbAPI {
         static let withWatchProviders = "with_watch_providers"
         static let withMonetizationTypes = "with_watch_monetization_types"
         static let withGenres = "with_genres"
+        static let externalSource = "external_source"
     }
+
+    static let tvdbSource = "tvdb_id"
 
     /// IDs joined so TMDB matches any one of them, smallest first so the same choice always shares a cache entry.
     static func anyOf(_ ids: [Int]) -> String {
@@ -85,6 +88,8 @@ nonisolated enum TmdbAPI {
         static func show(_ id: Int) -> String { "/tv/\(id)" }
         static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }
         static func watchProviders(_ id: Int) -> String { "/tv/\(id)/watch/providers" }
+        static func recommendations(_ id: Int) -> String { "/tv/\(id)/recommendations" }
+        static func find(_ externalID: Int) -> String { "/find/\(externalID)" }
     }
 }
 
