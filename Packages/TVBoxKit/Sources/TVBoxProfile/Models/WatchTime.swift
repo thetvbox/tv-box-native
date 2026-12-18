@@ -55,7 +55,8 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
         let shownYears = Set(byYear.keys).union([currentYear]).sorted(by: >)
         years = shownYears.map { year in
             let episodes = byYear[year] ?? []
-            return WatchTimeTotal(scope: .year(year), episodes: episodes.count, minutes: episodes.reduce(0) { $0 + ($1.runtimeMinutes ?? 0) })
+            let minutes = episodes.reduce(0) { $0 + ($1.runtimeMinutes ?? 0) }
+            return WatchTimeTotal(scope: .year(year), episodes: episodes.count, minutes: minutes)
         }
         let undatedEpisodes = undated.reduce(0) { $0 + $1.episodeCount }
         let datedMinutes = years.reduce(0) { $0 + $1.minutes }

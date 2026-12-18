@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// A profile on one grouped page: header, watch time, counts, and ratings, then diary days, shelves, and dropped shows, side by side when wide.
+/// A profile on one page: header, watch time, counts, and ratings, then diary days, shelves, and dropped shows, side by side when wide.
 struct ProfileBody<Header: View>: View {
     let model: ProfileModel
     let owner: ProfileOwner
