@@ -239,6 +239,39 @@ Click **Save**.
 
 Review usually takes a day or two. You'll get an email when it's approved; with manual release, go to the version and click **Release This Version**.
 
+## Version 1.1 (an update to the live app)
+
+Only what changes from 1.0. Everything not listed here (description, keywords, URLs, App Review notes, age rating, App Privacy, pricing) carries over from 1.0 as it is.
+
+1. **Check the build.** TestFlight: the 1.1 build uploaded **Dec 18 at about 8:15 AM** shows as ready, not processing.
+2. **Make the version.** Distribution › click **+** beside **iOS App** in the sidebar › type `1.1` › **Create**.
+3. **Screenshots.** The new version starts with 1.0's. In each device tab, click **Delete All** (or the x on each), then **Upload** the 8 images from the matching folder of `TV Box 1.1 App Store Screenshots - Dark.zip`:
+
+| Tab | Folder in the zip | Size |
+| --- | --- | --- |
+| iPhone with Dynamic Island (medium display) | `iPhone (medium display) - Dark` | 1206 × 2622 |
+| iPhone Duo | `iPhone Duo - Dark` | 1398 × 2034 |
+| iPad 13" display | `iPad 13-inch - Dark` | 2064 × 2752 |
+
+4. **What's New in This Version:**
+
+```
+TV Box now works on iOS 18 and later.
+
+• A new graphite app icon that looks right on light, dark, and tinted Home Screens.
+• Search: browse each service's Top 10, what's new, and what's leaving before you type.
+• Activity: filter by people or genres, with what's on shown as chips you can tap off.
+• Home and profiles show up straight away with what you saw last time.
+• Fixed: tapping a notification could close the app.
+• Better layouts at the largest text sizes, and many smaller fixes.
+```
+
+5. **Build.** Click **Add Build** and choose the Dec 18 build. Encryption is already answered.
+6. **Release.** Choose **Manually release this version** or **Automatically release** as you like, then **Save**.
+7. **Submit.** **Add for Review**, then **Submit for Review**.
+
+Updates usually clear review in a day. Phones update on their own once it's released; anyone on iOS 18 or 26 can now install it too.
+
 ## If Apple rejects it
 
 Read the message in **App Review** in the sidebar, then send it to Claude. The usual reasons and their fixes:
