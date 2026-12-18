@@ -45,11 +45,11 @@ public final class ImportModel {
     }
 
     /// Saves the reviewed episodes, then has the library read itself again so every screen shows them.
-    public func save(now: Date = .now) async {
+    public func save() async {
         guard case let .reviewing(review) = phase else { return }
         phase = .importing(review)
         do {
-            let added = try await watched.importEpisodes(review.rows(userID: userID, now: now))
+            let added = try await watched.importEpisodes(review.rows(userID: userID))
             await onImported()
             phase = .finished(added: added, shows: review.shows.count)
         } catch {

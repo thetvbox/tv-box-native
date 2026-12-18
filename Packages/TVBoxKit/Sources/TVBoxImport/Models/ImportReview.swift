@@ -56,7 +56,7 @@ public nonisolated struct ImportReview: Equatable, Sendable {
     }
 
     /// The rows to save for a member, each dated or marked as watched on a day nobody knows.
-    func rows(userID: UUID, now: Date) -> [EpisodeWatched] {
+    func rows(userID: UUID) -> [EpisodeWatched] {
         shows.flatMap { reviewed in
             reviewed.episodes.map { episode in
                 EpisodeWatched.draft(
@@ -66,7 +66,7 @@ public nonisolated struct ImportReview: Equatable, Sendable {
                     episode: EpisodeInfo(
                         key: EpisodeKey(season: episode.season, episode: episode.episode), name: nil, runtimeMinutes: episode.runtimeMinutes
                     ),
-                    at: episode.watchedAt ?? now,
+                    at: episode.watchedAt ?? EpisodeWatched.unknownDate,
                     dateUnknown: episode.watchedAt == nil
                 )
             }

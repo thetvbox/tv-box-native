@@ -55,22 +55,22 @@ struct ImportModelTests {
     @Test func savingAddsTheReviewedEpisodesUndatedOnesMarkedAndRefreshesTheLibrary() async throws {
         var refreshes = 0
         let model = makeModel { refreshes += 1 }
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
         await model.read(Data(Self.history.utf8))
 
-        await model.save(now: now)
+        await model.save()
 
         #expect(model.phase == .finished(added: 4, shows: 3))
         #expect(refreshes == 1)
         let rows = try #require(watched.imported.first)
         let bear = try #require(rows.first { $0.showID == 136315 })
         #expect(bear.watchedAtUnknown)
+        #expect(bear.watchedAt == EpisodeWatched.unknownDate)
         #expect(bear.showTotalEpisodes == 28)
         let pilot = try #require(rows.first { $0.showID == 95396 && $0.episodeNumber == 1 })
         #expect(!pilot.watchedAtUnknown)
         #expect(pilot.watchedAt == Date(timeIntervalSince1970: 1_740_945_600))
         #expect(pilot.runtimeMinutes == 55)
-        #expect(rows.allSatisfy { $0.userID == userID && $0.createdAt == now })
+        #expect(rows.allSatisfy { $0.userID == userID })
     }
 
     @Test func aFailedSaveKeepsTheReviewSoItCanBeTriedAgain() async throws {
