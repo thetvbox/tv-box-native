@@ -72,6 +72,8 @@ nonisolated enum OfflineConstants {
         static let bearDaysAgo = 1
         static let shogunDaysAgo = 3
         static let severanceDaysAgo = 5
+        static let bearRuntimeMinutes = 30
+        static let severanceRuntimeMinutes = 50
         static let watchlistDaysAgo = 7
         static let secondsPerDay: TimeInterval = 86_400
         static let severanceRating = 5.0

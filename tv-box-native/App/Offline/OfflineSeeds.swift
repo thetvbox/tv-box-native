@@ -6,9 +6,12 @@ nonisolated enum OfflineSeeds {
     private typealias Show = OfflineConstants.Watching
 
     static func watched(userID: UUID, now: Date) -> [EpisodeWatched] {
-        let bear = SeededShow(id: Show.bear, name: "The Bear", total: Show.bearTotalEpisodes, daysAgo: Show.bearDaysAgo)
+        let bear = SeededShow(
+            id: Show.bear, name: "The Bear", total: Show.bearTotalEpisodes, daysAgo: Show.bearDaysAgo, runtime: Show.bearRuntimeMinutes
+        )
         let severance = SeededShow(
-            id: Show.severance, name: "Severance", total: Show.severanceTotalEpisodes, daysAgo: Show.severanceDaysAgo
+            id: Show.severance, name: "Severance", total: Show.severanceTotalEpisodes, daysAgo: Show.severanceDaysAgo,
+            runtime: Show.severanceRuntimeMinutes
         )
         let bearKeys: [(SeededShow, EpisodeKey)] = (1...Show.bearEpisodesWatched).map { (bear, EpisodeKey(season: 1, episode: $0)) }
         let firstSeason: [(SeededShow, EpisodeKey)] = (1...Show.severanceSeasonOneEpisodes).map {
@@ -47,7 +50,7 @@ nonisolated enum OfflineSeeds {
         let watchedAt = OfflineRows.timestamp(daysAgo: show.daysAgo, now: now)
         return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(userID, show: show.id, name: show.name, extra: [
             "show_total_episodes": show.total, "season_number": key.season, "episode_number": key.episode, "episode_name": NSNull(),
-            "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": NSNull(), "created_at": watchedAt
+            "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": show.runtime, "created_at": watchedAt
         ]))
     }
 }
@@ -58,4 +61,5 @@ private nonisolated struct SeededShow {
     let name: String
     let total: Int
     let daysAgo: Int
+    let runtime: Int
 }
