@@ -35,7 +35,8 @@ let package = Package(
         .library(name: "TVBoxSocial", targets: ["TVBoxSocial"]),
         .library(name: "TVBoxActivity", targets: ["TVBoxActivity"]),
         .library(name: "TVBoxRecap", targets: ["TVBoxRecap"]),
-        .library(name: "TVBoxIntents", targets: ["TVBoxIntents"])
+        .library(name: "TVBoxIntents", targets: ["TVBoxIntents"]),
+        .library(name: "TVBoxImport", targets: ["TVBoxImport"])
     ],
     dependencies: [
         .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.3")
@@ -89,6 +90,7 @@ let package = Package(
         .target(name: "TVBoxSocial", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxActivity", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
         .target(name: "TVBoxRecap", dependencies: ["TVBoxData"], swiftSettings: moduleSettings),
+        .target(name: "TVBoxImport", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: moduleSettings),
         .target(name: "TVBoxIntents", dependencies: ["TVBoxData"], resources: [.process("Resources")], swiftSettings: intentsSettings),
         .target(
             name: "TVBoxShowDetail",
@@ -113,7 +115,8 @@ let package = Package(
         .testTarget(name: "TVBoxSocialTests", dependencies: ["TVBoxSocial", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxActivityTests", dependencies: ["TVBoxActivity", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxRecapTests", dependencies: ["TVBoxRecap", "TVBoxData", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxIntentsTests", dependencies: ["TVBoxIntents", "TVBoxData"])
+        .testTarget(name: "TVBoxIntentsTests", dependencies: ["TVBoxIntents", "TVBoxData"]),
+        .testTarget(name: "TVBoxImportTests", dependencies: ["TVBoxImport", "TVBoxData", "TVBoxTestSupport"])
     ],
     swiftLanguageModes: [.v6]
 )

@@ -59,6 +59,8 @@ targets:
         product: TVBoxRecap
       - package: TVBoxKit
         product: TVBoxIntents
+      - package: TVBoxKit
+        product: TVBoxImport
       - target: TVBoxWidgets
       - target: TVBoxNotificationService
     info:
