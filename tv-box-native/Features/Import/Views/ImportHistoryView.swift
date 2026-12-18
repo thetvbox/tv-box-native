@@ -69,6 +69,7 @@ struct ImportHistoryView: View {
         } actions: {
             Button("Done") { dismiss() }
                 .prominentActionStyle()
+                .controlSize(.large)
                 .accessibilityIdentifier(AccessibilityID.ImportHistory.done)
         }
     }
