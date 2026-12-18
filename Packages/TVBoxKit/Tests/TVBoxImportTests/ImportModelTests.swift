@@ -21,7 +21,9 @@ struct ImportModelTests {
     """
 
     private func show(_ id: Int, _ name: String) -> TmdbShowSummary {
-        TmdbFixtures.decode(TmdbShowSummary.self, ["id": id, "name": name, "poster_path": NSNull(), "genre_ids": [Int]()])
+        TmdbFixtures.decode(TmdbShowSummary.self, [
+            "id": id, "name": name, "poster_path": NSNull(), "first_air_date": "2022-02-18", "vote_average": 8.0, "genre_ids": [Int]()
+        ])
     }
 
     private func makeModel(refreshed: @escaping @MainActor () async -> Void = {}) -> ImportModel {
