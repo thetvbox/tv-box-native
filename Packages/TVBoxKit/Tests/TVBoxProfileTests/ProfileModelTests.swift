@@ -91,6 +91,21 @@ struct ProfileModelTests {
         #expect(model.yearInReview().recap?.episodesWatched == 1)
     }
 
+    @Test func watchTimeTotalsTheDiaryByYearAndOpensAYearsReview() async {
+        seed()
+        watched.episodes.append(DataFixtures.episode(show: 1, name: "Severance", episode: 2, at: "2025-05-01T12:00:00Z"))
+        let model = makeModel()
+        await model.load()
+        let now = DataFixtures.date("2026-07-01T12:00:00Z")
+
+        let watch = model.watchTime(now: now)
+        #expect(watch.years.map(\.episodes) == [1, 1])
+        #expect(model.watchTime(now: now) == watch, "worked out once until something changes")
+        #expect(model.yearInReview(opening: 2025).recap?.year == 2025)
+        await model.refresh()
+        #expect(model.watchTime(now: DataFixtures.date("2027-01-01T12:00:00Z")).years.first?.scope == .year(2027))
+    }
+
     @Test func aFailedLoadSaysWhyAndARetryRecovers() async {
         seed()
         watched.failure = TestError()

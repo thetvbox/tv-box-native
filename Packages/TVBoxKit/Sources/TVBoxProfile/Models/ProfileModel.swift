@@ -22,6 +22,10 @@ public final class ProfileModel {
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
     /// The stats and rating chart as last worked out, kept until ratings or watches change.
     @ObservationIgnored private var statsCache: (revisions: [Int], summary: ProfileSummary)?
+    /// Watch Time as last worked out, kept until watches, the diary's rows, or the year change.
+    @ObservationIgnored private var watchTimeCache: (revisions: [Int], breakdown: WatchTimeBreakdown)?
+    /// Counts each time the diary's rows are replaced, so Watch Time knows to total them again.
+    private var diaryRevision = 0
 
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
@@ -54,6 +58,23 @@ public final class ProfileModel {
         return summary
     }
 
+    /// Episodes and hours all time, year by year, and without a date, worked out again only after the watches change.
+    public func watchTime(now: Date = .now) -> WatchTimeBreakdown {
+        let calendar = Calendar.localGregorian
+        let year = calendar.component(.year, from: now)
+        let revisions = [library.watched.revision, diaryRevision, year]
+        if let cached = watchTimeCache, cached.revisions == revisions { return cached.breakdown }
+        let breakdown = WatchTimeBreakdown(
+            summaries: library.watched.summaries,
+            dated: datedWatched,
+            undated: undatedRows,
+            currentYear: year,
+            calendar: calendar
+        )
+        watchTimeCache = (revisions, breakdown)
+        return breakdown
+    }
+
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
     public var history: [ShowActivity] {
         let revisions = [library.ratings.revision, library.watched.revision, library.started.revision]
@@ -72,15 +93,17 @@ public final class ProfileModel {
         diary.compactMap(\.at).max().map { Calendar.localGregorian.component(.year, from: $0) }
     }
 
-    /// Year in Review over the rows the profile has already read, so it opens at once.
-    public func yearInReview() -> RecapModel {
+    /// Year in Review over the rows the profile has already read, so it opens at once, on the latest year or the one given.
+    public func yearInReview(opening year: Int? = nil) -> RecapModel {
         let source = RecapSource(
             ratings: library.ratings.rows,
             summaries: library.watched.summaries,
             watched: datedWatched,
             rewatches: library.rewatches.rewatches
         )
-        return RecapModel(source: source)
+        let recap = RecapModel(source: source)
+        if let year { recap.select(year) }
+        return recap
     }
 
     public var watchlist: [WatchlistItem] { library.watchlist.rows }
@@ -117,6 +140,7 @@ public final class ProfileModel {
         library.restore(kept)
         datedWatched = kept.dated
         undatedRows = kept.undated
+        diaryRevision += 1
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: kept.dated, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(kept.undated)
     }
@@ -148,6 +172,7 @@ public final class ProfileModel {
         }
         datedWatched = dated.rows
         undatedRows = undated.rows
+        diaryRevision += 1
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: dated.rows, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded
