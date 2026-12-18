@@ -81,6 +81,15 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
         return upserts
     }
 
+    func importEpisodes(_ imports: [EpisodeWatched]) async throws -> Int {
+        try await faults.failIfAsked()
+        return rows.withLock { stored in
+            let new = imports.filter { row in !stored.contains { $0.userID == row.userID && $0.showID == row.showID && $0.key == row.key } }
+            stored += new
+            return new.count
+        }
+    }
+
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
         try await faults.failIfAsked()
         let keys = Set(episodes)

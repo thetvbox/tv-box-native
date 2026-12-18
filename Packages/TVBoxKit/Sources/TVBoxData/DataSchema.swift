@@ -82,6 +82,7 @@ nonisolated enum DataSchema {
 
     nonisolated enum RPC {
         static let recordSeasonSplits = "record_season_splits"
+        static let importWatchedEpisodes = "import_watched_episodes"
     }
 
     nonisolated enum EdgeFunction {

@@ -10,6 +10,8 @@ public nonisolated protocol WatchedBackend: Sendable {
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary]
     func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary]
     func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary]
+    /// Adds history from another tracker, leaving episodes already logged as they are; returns how many were new.
+    func importEpisodes(_ rows: [EpisodeWatched]) async throws -> Int
 }
 
 public extension WatchedBackend {

@@ -11,6 +11,7 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
 
     public private(set) var upserted: [[EpisodeWatched]] = []
     public private(set) var deleted: [[EpisodeKey]] = []
+    public private(set) var imported: [[EpisodeWatched]] = []
 
     public init(episodes: [EpisodeWatched] = []) {
         self.episodes = episodes
@@ -44,6 +45,16 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
         let keys = Set(rows.map(\.key))
         episodes = rows + episodes.filter { !(keys.contains($0.key) && $0.showID == rows.first?.showID) }
         return rows
+    }
+
+    public func importEpisodes(_ rows: [EpisodeWatched]) async throws -> Int {
+        if let failure { throw failure }
+        let identity = { (row: EpisodeWatched) in "\(row.userID) \(row.showID) \(row.seasonNumber) \(row.episodeNumber)" }
+        let logged = Set(episodes.map(identity))
+        let new = rows.filter { !logged.contains(identity($0)) }
+        imported.append(rows)
+        episodes += new
+        return new.count
     }
 
     public func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {

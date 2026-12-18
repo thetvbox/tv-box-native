@@ -168,4 +168,18 @@ struct SupabaseWatchedBackendTests {
         #expect(requests.last?.decodedQuery.contains("and(season_number.eq.1,episode_number.eq.120)") == true)
         #expect(requests.first?.decodedQuery.contains("episode_number.eq.51)") == false)
     }
+
+    @Test func importingSendsTheHistoryInBatchesAndAddsUpWhatWasNew() async throws {
+        let (backend, server) = makeBackend { _ in .json("7") }
+        let rows = (1 ... 501).map { DataFixtures.episode(show: 1, episode: $0) }
+
+        let added = try await backend.importEpisodes(rows)
+
+        #expect(added == 14)
+        #expect(server.requests.map(\.path) == Array(repeating: "/rest/v1/rpc/import_watched_episodes", count: 2))
+        let first = try #require(server.requests.first?.body)
+        #expect(first.contains(#""p_rows":[{"#))
+        #expect(!first.contains(#""id":"#))
+        #expect(server.requests.last?.body.contains(#""episode_number":501"#) == true)
+    }
 }

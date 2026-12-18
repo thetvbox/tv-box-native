@@ -11,6 +11,8 @@ public nonisolated enum DataLimits {
     static let serviceNamePrefixes = ["amazon", "hbo"]
     public static let activityFetch = 20_000
     public static let groupActivityFetch = 500
+    /// Episodes per call when importing history, small enough for one request and large enough to be quick.
+    static let episodesPerImportRequest = 500
     /// How long the app reuses the streaming guide's answers; the server refreshes its own copy twice a day.
     public static let streamingGuideSeconds = 10_800
     public static let undoSeconds = 8

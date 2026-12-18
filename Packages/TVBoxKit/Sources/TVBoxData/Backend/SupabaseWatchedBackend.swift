@@ -57,6 +57,19 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         )
     }
 
+    /// Sends the history in batches, so a long import never makes a request the server rejects.
+    func importEpisodes(_ rows: [EpisodeWatched]) async throws -> Int {
+        var added = 0
+        for start in stride(from: 0, to: rows.count, by: DataLimits.episodesPerImportRequest) {
+            let batch = try rows[start..<min(start + DataLimits.episodesPerImportRequest, rows.count)].map {
+                try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns)
+            }
+            let count: Int = try await client.rpc(DataSchema.RPC.importWatchedEpisodes, params: ImportParams(rows: batch)).execute().value
+            added += count
+        }
+        return added
+    }
+
     /// Deletes the episodes in batches, so a long list never makes a URL the server rejects.
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
         for start in stride(from: 0, to: episodes.count, by: DataLimits.episodesPerDeleteRequest) {
@@ -94,5 +107,14 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         try await SupabaseRows.rows(
             client.from(DataSchema.Table.undatedSummary).select().eq(DataSchema.Column.userID, value: userID)
         )
+    }
+}
+
+/// The history an import sends, under the name the database function takes.
+private nonisolated struct ImportParams: Encodable, Sendable {
+    let rows: [[String: AnyJSON]]
+
+    enum CodingKeys: String, CodingKey {
+        case rows = "p_rows"
     }
 }
