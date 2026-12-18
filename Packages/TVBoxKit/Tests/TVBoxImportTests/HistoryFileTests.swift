@@ -34,9 +34,10 @@ struct HistoryFileTests {
         #expect(dragon.episodes.last?.runtimeMinutes == 60)
     }
 
-    @Test func tvTimesMicrosecondTimesAndFallbackNumbersAreRead() throws {
-        let history = try HistoryFile.read(tvTime(["1783766085628696,watch-episode-1,,5,,3,,1,,The Witcher,,"]))
+    @Test func tvTimesMicrosecondTimesFallbackNumbersAndQuotedQuotesAreRead() throws {
+        let history = try HistoryFile.read(tvTime([#"1783766085628696,watch-episode-1,,5,,3,,1,,"The ""Witcher""",,"#]))
 
+        #expect(history.shows.first?.id.title == #"The "Witcher""#)
         let episode = try #require(history.shows.first?.episodes.first)
         #expect(episode.season == 1)
         #expect(episode.episode == 3)

@@ -6,7 +6,7 @@ nonisolated enum TraktHistory {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let text = try decoder.singleValueContainer().decode(String.self)
-            if let date = try? Date(text, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)) { return date }
+            if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) { return date }
             return try Date(text, strategy: .iso8601)
         }
         return try decoder.decode([TraktWatch].self, from: data).compactMap(\.episode)
