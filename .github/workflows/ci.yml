@@ -82,7 +82,7 @@ jobs:
           xcode-version: latest-stable
 
       - name: Install tools
-        run: brew install xcodegen xcbeautify
+        run: brew install xcodegen xcbeautify xcodes
 
       - name: Create local secrets from the template
         run: cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift

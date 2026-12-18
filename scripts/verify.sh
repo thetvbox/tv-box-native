@@ -482,15 +482,29 @@ icon() {
     ls .verify/icon
 }
 
+# Downloads the first iOS runtime offered from a list of versions. Xcode 27 offers none before iOS 26, so an older Xcode's
+# xcodebuild, or the xcodes tool, which reads Apple's open runtime catalog, fetches those.
+download_runtime() {
+    local offered developer
+    for offered in "$@"; do xcodebuild -downloadPlatform iOS -buildVersion "$offered" && return 0; done
+    for developer in /Applications/Xcode_26*.app /Applications/Xcode_16*.app; do
+        [[ -d "$developer" ]] || continue
+        for offered in "$@"; do
+            DEVELOPER_DIR="$developer/Contents/Developer" xcodebuild -downloadPlatform iOS -buildVersion "$offered" && return 0
+        done
+    done
+    command -v xcodes >/dev/null || return 1
+    for offered in "$@"; do xcodes runtimes install "iOS $offered" && return 0; done
+    return 1
+}
+
 # Installs the runtime of each supported iOS that's missing and makes the simulator its UI tests and screen tours run on, then
 # lists what's installed.
 runtimes() {
-    local system version name kind versions offered runtime
+    local system version name kind versions runtime
     for system in "${SYSTEMS[@]}"; do
         IFS='|' read -r version name kind versions <<<"$system"
-        if ! xcrun simctl list runtimes | grep -q "^iOS $version"; then
-            for offered in $versions; do xcodebuild -downloadPlatform iOS -buildVersion "$offered" && break; done
-        fi
+        xcrun simctl list runtimes | grep -q "^iOS $version" || download_runtime $versions
         runtime="$(xcrun simctl list runtimes | awk -v want="iOS $version" 'index($0, want) == 1 { print $NF }' | tail -1)"
         [[ -n "$runtime" ]] || { echo "No iOS $version runtime: add it in Xcode › Settings › Components" >&2; return 1; }
         xcrun simctl list devices | grep -q "    $name (" || xcrun simctl create "$name" "$kind" "$runtime"
