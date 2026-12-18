@@ -5,8 +5,9 @@ nonisolated enum TraktHistory {
     static func episodes(in data: Data) throws -> [ImportedEpisode] {
         let decoder = JSONDecoder()
         // Trakt writes times with milliseconds, and older exports without; this style reads both.
+        let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         decoder.dateDecodingStrategy = .custom { decoder in
-            try Date(decoder.singleValueContainer().decode(String.self), strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+            try Date(decoder.singleValueContainer().decode(String.self), strategy: style)
         }
         return try decoder.decode([TraktWatch].self, from: data).compactMap(\.episode)
     }
