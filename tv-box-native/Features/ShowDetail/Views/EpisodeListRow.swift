@@ -56,6 +56,9 @@ struct EpisodeListRow: View {
             }
         }
         .contextMenu {
+            if hidden {
+                Button("Show Spoilers", systemImage: ShowDetailViewConstants.Symbol.reveal) { model.reveal(episode) }
+            }
             if hasAired { menu(episode, isWatched: isWatched) }
         }
     }

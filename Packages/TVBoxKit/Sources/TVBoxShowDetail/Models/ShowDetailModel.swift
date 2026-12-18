@@ -35,6 +35,8 @@ public final class ShowDetailModel {
     /// True while Mark All Watched reads the seasons and saves, so it can't start twice.
     public internal(set) var isMarkingAll = false
     @ObservationIgnored private var derivation: WatchedDerivation?
+    /// Episodes the member chose to see despite Hide Spoilers, while the page is open.
+    public internal(set) var revealedEpisodes: Set<EpisodeKey> = []
     /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
     public internal(set) var partError: String?
     /// Why the member's lists, or which of them hold this show, didn't load, so the list picker doesn't guess.

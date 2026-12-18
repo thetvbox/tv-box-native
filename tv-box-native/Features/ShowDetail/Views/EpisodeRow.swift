@@ -51,7 +51,7 @@ struct EpisodeRow: View {
                     Badge(Text("Up Next"))
                 }
             }
-            Text(episode.name)
+            EpisodeName(name: episode.name, isHidden: hidesSpoilers)
                 .font(TextRole.rowTitle.font)
                 .foregroundStyle(hasAired ? Color.primary : Palette.secondaryText)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : ShowDetailViewConstants.episodeNameLineLimit)

@@ -9,7 +9,6 @@ struct EpisodeSheet: View {
     let episode: TmdbEpisode
     @State private var group: EpisodeGroupModel
     @State private var choosingDate = false
-    @State private var revealed = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.hidesSpoilers) private var hidesSpoilers
 
@@ -67,7 +66,7 @@ struct EpisodeSheet: View {
                 .font(.subheadline.weight(.semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Palette.secondaryText)
-            Text(episode.name)
+            EpisodeName(name: episode.name, isHidden: isHidden)
                 .font(.title.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
             details(hasAired: hasAired)
@@ -137,25 +136,23 @@ struct EpisodeSheet: View {
         .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeMark)
     }
 
-    /// The whole synopsis, held behind a reveal button while it could spoil what hasn't been watched yet.
+    /// The whole synopsis, held behind a reveal button with the name and still while they could spoil what's unwatched.
     @ViewBuilder private var synopsis: some View {
-        if let overview = episode.overview, !overview.isEmpty {
-            if isHidden {
-                Button {
-                    revealed = true
-                } label: {
-                    Label("Synopsis hidden to avoid spoilers. Tap to Reveal", systemImage: ShowDetailViewConstants.Symbol.spoiler)
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .secondaryActionStyle()
-                .controlSize(.large)
-                .accessibilityIdentifier(AccessibilityID.ShowDetail.revealSynopsis)
-            } else {
-                Text(overview)
-                    .font(.body)
-                    .textSelection(.enabled)
+        if isHidden {
+            Button {
+                model.reveal(episode)
+            } label: {
+                Label("Spoilers hidden. Tap to Reveal", systemImage: ShowDetailViewConstants.Symbol.spoiler)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
             }
+            .secondaryActionStyle()
+            .controlSize(.large)
+            .accessibilityIdentifier(AccessibilityID.ShowDetail.revealSynopsis)
+        } else if let overview = episode.overview, !overview.isEmpty {
+            Text(overview)
+                .font(.body)
+                .textSelection(.enabled)
         } else {
             Text("No synopsis yet.")
                 .font(.body)
@@ -164,10 +161,9 @@ struct EpisodeSheet: View {
         }
     }
 
-    /// True while spoilers are hidden and the episode comes after the next one up, until revealed.
+    /// True while spoilers are hidden and the episode comes after the next one up, until it's revealed.
     private var isHidden: Bool {
-        guard hidesSpoilers, !revealed else { return false }
-        return model.mightSpoil(episode, after: model.nextUp?.key, watched: Set(model.watches.keys))
+        hidesSpoilers && model.mightSpoil(episode, after: model.nextUp?.key, watched: Set(model.watches.keys))
     }
 }
 

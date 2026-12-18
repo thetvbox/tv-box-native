@@ -15,7 +15,7 @@ struct EpisodeSettingsSection: View {
         } header: {
             SectionTitle("Episodes")
         } footer: {
-            Text("Blurs the stills and summaries of episodes after the next one you'll watch. Tap one to reveal it.")
+            Text("Hides names, stills, and summaries past your next episode, on shows and in friends' diaries. Tap one to reveal it.")
                 .foregroundStyle(Palette.secondaryText)
         }
     }

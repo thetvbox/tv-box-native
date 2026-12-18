@@ -9,5 +9,6 @@ enum ShowDiaryViewConstants {
         static let openShow = "tv"
         static let empty = "book.closed"
         static let rewatch = "arrow.trianglehead.2.clockwise"
+        static let hidden = "eye.slash"
     }
 }

@@ -316,9 +316,9 @@ final class MemberCache {
         }
     }
 
-    /// One member's history with one show.
-    func showDiary(of memberID: UUID, showID: Int) -> ShowDiaryModel {
-        ShowDiaryModel(memberID: memberID, showID: showID, backends: ShowDiaryBackends(library: backends))
+    /// One member's history with one show, as the viewer sees it.
+    func showDiary(of memberID: UUID, showID: Int, viewer userID: UUID) -> ShowDiaryModel {
+        ShowDiaryModel(memberID: memberID, showID: showID, viewerID: userID, backends: ShowDiaryBackends(library: backends))
     }
 
     /// The signed-in member side by side with another.

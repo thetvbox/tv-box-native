@@ -32,6 +32,9 @@ struct ShowDetailWatchesTests {
         #expect(!model.mightSpoil(ShowDetailHarness.seasonOne.episodes[2], after: next, watched: watched))
         #expect(model.mightSpoil(ShowDetailHarness.seasonTwo.episodes[0], after: next, watched: watched))
         #expect(!model.mightSpoil(ShowDetailHarness.seasonTwo.episodes[0], after: nil, watched: watched))
+
+        model.reveal(ShowDetailHarness.seasonTwo.episodes[0])
+        #expect(!model.mightSpoil(ShowDetailHarness.seasonTwo.episodes[0], after: next, watched: watched))
     }
 
     @Test func theGroupsWatchesLeaveOutTheMembersOwnAndListTheNewestFirst() async {

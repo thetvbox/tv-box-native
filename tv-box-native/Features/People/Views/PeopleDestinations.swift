@@ -31,7 +31,7 @@ private struct PeopleDestination: View {
         case .member(let member):
             MemberProfileView(route: member, user: user, data: data)
         case .diary(let member, let show):
-            ShowDiaryView(member: member, show: show, data: data)
+            ShowDiaryView(member: member, show: show, viewerID: user.id, data: data)
         case .compare(let member):
             CompareView(member: member, user: user, data: data)
         case .list(let list):

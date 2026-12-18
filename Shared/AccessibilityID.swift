@@ -96,6 +96,10 @@ enum AccessibilityID {
         static let screen = "show-diary.screen"
         static let openShow = "show-diary.open-show"
         static let retry = "show-diary.retry"
+        /// An episode whose name Hide Spoilers holds back, such as `show-diary.hidden.1.4`.
+        static func hiddenEpisode(season: Int, number: Int) -> String {
+            "show-diary.hidden.\(season).\(number)"
+        }
     }
 
     enum Compare {

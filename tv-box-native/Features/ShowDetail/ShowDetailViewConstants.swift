@@ -53,6 +53,7 @@ enum ShowDetailViewConstants {
         static let unwatched = "circle"
         static let notAired = "clock"
         static let spoiler = "eye.slash"
+        static let reveal = "eye"
         static let disclosure = "chevron.right"
         static let browse = "chevron.forward"
         static let externalLink = "arrow.up.forward"

@@ -92,4 +92,21 @@ final class MemberProfileUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
         XCTAssertFalse(app.overflowMenuButton.exists)
     }
+
+    @MainActor
+    func testHideSpoilersHoldsBackTheirEpisodeNamesPastYoursUntilTapped() {
+        let app = UILaunch.adasProfile(extraArguments: [UILaunch.hideSpoilersArgument])
+        app.showSection("Diary")
+        let shogun = row(app, startingWith: "Shōgun")
+        app.scroll(to: shogun)
+        shogun.tap()
+
+        XCTAssertTrue(app.element(containing: "Season 1, Episode 1, Anjin").appears(timeout: UITimeout.element))
+        let second = app.buttons[AccessibilityID.ShowDiary.hiddenEpisode(season: 1, number: 2)]
+        XCTAssertTrue(second.label.hasPrefix("Season 1, Episode 2, name hidden to avoid spoilers"))
+        XCTAssertFalse(app.element(containing: "Servants of Two Masters").exists)
+        second.tap()
+
+        XCTAssertTrue(app.element(containing: "Season 1, Episode 2, Servants of Two Masters").appears(timeout: UITimeout.element))
+    }
 }

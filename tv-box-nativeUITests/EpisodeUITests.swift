@@ -84,12 +84,13 @@ final class EpisodeUITests: XCTestCase {
     }
 
     @MainActor
-    func testAHiddenSpoilerOpensItsPageWithTheSynopsisHeldBack() {
+    func testAHiddenSpoilerKeepsItsNameBackUntilItsPageRevealsIt() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
         app.waitForHome()
         app.openShow()
         let third = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 3)]
         app.scroll(to: third)
+        XCTAssertTrue(third.label.contains("Episode name hidden to avoid spoilers"))
 
         third.tap()
 
@@ -97,6 +98,23 @@ final class EpisodeUITests: XCTestCase {
         XCTAssertTrue(reveal.appears(timeout: UITimeout.navigation))
         reveal.tap()
         XCTAssertTrue(reveal.disappears(timeout: UITimeout.element))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(UIWait.until(UITimeout.element) { !third.label.contains("hidden") })
+    }
+
+    @MainActor
+    func testShowSpoilersInAnEpisodesMenuRevealsItsName() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
+        app.waitForHome()
+        app.openShow()
+        let fourth = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
+        app.scroll(to: fourth)
+        XCTAssertTrue(fourth.label.contains("hidden"))
+
+        fourth.press(forDuration: UITimeout.longPress)
+        app.buttons["Show Spoilers"].tapWhenReady()
+
+        XCTAssertTrue(UIWait.until(UITimeout.element) { !fourth.label.contains("hidden") })
     }
 
     @MainActor
