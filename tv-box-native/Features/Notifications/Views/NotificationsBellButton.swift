@@ -8,10 +8,9 @@ struct NotificationsBellButton: View {
     let routes: AppRoutes
 
     var body: some View {
-        Button("Notifications", systemImage: NotificationsViewConstants.bell) {
+        BadgedToolbarButton("Notifications", systemImage: NotificationsViewConstants.bell, count: notifications.unseenCount) {
             routes.showingNotifications = true
         }
-        .toolbarBadge(notifications.unseenCount)
         .accessibilityLabel(label)
         .accessibilityIdentifier(AccessibilityID.Notifications.bell)
     }

@@ -24,6 +24,46 @@ public struct CloseButton: View {
     }
 }
 
+/// A toolbar button with a count: iOS 26's own badge, or on iOS 18, whose toolbars ignore badges, a red count on its icon.
+public struct BadgedToolbarButton: View {
+    private let title: LocalizedStringKey
+    private let systemImage: String
+    private let count: Int
+    private let action: () -> Void
+
+    public init(_ title: LocalizedStringKey, systemImage: String, count: Int, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.count = count
+        self.action = action
+    }
+
+    public var body: some View {
+        if #available(iOS 26, *) {
+            Button(title, systemImage: systemImage, action: action)
+                .badge(count)
+        } else {
+            Button(action: action) {
+                Image(systemName: systemImage)
+                    .overlay(alignment: .topTrailing) { countBadge }
+            }
+            .accessibilityLabel(Text(title))
+        }
+    }
+
+    @ViewBuilder private var countBadge: some View {
+        if count > 0 {
+            Text(count, format: .number)
+                .font(.caption2.weight(.bold).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.horizontal, Metrics.badgePadding)
+                .frame(minWidth: Metrics.badgeSize, minHeight: Metrics.badgeSize)
+                .background(.red, in: .capsule)
+                .offset(x: Metrics.badgeSize / 2, y: -Metrics.badgeSize / 2)
+        }
+    }
+}
+
 /// A sheet's confirm button: iOS 26's checkmark or titled confirm button, or iOS 18's bold text button.
 public struct ConfirmButton: View {
     private let title: Text?
@@ -108,6 +148,7 @@ public struct AdaptiveToolbarSpacer: ToolbarContent {
                 ToolbarItem(placement: .cancellationAction) { CloseButton {} }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton {} }
                 ToolbarItem(placement: .topBarLeading) { CancelButton {} }
+                ToolbarItem(placement: .topBarTrailing) { BadgedToolbarButton("Notifications", systemImage: "bell", count: 3) {} }
                 AdaptiveOverflowMenu { Button("Delete", role: .destructive) {} }
             }
     }
