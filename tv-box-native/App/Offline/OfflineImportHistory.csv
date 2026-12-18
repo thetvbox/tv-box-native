@@ -1,0 +1,9 @@
+updated_at,total_series_runtime,user_id,total_movies_runtime,key,ep_watch_count,created_at,movie_watch_count,series_follow_count,most_recent_ep_watched,is_followed,uuid,followed_at,s_id,is_for_later,is_archived,bulk_type,is_unitary,ep_no,ep_id,runtime,s_no,is_special,gsi,movie_name,series_name,season_number,episode_number
+2026-07-11 10:33:08,15000,1,0,tracking-stats,5,2026-07-11 10:33:08,0,2,,,,,,,,,,,,,,,,,,,
+2025-02-01 21:00:00,,1,,watch-episode-1,,2025-02-01 21:00:00,,,,,,,371980,,,,true,1,8000001,3000,1,false,,,Severance,1,1
+2025-02-02 21:00:00,,1,,watch-episode-2,,2025-02-02 21:00:00,,,,,,,371980,,,,true,2,8000002,3000,1,false,,,Severance,1,2
+2025-02-02 21:00:01,,1,,watch-episode-3,,2025-02-02 21:00:01,,,,,,,371980,,,fill-previous,false,3,8000003,3000,1,false,,,Severance,1,3
+2025-03-01 21:00:00,,1,,rewatch-episode-1,,2025-03-01 21:00:00,,,,,,,371980,,,,true,1,8000001,3000,1,false,,,Severance,1,1
+2024-05-10 20:00:00,,1,,watch-episode-4,,2024-05-10 20:00:00,,,,,,,393189,,,,true,1,8000004,3000,1,false,,,Andor,1,1
+2024-05-11 20:00:00,,1,,watch-episode-5,,2024-05-11 20:00:00,,,,,,,393189,,,,true,2,8000005,3000,1,false,,,Andor,1,2
+2023-09-01 20:00:00,,1,,watch-episode-6,,2023-09-01 20:00:00,,,,,,,999001,,,,true,1,8000006,3000,1,false,,,Hometown Cha-Cha-Cha,1,1

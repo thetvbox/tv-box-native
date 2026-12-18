@@ -24,6 +24,7 @@ enum SettingsViewConstants {
     static let reportSentSymbol = "checkmark.bubble.fill"
     static let sendSymbol = "paperplane.fill"
     static let spoilerSymbol = "eye.slash"
+    static let importSymbol = "square.and.arrow.down"
     static let shakeSymbol = "iphone.gen3.radiowaves.left.and.right"
     static let reportMinimumLines = 4
     static let reportMaximumLines = 12

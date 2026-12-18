@@ -50,6 +50,8 @@ enum Fault {
     static let declaredAge = "standInAge()"
     static let listMembership = "fetchMembership(userID:showID:)"
     static let report = "send(_:)"
+    static let importHistory = "importEpisodes(_:)"
+    static let findShow = "findShow(tvdbID:)"
     static let blocks = "fetchBlocked(by:)"
     static let block = "block(_:by:)"
     static let memberReport = "report(_:reason:details:)"

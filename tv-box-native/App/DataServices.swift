@@ -3,6 +3,7 @@ import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxHome
+import TVBoxImport
 import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
@@ -54,7 +55,7 @@ struct DataServices {
             library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
         )
         let members = MemberServices(
-            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog
+            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb
         )
         return DataServices(
             showDetail: services,
@@ -118,7 +119,7 @@ struct DataServices {
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: directory,
-            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), catalog: catalog
+            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), catalog: catalog, tmdb: tmdb
         )
         return DataServices(
             showDetail: services,
@@ -188,6 +189,8 @@ struct MemberServices {
     let members: any MembersBackend
     let safety: any MemberSafetyBackend
     let catalog: ShowCatalog
+    /// TMDB itself, for finding the shows in another tracker's history.
+    let tmdb: any TmdbService
 }
 
 /// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
@@ -301,6 +304,16 @@ final class MemberCache {
         if let kept = snapshots.read(userID: memberID) { profile.restore(kept) }
         publicProfiles[memberID] = profile
         return profile
+    }
+
+    /// Bringing in history from another tracker; once it's saved, Profile and Home read the member's library again.
+    func importer(for userID: UUID) -> ImportModel {
+        let profile = profile(for: userID)
+        let home = home(for: userID)
+        return ImportModel(userID: userID, matcher: ShowMatcher(tmdb: services.tmdb), watched: backends.watched) {
+            await profile.refresh()
+            await home.refresh()
+        }
     }
 
     /// One member's history with one show.

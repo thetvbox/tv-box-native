@@ -21,6 +21,25 @@ struct EpisodeSettingsSection: View {
     }
 }
 
+/// Import Watch History, which opens its own sheet, as setup flows in the Settings app do.
+struct HistorySettingsSection: View {
+    let onImport: () -> Void
+
+    var body: some View {
+        Section {
+            Button(action: onImport) {
+                Label("Import Watch History", systemImage: SettingsViewConstants.importSymbol)
+            }
+            .accessibilityIdentifier(AccessibilityID.ImportHistory.open)
+        } header: {
+            SectionTitle("History")
+        } footer: {
+            Text("Bring in the episodes you logged in TV Time or Trakt.")
+                .foregroundStyle(Palette.secondaryText)
+        }
+    }
+}
+
 /// Report a Problem, and whether shaking the phone offers it, as in Maps and Feedback Assistant.
 struct SupportSettingsSection: View {
     let viewing: ViewingPreferences
@@ -49,6 +68,7 @@ struct SupportSettingsSection: View {
     let viewing = ViewingPreferences()
     Form {
         EpisodeSettingsSection(viewing: viewing)
+        HistorySettingsSection {}
         SupportSettingsSection(viewing: viewing) {}
     }
 }

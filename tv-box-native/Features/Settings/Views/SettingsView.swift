@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var signingOut = false
     @State private var reporting = false
+    @State private var importingHistory = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.authorizationController) private var authorizationController
@@ -35,6 +36,7 @@ struct SettingsView: View {
                 passkeySection
                 appearanceSection
                 EpisodeSettingsSection(viewing: environment.viewing)
+                HistorySettingsSection { importingHistory = true }
                 privacySection
                 membersSection
                 notificationsSection
@@ -85,6 +87,9 @@ struct SettingsView: View {
             .errorAlert("Something Went Wrong", message: account.errorMessage, dismiss: account.dismissError)
             .sheet(isPresented: $reporting) {
                 ProblemReportSheet(user: user, backend: environment.problemReports)
+            }
+            .sheet(isPresented: $importingHistory) {
+                ImportHistoryView(model: environment.data.members.importer(for: user.id))
             }
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
         }
