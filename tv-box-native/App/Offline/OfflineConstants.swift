@@ -92,6 +92,18 @@ nonisolated enum OfflineConstants {
         static let longWinterHoursAgo = 1.0
     }
 
+    /// What `-uitest-watch-years` adds to the `watching` scenario: an earlier year's episodes and a long show logged without dates.
+    enum WatchYears {
+        static let argument = "-uitest-watch-years"
+        static let earlierShow = 990_201
+        static let undatedShow = 990_202
+        static let earlierDaysAgo = 400
+        static let earlierEpisodes = 2
+        static let earlierRuntimeMinutes = 50
+        static let undatedEpisodes = 60
+        static let undatedRuntimeMinutes = 50
+    }
+
     /// What `-uitest-recap` adds to the `watching` scenario so Year in Review has a finished show, hours, and an earlier year.
     enum Recap {
         static let argument = "-uitest-recap"
