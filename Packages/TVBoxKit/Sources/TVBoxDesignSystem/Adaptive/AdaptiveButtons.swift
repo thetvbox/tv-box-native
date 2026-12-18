@@ -28,20 +28,20 @@ public struct CloseButton: View {
 public struct BadgedToolbarButton: View {
     private let title: LocalizedStringKey
     private let systemImage: String
-    private let count: Int
+    private let number: Int
     private let action: () -> Void
 
     public init(_ title: LocalizedStringKey, systemImage: String, count: Int, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
-        self.count = count
+        self.number = count
         self.action = action
     }
 
     public var body: some View {
         if #available(iOS 26, *) {
             Button(title, systemImage: systemImage, action: action)
-                .badge(count)
+                .badge(number)
         } else {
             Button(action: action) {
                 Image(systemName: systemImage)
@@ -52,14 +52,14 @@ public struct BadgedToolbarButton: View {
     }
 
     @ViewBuilder private var countBadge: some View {
-        if count > 0 {
-            Text(count, format: .number)
+        if number > 0 {
+            Text(number, format: .number)
                 .font(.caption2.weight(.bold).monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.horizontal, Metrics.badgePadding)
                 .frame(minWidth: Metrics.badgeSize, minHeight: Metrics.badgeSize)
                 .background(.red, in: .capsule)
-                .offset(x: Metrics.badgeSize / 2, y: -Metrics.badgeSize / 2)
+                .offset(x: Metrics.badgeOffset, y: -Metrics.badgeOffset)
         }
     }
 }
