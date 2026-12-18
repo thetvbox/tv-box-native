@@ -180,24 +180,6 @@ struct RatingChart: View {
     }
 }
 
-/// Lights a bar's column while a finger is on it and outlines it once picked, so it's clear which rating is chosen.
-private struct BarPressStyle: ButtonStyle {
-    let isSelected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(
-                Palette.accent.opacity(configuration.isPressed || isSelected ? ProfileViewConstants.barPressOpacity : 0),
-                in: .rect(cornerRadius: ProfileViewConstants.chartCornerRadius)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: ProfileViewConstants.chartCornerRadius)
-                    .strokeBorder(Palette.accent, lineWidth: isSelected ? ProfileViewConstants.selectedBarStroke : 0)
-            }
-            .contentShape(.rect)
-    }
-}
-
 #Preview {
     @Previewable @State var model = PreviewSamples.profile
     NavigationStack {

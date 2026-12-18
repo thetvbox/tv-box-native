@@ -157,8 +157,7 @@ struct WatchTimeCard: View {
         } label: {
             Color.clear
         }
-        .buttonStyle(.plain)
-        .contentShape(.rect)
+        .buttonStyle(BarPressStyle(isSelected: isSelected))
         .frame(width: width, height: plot.height)
         .position(x: plot.minX + center, y: plot.midY)
         .accessibilityLabel(Text(name(of: bar.scope)))
