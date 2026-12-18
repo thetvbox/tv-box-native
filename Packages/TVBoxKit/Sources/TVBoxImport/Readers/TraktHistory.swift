@@ -4,10 +4,9 @@ import Foundation
 nonisolated enum TraktHistory {
     static func episodes(in data: Data) throws -> [ImportedEpisode] {
         let decoder = JSONDecoder()
+        // Trakt writes times with milliseconds, and older exports without; this style reads both.
         decoder.dateDecodingStrategy = .custom { decoder in
-            let text = try decoder.singleValueContainer().decode(String.self)
-            if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) { return date }
-            return try Date(text, strategy: .iso8601)
+            try Date(decoder.singleValueContainer().decode(String.self), strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
         }
         return try decoder.decode([TraktWatch].self, from: data).compactMap(\.episode)
     }
