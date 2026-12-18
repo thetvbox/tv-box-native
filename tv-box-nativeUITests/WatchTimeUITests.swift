@@ -34,7 +34,8 @@ final class WatchTimeUITests: XCTestCase {
     @MainActor
     private func choose(_ period: String, in app: XCUIApplication) {
         app.buttons[AccessibilityID.Profile.watchTimePeriod].tap()
-        app.buttons[period].tapWhenReady()
+        // The menu's item, not the chart's bar of the same name, which has an identifier.
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == ''", period)).firstMatch.tapWhenReady()
     }
 
     @MainActor
@@ -48,7 +49,7 @@ final class WatchTimeUITests: XCTestCase {
         bar.tap()
 
         XCTAssertTrue(totals(app).waits(for: \.label, toBe: "\(earlierYear): 2 episodes, 2 hours", timeout: UITimeout.element))
-        XCTAssertTrue(bar.isSelected)
+        XCTAssertTrue(bar.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         let review = app.buttons[AccessibilityID.Profile.watchTimeReview]
         XCTAssertTrue(review.appears(timeout: UITimeout.element))
         bar.tap()
