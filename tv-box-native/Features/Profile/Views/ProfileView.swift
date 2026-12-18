@@ -55,14 +55,17 @@ struct ProfileView: View {
     }
 
     private var loaded: some View {
-        ProfileBody(model: model, owner: ProfileOwner(member: MemberRoute(id: user.id, username: user.username), isYou: true)) {
+        ProfileBody(
+            model: model,
+            owner: ProfileOwner(member: MemberRoute(id: user.id, username: user.username), isYou: true),
+            openYearInReview: { year in recap = model.yearInReview(opening: year) }
+        ) {
             ProfileHeader(
                 name: PersonName(user),
                 username: user.username,
                 followerCount: model.followerCount,
                 followingCount: model.followingCount,
-                member: MemberRoute(id: user.id, username: user.username),
-                stats: model.stats
+                member: MemberRoute(id: user.id, username: user.username)
             )
             if let year = model.latestActiveYear {
                 RecapEntryCard(year: year, zoom: zoom) { recap = model.yearInReview() }

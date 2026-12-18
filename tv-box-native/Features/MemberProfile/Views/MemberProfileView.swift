@@ -147,8 +147,7 @@ struct MemberProfileView: View {
                 username: member.username,
                 followerCount: model.followerCount,
                 followingCount: model.followingCount,
-                member: route,
-                stats: model.stats
+                member: route
             )
             if !isYou {
                 MemberActions(member: member, directory: directory) {

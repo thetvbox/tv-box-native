@@ -55,52 +55,6 @@ struct ProfileStatsView: View {
     }
 }
 
-/// How much was watched, as plain words under the name like a bio line: facts to read, not buttons, so no card and no chevron.
-struct WatchTotals: View {
-    let episodes: Int
-    let hours: Int
-
-    /// One line of words, not a control to aim at; hours appear once there's at least one, never as "0 hours".
-    var body: some View {
-        line
-            .font(.subheadline)
-            .multilineTextAlignment(.center)
-            .accessibilityLabel(spoken)
-            .accessibilityIdentifier(AccessibilityID.Profile.watchTotals)
-    }
-
-    private var line: Text {
-        let episodesTotal = total(episodes, symbol: ProfileViewConstants.Symbol.episodes, one: "episode", many: "episodes")
-        return hours > 0 ? Text("\(episodesTotal)\u{2003}\(hoursTotal)") : episodesTotal
-    }
-
-    private var spoken: Text {
-        hours > 0
-            ? Text("^[\(episodes) episode](inflect: true) and ^[\(hours) hour](inflect: true) watched")
-            : Text("^[\(episodes) episode](inflect: true) watched")
-    }
-
-    private var hoursTotal: Text {
-        total(hours, symbol: ProfileViewConstants.Symbol.hours, one: "hour", many: "hours")
-    }
-
-    private func total(_ value: Int, symbol name: String, one: LocalizedStringKey, many: LocalizedStringKey) -> Text {
-        Text("\(symbol(name)) \(number(value)) \(word(value, one: one, many: many))")
-    }
-
-    private func symbol(_ name: String) -> Text {
-        Text(Image(systemName: name)).foregroundStyle(Palette.secondaryText)
-    }
-
-    private func number(_ value: Int) -> Text {
-        Text(value, format: .number).fontWeight(.semibold).monospacedDigit()
-    }
-
-    private func word(_ value: Int, one: LocalizedStringKey, many: LocalizedStringKey) -> Text {
-        Text(value == 1 ? one : many).foregroundStyle(Palette.secondaryText)
-    }
-}
-
 /// A stat's symbol and title; at the largest text sizes the symbol gives its room to the words, while the title stays the same view.
 private struct StatLabelStyle: LabelStyle {
     let showsIcon: Bool
@@ -116,12 +70,9 @@ private struct StatLabelStyle: LabelStyle {
 #Preview {
     @Previewable @State var model = PreviewSamples.profile
     NavigationStack {
-        VStack {
-            WatchTotals(episodes: 21, hours: 9)
-            ProfileStatsView(model: model, owner: PreviewSamples.owner)
-        }
-        .padding()
-        .background(Palette.groupedBackground)
+        ProfileStatsView(model: model, owner: PreviewSamples.owner)
+            .padding()
+            .background(Palette.groupedBackground)
     }
     .task { await model.load() }
 }

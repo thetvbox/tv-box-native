@@ -3,14 +3,13 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The top of a profile: a monogram, the name and username, follow counts that open their lists, and how much was watched.
+/// The top of a profile: a monogram, the name and username, and follow counts that open their lists.
 struct ProfileHeader: View {
     let name: PersonName
     let username: String
     let followerCount: Int
     let followingCount: Int
     let member: MemberRoute
-    let stats: ProfileStats
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
@@ -41,11 +40,6 @@ struct ProfileHeader: View {
                 .accessibilityIdentifier(AccessibilityID.Profile.following)
             }
             .buttonStyle(.chip)
-            // A new member has nothing to total yet, and "0 episodes" would read as a scold.
-            if stats.episodesWatched > 0 {
-                WatchTotals(episodes: stats.episodesWatched, hours: stats.hoursWatched)
-                    .padding(.top, Metrics.spacingTiny)
-            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -69,8 +63,7 @@ struct ProfileHeader: View {
             let user = PreviewSamples.user
             ProfileHeader(
                 name: PersonName(user), username: user.username, followerCount: 3, followingCount: 1,
-                member: MemberRoute(id: user.id, username: user.username),
-                stats: ProfileStats(ratings: [], summaries: [])
+                member: MemberRoute(id: user.id, username: user.username)
             )
         }
     }

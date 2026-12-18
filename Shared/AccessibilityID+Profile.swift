@@ -22,12 +22,18 @@ extension AccessibilityID {
         static let retryDetails = "profile.retry-details"
         static let ratingsPage = "profile.ratings-page"
         static let newListCard = "profile.new-list-card"
-        static let watchTotals = "profile.watch-totals"
+        static let watchTime = "profile.watch-time"
+        static let watchTimePeriod = "profile.watch-time-period"
+        static let watchTimeTotals = "profile.watch-time-totals"
+        static let watchTimeReview = "profile.watch-time-review"
+        static let dateUnknownBar = "date-unknown"
         static let followList = "profile.follow-list"
         static let ratingShows = "profile.rating-shows"
 
         /// A bar of the rating chart, which picks that rating, such as "profile.rating-bar.4.5".
         static func ratingBar(_ rating: Double) -> String { "profile.rating-bar.\(rating)" }
+        /// A bar of the Watch Time chart, by year or date-unknown, such as "profile.watch-time-bar.2026".
+        static func watchTimeBar(_ period: String) -> String { "profile.watch-time-bar.\(period)" }
         /// A link on the profile to one of its pages, by the page's name in lowercase, such as "finished" or "ratings".
         static func library(_ section: String) -> String { "profile.library.\(section)" }
         /// The page a library row opens.

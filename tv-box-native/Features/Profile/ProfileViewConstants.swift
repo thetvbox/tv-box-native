@@ -4,6 +4,8 @@ import TVBoxData
 /// Sizes and SF Symbols of Profile.
 enum ProfileViewConstants {
     static let chartHeight: CGFloat = 120
+    /// Watch Time's chart at the largest text sizes, so the year labels under it keep room.
+    static let watchTimeChartTallHeight: CGFloat = 180
     /// Half a bar's width in stars, so each bar fills 72% of its half-star step.
     static let chartBarHalfWidth = 0.18
     static let chartCornerRadius: CGFloat = 4
@@ -53,10 +55,9 @@ enum ProfileViewConstants {
         static let listsEmpty = "list.bullet.rectangle"
         static let shows = "star.circle"
         static let finished = "flag.checkered"
-        static let episodes = "play.rectangle.on.rectangle"
-        static let hours = "clock"
         static let share = "square.and.arrow.up"
         static let star = "star.fill"
         static let ratingsEmpty = "star"
+        static let yearInReview = "sparkles"
     }
 }

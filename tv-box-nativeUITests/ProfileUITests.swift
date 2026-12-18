@@ -21,7 +21,7 @@ final class ProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTotals].label.contains("watched"))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTimeTotals].label.hasPrefix("All Time"))
         let bar = app.buttons[AccessibilityID.Profile.ratingBar(4.5)]
         app.scroll(to: bar)
         bar.tap()
