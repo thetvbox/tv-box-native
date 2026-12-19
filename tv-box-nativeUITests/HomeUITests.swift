@@ -106,6 +106,10 @@ final class HomeUITests: XCTestCase {
         app.scroll(toExisting: airingSoon)
         XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
         XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
+
+        airingSoon.buttons.element(boundBy: 1).press(forDuration: UITimeout.longPress)
+        app.buttons["Add to Calendar"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Add to Calendar"].disappears(timeout: UITimeout.element))
     }
 
     @MainActor

@@ -65,6 +65,7 @@ enum HomeViewConstants {
 
     enum Symbol {
         static let play = "play.fill"
+        static let addToCalendar = "calendar.badge.plus"
         static let openShow = "tv"
         static let hide = "eye.slash"
         static let removeFromWatchlist = "bookmark.slash"
