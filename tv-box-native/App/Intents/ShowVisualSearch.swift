@@ -1,3 +1,5 @@
+// The Simulator has no Visual Intelligence, so this builds only for devices.
+#if canImport(VisualIntelligence)
 import AppIntents
 import CoreImage
 import TVBoxData
@@ -48,3 +50,4 @@ enum AppVisualSearch {
             .filter { (shortestTitle...longestTitle).contains($0.count) }
     }
 }
+#endif
