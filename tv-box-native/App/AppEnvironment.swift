@@ -74,6 +74,7 @@ struct AppEnvironment {
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.darkAppearanceArgument) { appearance.choose(.dark) }
         let viewing = ViewingPreferences(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
+        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ImportFile.pasteArgument) { OfflineImportSamples.copyToPasteboard() }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
         return AppEnvironment(

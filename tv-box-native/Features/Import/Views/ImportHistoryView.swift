@@ -3,10 +3,11 @@ import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxImport
 
-/// Import Watch History: choose another tracker's export in Files, look over what it brings, then add it in one go.
+/// Import: bring anything that lists what was watched, watch TV Box find the shows, look them over, then add them in one go.
 struct ImportHistoryView: View {
     @State private var model: ImportModel
     @State private var choosingFile = false
+    @State private var scanning = false
     @Environment(\.dismiss) private var dismiss
 
     init(model: ImportModel) {
@@ -16,7 +17,7 @@ struct ImportHistoryView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Import Watch History")
+                .navigationTitle("Import")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -24,9 +25,8 @@ struct ImportHistoryView: View {
                             .disabled(isImporting)
                     }
                 }
-                .historyFilePicker(isPresented: $choosingFile) { data in
-                    Task { await model.read(data) }
-                }
+                .historyFilePicker(isPresented: $choosingFile, onPick: read)
+                .documentScanner(isPresented: $scanning) { pages in read(pages.map(ImportInput.image)) }
                 .errorAlert("Couldn't Import", message: model.saveError, dismiss: model.dismissSaveError)
                 .sensoryFeedback(.success, trigger: isFinished) { _, finished in finished }
         }
@@ -37,26 +37,44 @@ struct ImportHistoryView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .choosing:
-            ImportIntro(problem: nil) { choosingFile = true }
+            intro(problem: nil)
         case let .unreadable(problem):
-            ImportIntro(problem: problem) { choosingFile = true }
-        case let .matching(shows):
-            ProgressView("Finding ^[\(shows) show](inflect: true)…")
-                .controlSize(.large)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityIdentifier(AccessibilityID.ImportHistory.progress)
+            intro(problem: problem)
+        case let .reading(found):
+            ImportReadingView(found: found, isIntelligent: model.isIntelligent)
         case let .finished(added, shows):
             finished(added: added, shows: shows)
         case .reviewing, .importing, .failedToSave:
             if let review = model.review {
-                ImportReviewList(
-                    review: review,
-                    isImporting: isImporting,
-                    onImport: { Task { await model.save() } },
-                    onChooseAnother: chooseAnother
-                )
+                ImportReviewList(review: review, isImporting: isImporting, actions: actions)
             }
         }
+    }
+
+    private func intro(problem: ImportError?) -> some View {
+        ImportIntro(
+            problem: problem,
+            isIntelligent: model.isIntelligent,
+            onChooseFile: { choosingFile = true },
+            onRead: read,
+            onScan: { scanning = true }
+        )
+    }
+
+    private var actions: ImportReviewActions {
+        ImportReviewActions(
+            save: { choice in Task { await model.save(undated: choice) } },
+            chooseAnother: chooseAnother,
+            choose: { other, show in Task { await model.choose(other, for: show) } },
+            confirm: { show in model.confirm(show) },
+            addAll: { show in Task { await model.addAllEpisodes(of: show) } },
+            remove: { show in model.remove(show) }
+        )
+    }
+
+    private func read(_ inputs: [ImportInput]) {
+        guard !inputs.isEmpty else { return }
+        Task { await model.read(inputs) }
     }
 
     private func finished(added: Int, shows: Int) -> some View {
@@ -76,7 +94,6 @@ struct ImportHistoryView: View {
 
     private func chooseAnother() {
         model.startOver()
-        choosingFile = true
     }
 
     private var isImporting: Bool {

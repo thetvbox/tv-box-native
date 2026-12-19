@@ -106,15 +106,15 @@ nonisolated enum OfflineConstants {
         static let undatedRuntimeMinutes = 50
     }
 
-    /// What the Files picker hands Import Watch History in UI tests, which can't answer the system's sheet.
+    /// What the Files picker hands Import in UI tests, which can't answer the system's sheet.
     enum ImportFile {
-        /// Picks the bundled TV Time export.
+        /// Followed by a bundled file's name, such as `-uitest-import-file OfflineImportHistory.csv`.
         static let argument = "-uitest-import-file"
-        /// Picks a file that is neither tracker's.
-        static let unreadableArgument = "-uitest-import-unreadable"
-        static let name = "OfflineImportHistory"
-        static let fileExtension = "csv"
-        static let unreadable = "name,age\nAda,36"
+        static let key = "uitest-import-file"
+        /// Puts a copied list and a copied screenshot on the pasteboard, for Paste.
+        static let pasteArgument = "-uitest-import-paste"
+        static let pastedText = "Shogun S1E1-2\nSlow Horse S1E1"
+        static let screenshot = "OfflineImportScreenshot.png"
     }
 
     /// What `-uitest-recap` adds to the `watching` scenario so Year in Review has a finished show, hours, and an earlier year.

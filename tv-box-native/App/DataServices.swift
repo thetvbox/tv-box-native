@@ -55,7 +55,8 @@ struct DataServices {
             library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
         )
         let members = MemberServices(
-            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb
+            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb,
+            readsWithIntelligence: true
         )
         return DataServices(
             showDetail: services,
@@ -191,6 +192,8 @@ struct MemberServices {
     let catalog: ShowCatalog
     /// TMDB itself, for finding the shows in another tracker's history.
     let tmdb: any TmdbService
+    /// Whether imports read with Apple Intelligence; never offline, so UI tests read the same way every time.
+    var readsWithIntelligence = false
 }
 
 /// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
@@ -313,7 +316,9 @@ final class MemberCache {
     func importer(for userID: UUID) -> ImportModel {
         let profile = profile(for: userID)
         let home = home(for: userID)
-        return ImportModel(userID: userID, matcher: ShowMatcher(tmdb: services.tmdb), watched: backends.watched) {
+        let interpreter = services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
+        let reading = ImportReading(vision: AppDocumentVision(), interpreter: interpreter)
+        return ImportModel(userID: userID, tmdb: services.tmdb, watched: backends.watched, reading: reading) {
             await profile.refresh()
             await home.refresh()
         }

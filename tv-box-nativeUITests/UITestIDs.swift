@@ -8,6 +8,7 @@ enum ShowID {
     static let longWinter = 990_101
     static let saltMarsh = 990_102
     static let andor = 83_867
+    static let slowHorsesOrigins = 990_103
 }
 
 /// The system's own controls, found by the words iOS gives them.
@@ -52,6 +53,7 @@ enum Fault {
     static let report = "send(_:)"
     static let importHistory = "importEpisodes(_:)"
     static let findShow = "findShow(tvdbID:)"
+    static let searchShows = "searchShows(query:)"
     static let blocks = "fetchBlocked(by:)"
     static let block = "block(_:by:)"
     static let memberReport = "report(_:reason:details:)"

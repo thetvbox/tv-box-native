@@ -87,6 +87,16 @@
    "genre_ids": [
     10765
    ]
+  },
+  {
+   "id": 990103,
+   "name": "Slow Horses: Origins",
+   "poster_path": null,
+   "first_air_date": "2019-01-01",
+   "vote_average": 6.0,
+   "genre_ids": [
+    18
+   ]
   }
  ],
  "genres": [
@@ -392,6 +402,31 @@
      "air_date": "@daysAgo:10"
     }
    ],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990103": {
+   "id": 990103,
+   "name": "Slow Horses: Origins",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2019-01-01",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
    "external_ids": {
     "imdb_id": null
    }
