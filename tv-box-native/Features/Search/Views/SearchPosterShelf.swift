@@ -74,6 +74,7 @@ struct SearchPosterShelf: View {
                     if let caption = captions[show.id] {
                         caption
                             .textRole(.meta)
+                            .lineLimit(SearchViewConstants.captionLines)
                             .foregroundStyle(Palette.secondaryText)
                     }
                 }

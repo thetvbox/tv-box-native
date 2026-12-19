@@ -72,6 +72,12 @@ nonisolated struct OfflineCatalog: TmdbService {
         return faults.isGone() ? [] : fixture.providerList
     }
 
+    /// The catalog's shows with every genre asked for, as TMDB's discover narrows them.
+    func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        try await faults.failIfAsked()
+        return fixture.catalog.filter { show in query.genreIDs.allSatisfy { (show.genreIDs ?? []).contains($0) } }
+    }
+
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked()
         return fixture.trending

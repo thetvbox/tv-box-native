@@ -26,6 +26,8 @@ struct DataServices {
     let members: MemberCache
     /// Where small per-device choices, such as recent searches, are kept.
     let preferences: UserDefaults
+    /// Apple Intelligence's help for Search where the device has it: plain-words searches and why each pick suits.
+    let intelligence: SearchIntelligence
 
     /// TMDB, OMDb, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
     static func live(library: LibraryBackends, shared: SharedBackends) -> DataServices {
@@ -64,7 +66,8 @@ struct DataServices {
             guide: shared.guide,
             region: region,
             members: MemberCache(backends: library, services: members, preferences: .standard, snapshots: .standard()),
-            preferences: .standard
+            preferences: .standard,
+            intelligence: .onDevice
         )
     }
 
@@ -131,7 +134,8 @@ struct DataServices {
             members: MemberCache(
                 backends: library, services: members, preferences: preferences, snapshots: LibrarySnapshotStore(directory: nil)
             ),
-            preferences: preferences
+            preferences: preferences,
+            intelligence: .offline
         )
     }
 

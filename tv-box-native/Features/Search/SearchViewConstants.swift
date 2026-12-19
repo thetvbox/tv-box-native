@@ -3,6 +3,9 @@ import Foundation
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
     static let trendingSection = "trending"
+    static let picksSection = "picks"
+    /// Lines a caption under a shelf poster may take, enough for a pick's reason.
+    static let captionLines = 3
     static let gridSection = "grid"
     static let shelfLimit = 10
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
@@ -36,6 +39,7 @@ enum SearchViewConstants {
 
     enum Symbol {
         static let platform = "play.tv"
+        static let ask = "apple.intelligence"
         static let genre = "theatermasks"
         static let recent = "clock.arrow.circlepath"
         static let filter = "line.3.horizontal.decrease"

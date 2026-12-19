@@ -26,6 +26,7 @@ DEVICE_ONLY_FILES = (
     "Features/Import/Reading/DocumentScanner.swift",
     "Features/Import/Reading/IntelligenceInterpreter.swift",
     "Features/Import/Reading/PhotosImportTile.swift",
+    "Features/Search/Intelligence/SearchIntelligence+OnDevice.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
     "Features/Notifications/PushEnvironment+Build.swift",
     "Features/Notifications/SystemNotificationPermission.swift",

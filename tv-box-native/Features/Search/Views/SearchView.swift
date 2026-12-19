@@ -10,6 +10,9 @@ struct SearchView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var model: SearchModel
+    @State private var picks: PicksModel
+    /// Plain-words search, where Apple Intelligence can read it.
+    @State private var ask: AskModel?
     @State private var attempt = 0
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
     @State private var scroll = ScrollPosition(edge: .top)
@@ -21,6 +24,9 @@ struct SearchView: View {
         self.routes = routes
         let recents = RecentSearches(defaults: data.preferences, userID: user.id)
         _model = State(initialValue: SearchModel(services: data.search, recents: recents))
+        let library = data.members.library(for: user.id)
+        _picks = State(initialValue: PicksModel(services: data.search, library: library, writer: data.intelligence.writer))
+        _ask = State(initialValue: data.intelligence.interpreter.map { AskModel(services: data.search, interpreter: $0) })
     }
 
     private var filters: [SearchFacet] { routes.searchTokens }
@@ -80,6 +86,7 @@ struct SearchView: View {
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
         .task { await model.loadCharts() }
+        .task { await picks.load() }
         .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
@@ -95,7 +102,7 @@ struct SearchView: View {
         if model.isSearching {
             results.padding(.horizontal, Metrics.spacingMedium)
         } else if filters.isEmpty {
-            SearchHome(model: model, zoom: zoom, library: library, userID: user.id) { facet in
+            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }
@@ -110,12 +117,23 @@ struct SearchView: View {
         route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
     }
 
+    /// Whether Apple Intelligence is offered for what's in the field, so no title matching it isn't worth saying.
+    private var askOffered: Bool {
+        ask != nil && AskModel.isQuestion(routes.searchQuery)
+    }
+
     @ViewBuilder private var results: some View {
+        if let ask, AskModel.isQuestion(routes.searchQuery) {
+            AskSearchSection(model: ask, words: routes.searchQuery, grid: grid)
+                .padding(.bottom, Metrics.spacingMedium)
+        }
         switch model.resultsPhase {
         case .failed:
             failure { attempt += 1 }
         case .loaded where model.results.isEmpty:
-            ContentUnavailableView.search(text: model.searchedQuery)
+            if !askOffered {
+                ContentUnavailableView.search(text: model.searchedQuery)
+            }
         // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
         case .loading where !model.results.isEmpty, .loaded:
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

@@ -7,6 +7,7 @@ import TVBoxSearch
 /// Search before typing, like the TV app: a service's Top 10, what's coming and going, trending shows, services, and genres.
 struct SearchHome: View {
     let model: SearchModel
+    let picks: PicksModel
     let zoom: Namespace.ID
     let library: UserLibrary
     let userID: UUID
@@ -16,6 +17,20 @@ struct SearchHome: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
+            if !picks.picks.isEmpty {
+                SearchPosterShelf(
+                    title: Text("Picks for You"),
+                    section: SearchViewConstants.picksSection,
+                    shows: picks.picks.map(\.show),
+                    expected: SearchViewConstants.shelfLimit,
+                    captions: Dictionary(uniqueKeysWithValues: picks.picks.map { ($0.id, Self.caption(for: $0)) }),
+                    model: model,
+                    zoom: zoom,
+                    library: library,
+                    userID: userID
+                )
+                .accessibilityIdentifier(AccessibilityID.Search.picks)
+            }
             ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
             trending
             if !model.topServices.isEmpty {
@@ -29,6 +44,11 @@ struct SearchHome: View {
         .opacity(isSearching ? 0 : 1)
         .accessibilityHidden(isSearching)
         .motionSensitiveAnimation(.easeOut, value: isSearching)
+    }
+
+    /// Apple Intelligence's line on why, or else the favorite it came from.
+    private static func caption(for pick: Pick) -> Text {
+        pick.reason.map { Text(verbatim: $0) } ?? Text("Because you loved \(pick.because.name)")
     }
 
     @ViewBuilder private var trending: some View {
@@ -140,6 +160,11 @@ private struct GenreGrid: View {
         ScrollView {
             SearchHome(
                 model: model,
+                picks: PicksModel(
+                    services: environment.data.search,
+                    library: environment.data.members.library(for: PreviewSamples.user.id),
+                    writer: nil
+                ),
                 zoom: zoom,
                 library: environment.data.members.library(for: PreviewSamples.user.id),
                 userID: PreviewSamples.user.id,

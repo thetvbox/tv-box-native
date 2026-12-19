@@ -20,6 +20,18 @@ nonisolated enum OfflineConstants {
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    /// Turns on a stand-in for Apple Intelligence in Search: every plain-words search reads as dramas.
+    static let intelligenceArgument = "-uitest-intelligence"
+    static let askedGenre = "Drama"
+    /// A search with this word asks only for shows that have ended.
+    static let finishedWord = "finished"
+    /// A search with this word can't be understood.
+    static let unclearWord = "zzz"
+    /// A search with this word asks for every genre at once, which no show is.
+    static let everyGenreWord = "everything"
+    /// How long the stand-in takes to read a search, so its progress shows.
+    static let askSeconds = 1.5
+    static let askDelay = Duration.seconds(askSeconds)
     /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
     static let noPasscodeArgument = "-uitest-no-passcode"
     /// Somewhere the law has apps check age through Apple, with an adult answering.

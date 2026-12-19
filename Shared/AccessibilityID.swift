@@ -132,6 +132,10 @@ enum AccessibilityID {
         static let chartPicker = "search.chart-picker"
         static let leaving = "search.leaving"
         static let loading = "search.loading"
+        static let picks = "search.picks"
+        static let ask = "search.ask"
+        static let askAnswer = "search.ask-answer"
+        static let askUnclear = "search.ask-unclear"
     }
 
     enum ShowDetail {
