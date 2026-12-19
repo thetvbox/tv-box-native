@@ -69,7 +69,22 @@ nonisolated enum TmdbAPI {
         static let withMonetizationTypes = "with_watch_monetization_types"
         static let withGenres = "with_genres"
         static let externalSource = "external_source"
+        static let withOriginCountry = "with_origin_country"
+        static let withOriginalLanguage = "with_original_language"
+        static let firstAiredFrom = "first_air_date.gte"
+        static let firstAiredTo = "first_air_date.lte"
+        static let runtimeAtMost = "with_runtime.lte"
+        static let withStatus = "with_status"
+        static let voteAverageAtLeast = "vote_average.gte"
+        static let voteCountAtLeast = "vote_count.gte"
     }
+
+    /// A plain-words search leaves out shows too few people have rated to judge.
+    static let fewestVotes = 30
+    static let yearStart = "-01-01"
+    static let yearEnd = "-12-31"
+    /// TMDB's status codes for Ended and Canceled.
+    static let endedStatuses = "3|4"
 
     static let tvdbSource = "tvdb_id"
 

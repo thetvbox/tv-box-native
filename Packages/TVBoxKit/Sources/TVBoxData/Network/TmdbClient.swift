@@ -63,6 +63,13 @@ public nonisolated final class TmdbClient: TmdbService {
     }
 
     /// The most popular shows streaming free on any of the providers in the region and in any of the genres, one entry per show.
+    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        let page: ResultsPage<TmdbShowSummary> = try await fetch(
+            TmdbAPI.Path.discover, params: query.parameters, timeToLive: NetworkConstants.TimeToLive.discover
+        )
+        return page.results
+    }
+
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
         if !providerIDs.isEmpty {

@@ -24,6 +24,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
     private let providerCalls = Mutex<[Int]>([])
     private let discoverRequests = Mutex<[DiscoverRequest]>([])
     private let seasonRequests = Mutex<[Int]>([])
+    private let queries = Mutex<[ShowQuery]>([])
 
     public init() {}
 
@@ -37,6 +38,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public var discoverCalls: [DiscoverRequest] {
         discoverRequests.withLock { $0 }
+    }
+
+    /// Every plain-words query asked, in order.
+    public var queryCalls: [ShowQuery] {
+        queries.withLock { $0 }
     }
 
     public var seasonCalls: [Int] {
@@ -92,6 +98,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
         try answer { $0.recommended[showID] ?? [] }
+    }
+
+    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        queries.withLock { $0.append(query) }
+        return try answer { $0.discovered }
     }
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

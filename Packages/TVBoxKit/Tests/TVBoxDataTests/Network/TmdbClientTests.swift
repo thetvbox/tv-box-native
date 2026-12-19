@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 struct TmdbClientTests {
@@ -216,5 +216,28 @@ struct TmdbClientTests {
         #expect(show.name == "Severance")
         #expect(show.overview == nil)
         #expect(show.numberOfEpisodes == nil)
+    }
+
+    @Test func aPlainWordsQueryDiscoversOnePageOfWellKnownShows() async throws {
+        let (client, server) = makeClient { _ in .json(#"{"results":[{"id":1,"name":"Broadchurch","vote_average":7.9}]}"#) }
+
+        let shows = try await client.discoverShows(matching: ShowQuery(genreIDs: [9648], originCountry: "GB"))
+
+        #expect(shows.map(\.name) == ["Broadchurch"])
+        let query = try #require(server.requests.first?.decodedQuery)
+        #expect(query.contains("with_origin_country=GB"))
+        #expect(query.contains("vote_count.gte=30"))
+        #expect(server.requests.count == 1)
+    }
+
+    @Test func aQueryBecomesDiscoverParameters() {
+        let query = ShowQuery(genreIDs: [18, 9648], originCountry: "GB", firstYear: 2010, longestEpisode: 45, endedOnly: true)
+
+        #expect(query.parameters["with_genres"] == "18,9648")
+        #expect(query.parameters["with_origin_country"] == "GB")
+        #expect(query.parameters["first_air_date.gte"] == "2010-01-01")
+        #expect(query.parameters["with_runtime.lte"] == "45")
+        #expect(query.parameters["with_status"] == "3|4")
+        #expect(query.parameters["first_air_date.lte"] == nil)
     }
 }
