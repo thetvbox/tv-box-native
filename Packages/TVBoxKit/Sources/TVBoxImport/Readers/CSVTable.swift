@@ -1,21 +1,24 @@
 import Foundation
 
-/// Rows of a comma-separated file read by their header's names, with quoted fields holding commas, quotes, and line breaks.
+/// Rows of a separated-values file by their header's names; quoted fields hold separators, quotes, and line breaks.
 nonisolated struct CSVTable {
     let header: [String]
     let rows: [[String: String]]
+    /// Every record as read, the header first.
+    let records: [[String]]
 
-    init(text: String) {
-        var records = Self.records(in: text)
-        header = records.isEmpty ? [] : records.removeFirst()
+    init(text: String, separator: Character = ",") {
+        let all = Self.records(in: text, separator: separator)
+        records = all
+        header = all.first ?? []
         let names = header
-        rows = records.map { fields in
+        rows = all.dropFirst().map { fields in
             Dictionary(zip(names, fields), uniquingKeysWith: { first, _ in first })
         }
     }
 
     /// Splits the text into records of fields; a quoted field keeps commas and line breaks, and two quotes inside it stand for one.
-    private static func records(in text: String) -> [[String]] {
+    private static func records(in text: String, separator: Character) -> [[String]] {
         var records: [[String]] = []
         var record: [String] = []
         var field = ""
@@ -38,7 +41,7 @@ nonisolated struct CSVTable {
             switch character {
             case "\"" where field.isEmpty:
                 quoted = true
-            case ",":
+            case separator:
                 record.append(field)
                 field = ""
             case "\n", "\r\n", "\r":

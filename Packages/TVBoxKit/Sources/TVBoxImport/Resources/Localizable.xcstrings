@@ -1,10 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "That file has no episodes TV Box can find on TMDB. Choose another." : {
+    "TV Box couldn't find any shows in that. Try another file or screenshot." : {
 
     },
-    "That file isn't a TV Time or Trakt export. Choose another." : {
+    "TV Box couldn't read anything in that. Try another file or a clearer screenshot." : {
 
     }
   },

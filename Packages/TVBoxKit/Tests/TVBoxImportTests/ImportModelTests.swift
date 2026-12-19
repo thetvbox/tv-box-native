@@ -36,13 +36,14 @@ struct ImportModelTests {
             answers.found = [405578: show(136315, "The Bear")]
             answers.shows = [show(1, "Shrinking Violets"), show(136311, "shrinking")]
         }
-        return ImportModel(userID: userID, matcher: ShowMatcher(tmdb: tmdb), watched: watched, onImported: refreshed)
+        let reading = ImportReading(vision: FakeVision(), interpreter: nil, now: { Date(timeIntervalSince1970: 1_800_000_000) })
+        return ImportModel(userID: userID, tmdb: tmdb, watched: watched, reading: reading, onImported: refreshed)
     }
 
     @Test func readingAHistoryFindsEachShowByItsBestIDAndListsTheOnesNotFound() async throws {
         let model = makeModel()
 
-        await model.read(Data(Self.history.utf8))
+        await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
 
         guard case let .reviewing(review) = model.phase else { Issue.record("Expected a review, got \(model.phase)"); return }
         #expect(review.source == .trakt)
@@ -55,7 +56,7 @@ struct ImportModelTests {
     @Test func savingAddsTheReviewedEpisodesUndatedOnesMarkedAndRefreshesTheLibrary() async throws {
         var refreshes = 0
         let model = makeModel { refreshes += 1 }
-        await model.read(Data(Self.history.utf8))
+        await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
 
         await model.save()
 
@@ -75,7 +76,7 @@ struct ImportModelTests {
 
     @Test func aFailedSaveKeepsTheReviewSoItCanBeTriedAgain() async throws {
         let model = makeModel()
-        await model.read(Data(Self.history.utf8))
+        await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
         let offline = URLError(.notConnectedToInternet)
         watched.failure = offline
 
@@ -99,11 +100,11 @@ struct ImportModelTests {
     @Test func filesThatCantBeUsedSayWhyAndStartOverGoesBackToChoosing() async {
         let model = makeModel()
 
-        await model.read(Data("not a history".utf8))
+        await model.read([.text("  ")])
         #expect(model.phase == .unreadable(.unrecognizedFile))
 
         let unknown = #"[{"type":"episode","episode":{"season":1,"number":1},"show":{"title":"Nobody Knows","ids":{}}}]"#
-        await model.read(Data(unknown.utf8))
+        await model.read([.file(name: "trakt.json", data: Data(unknown.utf8))])
         #expect(model.phase == .unreadable(.noEpisodes))
 
         await model.save()
@@ -121,7 +122,7 @@ struct ImportModelTests {
           "show":{"title":"Severance (2022)","ids":{"tmdb":95396}}}]
         """
 
-        await model.read(Data(twice.utf8))
+        await model.read([.file(name: "trakt.json", data: Data(twice.utf8))])
 
         guard case let .reviewing(review) = model.phase else { Issue.record("Expected a review"); return }
         #expect(review.shows.count == 1)

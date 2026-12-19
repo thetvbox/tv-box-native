@@ -116,7 +116,9 @@ let package = Package(
         .testTarget(name: "TVBoxActivityTests", dependencies: ["TVBoxActivity", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxRecapTests", dependencies: ["TVBoxRecap", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxIntentsTests", dependencies: ["TVBoxIntents", "TVBoxData"]),
-        .testTarget(name: "TVBoxImportTests", dependencies: ["TVBoxImport", "TVBoxData", "TVBoxTestSupport"])
+        .testTarget(
+            name: "TVBoxImportTests", dependencies: ["TVBoxImport", "TVBoxData", "TVBoxTestSupport"], resources: [.copy("Fixtures")]
+        )
     ],
     swiftLanguageModes: [.v6]
 )

@@ -5,12 +5,15 @@ import TVBoxData
 public nonisolated enum HistorySource: Equatable, Sendable {
     case tvTime
     case trakt
+    /// Anything else: a spreadsheet, notes, screenshots, a scan.
+    case document
 
-    /// The tracker's own name, the same in every language.
-    public var name: String {
+    /// The tracker's own name, the same in every language, or nil for anything that isn't a tracker's export.
+    public var name: String? {
         switch self {
         case .tvTime: "TV Time"
         case .trakt: "Trakt"
+        case .document: nil
         }
     }
 }
@@ -71,10 +74,6 @@ nonisolated struct ImportedHistory: Equatable, Sendable {
             let episodes = (byShow[id] ?? [:]).values.sorted { ($0.season, $0.episode) < ($1.season, $1.episode) }
             return ImportedShow(id: id, episodes: episodes)
         }
-    }
-
-    var episodeCount: Int {
-        shows.reduce(0) { $0 + $1.episodes.count }
     }
 
     /// A dated watch beats an undated one, and an earlier date beats a later one.
