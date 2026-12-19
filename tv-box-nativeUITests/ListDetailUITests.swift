@@ -42,6 +42,26 @@ final class ListDetailUITests: XCTestCase {
     }
 
     @MainActor
+    func testDraggingAShowToTheTopOfTheListKeepsThatOrder() {
+        let app = openList()
+        let shows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "list-detail.show."))
+        XCTAssertTrue(shows.firstMatch.appears(timeout: UITimeout.element))
+
+        app.chooseFromOverflowMenu("Reorder Shows")
+        let sheet = app.descendants(matching: .any)[AccessibilityID.ListDetail.reorderSheet].firstMatch
+        XCTAssertTrue(sheet.appears(timeout: UITimeout.element))
+        let last = app.cells.element(boundBy: app.cells.count - 1)
+        let name = last.staticTexts.firstMatch.label
+        let handle = last.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reorder")).firstMatch
+        handle.press(forDuration: UITimeout.longPress, thenDragTo: app.cells.element(boundBy: 0))
+        XCTAssertTrue(app.cells.element(boundBy: 0).staticTexts[name].appears(timeout: UITimeout.element))
+        app.buttons["Done"].tap()
+
+        XCTAssertTrue(sheet.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(shows.element(boundBy: 0).waitForLabel(containing: name))
+    }
+
+    @MainActor
     func testDeletingTheListAsksFirstThenGoesBackToTheLists() {
         let app = openList()
 
