@@ -32,6 +32,7 @@ struct ShowPosterCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .showEntity(show.id)
     }
 
     private var year: String? {

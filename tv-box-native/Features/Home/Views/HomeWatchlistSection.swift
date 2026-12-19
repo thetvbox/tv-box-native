@@ -19,7 +19,7 @@ struct HomeWatchlistSection: View {
                 ForEach(items) { item in
                     let route = ShowRoute(item).zooming(from: HomeViewConstants.watchlistZoom(item.showID))
                     NavigationLink(value: PeopleRoute.show(route)) {
-                        HomePoster(path: item.showPosterPath, name: item.showName)
+                        HomePoster(id: item.showID, path: item.showPosterPath, name: item.showName)
                             .frame(width: posterWidth)
                             .matchedTransitionSource(id: HomeViewConstants.watchlistZoom(item.showID), in: zoom)
                     }

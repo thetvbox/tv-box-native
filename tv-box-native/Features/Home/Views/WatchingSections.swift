@@ -91,7 +91,7 @@ private struct CaughtUpGrid: View {
             TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(cards) { card in
                     NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) {
-                        HomePoster(path: card.posterPath, name: card.name)
+                        HomePoster(id: card.id, path: card.posterPath, name: card.name)
                             .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(UpNextStatusLine.spoken(card))

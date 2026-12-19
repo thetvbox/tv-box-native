@@ -22,6 +22,7 @@ DEVICE_ONLY_FILES = (
     "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
     "Features/Auth/PasskeyAuthorizer.swift",
     "Features/Import/HistoryFilePicker.swift",
+    "App/Intents/ShowVisualSearch.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
     "Features/Notifications/PushEnvironment+Build.swift",
     "Features/Notifications/SystemNotificationPermission.swift",

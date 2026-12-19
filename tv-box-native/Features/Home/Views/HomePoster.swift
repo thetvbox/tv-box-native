@@ -3,6 +3,7 @@ import TVBoxDesignSystem
 
 /// A show's poster with its name under it on one line, the one poster tile Home uses for caught-up and saved shows alike.
 struct HomePoster: View {
+    let id: Int
     let path: String?
     let name: String
 
@@ -15,10 +16,11 @@ struct HomePoster: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .combine)
+        .showEntity(id)
     }
 }
 
 #Preview {
-    HomePoster(path: nil, name: "Slow Horses")
+    HomePoster(id: 0, path: nil, name: "Slow Horses")
         .frame(width: ShowsViewConstants.gridMinimumWidth)
 }
