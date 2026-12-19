@@ -31,6 +31,7 @@ nonisolated enum DataSchema {
         static let seasonNumber = "season_number"
         static let episodeNumber = "episode_number"
         static let addedAt = "added_at"
+        static let position = "position"
         static let droppedAt = "dropped_at"
         static let startedAt = "started_at"
         static let dismissedAt = "dismissed_at"
@@ -83,6 +84,7 @@ nonisolated enum DataSchema {
     nonisolated enum RPC {
         static let recordSeasonSplits = "record_season_splits"
         static let importWatchedEpisodes = "import_watched_episodes"
+        static let reorderListItems = "reorder_list_items"
     }
 
     nonisolated enum EdgeFunction {

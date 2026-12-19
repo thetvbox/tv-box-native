@@ -85,6 +85,12 @@ public final class ListDetailModel {
         if !(await store.remove(showID: item.showID, undoMessage: message)) { saveError = store.errorMessage }
     }
 
+    /// Puts the list's shows in the owner's chosen order.
+    public func reorder(_ showIDs: [Int]) async {
+        guard isOwner else { return }
+        if !(await store.reorder(showIDs)) { saveError = store.errorMessage }
+    }
+
     /// Deletes the whole list; true once it is gone.
     public func delete() async -> Bool {
         guard isOwner else { return false }

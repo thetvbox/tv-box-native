@@ -39,7 +39,7 @@ struct SupabaseListsBackendTests {
         let coverRequest = try #require(server.requests.last)
         #expect(coverRequest.path == "/rest/v1/show_list_items")
         #expect(coverRequest.decodedQuery.contains("list_id=in.(\(listID.uuidString)"))
-        #expect(coverRequest.query.contains("order=added_at.desc"))
+        #expect(coverRequest.decodedQuery.contains("order=position.asc.nullsfirst,added_at.desc"))
     }
 
     @Test func aListTheSharedCoverReadCutShortIsReadAlone() async throws {
@@ -96,7 +96,17 @@ struct SupabaseListsBackendTests {
         let request = try #require(server.requests.first)
         #expect(request.path == "/rest/v1/show_list_items")
         #expect(request.query.contains("list_id=eq.\(listID.uuidString)"))
-        #expect(request.query.contains("order=added_at.desc"))
+        #expect(request.decodedQuery.contains("order=position.asc.nullsfirst,added_at.desc"))
+    }
+
+    @Test func reorderingSendsTheShowsInOrderInOneCall() async throws {
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        try await backend.reorderShows(listID: listID, showIDs: [3, 1, 2])
+
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/rpc/reorder_list_items")
+        #expect(request.body.contains(#""p_show_ids":[3,1,2]"#))
+        #expect(request.body.lowercased().contains(listID.uuidString.lowercased()))
     }
 
     @Test func membershipFiltersByTheListOwner() async throws {

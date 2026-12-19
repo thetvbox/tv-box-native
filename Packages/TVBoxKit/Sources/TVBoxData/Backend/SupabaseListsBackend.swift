@@ -40,6 +40,7 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
             client.from(DataSchema.Table.showListItems)
                 .select(DataSchema.Select.listCovers)
                 .in(DataSchema.Column.listID, values: listIDs)
+                .order(DataSchema.Column.position, ascending: true, nullsFirst: true)
                 .order(DataSchema.Column.addedAt, ascending: false)
                 .limit(limit)
         )
@@ -59,6 +60,7 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
             client.from(DataSchema.Table.showListItems)
                 .select()
                 .eq(DataSchema.Column.listID, value: listID)
+                .order(DataSchema.Column.position, ascending: true, nullsFirst: true)
                 .order(DataSchema.Column.addedAt, ascending: false)
         )
     }
@@ -97,6 +99,10 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
         )
     }
 
+    func reorderShows(listID: UUID, showIDs: [Int]) async throws {
+        try await client.rpc(DataSchema.RPC.reorderListItems, params: ReorderParams(listID: listID, showIDs: showIDs)).execute()
+    }
+
     func removeShow(listID: UUID, showID: Int) async throws {
         try await client.from(DataSchema.Table.showListItems)
             .delete(returning: .minimal)
@@ -114,6 +120,16 @@ private nonisolated struct NewList: Encodable {
     enum CodingKeys: String, CodingKey {
         case userID = "user_id"
         case name, description
+    }
+}
+
+private nonisolated struct ReorderParams: Encodable, Sendable {
+    let listID: UUID
+    let showIDs: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+        case showIDs = "p_show_ids"
     }
 }
 

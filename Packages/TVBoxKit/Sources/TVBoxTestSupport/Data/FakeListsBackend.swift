@@ -13,6 +13,7 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
     public private(set) var addedShows: [ShowListItem] = []
     public private(set) var removedShows: [Int] = []
     public private(set) var deletedLists: [UUID] = []
+    public private(set) var reorders: [[Int]] = []
 
     public init(lists: [ShowListSummary] = [], items: [ShowListItem] = []) {
         self.lists = lists
@@ -60,5 +61,11 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
         if yieldsBeforeSaving { await Task.yield() }
         if let failure { throw failure }
         removedShows.append(showID)
+    }
+
+    public func reorderShows(listID: UUID, showIDs: [Int]) async throws {
+        if yieldsBeforeSaving { await Task.yield() }
+        if let failure { throw failure }
+        reorders.append(showIDs)
     }
 }

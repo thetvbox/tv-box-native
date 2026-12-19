@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The shows on one list, newest first, with optimistic removal and undo.
+/// The shows on one list in the owner's order, newest unordered ones first, with optimistic removal, undo, and reordering.
 @MainActor
 @Observable
 public final class ListItemsStore: ReadingStore {
@@ -60,6 +60,25 @@ public final class ListItemsStore: ReadingStore {
             return true
         } catch {
             items.reinsert(removed, at: index)
+            errorMessage = DataError.message(for: error)
+            return false
+        }
+    }
+
+    /// Puts the shows in a new order at once, going back to the old one if saving fails.
+    @discardableResult
+    public func reorder(_ showIDs: [Int]) async -> Bool {
+        let previous = items
+        let place = Dictionary(showIDs.enumerated().map { ($1, $0) }) { first, _ in first }
+        let reordered = items.sorted { (place[$0.showID] ?? Int.max) < (place[$1.showID] ?? Int.max) }
+        guard reordered.map(\.showID) != previous.map(\.showID) else { return true }
+        errorMessage = nil
+        items = reordered
+        do {
+            try await backend.reorderShows(listID: listID, showIDs: reordered.map(\.showID))
+            return true
+        } catch {
+            items = previous
             errorMessage = DataError.message(for: error)
             return false
         }
