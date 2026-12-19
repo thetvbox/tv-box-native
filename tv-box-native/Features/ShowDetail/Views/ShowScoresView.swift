@@ -24,6 +24,9 @@ struct ShowScoresView: View {
             if model.groupRating != nil || model.externalRatings?.imdbRating != nil || model.externalRatings?.rottenTomatoesScore != nil {
                 AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingLarge)) { scores }
             }
+            if !model.friendRatings.isEmpty {
+                FriendsWhoRated(ratings: model.friendRatings) { showingRatings = true }
+            }
         }
         .sheet(isPresented: $showingRatings) {
             MemberRatingsSheet(title: "Group Ratings", ratings: model.memberRatings())

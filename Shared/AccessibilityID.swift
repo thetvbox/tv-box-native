@@ -175,6 +175,7 @@ enum AccessibilityID {
         static let rewatch = "show-detail.rewatch"
         static let groupScore = "show-detail.group-score"
         static let memberRatings = "show-detail.member-ratings"
+        static let friendsWhoRated = "show-detail.friends-who-rated"
         static let estimatedRating = "show-detail.estimated-rating"
         static let seasonGroupRating = "show-detail.season-group-rating"
         static let genres = "show-detail.genres"

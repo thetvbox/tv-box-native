@@ -25,6 +25,12 @@ enum ShowDetailViewConstants {
     static let logoCornerRadius: CGFloat = 10
     static let starSpacing: CGFloat = 6
     static let ratingFractionDigits = 1
+    static let friendFaceSize: CGFloat = 22
+    /// How much each friend's face tucks under the one before, as a share of its width.
+    static let friendFaceOverlap: CGFloat = 0.3
+    static let friendFaceRing: CGFloat = 1.5
+    static let friendFaces = 3
+    static let friendNames = 2
     static let actionMinimumScale = 0.8
     static let nextStillWidth: CGFloat = 112
     static let nextMarkSize: CGFloat = 44

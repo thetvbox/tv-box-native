@@ -56,6 +56,15 @@ struct ShowDetailGroupRatingTests {
         #expect(ratings.last?.username == "ada")
     }
 
+    @Test func friendsWhoRatedLeaveOutTheMember() async {
+        let harness = ShowDetailHarness()
+        harness.ratings.rows = [DataFixtures.showRating(user: DataFixtures.otherUserID, show: show, rating: 3)]
+        let model = await harness.loadedModel()
+        await model.rate(5)
+
+        #expect(model.friendRatings.map(\.username) == ["ada"])
+    }
+
     @Test func whoRatedASeasonListsOnlyThatSeasonAndBreaksTiesByName() async {
         let harness = ShowDetailHarness()
         harness.seasonRatings.ratings = [

@@ -16,6 +16,11 @@ final class ShowRatingsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Group Ratings"].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.element(containing: "@ada").exists)
         app.buttons["Close"].tap()
+        let friends = app.buttons[AccessibilityID.ShowDetail.friendsWhoRated]
+        XCTAssertTrue(friends.label.contains("Rated by ada"))
+        friends.tap()
+        XCTAssertTrue(app.navigationBars["Group Ratings"].appears(timeout: UITimeout.navigation))
+        app.buttons["Close"].tap()
 
         let season = app.buttons[AccessibilityID.ShowDetail.seasonGroupRating]
         app.scroll(to: season)
