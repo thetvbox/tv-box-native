@@ -1,9 +1,10 @@
+import Foundation
 import TVBoxAuth
 import TVBoxCore
 import TVBoxData
 import TVBoxHome
-import TVBoxProfile
 import TVBoxIntents
+import TVBoxProfile
 
 /// Siri, Shortcuts, Spotlight, and the widgets reach the signed-in member's Home through this; it runs in the app.
 @MainActor
@@ -46,7 +47,7 @@ final class AppWatchNext: WatchNextService {
     }
 
     func show(id: Int) async throws -> ShowEntity? {
-        await home().showEntity(id: id)
+        try await home().showEntity(id: id)
     }
 
     func addToWatchlist(_ show: ShowEntity) async throws -> Bool {
