@@ -1,6 +1,5 @@
 import Charts
 import SwiftUI
-import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 

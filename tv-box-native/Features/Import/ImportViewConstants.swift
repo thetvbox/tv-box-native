@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 enum ImportViewConstants {
     /// TV Time's export is a CSV, Trakt's a JSON list; some apps save a CSV as plain text.
     static let fileTypes: [UTType] = [.commaSeparatedText, .json, .plainText]
-    static let heroSymbolSize: CGFloat = 52
     static let rowPosterWidth: CGFloat = 40
 
     enum Symbol {

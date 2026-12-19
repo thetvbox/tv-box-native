@@ -1,6 +1,5 @@
 import SwiftUI
 import TVBoxCore
-import TVBoxData
 import TVBoxDesignSystem
 
 /// The top of a profile: a monogram, the name and username, and follow counts that open their lists.

@@ -46,18 +46,18 @@ public nonisolated struct ImportedEpisode: Equatable, Sendable {
 }
 
 /// A show's episodes from a history file, each once, with the earliest date any watch of it had.
-public nonisolated struct ImportedShow: Equatable, Sendable {
-    public let id: ImportedShowID
-    public let episodes: [ImportedEpisode]
+nonisolated struct ImportedShow: Equatable, Sendable {
+    let id: ImportedShowID
+    let episodes: [ImportedEpisode]
 }
 
 /// Everything a history file holds, grouped by show in the order shows first appear.
-public nonisolated struct ImportedHistory: Equatable, Sendable {
-    public let source: HistorySource
-    public let shows: [ImportedShow]
+nonisolated struct ImportedHistory: Equatable, Sendable {
+    let source: HistorySource
+    let shows: [ImportedShow]
 
     /// Groups watches by show and keeps one per episode, the first dated watch, so rewatches and repeats don't count twice.
-    public init(source: HistorySource, watches: [ImportedEpisode]) {
+    init(source: HistorySource, watches: [ImportedEpisode]) {
         self.source = source
         var order: [ImportedShowID] = []
         var byShow: [ImportedShowID: [EpisodeKey: ImportedEpisode]] = [:]
@@ -73,7 +73,7 @@ public nonisolated struct ImportedHistory: Equatable, Sendable {
         }
     }
 
-    public var episodeCount: Int {
+    var episodeCount: Int {
         shows.reduce(0) { $0 + $1.episodes.count }
     }
 
