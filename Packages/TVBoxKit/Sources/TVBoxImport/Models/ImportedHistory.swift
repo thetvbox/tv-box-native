@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxData
 
 /// Which tracker a history file came from.
 public nonisolated enum HistorySource: Equatable, Sendable {
@@ -59,10 +60,10 @@ public nonisolated struct ImportedHistory: Equatable, Sendable {
     public init(source: HistorySource, watches: [ImportedEpisode]) {
         self.source = source
         var order: [ImportedShowID] = []
-        var byShow: [ImportedShowID: [EpisodeSlot: ImportedEpisode]] = [:]
+        var byShow: [ImportedShowID: [EpisodeKey: ImportedEpisode]] = [:]
         for watch in watches where watch.season > 0 && watch.episode > 0 {
             if byShow[watch.show] == nil { order.append(watch.show) }
-            let slot = EpisodeSlot(season: watch.season, episode: watch.episode)
+            let slot = EpisodeKey(season: watch.season, episode: watch.episode)
             if let kept = byShow[watch.show]?[slot], !Self.isEarlier(watch, than: kept) { continue }
             byShow[watch.show, default: [:]][slot] = watch
         }
@@ -82,9 +83,4 @@ public nonisolated struct ImportedHistory: Equatable, Sendable {
         guard let keptDate = kept.watchedAt else { return true }
         return date < keptDate
     }
-}
-
-private nonisolated struct EpisodeSlot: Hashable {
-    let season: Int
-    let episode: Int
 }

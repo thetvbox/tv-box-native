@@ -4,14 +4,11 @@ import Foundation
 public nonisolated struct ProfileStats: Equatable, Sendable {
     public let showsRated: Int
     public let episodesWatched: Int
-    public let hoursWatched: Int
 
-    /// Counts ratings, every watched episode, and the hours they ran, from the per-show watch totals.
+    /// Counts ratings and every watched episode from the per-show watch totals; Watch Time adds up the hours.
     public init(ratings: [ShowRating], summaries: [ShowWatchSummary]) {
         showsRated = ratings.count
         episodesWatched = summaries.reduce(0) { $0 + $1.watchedCount }
-        let minutes = summaries.reduce(0) { $0 + $1.runtimeMinutesSum }
-        hoursWatched = Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded())
     }
 }
 

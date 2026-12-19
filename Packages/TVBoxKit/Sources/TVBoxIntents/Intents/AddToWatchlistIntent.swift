@@ -14,10 +14,6 @@ public struct AddToWatchlistIntent: AppIntent {
 
     public init() {}
 
-    public init(show: ShowEntity) {
-        self.show = show
-    }
-
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let added = try await WatchNextRegistry.service().addToWatchlist(show)
         let dialog = added

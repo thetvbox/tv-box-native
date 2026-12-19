@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxImport
+@testable import TVBoxImport
 
 struct HistoryFileTests {
     private static let tvTimeHeader = [

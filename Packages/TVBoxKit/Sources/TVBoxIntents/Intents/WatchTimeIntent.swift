@@ -14,10 +14,6 @@ public struct WatchTimeIntent: AppIntent {
 
     public init() {}
 
-    public init(period: WatchTimePeriod) {
-        self.period = period
-    }
-
     public func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let summary = try await WatchNextRegistry.service().watchTime(period)
         return .result(value: summary.hours, dialog: IntentDialog(Self.dialog(for: summary)))

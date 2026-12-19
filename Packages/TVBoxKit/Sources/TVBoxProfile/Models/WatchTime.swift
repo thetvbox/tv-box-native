@@ -65,11 +65,6 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
             : nil
     }
 
-    /// Every stretch the card can show, in the order its menu lists them.
-    public var scopes: [WatchTimeScope] {
-        [.allTime] + years.map(\.scope) + (dateUnknown.map { [$0.scope] } ?? [])
-    }
-
     /// The years and Date Unknown, oldest year first, as the chart's bars read left to right.
     public var bars: [WatchTimeTotal] {
         years.reversed() + (dateUnknown.map { [$0] } ?? [])

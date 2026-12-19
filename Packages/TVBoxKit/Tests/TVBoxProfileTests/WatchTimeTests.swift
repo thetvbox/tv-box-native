@@ -36,7 +36,6 @@ struct WatchTimeTests {
 
         #expect(watch.dateUnknown == WatchTimeTotal(scope: .dateUnknown, episodes: 4, minutes: 190))
         #expect(watch.total(for: .dateUnknown).episodes == 4)
-        #expect(watch.scopes == [.allTime, .year(2026), .year(2025), .dateUnknown])
         #expect(watch.bars.map(\.scope) == [.year(2025), .year(2026), .dateUnknown])
     }
 
@@ -47,7 +46,7 @@ struct WatchTimeTests {
         #expect(watch.dateUnknown == nil)
         #expect(watch.total(for: .dateUnknown) == WatchTimeTotal(scope: .dateUnknown, episodes: 0, minutes: 0))
         #expect(watch.total(for: .year(1999)) == WatchTimeTotal(scope: .year(1999), episodes: 0, minutes: 0))
-        #expect(watch.scopes.last == .year(2025))
+        #expect(watch.years.last?.scope == .year(2025))
     }
 
     @Test func daysAppearOnlyFromTwoWholeDays() {

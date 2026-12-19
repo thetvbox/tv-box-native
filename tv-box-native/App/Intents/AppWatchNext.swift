@@ -15,7 +15,7 @@ final class AppWatchNext: WatchNextService {
         self.environment = environment
     }
 
-    /// TMDB, for Visual Intelligence's searches.
+    // periphery:ignore - TMDB for Visual Intelligence's searches, which build only for devices the scan doesn't see
     var tmdb: any TmdbService { environment.data.members.tmdb }
 
     func upNext() async throws -> [WaitingEpisode] {

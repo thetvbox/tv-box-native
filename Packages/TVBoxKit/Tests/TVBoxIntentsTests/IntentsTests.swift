@@ -83,7 +83,8 @@ struct IntentsTests {
 
     @Test func aShowIsAddedToTheWatchlistOnceAndSaysSo() async throws {
         let service = service
-        let intent = AddToWatchlistIntent(show: IntentFixtures.bear.show)
+        let intent = AddToWatchlistIntent()
+        intent.show = IntentFixtures.bear.show
 
         _ = try await intent.perform()
         _ = try await intent.perform()
@@ -97,7 +98,9 @@ struct IntentsTests {
         let service = service
         service.configure { $0.watchTime = WatchTimeSummary(episodes: 120, minutes: 5_700, year: 2026) }
 
-        _ = try await WatchTimeIntent(period: .lastYear).perform()
+        let lastYear = WatchTimeIntent()
+        lastYear.period = .lastYear
+        _ = try await lastYear.perform()
         _ = try await WatchTimeIntent().perform()
 
         #expect(service.current.periods == [.lastYear, .thisYear])

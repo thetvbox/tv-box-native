@@ -15,7 +15,6 @@ struct ProfileStatsTests {
 
         #expect(stats.showsRated == 2)
         #expect(stats.episodesWatched == 15)
-        #expect(stats.hoursWatched == 10)
     }
 
     @Test func theDistributionHasEveryHalfStarWithItsShowsAndAnAverage() {

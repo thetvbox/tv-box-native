@@ -306,7 +306,7 @@ final class MemberCache {
         return profile
     }
 
-    /// TMDB itself, for Visual Intelligence's searches.
+    // periphery:ignore - TMDB for Visual Intelligence's searches, which build only for devices the scan doesn't see
     var tmdb: any TmdbService { services.tmdb }
 
     /// Bringing in history from another tracker; once it's saved, Profile and Home read the member's library again.

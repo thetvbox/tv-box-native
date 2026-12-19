@@ -17,8 +17,8 @@ public nonisolated enum ImportError: Error, Equatable, Sendable {
 }
 
 /// Works out which tracker a file came from by what's inside it, then reads its watched episodes.
-public nonisolated enum HistoryFile {
-    public static func read(_ data: Data) throws(ImportError) -> ImportedHistory {
+nonisolated enum HistoryFile {
+    static func read(_ data: Data) throws(ImportError) -> ImportedHistory {
         let history = try parse(data)
         guard history.episodeCount > 0 else { throw .noEpisodes }
         return history
