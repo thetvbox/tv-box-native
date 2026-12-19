@@ -17,6 +17,15 @@ public protocol WatchNextService: Sendable {
 
     /// Opens Show Detail for a show in the app.
     @MainActor func open(_ show: ShowEntity) async
+
+    /// Any show by its TMDB id, tracked or not, such as the one on screen.
+    @MainActor func show(id: Int) async throws -> ShowEntity?
+
+    /// Saves a show to the watchlist; false when it was there already.
+    @MainActor func addToWatchlist(_ show: ShowEntity) async throws -> Bool
+
+    /// Episodes and minutes the member watched in a period.
+    @MainActor func watchTime(_ period: WatchTimePeriod) async throws -> WatchTimeSummary
 }
 
 /// An episode just marked watched, and the one now waiting after it, if any.

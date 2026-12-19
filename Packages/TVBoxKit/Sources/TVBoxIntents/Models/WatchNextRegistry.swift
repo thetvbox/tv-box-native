@@ -11,7 +11,7 @@ public enum WatchNextRegistry {
     }
 
     /// The registered service; until the app has launched there's no library to act on.
-    static func service() throws -> any WatchNextService {
+    public static func service() throws -> any WatchNextService {
         guard let service = registered.withLock({ $0 }) else { throw WatchNextError.signedOut }
         return service
     }

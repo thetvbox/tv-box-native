@@ -67,6 +67,24 @@ extension HomeModel {
         return marked(detail.name, season: season, number: number, showID: show.id)
     }
 
+    /// Any show on TMDB by its id, tracked or not, for a show Siri saw on screen or Visual Intelligence found.
+    public func showEntity(id: Int) async -> ShowEntity? {
+        if let tracked = trackedShows.first(where: { $0.id == id }) { return tracked }
+        guard let detail = try? await services.catalog.showDetail(id: id) else { return nil }
+        return ShowEntity(id: detail.id, name: detail.name, posterPath: detail.posterPath)
+    }
+
+    /// Saves a show to the watchlist for Siri; false when it was there already.
+    public func addToWatchlist(_ show: ShowEntity) async throws -> Bool {
+        await load()
+        guard !library.watchlist.contains(showID: show.id) else { return false }
+        let ref = ShowRef(id: show.id, name: show.name, posterPath: show.posterPath)
+        guard await library.watchlist.save(WatchlistItem.draft(userID: library.userID, show: ref, at: services.now())) else {
+            throw WatchNextError.saveFailed(message: library.watchlist.errorMessage ?? DataError.unknownFailure)
+        }
+        return true
+    }
+
     private func marked(_ name: String, season: Int, number: Int, showID: Int) -> MarkedEpisode {
         let next = cards.first { $0.id == showID }.flatMap(WaitingEpisode.init(card:))
         return MarkedEpisode(showName: name, season: season, number: number, next: next)

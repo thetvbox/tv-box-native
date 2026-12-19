@@ -92,4 +92,23 @@ struct HomeIntentsTests {
             try await model.logEpisode(of: bear, season: 1, number: 2)
         }
     }
+
+    @Test func anyShowIsFoundByItsIDTrackedOrNot() async {
+        harness.tmdb.configure { $0.details[60] = TmdbFixtures.showDetail(id: 60, name: "Andor", episodes: 12) }
+        let model = await harness.loadedModel()
+
+        #expect(await model.showEntity(id: HomeHarness.shogun)?.name == "Shōgun")
+        #expect(await model.showEntity(id: 60)?.name == "Andor")
+        #expect(await model.showEntity(id: 404) == nil)
+    }
+
+    @Test func aShowIsSavedToTheWatchlistOnlyOnce() async throws {
+        let model = harness.model()
+        let horses = ShowEntity(id: 50, name: "Slow Horses", posterPath: nil)
+
+        #expect(try await model.addToWatchlist(horses))
+        #expect(try await !model.addToWatchlist(horses))
+        harness.watchlist.failure = TestError()
+        await #expect(throws: WatchNextError.self) { try await model.addToWatchlist(severance) }
+    }
 }

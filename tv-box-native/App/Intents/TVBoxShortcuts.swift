@@ -33,6 +33,26 @@ struct TVBoxShortcuts: AppShortcutsProvider {
             systemImageName: "checkmark.rectangle.stack"
         )
         AppShortcut(
+            intent: AddToWatchlistIntent(),
+            phrases: [
+                "Add \(\.$show) to my watchlist in \(.applicationName)",
+                "Save \(\.$show) in \(.applicationName)",
+                "Add this to my \(.applicationName) watchlist"
+            ],
+            shortTitle: "Add to Watchlist",
+            systemImageName: "bookmark"
+        )
+        AppShortcut(
+            intent: WatchTimeIntent(),
+            phrases: [
+                "How much TV did I watch in \(.applicationName)",
+                "How much TV did I watch \(\.$period) in \(.applicationName)",
+                "My watch time in \(.applicationName)"
+            ],
+            shortTitle: "Watch Time",
+            systemImageName: "clock"
+        )
+        AppShortcut(
             intent: OpenShowIntent(),
             phrases: ["Open \(\.$target) in \(.applicationName)", "Show me \(\.$target) in \(.applicationName)"],
             shortTitle: "Open Show",

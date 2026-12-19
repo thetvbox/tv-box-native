@@ -10,6 +10,10 @@ final class FakeWatchNextService: WatchNextService {
         var tracked: [ShowEntity] = []
         var marked: [String] = []
         var opened: [Int] = []
+        var catalog: [ShowEntity] = []
+        var watchlist: [Int] = []
+        var watchTime = WatchTimeSummary(episodes: 0, minutes: 0, year: nil)
+        var periods: [WatchTimePeriod] = []
         var failure: WatchNextError?
     }
 
@@ -44,6 +48,26 @@ final class FakeWatchNextService: WatchNextService {
 
     func open(_ show: ShowEntity) async {
         state.withLock { $0.opened.append(show.id) }
+    }
+
+    func show(id: Int) async throws -> ShowEntity? {
+        state.withLock { state in state.catalog.first { $0.id == id } }
+    }
+
+    func addToWatchlist(_ show: ShowEntity) async throws -> Bool {
+        try state.withLock { state in
+            if let failure = state.failure { throw failure }
+            guard !state.watchlist.contains(show.id) else { return false }
+            state.watchlist.append(show.id)
+            return true
+        }
+    }
+
+    func watchTime(_ period: WatchTimePeriod) async throws -> WatchTimeSummary {
+        state.withLock { state in
+            state.periods.append(period)
+            return state.watchTime
+        }
     }
 
     private func record(_ entry: String) throws {

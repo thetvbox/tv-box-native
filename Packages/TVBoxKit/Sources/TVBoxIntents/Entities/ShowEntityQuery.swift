@@ -8,8 +8,15 @@ public struct ShowEntityQuery: EntityStringQuery {
     @available(iOS 27, *)
     public static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
+    /// Tracked shows first; any other show, such as one on screen the member hasn't tracked, is read from TMDB.
     public func entities(for identifiers: [Int]) async throws -> [ShowEntity] {
-        try await WatchNextRegistry.service().trackedShows().filter { identifiers.contains($0.id) }
+        let service = try WatchNextRegistry.service()
+        let tracked = try await service.trackedShows().filter { identifiers.contains($0.id) }
+        var found = tracked
+        for id in identifiers where !tracked.contains(where: { $0.id == id }) {
+            if let show = try await service.show(id: id) { found.append(show) }
+        }
+        return found
     }
 
     public func entities(matching string: String) async throws -> [ShowEntity] {

@@ -16,4 +16,5 @@ public enum IntentsConstants {
     static let logSubsystem = "com.thetvbox.ios.intents"
     static let logCategory = "glance"
     static let okStatus = 200
+    static let minutesPerHour = 60
 }
