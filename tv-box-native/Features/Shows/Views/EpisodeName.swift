@@ -7,10 +7,14 @@ struct EpisodeName: View {
     let isHidden: Bool
 
     var body: some View {
-        // A stand-in the same for every episode, so not even the length of the real name shows.
-        (isHidden ? Text("Episode name hidden") : Text(verbatim: name))
-            .redacted(reason: isHidden ? .placeholder : [])
-            .accessibilityLabel(isHidden ? Text("Episode name hidden to avoid spoilers") : Text(verbatim: name))
+        if isHidden {
+            // A stand-in the same for every episode, so not even the length of the real name shows.
+            Text("Episode name hidden")
+                .redacted(reason: .placeholder)
+                .accessibilityRepresentation { Text("Episode name hidden to avoid spoilers") }
+        } else {
+            Text(verbatim: name)
+        }
     }
 }
 
