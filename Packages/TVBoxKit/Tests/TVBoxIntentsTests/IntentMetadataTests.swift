@@ -11,6 +11,8 @@ struct IntentMetadataTests {
             LogUpNextIntent.allowedExecutionTargets,
             OpenShowIntent.allowedExecutionTargets,
             WhatsNextIntent.allowedExecutionTargets,
+            AddToWatchlistIntent.allowedExecutionTargets,
+            WatchTimeIntent.allowedExecutionTargets,
             ShowEntityQuery.allowedExecutionTargets
         ]
 
@@ -22,5 +24,6 @@ struct IntentMetadataTests {
 
         #expect(summaries.count == 2)
         _ = LogNextEpisodeIntent()
+        _ = AddToWatchlistIntent()
     }
 }
