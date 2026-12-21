@@ -144,7 +144,8 @@ struct AppEnvironment {
                     members: SupabaseMembersBackend(client: client),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
                     guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),
-                    safety: SupabaseMemberSafetyBackend(client: client)
+                    safety: SupabaseMemberSafetyBackend(client: client),
+                    reactions: SupabaseReactionsBackend(client: client)
                 )
             ),
             glance: GlanceSync(publisher: .live),

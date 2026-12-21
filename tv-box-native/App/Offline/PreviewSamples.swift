@@ -20,6 +20,7 @@ enum PreviewSamples {
     static var home: HomeModel { members.home(for: user.id) }
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }
+    static var reactions: ReactionsModel { members.reactions(for: user.id) }
     static var directory: MembersModel { members.directory(for: user.id) }
 
     /// Catch Me Up for Severance's first season, written by the offline writer.

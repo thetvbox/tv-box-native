@@ -54,7 +54,8 @@ struct DataServices {
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
         let activity = ActivityServices(
-            library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
+            library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog,
+            reactions: shared.reactions
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb,
@@ -119,7 +120,8 @@ struct DataServices {
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
         let changes = OfflineGroupChangesBackend(ratings: ratings, arrives: arrives)
         let activity = ActivityServices(
-            library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog
+            library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog,
+            reactions: OfflineReactionsBackend(seeded: seeded, faults: faults)
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: directory,
@@ -184,6 +186,7 @@ struct SharedBackends {
     let groupChanges: any GroupChangesBackend
     let guide: any StreamingGuideBackend
     let safety: any MemberSafetyBackend
+    let reactions: any ReactionsBackend
 }
 
 /// What the per-member screens read from besides the member's library.
@@ -214,6 +217,7 @@ final class MemberCache {
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
     private var currentActivity: ActivityModel?
+    private var currentReactions: ReactionsModel?
     private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
@@ -250,6 +254,7 @@ final class MemberCache {
         currentProfile = nil
         currentDirectory = nil
         currentActivity = nil
+        currentReactions = nil
         currentBlocks = nil
         publicProfiles = [:]
         return library
@@ -302,6 +307,15 @@ final class MemberCache {
         )
         currentActivity = activity
         return activity
+    }
+
+    /// Reactions on the group feed, kept with it.
+    func reactions(for userID: UUID) -> ReactionsModel {
+        _ = library(for: userID)
+        if let currentReactions { return currentReactions }
+        let reactions = ReactionsModel(services: services.activity, userID: userID)
+        currentReactions = reactions
+        return reactions
     }
 
     /// Another member's profile, kept for the session so its pages share it; the profile reads it fresh each time it opens.

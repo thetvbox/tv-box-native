@@ -113,6 +113,45 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
+    func testReactingToAFriendsEntryShowsUnderItAndTappingItTakesItBack() {
+        let app = openActivity()
+        showEveryone(app)
+        XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears(timeout: UITimeout.element))
+
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        app.scroll(toExisting: row)
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Love"].tapWhenReady()
+
+        let mine = app.buttons["Love, 1 reaction, including yours"]
+        XCTAssertTrue(mine.appears(timeout: UITimeout.element))
+        row.waitForStillness()
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(app.buttons["Remove Reaction"].appears(timeout: UITimeout.element))
+        app.buttons["Applause"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Applause, 1 reaction, including yours"].appears(timeout: UITimeout.element))
+        XCTAssertFalse(mine.exists)
+
+        app.buttons["Applause, 1 reaction, including yours"].tap()
+        XCTAssertTrue(app.buttons["Applause, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testTakingBackAReactionFromTheMenu() {
+        let app = openActivity()
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Wow"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].appears(timeout: UITimeout.element))
+
+        row.waitForStillness()
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Remove Reaction"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testALongPressOpensTheMembersProfile() {
         let app = openActivity()
         let row = app.element(containing: "Grace Hopper rated Slow Horses")

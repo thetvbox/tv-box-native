@@ -20,6 +20,11 @@ extension AccessibilityID {
             "activity.tile.\(id)"
         }
 
+        /// The reactions under one row of the feed.
+        static func reactions(_ id: String) -> String {
+            "activity.reactions.\(id)"
+        }
+
         /// One row of the feed, such as `activity.row.<id>`.
         static func row(_ id: String) -> String {
             "activity.row.\(id)"

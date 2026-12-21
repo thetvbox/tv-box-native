@@ -9,10 +9,32 @@ struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel
     let library: UserLibrary
+    let reactions: ReactionsModel
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            entry
+            ReactionChips(item: item, reactions: reactions)
+        }
+        .padding(.vertical, Metrics.spacingXSmall)
+        .contextMenu {
+            ReactionMenu(item: item, reactions: reactions)
+            if case .show(let event) = item, !isTracked(event.showID) {
+                WatchlistMenuButton(event: event, library: library)
+            }
+            ActivityPersonMenu(item: item, model: model)
+        }
+        .swipeActions(edge: .leading) {
+            if case .show(let event) = item, !isTracked(event.showID) {
+                WatchlistMenuButton(event: event, library: library)
+                    .tint(Palette.prominentFill)
+            }
+        }
+    }
+
+    private var entry: some View {
         AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingSmall)) {
             NavigationLink(value: destination) {
                 Group {
@@ -29,19 +51,6 @@ struct ActivityRow: View {
             .hidesNavigationLinkIndicator()
             .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
             trailingAction
-        }
-        .padding(.vertical, Metrics.spacingXSmall)
-        .contextMenu {
-            if case .show(let event) = item, !isTracked(event.showID) {
-                WatchlistMenuButton(event: event, library: library)
-            }
-            ActivityPersonMenu(item: item, model: model)
-        }
-        .swipeActions(edge: .leading) {
-            if case .show(let event) = item, !isTracked(event.showID) {
-                WatchlistMenuButton(event: event, library: library)
-                    .tint(Palette.prominentFill)
-            }
         }
     }
 
@@ -351,7 +360,7 @@ struct PersonActions: View {
         List {
             let library = PreviewSamples.environment().data.members.library(for: PreviewSamples.user.id)
             ForEach(model.days.flatMap(\.items)) { item in
-                ActivityRow(item: item, model: model, library: library)
+                ActivityRow(item: item, model: model, library: library, reactions: PreviewSamples.reactions)
             }
         }
     }
