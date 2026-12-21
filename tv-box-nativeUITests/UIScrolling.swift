@@ -18,8 +18,18 @@ extension XCUIApplication {
     func scroll(clearOfTabBar element: XCUIElement) {
         scroll(to: element)
         // iOS 27 shrinks the bar on a pushed page to buttons it doesn't report as a tab bar, and they still take taps.
-        if element.frame.maxY > frame.maxY - Self.tabBarClearance { swipeUp(velocity: .slow) }
+        var lifts = 0
+        // Checked again after each lift, since a page still settling can take a swipe back.
+        while element.frame.maxY > frame.maxY - Self.tabBarClearance, lifts < Self.lifts {
+            swipeUp(velocity: .slow)
+            waitForStillness()
+            lifts += 1
+        }
+        XCTAssertLessThanOrEqual(element.frame.maxY, frame.maxY - Self.tabBarClearance, "\(element) stayed under the tab bar")
     }
+
+    /// How many swipes may lift an element clear of the tab bar.
+    private static let lifts = 3
 
     /// How far above the screen's bottom a row must sit to be clear of the tab bar.
     static let tabBarClearance: CGFloat = 120
