@@ -54,7 +54,7 @@ final class ShowLogUITests: XCTestCase {
         let row = app.cells.containing(NSPredicate(format: "label == %@", today)).firstMatch
         app.scroll(to: row)
         row.swipeLeft()
-        app.buttons["Delete"].tapWhenReady()
+        app.tapSwipeAction("Delete")
 
         XCTAssertTrue(row.disappears(timeout: UITimeout.element))
     }
@@ -71,7 +71,7 @@ final class ShowLogUITests: XCTestCase {
         let shogun = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Shōgun")).firstMatch
         XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
         shogun.swipeLeft()
-        app.buttons["Pick Back Up"].tapWhenReady()
+        app.tapSwipeAction("Pick Back Up")
 
         XCTAssertTrue(app.element(containing: "Nothing Dropped").appears(timeout: UITimeout.element))
     }

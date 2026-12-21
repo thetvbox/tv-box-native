@@ -54,7 +54,7 @@ final class EpisodeUITests: XCTestCase {
         XCTAssertTrue(second.waitForValue("Watched"))
         let fourth = episode(app, 4)
         app.cells.containing(.button, identifier: fourth.identifier).firstMatch.swipeLeft()
-        app.buttons["Up to Here"].tapWhenReady()
+        app.tapSwipeAction("Up to Here")
 
         XCTAssertTrue(app.element(containing: "Marked 3 episodes watched").appears(timeout: UITimeout.element))
         let first = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 1)]

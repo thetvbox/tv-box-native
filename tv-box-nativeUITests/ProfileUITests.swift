@@ -130,7 +130,7 @@ final class ProfileUITests: XCTestCase {
         app.scroll(to: slowHorses)
 
         slowHorses.swipeLeft()
-        app.buttons["Remove"].tapWhenReady()
+        app.tapSwipeAction("Remove")
         XCTAssertTrue(slowHorses.disappears(timeout: UITimeout.element))
 
         app.tapUndo()

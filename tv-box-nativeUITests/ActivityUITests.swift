@@ -56,7 +56,7 @@ final class ActivityUITests: XCTestCase {
         let linus = app.buttons[AccessibilityID.Members.row("linus")]
         XCTAssertTrue(linus.appears(timeout: UITimeout.element))
         linus.swipeLeft()
-        app.buttons["Follow"].tapWhenReady()
+        app.tapSwipeAction("Follow")
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForLabel(containing: "Following"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
