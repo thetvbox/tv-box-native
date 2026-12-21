@@ -452,7 +452,9 @@ backend() {
     rm -rf "$BUILD_DIR/deno-coverage"
     SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
         deno test --allow-net --allow-env --allow-read=supabase/functions --coverage="$BUILD_DIR/deno-coverage" supabase/functions/tests/
-    deno coverage --lcov "$BUILD_DIR/deno-coverage" | python3 scripts/check-backend-coverage.py "$BACKEND_COVERAGE_MIN"
+    # Newer Deno counts helpers under tests/ unless told not to, so the tests' own files stay out of the measure.
+    deno coverage --lcov --exclude='(test\.(js|mjs|ts|jsx|tsx)$)|/tests/' "$BUILD_DIR/deno-coverage" \
+        | python3 scripts/check-backend-coverage.py "$BACKEND_COVERAGE_MIN"
 }
 
 # Scans for unused code with the index the build writes, so the app is built once rather than twice.
