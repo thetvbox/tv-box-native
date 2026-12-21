@@ -75,6 +75,8 @@ final class ProfileUITests: XCTestCase {
         for number in [1, 3] {
             let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: number)]
             app.scroll(to: episode)
+            // The scores above load a moment later and move the list, so the tap waits for it to settle.
+            episode.waitForStillness()
             episode.tap()
             XCTAssertTrue(episode.waitForValue("Watched"))
         }
