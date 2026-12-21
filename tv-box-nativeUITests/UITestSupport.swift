@@ -268,6 +268,9 @@ extension XCUIApplication {
         list.tap()
     }
 
+    /// How far above the screen's bottom a row must sit to be clear of the tab bar.
+    private static let tabBarClearance: CGFloat = 120
+
     /// Opens a part of the profile's library, such as "Finished", on its own page.
     @MainActor
     func showSection(_ title: String, up: Bool = true) {
@@ -275,6 +278,8 @@ extension XCUIApplication {
         scroll(to: row, up: up)
         // A row left under the bar at the top takes the bar's tap, so bring it down clear of it first.
         if row.frame.minY < navigationBars.firstMatch.frame.maxY { swipeDown(velocity: .slow) }
+        // Likewise a row near the bottom, where iOS 27's floating or shrunken tab bar would take the tap.
+        if row.frame.maxY > frame.maxY - Self.tabBarClearance { swipeUp(velocity: .slow) }
         row.tap()
         XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }
