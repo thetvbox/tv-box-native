@@ -40,6 +40,7 @@ enum SearchViewConstants {
     enum Symbol {
         static let platform = "play.tv"
         static let ask = "apple.intelligence"
+        static let notInterested = "hand.thumbsdown"
         static let genre = "theatermasks"
         static let recent = "clock.arrow.circlepath"
         static let filter = "line.3.horizontal.decrease"

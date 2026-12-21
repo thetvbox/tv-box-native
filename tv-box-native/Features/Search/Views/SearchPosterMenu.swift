@@ -8,6 +8,8 @@ struct SearchPosterMenu: View {
     let show: TmdbShowSummary
     let library: UserLibrary
     let userID: UUID
+    /// Never suggests the show again; only Picks for You offers it.
+    var notInterested: (() -> Void)?
 
     var body: some View {
         if library.watchlist.contains(showID: show.id) {
@@ -24,6 +26,9 @@ struct SearchPosterMenu: View {
                     await library.watchlist.save(WatchlistItem.draft(userID: userID, show: ref, at: .now))
                 }
             }
+        }
+        if let notInterested {
+            Button("Not Interested", systemImage: SearchViewConstants.Symbol.notInterested, action: notInterested)
         }
         if let link = WebLink.show(show.id) {
             ShareLink(item: link, subject: Text(verbatim: show.name)) {

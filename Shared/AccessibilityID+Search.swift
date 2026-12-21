@@ -20,6 +20,11 @@ extension AccessibilityID {
         static let askAnswer = "search.ask-answer"
         static let askUnclear = "search.ask-unclear"
 
+        /// One example plain-words search on the front page, by its place.
+        static func askExample(_ index: Int) -> String {
+            "search.ask-example.\(index)"
+        }
+
         /// One streaming service's chip over the Top 10, by the service's id, such as `search.service.netflix`.
         static func serviceChip(_ service: String) -> String {
             "search.service.\(service)"

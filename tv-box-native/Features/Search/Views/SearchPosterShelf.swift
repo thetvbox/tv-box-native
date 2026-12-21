@@ -16,6 +16,8 @@ struct SearchPosterShelf: View {
     var ranked = false
     /// A line under a show's poster, such as the day it leaves.
     var captions: [Int: Text] = [:]
+    /// Lets a poster's menu say the member isn't interested, as Picks for You does.
+    var notInterested: ((TmdbShowSummary) -> Void)?
     let model: SearchModel
     let zoom: Namespace.ID
     let library: UserLibrary
@@ -82,7 +84,9 @@ struct SearchPosterShelf: View {
             }
         }
         .buttonStyle(.pressable)
-        .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
+        .contextMenu {
+            SearchPosterMenu(show: show, library: library, userID: userID, notInterested: notInterested.map { action in { action(show) } })
+        }
     }
 
     /// The show's place in big rounded numerals standing on the poster's bottom edge, like the TV app's Top Shows.

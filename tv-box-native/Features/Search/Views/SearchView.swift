@@ -102,7 +102,7 @@ struct SearchView: View {
         if model.isSearching {
             results.padding(.horizontal, Metrics.spacingMedium)
         } else if filters.isEmpty {
-            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
+            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id, onAsk: askExample) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }
@@ -115,6 +115,16 @@ struct SearchView: View {
     /// The poster a show's page zooms out of: the one tapped, or its place in the grid.
     private func zoomSource(of route: ShowRoute) -> String {
         route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
+    }
+
+    /// Puts an example search in the field and asks Apple Intelligence for it straight away.
+    private var askExample: ((String) -> Void)? {
+        ask.map { ask in
+            { words in
+                routes.searchQuery = words
+                Task { await ask.ask(words) }
+            }
+        }
     }
 
     /// Whether Apple Intelligence is offered for what's in the field, so no title matching it isn't worth saying.

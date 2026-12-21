@@ -11,6 +11,8 @@ struct SearchHome: View {
     let zoom: Namespace.ID
     let library: UserLibrary
     let userID: UUID
+    /// Asks Apple Intelligence for a plain-words search; nil where it isn't available.
+    var onAsk: ((String) -> Void)?
     let onPick: (SearchFacet) -> Void
     let onRetry: () -> Void
     @Environment(\.isSearching) private var isSearching
@@ -24,12 +26,19 @@ struct SearchHome: View {
                     shows: picks.picks.map(\.show),
                     expected: SearchViewConstants.shelfLimit,
                     captions: Dictionary(uniqueKeysWithValues: picks.picks.map { ($0.id, Self.caption(for: $0)) }),
+                    notInterested: { show in
+                        guard let pick = picks.picks.first(where: { $0.id == show.id }) else { return }
+                        Task { await picks.notInterested(pick) }
+                    },
                     model: model,
                     zoom: zoom,
                     library: library,
                     userID: userID
                 )
                 .accessibilityIdentifier(AccessibilityID.Search.picks)
+            }
+            if let onAsk {
+                AskExamples(ask: onAsk)
             }
             ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
             trending
@@ -40,6 +49,7 @@ struct SearchHome: View {
                 GenreGrid(genres: model.genres) { onPick(.genre($0)) }
             }
         }
+        .errorAlert(message: picks.errorMessage, dismiss: picks.dismissError)
         // While the field is active its suggestions stand in for the page, as in the TV app.
         .opacity(isSearching ? 0 : 1)
         .accessibilityHidden(isSearching)

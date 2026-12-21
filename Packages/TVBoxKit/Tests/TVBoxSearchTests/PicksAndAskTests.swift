@@ -24,6 +24,7 @@ struct PicksAndAskTests {
     private let ratings = FakeShowRowBackend<ShowRating>()
     private let watchlist = FakeShowRowBackend<WatchlistItem>()
     private let watched = FakeWatchedBackend()
+    private let dismissed = FakeShowRowBackend<ShowDismissed>()
 
     private var services: SearchServices {
         SearchServices(
@@ -35,7 +36,7 @@ struct PicksAndAskTests {
     private func library() -> UserLibrary {
         UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
-            dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: FakeShowRowBackend<ShowDropped>(),
+            dismissed: dismissed, dropped: FakeShowRowBackend<ShowDropped>(),
             rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend()
         ))
     }
@@ -81,6 +82,29 @@ struct PicksAndAskTests {
 
         #expect(model.picks.map(\.id) == [20])
         #expect(model.picks.first?.reason == nil)
+    }
+
+    @Test func notInterestedTakesAPickAwayAtOnceUntilUndoneAndSaysWhenItCantSave() async {
+        watched.summaries = [DataFixtures.showSummary(show: 1, name: "Andor", watched: 9)]
+        tmdb.configure { $0.recommended = [1: [show(20, "Rogue One"), show(21, "Ahsoka")]] }
+        let shelf = library()
+        let model = PicksModel(services: services, library: shelf, writer: nil)
+        await model.load()
+
+        await model.notInterested(model.picks[0])
+        #expect(model.picks.map(\.id) == [21])
+        #expect(dismissed.upserted.map(\.showID) == [20])
+        #expect(model.errorMessage == nil)
+        #expect(shelf.undo.current?.message == "Won't Suggest Rogue One Again")
+        await shelf.undo.perform()
+        #expect(model.picks.map(\.id) == [20, 21])
+
+        dismissed.failure = TestError()
+        await model.notInterested(model.picks[1])
+        #expect(model.picks.map(\.id) == [20, 21])
+        #expect(model.errorMessage != nil)
+        model.dismissError()
+        #expect(model.errorMessage == nil)
     }
 
     @Test func plainWordsBecomeTMDBFiltersWithChipsSayingWhatWasUnderstood() async throws {

@@ -22,8 +22,10 @@ public protocol PickReasonWriter: Sendable {
 @MainActor
 @Observable
 public final class PicksModel {
-    public private(set) var picks: [Pick] = []
     public private(set) var phase: LoadPhase = .idle
+    public private(set) var errorMessage: String?
+    /// Everything ranked, before leaving out what the member has said no to since.
+    private var found: [Pick] = []
     @ObservationIgnored private let tmdb: any TmdbService
     @ObservationIgnored private let library: UserLibrary
     @ObservationIgnored private let writer: (any PickReasonWriter)?
@@ -32,6 +34,22 @@ public final class PicksModel {
         tmdb = services.tmdb
         self.library = library
         self.writer = writer
+    }
+
+    /// The picks to show: a show the member said they're not interested in leaves at once, and comes back if they undo.
+    public var picks: [Pick] {
+        found.filter { !library.dismissed.contains(showID: $0.id) }
+    }
+
+    /// Never suggests the show again, with an undo; it's the same "not for me" the rest of the app keeps.
+    public func notInterested(_ pick: Pick) async {
+        let message = String(localized: "Won't Suggest \(pick.show.name) Again", bundle: .module)
+        let row = ShowDismissed.draft(userID: library.userID, showID: pick.id, at: .now)
+        errorMessage = await library.dismissed.save(row, undoMessage: message) ? nil : library.dismissed.errorMessage
+    }
+
+    public func dismissError() {
+        errorMessage = nil
     }
 
     /// Reads the member's favorites and what TMDB recommends from them, then writes each pick's line.
@@ -43,7 +61,7 @@ public final class PicksModel {
         let seeds = favorites()
         let tmdb = tmdb
         let recommended = await boundedResults(for: seeds.map(\.show.id)) { id in try? await tmdb.recommendations(showID: id) }
-        picks = Self.ranked(seeds: seeds, recommended: recommended, tracked: trackedIDs())
+        found = Self.ranked(seeds: seeds, recommended: recommended, tracked: trackedIDs())
         phase = .loaded
         await writeReasons()
     }
@@ -92,8 +110,8 @@ public final class PicksModel {
             guard let detail = try? await tmdb.showDetail(id: pick.id), let overview = detail.overview, !overview.isEmpty,
                   let line = await writer.reason(for: pick.show.name, about: overview, genres: detail.genres.map(\.name),
                                                  because: pick.because.name),
-                  let index = picks.firstIndex(where: { $0.id == pick.id }) else { continue }
-            picks[index].reason = line
+                  let index = found.firstIndex(where: { $0.id == pick.id }) else { continue }
+            found[index].reason = line
         }
     }
 }

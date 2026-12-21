@@ -16,6 +16,27 @@ final class SearchIntelligenceUITests: XCTestCase {
         XCTAssertTrue(picks.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.staticTexts["Picks for You"].exists)
         XCTAssertTrue(app.element(containing: "Picked because you loved").appears(timeout: UITimeout.element))
+
+        let pick = picks.buttons.firstMatch
+        pick.press(forDuration: UITimeout.longPress)
+        app.buttons["Not Interested"].tapWhenReady()
+        XCTAssertTrue(picks.disappears(timeout: UITimeout.element))
+        app.tapUndo()
+        XCTAssertTrue(picks.appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAnExampleOnTheFrontPageAsksAppleIntelligence() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.intelligenceArgument])
+        app.waitForHome()
+        app.openSearch()
+
+        let example = app.buttons[AccessibilityID.Search.askExample(0)]
+        XCTAssertTrue(example.appears(timeout: UITimeout.element))
+        XCTAssertEqual(example.label, "Short British mysteries")
+        example.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Search.askAnswer].firstMatch.appears(timeout: UITimeout.element))
+        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "Short British mysteries")
     }
 
     @MainActor
@@ -54,6 +75,7 @@ final class SearchIntelligenceUITests: XCTestCase {
         app.openSearch()
 
         XCTAssertTrue(app.element(containing: "Because you loved").appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.buttons[AccessibilityID.Search.askExample(0)].exists)
         app.searchFields.firstMatch.tapAndType("finished dramas to binge")
         XCTAssertTrue(app.element(containing: "No Results").appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.Search.ask].exists)
