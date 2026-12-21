@@ -26,8 +26,8 @@ enum WhatsNewNotes {
             symbol: "sparkles"
         ),
         WhatsNewFeature(
-            title: "No Spoilers",
-            detail: "Hide episode names, stills, and summaries past where you are, on your shows and in friends' diaries.",
+            title: "Hide Spoilers, Further",
+            detail: "Hide Spoilers now covers episode names too, and keeps friends' diaries spoiler-free.",
             symbol: "eye.slash.fill"
         ),
         WhatsNewFeature(
