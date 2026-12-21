@@ -88,7 +88,7 @@ targets:
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        MARKETING_VERSION: "1.1"
+        MARKETING_VERSION: "1.2"
         # Apple's age range and on-device model arrived in iOS 26, so they're linked as optional and iOS 18 launches without them.
         OTHER_LDFLAGS: "$(inherited) -weak_framework DeclaredAgeRange -weak_framework FoundationModels"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
@@ -121,7 +121,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: TVBoxWidgets/TVBoxWidgets.entitlements
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.1"
+        MARKETING_VERSION: "1.2"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.widgets
         SKIP_INSTALL: YES
 
@@ -147,7 +147,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.1"
+        MARKETING_VERSION: "1.2"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.notification-service
         SKIP_INSTALL: YES
 
@@ -164,7 +164,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.1"
+        MARKETING_VERSION: "1.2"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.tv-box-nativeUITests
         TEST_TARGET_NAME: tv-box-native
 

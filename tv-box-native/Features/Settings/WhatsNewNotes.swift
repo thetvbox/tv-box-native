@@ -12,33 +12,38 @@ struct WhatsNewFeature: Identifiable {
 /// What this release brings, shown once after an update and always in Settings.
 enum WhatsNewNotes {
     /// The release these notes describe; bump it with new notes so updated devices see them once.
-    static let version = "1.1"
+    static let version = "1.2"
 
     static let features = [
         WhatsNewFeature(
-            title: "Everything You're Watching",
-            detail: "Every show in progress on Home at once, with the next episode and how far through the season you are.",
-            symbol: "play.rectangle.on.rectangle.fill"
+            title: "Bring Your History",
+            detail: "Import from TV Time, Trakt, a spreadsheet, a PDF, a note, or a screenshot. Apple Intelligence reads it for you.",
+            symbol: "square.and.arrow.down.on.square.fill"
         ),
         WhatsNewFeature(
-            title: "Top 10 on Every Service",
-            detail: "Search shows what's really popular on Netflix, Prime Video, Disney+, HBO Max, and Apple TV.",
-            symbol: "chart.bar.fill"
+            title: "Picks for You",
+            detail: "Shows chosen from the ones you love, and searches in plain words like “short British mysteries.”",
+            symbol: "sparkles"
         ),
         WhatsNewFeature(
-            title: "Watch in One Tap",
-            detail: "Where to Watch opens the show right in its streaming app.",
-            symbol: "play.circle.fill"
+            title: "No Spoilers",
+            detail: "Hide episode names, stills, and summaries past where you are, on your shows and in friends' diaries.",
+            symbol: "eye.slash.fill"
         ),
         WhatsNewFeature(
-            title: "Catch Me Up",
-            detail: "A spoiler-free retelling of the story so far, written on your iPhone by Apple Intelligence.",
-            symbol: "apple.intelligence"
+            title: "React to Friends",
+            detail: "Leave a reaction on what friends watch, and get a Sunday recap of their week.",
+            symbol: "heart.circle.fill"
         ),
         WhatsNewFeature(
-            title: "Widgets and Siri",
-            detail: "Check off the next episode from the Home Screen, the Lock Screen, Control Center, or Siri.",
-            symbol: "widget.small"
+            title: "Your Year in Hours",
+            detail: "Your profile shows the hours and episodes you watched in every year.",
+            symbol: "hourglass"
+        ),
+        WhatsNewFeature(
+            title: "Siri and Calendar",
+            detail: "Ask Siri how much you've watched, add a show to your watchlist by voice, and put new episodes on your calendar.",
+            symbol: "calendar.badge.plus"
         )
     ]
 }
