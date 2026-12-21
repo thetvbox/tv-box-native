@@ -22,8 +22,10 @@ Deno.test('a reaction push reads like a Tapback', () => {
 })
 
 Deno.test('reaction-push answers only POSTs with an id, waits for APNs keys, and says when it cannot read', async () => {
-  for (const [request, status] of [[push({}, 'GET'), 405], [push({}), 400], [push({ id: crypto.randomUUID() }), 503]] as const) {
-    const res = await request
+  // One at a time: the function loads on its first call, and a second call alongside would find it half loaded.
+  const cases: [unknown, string, number][] = [[{}, 'GET', 405], [{}, 'POST', 400], [{ id: crypto.randomUUID() }, 'POST', 503]]
+  for (const [body, method, status] of cases) {
+    const res = await push(body, method)
     assertEquals(res.status, status)
     await res.body?.cancel()
   }
