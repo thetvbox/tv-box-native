@@ -47,6 +47,14 @@ final class AppRoutes {
         selectedTab = .search
     }
 
+    /// Opens the top of the Activity feed, as the weekly digest does.
+    func openActivity() {
+        showingNotifications = false
+        showingSettings = false
+        activityPath = []
+        selectedTab = .activity
+    }
+
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
         showingNotifications = false

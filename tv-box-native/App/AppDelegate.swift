@@ -73,6 +73,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             environment.routes.openNotifications(at: .show(show))
         case .member(let username):
             environment.routes.openNotifications(at: await member(named: username).map(PeopleRoute.member))
+        case .activity:
+            environment.routes.openActivity()
         case nil:
             environment.routes.openNotifications()
         }

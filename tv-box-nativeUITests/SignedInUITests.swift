@@ -84,6 +84,12 @@ final class SignedInUITests: XCTestCase {
         let notificationSettings = app.buttons[AccessibilityID.Settings.notifications]
         app.scroll(to: notificationSettings)
         XCTAssertEqual(notificationSettings.label, "Notification Settings", "Signing in should have asked for notifications already")
+
+        let digest = app.switches[AccessibilityID.Settings.weeklyDigest]
+        app.scroll(to: digest)
+        XCTAssertEqual(digest.value as? String, "1")
+        digest.flipWhenReady()
+        XCTAssertTrue(digest.waitForValue("0"))
     }
 
     @MainActor

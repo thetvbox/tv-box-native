@@ -19,6 +19,8 @@ struct AppEnvironment {
     let viewing: ViewingPreferences
     let notifications: NotificationsModel
     let push: PushModel
+    /// Whether the Sunday recap of friends' week is on.
+    let weeklyDigest: WeeklyDigestModel
     let problemReports: any ProblemReportBackend
     let data: DataServices
     let routes: AppRoutes
@@ -41,6 +43,7 @@ struct AppEnvironment {
         viewing: ViewingPreferences,
         notifications: NotificationsModel,
         push: PushModel,
+        weeklyDigest: WeeklyDigestModel,
         problemReports: any ProblemReportBackend,
         data: DataServices,
         glance: GlanceSync,
@@ -56,6 +59,7 @@ struct AppEnvironment {
         self.viewing = viewing
         self.notifications = notifications
         self.push = push
+        self.weeklyDigest = weeklyDigest
         self.problemReports = problemReports
         self.data = data
         self.glance = glance
@@ -99,6 +103,7 @@ struct AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
+            weeklyDigest: WeeklyDigestModel(backend: OfflineWeeklyDigestBackend()),
             problemReports: OfflineProblemReportBackend(faults: faults),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
@@ -133,6 +138,7 @@ struct AppEnvironment {
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
             ),
+            weeklyDigest: WeeklyDigestModel(backend: SupabaseWeeklyDigestBackend(client: client)),
             problemReports: SupabaseProblemReportBackend(client: client),
             data: .live(
                 library: .supabase(client: client),

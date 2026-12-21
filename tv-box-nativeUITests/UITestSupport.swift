@@ -47,6 +47,7 @@ enum UILaunch {
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
     static let localPushArgument = "-uitest-local-push"
+    static let localDigestArgument = "-uitest-local-digest"
     static let airingArgument = "-uitest-airing"
     static let liveCatalogArgument = "-uitest-live-catalog"
     static let recapArgument = "-uitest-recap"

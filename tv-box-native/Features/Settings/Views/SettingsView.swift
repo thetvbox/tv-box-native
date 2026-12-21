@@ -205,9 +205,20 @@ struct SettingsView: View {
                 Button("Notification Settings") { openURL(url) }
                     .accessibilityIdentifier(AccessibilityID.Settings.notifications)
             }
+            Toggle("Weekly Friends Recap", isOn: weeklyDigestOn)
+                .accessibilityIdentifier(AccessibilityID.Settings.weeklyDigest)
         } header: {
             SectionTitle("Notifications")
+        } footer: {
+            Text("On Sunday mornings, a note on what the people you follow watched that week.")
+                .foregroundStyle(Palette.secondaryText)
         }
+        .task { await environment.weeklyDigest.load(userID: user.id) }
+        .errorAlert(message: environment.weeklyDigest.errorMessage, dismiss: environment.weeklyDigest.dismissError)
+    }
+
+    private var weeklyDigestOn: Binding<Bool> {
+        Binding(get: { environment.weeklyDigest.isOn }, set: { on in Task { await environment.weeklyDigest.set(on, userID: user.id) } })
     }
 
     private var aboutSection: some View {

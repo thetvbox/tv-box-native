@@ -5,10 +5,14 @@ import TVBoxNotifications
 enum NotificationLink: Equatable {
     case show(ShowRoute)
     case member(username: String)
+    /// The weekly digest of friends' week, which opens Activity.
+    case activity
 
     /// Read from a push's payload, which names the show by ID and the person by username.
     init?(payload: NotificationPayload) {
-        if let showID = payload.showID {
+        if payload.isWeeklyDigest {
+            self = .activity
+        } else if let showID = payload.showID {
             self = .show(ShowRoute(id: showID, name: payload.showName ?? "", posterPath: payload.posterPath))
         } else if let actor = payload.actor, !actor.isEmpty {
             self = .member(username: actor)

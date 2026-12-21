@@ -213,6 +213,7 @@ enum AccessibilityID {
 
     enum Settings {
         static let screen = "settings.screen"
+        static let weeklyDigest = "settings.weekly-digest"
         /// One of the appearance choices, such as `settings.appearance.dark`.
         static func appearance(_ choice: String) -> String {
             "settings.appearance.\(choice)"
