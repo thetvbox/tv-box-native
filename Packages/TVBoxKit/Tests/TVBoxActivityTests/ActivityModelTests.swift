@@ -61,7 +61,8 @@ struct ActivityModelTests {
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(
-            library: library, seasonRatings: seasonRatings, members: membersBackend, changes: changes, catalog: catalog
+            library: library, seasonRatings: seasonRatings, members: membersBackend, changes: changes, catalog: catalog,
+            reactions: FakeReactionsBackend()
         )
         let now = now
         return ActivityModel(

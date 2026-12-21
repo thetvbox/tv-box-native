@@ -1,12 +1,17 @@
 begin;
 
+select set_config('request.jwt.claims', '{}', true);
+
 -- Kim orders her list; Lee can't reorder it, and a show added afterwards still comes first.
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000008a1', 'authenticated', 'authenticated', 'kim@test.dev', now()),
   ('00000000-0000-0000-0000-0000000008a2', 'authenticated', 'authenticated', 'lee@test.dev', now());
-insert into public.users (id, email, username, auth_user_id) values
-  ('00000000-0000-0000-0000-0000000008b1', 'kim@test.dev', 'kim', '00000000-0000-0000-0000-0000000008a1'),
-  ('00000000-0000-0000-0000-0000000008b2', 'lee@test.dev', 'lee', '00000000-0000-0000-0000-0000000008a2');
+insert into public.users (id, email, username) values
+  ('00000000-0000-0000-0000-0000000008b1', 'kim@test.dev', 'kim'),
+  ('00000000-0000-0000-0000-0000000008b2', 'lee@test.dev', 'lee');
+insert into public.user_auth_links (auth_user_id, user_id, provider) values
+  ('00000000-0000-0000-0000-0000000008a1', '00000000-0000-0000-0000-0000000008b1', 'passkey'),
+  ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-0000000008b2', 'passkey');
 insert into public.show_lists (id, user_id, name) values
   ('00000000-0000-0000-0000-0000000008c1', '00000000-0000-0000-0000-0000000008b1', 'Favorites');
 insert into public.show_list_items (list_id, show_id, show_name, added_at) values

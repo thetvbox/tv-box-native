@@ -5,6 +5,8 @@ nonisolated enum ActivityConstants {
     /// How long to wait after a change before reading the group again, so a whole season marked at once reads once.
     static let changeSettleSeconds = 1.5
     static let changeSettle = Duration.seconds(changeSettleSeconds)
+    /// The most reactions read at once, far more than the feed's entries can hold.
+    static let reactionLimit = 2000
 
     /// When the member last looked at Activity, kept per member.
     static func lastSeenKey(for userID: UUID) -> String {

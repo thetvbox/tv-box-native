@@ -21,6 +21,7 @@ nonisolated enum DataSchema {
         static let users = "users"
         static let blocks = "blocks"
         static let memberReports = "member_reports"
+        static let activityReactions = "activity_reactions"
     }
 
     nonisolated enum Column {
@@ -41,6 +42,8 @@ nonisolated enum DataSchema {
         static let rewatchedAt = "rewatched_at"
         static let updatedAt = "updated_at"
         static let createdAt = "created_at"
+        static let eventUserID = "event_user_id"
+        static let eventKey = "event_key"
         static let showName = "show_name"
         static let showPosterPath = "show_poster_path"
         static let showTotalEpisodes = "show_total_episodes"
@@ -61,6 +64,7 @@ nonisolated enum DataSchema {
     nonisolated enum Select {
         static let all = "*"
         static let withUsername = "*, users(username)"
+        static let reaction = "event_user_id, event_key, user_id, emoji"
         static let listsWithCount = "*, show_list_items(count)"
         static let listCovers = "list_id, show_poster_path"
         static let listMembership = "list_id, show_lists!inner(user_id)"
@@ -95,6 +99,7 @@ nonisolated enum DataSchema {
 
     nonisolated enum Conflict {
         static let userShow = "user_id,show_id"
+        static let reaction = "event_user_id,event_key,user_id"
         static let userEpisode = "user_id,show_id,season_number,episode_number"
         static let userSeason = "user_id,show_id,season_number"
         static let listShow = "list_id,show_id"
