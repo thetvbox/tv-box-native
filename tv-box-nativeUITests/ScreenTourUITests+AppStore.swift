@@ -6,8 +6,8 @@ private enum AppStoreShot {
     /// How long real posters and backdrops get to arrive from TMDB before a screenshot.
     static let artworkSeconds: TimeInterval = 5
     static let recapPages = 3
-    /// The front page's "Finished dramas to binge".
-    static let askExample = 2
+    /// The front page's first example, the one on screen before its row scrolls.
+    static let askExample = 0
 }
 
 extension ScreenTourUITests {
@@ -22,7 +22,7 @@ extension ScreenTourUITests {
         app.openSearch()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears(timeout: UITimeout.navigation))
         captureForStore(app, "2-search")
-        // "Finished dramas to binge", which the stand-in for Apple Intelligence reads as it's written.
+        // "Short British mysteries", the first example, which the stand-in for Apple Intelligence reads as it's written.
         app.buttons[AccessibilityID.Search.askExample(AppStoreShot.askExample)].tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.askAnswer).appears(timeout: UITimeout.navigation))
         captureForStore(app, "3-ask")
