@@ -26,6 +26,8 @@ enum AccessibilityAudit {
         if issue.auditType == .contrast { return isContrastExempt(issue, in: bars) }
         if issue.auditType == .textClipped, let element = issue.element, element.exists {
             if element.frame.maxY > bars.screen.maxY { return true }
+            // Text running on under the tab bar is cut by the bar, not by its own frame, as with Dynamic Type above.
+            if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
