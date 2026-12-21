@@ -22,7 +22,7 @@ enum WhatsNewNotes {
         ),
         WhatsNewFeature(
             title: "Picks for You",
-            detail: "Shows chosen from the ones you love, and searches in plain words like “short British mysteries.”",
+            detail: "Shows picked from the ones you love, Not Interested for misses, and searches like “short British mysteries.”",
             symbol: "sparkles"
         ),
         WhatsNewFeature(
@@ -32,7 +32,7 @@ enum WhatsNewNotes {
         ),
         WhatsNewFeature(
             title: "React to Friends",
-            detail: "Leave a reaction on what friends watch, and get a Sunday recap of their week.",
+            detail: "React to what friends watch, hear when they react to you, and get a Sunday recap of their week.",
             symbol: "heart.circle.fill"
         ),
         WhatsNewFeature(
