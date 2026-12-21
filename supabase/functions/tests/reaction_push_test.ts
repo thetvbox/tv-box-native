@@ -92,3 +92,15 @@ Deno.test('reaction-push sends nothing when the phones cannot be read', async ()
     })
   })
 })
+
+Deno.test('reaction-push stays quiet when another call already claimed the reaction', async () => {
+  await withReaction(async (token, reactionId) => {
+    await withApple(ok, async (pushes) => {
+      await withFetch(failing('POST', '/rest/v1/reaction_pushes'), async () => {
+        const res = await push({ id: reactionId })
+        assertEquals(await res.json(), { sent: 0 })
+      })
+      assertEquals(pushes.filter((sent) => sent.url.endsWith(token)).length, 0)
+    })
+  })
+})
