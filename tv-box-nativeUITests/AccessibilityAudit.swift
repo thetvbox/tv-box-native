@@ -10,6 +10,10 @@ enum AccessibilityAudit {
 
     static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
 
+    /// How many more times a contrast finding is checked, and how long the screen settles before each.
+    static let contrastLooks = 2
+    static let contrastSettle: TimeInterval = 1
+
     static func timedOut(_ error: NSError) -> Bool {
         error.domain == auditErrorDomain && error.code == auditTimeoutCode
     }
@@ -76,10 +80,15 @@ extension XCTestCase {
                 self.report(finding, in: app)
             }
         }
-        guard !contrast.isEmpty else { return }
-        app.waitForStillness()
-        var confirmed: Set<String> = []
-        try performAudit(of: app, for: .contrast, bars: bars) { confirmed.insert($0.key) }
+        // Contrast is read off the screen, so a finding counts only if it holds on two later looks, once anything easing in has settled.
+        var confirmed = Set(contrast.map(\.key))
+        for _ in 0..<AccessibilityAudit.contrastLooks where !confirmed.isEmpty {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: AccessibilityAudit.contrastSettle)
+            app.waitForStillness()
+            var seen: Set<String> = []
+            try performAudit(of: app, for: .contrast, bars: bars) { seen.insert($0.key) }
+            confirmed.formIntersection(seen)
+        }
         for finding in contrast where confirmed.contains(finding.key) {
             report(finding, in: app)
         }
