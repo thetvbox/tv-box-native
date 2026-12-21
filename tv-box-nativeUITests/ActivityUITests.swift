@@ -213,6 +213,8 @@ final class ActivityUITests: XCTestCase {
         // The bookmark chip beside the row does the same in one tap.
         let chip = app.buttons[AccessibilityID.Activity.save(ShowID.slowHorses)]
         app.scroll(to: chip)
+        // iOS 18 can drop a tap on a chip still settling from the scroll.
+        chip.waitForStillness()
         let before = chip.label
         chip.tap()
         XCTAssertTrue(UIWait.until(UITimeout.element) { chip.label != before }, "The chip flips between Add and Remove")
