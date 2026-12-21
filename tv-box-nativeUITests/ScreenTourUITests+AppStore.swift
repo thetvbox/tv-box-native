@@ -6,12 +6,10 @@ private enum AppStoreShot {
     /// How long real posters and backdrops get to arrive from TMDB before a screenshot.
     static let artworkSeconds: TimeInterval = 5
     static let recapPages = 3
-    /// The front page's first example, the one on screen before its row scrolls.
-    static let askExample = 0
 }
 
 extension ScreenTourUITests {
-    /// The App Store's screenshots: the seeded library and friends, with real shows and artwork from TMDB, leading with 1.2's additions.
+    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks, Ask and Smart Import.
     @MainActor
     func testAppStoreScreenshots() {
         let live = [UILaunch.liveCatalogArgument] + style
@@ -22,18 +20,14 @@ extension ScreenTourUITests {
         app.openSearch()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears(timeout: UITimeout.navigation))
         captureForStore(app, "2-search")
-        // "Short British mysteries", the first example, which the stand-in for Apple Intelligence reads as it's written.
-        app.buttons[AccessibilityID.Search.askExample(AppStoreShot.askExample)].tap()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Search.askAnswer).appears(timeout: UITimeout.navigation))
-        captureForStore(app, "3-ask")
         storeImport()
         storeShow()
 
-        captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "6-activity")
-        captureForStore(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live), "7-profile")
+        captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-activity")
+        captureForStore(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live), "6-profile")
         let recap = UILaunch.recap(extraArguments: live)
         for page in 0..<AppStoreShot.recapPages {
-            captureForStore(recap, "8-recap-\(page)")
+            captureForStore(recap, "7-recap-\(page)")
             turnPage(recap)
         }
     }
@@ -49,7 +43,7 @@ extension ScreenTourUITests {
         open.tap()
         app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears(timeout: UITimeout.navigation))
-        captureForStore(app, "4-import")
+        captureForStore(app, "3-import")
     }
 
     /// The Bear's page, leading with its artwork.
@@ -64,7 +58,7 @@ extension ScreenTourUITests {
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Opens on the next episode")], timeout: UITimeout.stillness)
         app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nowWatching], up: false)
         app.swipeDown(velocity: .fast)
-        captureForStore(app, "5-show")
+        captureForStore(app, "4-show")
     }
 
     /// Lets the real artwork arrive, then keeps the screen under an App Store name.
