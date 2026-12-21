@@ -24,6 +24,10 @@ public final class ShowDetailModel {
     /// Every service in the region, by name, or nil until they load.
     public internal(set) var providerChoices: [ProviderChoice]?
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
+    /// Whether the group's and the critics' scores have both come back once, so the page can hold their place until then.
+    public internal(set) var scoresSettled = false
+    private var ratingsRead = false
+    private var criticsRead = false
     public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
     /// The rest of the group's season ratings, for each season's average and who rated what.
     public internal(set) var groupSeasonRatings: [WithUser<SeasonRating>] = []
@@ -240,6 +244,8 @@ public final class ShowDetailModel {
         async let corrected = services.tvmaze.correctedAirDates(imdbID: imdbID)
         externalRatings = await ratings
         correctedAirDates = await corrected
+        criticsRead = true
+        scoresSettled = ratingsRead
     }
 
     private func loadRatings() async {
@@ -255,6 +261,8 @@ public final class ShowDetailModel {
             logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
             notePartFailure(DataError.message(for: error))
         }
+        ratingsRead = true
+        scoresSettled = criticsRead
     }
 }
 

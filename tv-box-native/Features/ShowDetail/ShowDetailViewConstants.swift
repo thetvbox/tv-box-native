@@ -31,6 +31,8 @@ enum ShowDetailViewConstants {
     static let friendFaceRing: CGFloat = 1.5
     static let friendFaces = 3
     static let friendNames = 2
+    /// Stands in for a score while scores load; only its shape shows.
+    static let placeholderScore = "0.0★"
     static let actionMinimumScale = 0.8
     static let nextStillWidth: CGFloat = 112
     static let nextMarkSize: CGFloat = 44

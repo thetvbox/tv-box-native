@@ -21,13 +21,23 @@ struct ShowScoresView: View {
                     estimateNote(estimate)
                 }
             }
-            if model.groupRating != nil || model.externalRatings?.imdbRating != nil || model.externalRatings?.rottenTomatoesScore != nil {
+            if !model.scoresSettled {
+                // Holds the scores' place while they load, so the episodes below don't jump down when they land.
+                let symbol = ShowDetailViewConstants.Symbol.disclosure
+                ScoreCell(value: ShowDetailViewConstants.placeholderScore, source: String(localized: "Group"), symbol: symbol)
+                    .redacted(reason: .placeholder)
+                    .placeholderBreathing()
+                    .accessibilityHidden(true)
+            } else if model.groupRating != nil || model.externalRatings?.imdbRating != nil
+                        || model.externalRatings?.rottenTomatoesScore != nil {
                 AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingLarge)) { scores }
             }
             if !model.friendRatings.isEmpty {
                 FriendsWhoRated(ratings: model.friendRatings) { showingRatings = true }
             }
         }
+        .motionSensitiveAnimation(.snappy, value: model.scoresSettled)
+        .motionSensitiveAnimation(.snappy, value: model.friendRatings.count)
         .sheet(isPresented: $showingRatings) {
             MemberRatingsSheet(title: "Group Ratings", ratings: model.memberRatings())
         }
