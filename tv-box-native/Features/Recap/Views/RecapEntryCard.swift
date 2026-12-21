@@ -13,6 +13,7 @@ struct RecapEntryCard: View {
                 // One text for the whole card, so VoiceOver reads exactly what shows.
                 Text("\(eyebrow)\n\(title)\n\(subtitle)")
                     .lineSpacing(Metrics.spacingTiny)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Image(systemName: RecapViewConstants.Symbol.forward)
                     .font(.headline)
