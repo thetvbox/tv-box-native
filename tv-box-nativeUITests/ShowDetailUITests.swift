@@ -23,7 +23,7 @@ final class ShowDetailUITests: XCTestCase {
     @MainActor
     private func episode(_ app: XCUIApplication, season: Int = 1, _ number: Int) -> XCUIElement {
         let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: season, number: number)]
-        app.scroll(to: episode)
+        app.scroll(clearOfTabBar: episode)
         return episode
     }
 

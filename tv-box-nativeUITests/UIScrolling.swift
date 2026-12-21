@@ -13,14 +13,23 @@ extension XCUIApplication {
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
     }
 
+    /// Scrolls to an element in a tab's page and lifts it clear of the tab bar's foot.
+    @MainActor
+    func scroll(clearOfTabBar element: XCUIElement) {
+        scroll(to: element)
+        // iOS 27 shrinks the bar on a pushed page to buttons it doesn't report as a tab bar, and they still take taps.
+        if element.frame.maxY > frame.maxY - Self.tabBarClearance { swipeUp(velocity: .slow) }
+    }
+
+    /// How far above the screen's bottom a row must sit to be clear of the tab bar.
+    static let tabBarClearance: CGFloat = 120
+
     @MainActor
     func isUncovered(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
         let bars = SystemBars(self)
         // With no tab bar, as in a sheet, a tap on the home indicator's strip goes to the system instead.
-        let foot = bars.screen.maxY - (tabBars.firstMatch.exists ? SystemBars.floatingBar : SystemBars.homeIndicator)
-        // iOS 27 shrinks the bar to two buttons on a pushed page, which still float over the page's right edge.
-        let barTop = bars.tab.isEmpty ? foot : min(bars.tab.minY, foot)
+        let barTop = bars.tab.isEmpty ? bars.screen.maxY - SystemBars.homeIndicator : bars.tab.minY
         // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
         let toast = otherElements[AccessibilityID.Undo.toast]
         let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop

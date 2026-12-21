@@ -154,8 +154,6 @@ struct SystemBars {
     static let scrollEdge: CGFloat = 44
     /// The strip at the screen's foot that the home indicator's gestures own.
     static let homeIndicator: CGFloat = 34
-    /// How far iOS 26's floating tab bar, full or shrunk, reaches up from the screen's foot.
-    static let floatingBar: CGFloat = 100
 
     @MainActor
     private static func frame(of element: XCUIElement) -> CGRect {
