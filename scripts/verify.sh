@@ -26,6 +26,8 @@ if [[ -n "$wanted_systems" ]]; then
 fi
 # Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
 IOS26_FRAMEWORKS="DeclaredAgeRange FoundationModels"
+# The permissions the app asks for: Smart Import's scan, the app lock, and Save Image on the Year in Review card.
+PERMISSION_KEYS="NSCameraUsageDescription NSFaceIDUsageDescription NSPhotoLibraryAddUsageDescription"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
 TOUR_TEST_ALLOWANCE=600
 # The longest one UI test may run before it fails and runs again; CI's slower runners set more.
@@ -63,7 +65,22 @@ coverage() {
 build() {
     xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
         -derivedDataPath "$BUILD_DIR/derived" -enableCodeCoverage YES -quiet COMPILER_INDEX_STORE_ENABLE=YES
-    weaklinks
+    weaklinks || return
+    permissions "$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app/Info.plist"
+}
+
+# Fails when an app's Info.plist lacks the words for a permission the app asks for, since iOS ends the app instead of asking.
+# The Simulator has no camera, so no UI test can catch a missing one.
+permissions() {
+    local plist="$1" key status=0
+    for key in $PERMISSION_KEYS; do
+        if [[ -z "$(plutil -extract "$key" raw -o - "$plist" 2>/dev/null)" ]]; then
+            echo "$key is missing from $plist; add INFOPLIST_KEY_$key to project.yml" >&2
+            status=1
+        fi
+    done
+    ((status == 0)) && echo "Every permission has its words in $(basename "$(dirname "$plist")")"
+    return "$status"
 }
 
 # Fails when a framework newer than iOS 18 is linked as required, which would stop the app opening on iOS 18 at all.
@@ -336,7 +353,8 @@ perf() {
 # Archives a Release build for TestFlight, numbered by the time it was made so every upload is newer than the last.
 archive() {
     xcodebuild archive -project "$PROJECT" -scheme "$SCHEME" -configuration Release -destination "generic/platform=iOS" \
-        -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty
+        -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty || return
+    permissions "$BUILD_DIR/TVBox.xcarchive/Products/Applications/$SCHEME.app/Info.plist"
 }
 
 # Uploads the last archive to App Store Connect for TestFlight, signed for distribution by Xcode's own account.
