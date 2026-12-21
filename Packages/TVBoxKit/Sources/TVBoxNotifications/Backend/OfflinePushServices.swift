@@ -37,8 +37,8 @@ public struct SilentRemoteRegistrar: RemoteNotificationRegistrar {
     public func register() {}
 }
 
-/// The digest choice kept in memory, starting on, for UI tests and previews.
-public nonisolated final class OfflineWeeklyDigestBackend: WeeklyDigestBackend {
+/// A push choice kept in memory, starting on, for UI tests and previews.
+public nonisolated final class OfflinePushChoiceBackend: PushChoiceBackend {
     private let on = Mutex(true)
 
     public init() {}

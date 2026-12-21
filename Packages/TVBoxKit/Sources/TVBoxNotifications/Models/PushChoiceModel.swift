@@ -2,15 +2,15 @@ import Foundation
 import Observation
 import TVBoxData
 
-/// The Weekly Friends Recap switch in Settings: read once, flipped at once, and flipped back if saving fails.
+/// A notification switch in Settings, such as Weekly Friends Recap: read once, flipped at once, and flipped back if saving fails.
 @MainActor
 @Observable
-public final class WeeklyDigestModel {
+public final class PushChoiceModel {
     public private(set) var isOn = true
     public private(set) var errorMessage: String?
-    private let backend: any WeeklyDigestBackend
+    private let backend: any PushChoiceBackend
 
-    public init(backend: any WeeklyDigestBackend) {
+    public init(backend: any PushChoiceBackend) {
         self.backend = backend
     }
 

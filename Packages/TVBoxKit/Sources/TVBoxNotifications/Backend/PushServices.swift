@@ -17,8 +17,8 @@ public nonisolated protocol PushDeviceBackend: Sendable {
     func unregister(token: String) async throws
 }
 
-/// Whether the member gets the Sunday digest of what the people they follow watched; it's on unless they turned it off.
-public nonisolated protocol WeeklyDigestBackend: Sendable {
+/// Whether the member gets one kind of push, such as the Sunday digest or reactions; it's on unless they turned it off.
+public nonisolated protocol PushChoiceBackend: Sendable {
     func isOn(userID: UUID) async throws -> Bool
     func set(on: Bool, userID: UUID) async throws
 }

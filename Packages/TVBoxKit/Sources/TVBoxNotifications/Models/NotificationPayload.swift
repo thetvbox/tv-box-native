@@ -7,15 +7,16 @@ public nonisolated struct NotificationPayload: Sendable {
     public let showName: String?
     public let posterPath: String?
     public let actor: String?
-    /// Whether the push is the Sunday digest of friends' week rather than about one show or person.
-    public let isWeeklyDigest: Bool
+    /// Whether the push is about the feed itself, the Sunday digest or a friend's reaction, so it opens Activity.
+    public let opensActivity: Bool
 
     public init(userInfo: [AnyHashable: Any]) {
         showID = userInfo[NotificationsConstants.Payload.showID] as? Int
         showName = userInfo[NotificationsConstants.Payload.showName] as? String
         posterPath = userInfo[NotificationsConstants.Payload.posterPath] as? String
         actor = userInfo[NotificationsConstants.Payload.actor] as? String
-        isWeeklyDigest = userInfo[NotificationsConstants.Payload.kind] as? String == NotificationsConstants.Payload.weeklyDigest
+        let kind = userInfo[NotificationsConstants.Payload.kind] as? String
+        opensActivity = kind == NotificationsConstants.Payload.weeklyDigest || kind == NotificationsConstants.Payload.reaction
     }
 
     /// A payload the way the send-apns function writes one about a show, for UI tests that deliver it as a local notification.

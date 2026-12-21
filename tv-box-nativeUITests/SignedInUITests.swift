@@ -90,6 +90,10 @@ final class SignedInUITests: XCTestCase {
         XCTAssertEqual(digest.value as? String, "1")
         digest.flipWhenReady()
         XCTAssertTrue(digest.waitForValue("0"))
+        let reactions = app.switches[AccessibilityID.Settings.reactionPushes]
+        XCTAssertEqual(reactions.value as? String, "1")
+        reactions.flipWhenReady()
+        XCTAssertTrue(reactions.waitForValue("0"))
     }
 
     @MainActor
