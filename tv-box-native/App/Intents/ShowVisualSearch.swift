@@ -14,7 +14,8 @@ struct ShowVisualSearch: IntentValueQuery {
         let tmdb = try await AppVisualSearch.tmdb()
         var phrases = input.labels
         if let pixels = input.pixelBuffer {
-            phrases = await AppVisualSearch.titles(in: CIImage(cvPixelBuffer: pixels)) + phrases
+            let image = pixels.withUnsafeBuffer { CIImage(cvPixelBuffer: $0) }
+            phrases = await AppVisualSearch.titles(in: image) + phrases
         }
         var found: [ShowEntity] = []
         for phrase in phrases.prefix(AppVisualSearch.searchesPerLook) {
@@ -30,10 +31,10 @@ struct ShowVisualSearch: IntentValueQuery {
 /// What the visual search reads from a picture and asks TMDB.
 @MainActor
 enum AppVisualSearch {
-    static let searchesPerLook = 4
-    static let resultsPerSearch = 3
-    static let shortestTitle = 2
-    static let longestTitle = 60
+    nonisolated static let searchesPerLook = 4
+    nonisolated static let resultsPerSearch = 3
+    nonisolated static let shortestTitle = 2
+    nonisolated static let longestTitle = 60
 
     /// TMDB through the running app, which registers itself as it launches.
     static func tmdb() throws -> any TmdbService {
