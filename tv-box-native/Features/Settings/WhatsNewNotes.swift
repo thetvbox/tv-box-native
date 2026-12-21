@@ -17,32 +17,21 @@ enum WhatsNewNotes {
     static let features = [
         WhatsNewFeature(
             title: "Bring Your History",
-            detail: "Import from TV Time, Trakt, a spreadsheet, a PDF, a note, or a screenshot. Apple Intelligence reads it for you.",
+            detail: "Import from TV Time, Trakt, spreadsheets, PDFs, notes or screenshots.",
             symbol: "square.and.arrow.down.on.square.fill"
         ),
-        WhatsNewFeature(
-            title: "Picks for You",
-            detail: "Shows picked from the ones you love, Not Interested for misses, and searches like “short British mysteries.”",
-            symbol: "sparkles"
-        ),
-        WhatsNewFeature(
-            title: "Hide Spoilers, Further",
-            detail: "Hide Spoilers now covers episode names too, and keeps friends' diaries spoiler-free.",
-            symbol: "eye.slash.fill"
-        ),
+        WhatsNewFeature(title: "Picks for You", detail: "Shows picked for you, and searches in plain words.", symbol: "sparkles"),
+        WhatsNewFeature(title: "Hide Spoilers", detail: "Now hides episode names and friends' diaries too.", symbol: "eye.slash.fill"),
         WhatsNewFeature(
             title: "React to Friends",
-            detail: "React to what friends watch, hear when they react to you, and get a Sunday recap of their week.",
+            detail: "React to what friends watch, and get notified when they react to you.",
             symbol: "heart.circle.fill"
         ),
-        WhatsNewFeature(
-            title: "Your Year in Hours",
-            detail: "Your profile shows the hours and episodes you watched in every year.",
-            symbol: "hourglass"
-        ),
+        WhatsNewFeature(title: "Sunday Recap", detail: "A weekly roundup of what friends watched.", symbol: "newspaper.fill"),
+        WhatsNewFeature(title: "Your Year in Hours", detail: "Hours and episodes watched for each year.", symbol: "hourglass"),
         WhatsNewFeature(
             title: "Siri and Calendar",
-            detail: "Ask Siri how much you've watched, add a show to your watchlist by voice, and put new episodes on your calendar.",
+            detail: "Ask Siri about your watching, and add new episodes to your calendar.",
             symbol: "calendar.badge.plus"
         )
     ]
