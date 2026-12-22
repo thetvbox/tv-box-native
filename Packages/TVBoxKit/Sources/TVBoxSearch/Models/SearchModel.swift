@@ -124,7 +124,7 @@ public final class SearchModel {
         }
         do {
             providers = try await providerList
-            topServices = Array(providers.prefix(SearchConstants.popularPlatformLimit))
+            topServices = ServiceName.leading(providers, limit: SearchConstants.popularPlatformLimit)
             popularPlatforms = topServices.map(\.providerName)
         } catch {
             logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")

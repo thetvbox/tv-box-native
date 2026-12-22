@@ -42,7 +42,7 @@ nonisolated struct PhraseReader: Sendable {
         self.genres = genres
         self.year = year
         self.services = services.reduce(into: [:]) { names, service in
-            for name in [service, ServiceName.display(service)] {
+            for name in [service, ServiceName.display(service), ServiceName.short(service)] {
                 let key = SearchVocabulary.key(name)
                 if names[key] == nil { names[key] = service }
             }

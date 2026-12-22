@@ -69,7 +69,7 @@ private struct ServicesRow: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: Metrics.spacingSmall) {
                     ForEach(services, id: \.providerID) { service in
-                        let name = ServiceName.display(service.providerName)
+                        let name = ServiceName.short(service.providerName)
                         Button { onPick(service.providerName) } label: {
                             VStack(spacing: Metrics.spacingXSmall) {
                                 ProviderLogo(
