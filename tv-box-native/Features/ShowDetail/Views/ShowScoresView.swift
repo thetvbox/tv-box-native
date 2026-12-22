@@ -7,6 +7,8 @@ import TVBoxShowDetail
 struct ShowScoresView: View {
     let model: ShowDetailModel
     @State private var showingRatings = false
+    /// Grows with the text, so big scores take fewer columns instead of breaking mid-word.
+    @ScaledMetric(relativeTo: .title2) private var scoreWidth = ShowDetailViewConstants.scoreCellMinimumWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
@@ -21,19 +23,25 @@ struct ShowScoresView: View {
                     estimateNote(estimate)
                 }
             }
+            .padding(Metrics.spacingMedium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
             if !model.scoresSettled {
                 // Holds the scores' place while they load, so the episodes below don't jump down when they land.
-                let symbol = ShowDetailViewConstants.Symbol.disclosure
-                ScoreCell(value: ShowDetailViewConstants.placeholderScore, source: String(localized: "Group"), symbol: symbol)
-                    .redacted(reason: .placeholder)
-                    .placeholderBreathing()
-                    .accessibilityHidden(true)
+                TileGrid(minimumWidth: ShowDetailViewConstants.scoreCellMinimumWidth, spacing: Metrics.spacingXSmall) {
+                    ForEach(0..<ShowDetailViewConstants.placeholderScores, id: \.self) { _ in
+                        ScoreCell(
+                            value: ShowDetailViewConstants.placeholderScore, source: String(localized: "Your Group"),
+                            symbol: ShowDetailViewConstants.Symbol.disclosure
+                        )
+                    }
+                }
+                .redacted(reason: .placeholder)
+                .placeholderBreathing()
+                .accessibilityHidden(true)
             } else if model.groupRating != nil || model.externalRatings?.imdbRating != nil
                         || model.externalRatings?.rottenTomatoesScore != nil {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: Metrics.spacingLarge) { scores }
-                    FlowLayout(spacing: Metrics.spacingMedium) { scores }
-                }
+                TileGrid(minimumWidth: scoreWidth, spacing: Metrics.spacingXSmall) { scores }
             }
             if !model.friendRatings.isEmpty {
                 FriendsWhoRated(ratings: model.friendRatings) { showingRatings = true }
@@ -57,9 +65,9 @@ struct ShowScoresView: View {
         if let group = model.groupRating {
             let average = group.average.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
             Button { showingRatings = true } label: {
-                ScoreCell(value: "\(average)★", source: groupSource(group), symbol: ShowDetailViewConstants.Symbol.disclosure)
+                ScoreCell(value: "\(average)★", source: String(localized: "Your Group"), symbol: ShowDetailViewConstants.Symbol.disclosure)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityLabel(Text("Group rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))
             .accessibilityHint(Text("Shows who rated it."))
             .accessibilityIdentifier(AccessibilityID.ShowDetail.groupScore)
@@ -82,16 +90,12 @@ struct ShowScoresView: View {
         Link(destination: url) {
             ScoreCell(value: value, source: source, symbol: ShowDetailViewConstants.Symbol.externalLink)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityHint(Text("Opens \(source)."))
-    }
-
-    private func groupSource(_ group: GroupRating) -> String {
-        String(AttributedString(localized: "Group · ^[\(group.count) rating](inflect: true)").characters)
     }
 }
 
-/// A score over who gave it, with a glyph saying a tap opens more.
+/// A score over who gave it on a card like a season's, with a glyph saying a tap opens more.
 private struct ScoreCell: View {
     let value: String
     let source: String
@@ -99,17 +103,24 @@ private struct ScoreCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            Text(verbatim: value)
-                .textRole(.statValue)
-            HStack(spacing: Metrics.spacingTiny) {
-                Text(verbatim: source)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: value)
+                    .textRole(.statValue)
+                    .fixedSize()
+                Spacer(minLength: 0)
                 Image(systemName: symbol)
-                    .imageScale(.small)
-                    .fontWeight(.semibold)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
             }
-            .textRole(.meta)
+            Text(verbatim: source)
+                .textRole(.meta)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .contentShape(.rect)
+        .padding(Metrics.spacingSmall)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
+        .contentShape(.rect(cornerRadius: ShowDetailViewConstants.seasonCellCornerRadius, style: .continuous))
     }
 }
 

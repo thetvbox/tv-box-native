@@ -65,10 +65,12 @@ struct EpisodeRow: View {
             if let watch {
                 EpisodeFormat.watchedLine(watch)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if let line = details {
                 line
                     .textRole(.meta)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

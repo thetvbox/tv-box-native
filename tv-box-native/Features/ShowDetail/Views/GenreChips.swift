@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxSearch
 import TVBoxShowDetail
 
 /// The show's genres as a row of chips, each opening Search filtered to it, like a genre link in the TV app.
@@ -13,8 +14,7 @@ struct GenreChips: View {
             ChipRow {
                 ForEach(genres, id: \.id) { genre in
                     Button { routes.browse(genre) } label: {
-                        Label(genre.name, systemImage: ShowDetailViewConstants.Symbol.browse)
-                            .labelStyle(TrailingIconLabelStyle())
+                        Label(genre.name, systemImage: GenreSymbol.name(for: genre))
                     }
                     .buttonStyle(.chip)
                     .accessibilityHint(Text("Shows more \(genre.name) shows in Search."))
@@ -23,18 +23,6 @@ struct GenreChips: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.ShowDetail.genres)
-        }
-    }
-}
-
-/// The title then a small chevron, as a tag that leads somewhere.
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Metrics.spacingTiny) {
-            configuration.title
-            configuration.icon
-                .imageScale(.small)
-                .foregroundStyle(Palette.secondaryText)
         }
     }
 }

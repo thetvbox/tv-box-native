@@ -20,11 +20,22 @@ struct ProviderPickerSheet: View {
                         }
                     }
                 }
+                if showsPopular {
+                    Section {
+                        ServiceGrid(services: model.popularChoices.map(option), chosen: current, fadesOthers: false) { service in
+                            guard let choice = model.popularChoices.first(where: { $0.name == service.id }) else { return }
+                            choose(choice)
+                        }
+                    } header: {
+                        SectionTitle("Popular")
+                    } footer: {
+                        reach
+                    }
+                }
                 Section {
-                    ForEach(choices, id: \.name) { choice in
+                    ForEach(listed, id: \.name) { choice in
                         Button {
-                            Task { await model.chooseProvider(choice) }
-                            dismiss()
+                            choose(choice)
                         } label: {
                             HStack(spacing: Metrics.spacingSmall) {
                                 ProviderLogo(path: choice.logoPath)
@@ -39,8 +50,10 @@ struct ProviderPickerSheet: View {
                             }
                         }
                     }
+                } header: {
+                    if showsPopular, !listed.isEmpty { SectionTitle("All Services") }
                 } footer: {
-                    Text("This changes where the show streams for everyone in your group.")
+                    if !showsPopular { reach }
                 }
             }
             .overlay {
@@ -64,7 +77,7 @@ struct ProviderPickerSheet: View {
                         description: Text("TMDB lists no streaming services where you are.")
                             .foregroundStyle(Palette.secondaryText)
                     )
-                } else if choices.isEmpty {
+                } else if listed.isEmpty, !showsPopular {
                     ContentUnavailableView.search(text: filter)
                 }
             }
@@ -80,11 +93,36 @@ struct ProviderPickerSheet: View {
         }
     }
 
-    private var choices: [ProviderChoice] {
-        let query = filter.trimmingCharacters(in: .whitespaces)
-        let all = model.providerChoices ?? []
-        guard !query.isEmpty else { return all }
-        return all.filter { $0.name.localizedStandardContains(query) }
+    private var reach: some View {
+        Text("This changes where the show streams for everyone in your group.")
+    }
+
+    private func choose(_ choice: ProviderChoice) {
+        Task { await model.chooseProvider(choice) }
+        dismiss()
+    }
+
+    private var current: Set<String> {
+        model.provider.map { [$0.name] } ?? []
+    }
+
+    private func option(_ choice: ProviderChoice) -> ServiceOption {
+        ServiceOption(id: choice.name, name: ServiceName.short(choice.name), logoPath: choice.logoPath)
+    }
+
+    /// The popular ones lead until something is typed, which looks through every service instead.
+    private var showsPopular: Bool {
+        query.isEmpty && !model.popularChoices.isEmpty
+    }
+
+    private var query: String { filter.trimmingCharacters(in: .whitespaces) }
+
+    /// Every service by name, leaving out the popular ones while they're shown above.
+    private var listed: [ProviderChoice] {
+        let shown = showsPopular ? Set(model.popularChoices.map(\.name)) : []
+        return (model.providerChoices ?? [])
+            .filter { !shown.contains($0.name) && (query.isEmpty || $0.name.localizedStandardContains(query)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 

@@ -74,7 +74,7 @@ struct EpisodeSheet: View {
             if let watch {
                 EpisodeFormat.watchedLine(watch)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.opacity)
             }
         }

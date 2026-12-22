@@ -19,6 +19,9 @@ enum ShowDetailViewConstants {
     static let watchedStillOpacity = 0.6
     static let spoilerBlurRadius: CGFloat = 14
     static let placeholderBackdropOpacity = 0.35
+    static let listCoverWidth: CGFloat = 40
+    /// Narrow enough for the group, IMDb, and Rotten Tomatoes side by side on the smallest phone.
+    static let scoreCellMinimumWidth: CGFloat = 96
     static let groupMonogramSize: CGFloat = 36
     static let logoSize: CGFloat = 44
     static let logoCornerRadius: CGFloat = 10
@@ -32,6 +35,7 @@ enum ShowDetailViewConstants {
     static let friendNames = 2
     /// Stands in for a score while scores load; only its shape shows.
     static let placeholderScore = "0.0★"
+    static let placeholderScores = 3
     static let actionMinimumScale = 0.8
     static let actionLines = 2
     static let nextStillWidth: CGFloat = 112
@@ -65,7 +69,6 @@ enum ShowDetailViewConstants {
         static let spoiler = "eye.slash"
         static let reveal = "eye"
         static let disclosure = "chevron.right"
-        static let browse = "chevron.forward"
         static let externalLink = "arrow.up.forward"
         static let nowWatching = "play.circle"
         static let nowWatchingOn = "checkmark.circle.fill"
