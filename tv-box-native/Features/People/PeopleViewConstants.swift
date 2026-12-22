@@ -4,6 +4,8 @@ import Foundation
 enum PeopleViewConstants {
     static let monogramFontRatio = 0.4
     static let monogramWidthRatio = 0.8
+    /// How much darker the foot of the circle is than its top.
+    static let monogramShade = 0.18
     static let rowMonogramSize: CGFloat = 40
     static let headerMonogramSize: CGFloat = 96
 

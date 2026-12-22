@@ -3,12 +3,13 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A person's initials on a filled circle, like Contacts: drawn to the circle's size, since the circle doesn't grow with the text.
+/// A person's initials on a circle of their own colour, like Contacts; the letters fit the circle, which doesn't grow with the text.
 struct Monogram: View {
     let name: PersonName
     let size: CGFloat
 
     var body: some View {
+        let fill = PersonTint.color(for: name.username)
         Canvas { context, canvas in
             let bounds = CGRect(origin: .zero, size: canvas)
             let natural = size * PeopleViewConstants.monogramFontRatio
@@ -18,7 +19,12 @@ struct Monogram: View {
             context.draw(initials, at: CGPoint(x: bounds.midX, y: bounds.midY))
         }
         .frame(width: size, height: size)
-        .background(Palette.prominentFill, in: .circle)
+        .background(
+            LinearGradient(
+                colors: [fill, fill.mix(with: .black, by: PeopleViewConstants.monogramShade)], startPoint: .top, endPoint: .bottom
+            ),
+            in: .circle
+        )
         .accessibilityHidden(true)
     }
 

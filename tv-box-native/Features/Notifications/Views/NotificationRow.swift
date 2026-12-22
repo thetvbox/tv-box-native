@@ -15,6 +15,7 @@ struct NotificationRow: View {
                     .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
                     .opacity(isNew ? 1 : 0)
                 Monogram(name: PersonName(username: notification.actorUsername), size: NotificationsViewConstants.avatarSize)
+                    .overlay(alignment: .bottomTrailing) { KindBadge(kind: notification.kind) }
             }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary)
@@ -60,6 +61,38 @@ struct NotificationRow: View {
         guard notification.kind == .showRated, let rating = notification.rating else { return Text(summary) }
         let stars = rating.formatted(.number.precision(.fractionLength(0...NotificationsViewConstants.ratingFractionDigits)))
         return Text("@\(notification.actorUsername) rated \(notification.showName ?? ""), \(stars) stars")
+    }
+}
+
+/// What happened as a small coloured symbol on the person's corner, so a kind of news is known at a glance.
+private struct KindBadge: View {
+    let kind: AppNotification.Kind
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: NotificationsViewConstants.kindSymbolSize, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: NotificationsViewConstants.kindBadgeSize, height: NotificationsViewConstants.kindBadgeSize)
+            .background(tint, in: .circle)
+            .overlay { Circle().stroke(Palette.card, lineWidth: NotificationsViewConstants.kindRing) }
+            .offset(x: Metrics.spacingTiny, y: Metrics.spacingTiny)
+            .accessibilityHidden(true)
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .follow: NotificationsViewConstants.Symbol.follow
+        case .showRated: NotificationsViewConstants.Symbol.rated
+        case .showFinished: NotificationsViewConstants.Symbol.finished
+        }
+    }
+
+    private var tint: Color {
+        switch kind {
+        case .follow: .blue
+        case .showRated: .orange
+        case .showFinished: .green
+        }
     }
 }
 
