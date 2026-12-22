@@ -185,6 +185,9 @@ final class ScreenTourUITests: XCTestCase {
         browse.openSearch()
         let drama = browse.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Drama")).firstMatch
         browse.scroll(to: drama)
+        browse.waitForStillness()
+        capture(browse, "26d-search-genres")
+        browse.scroll(to: drama)
         drama.tap()
         XCTAssertTrue(browse.otherElements[AccessibilityID.Search.browse].appears(timeout: UITimeout.element))
         capture(browse, "28a-search-genre")
@@ -241,9 +244,11 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "38-followers")
         back(app)
         app.buttons[AccessibilityID.Profile.members].tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].appears())
+        let ada = app.element(containing: "Ada Lovelace")
+        XCTAssertTrue(ada.appears())
         capture(app, "39-members")
-        app.element(containing: "Ada Lovelace").tapWhenReady()
+        app.scroll(to: ada, up: false)
+        ada.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
         capture(app, "40-member-profile")
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
@@ -270,11 +275,12 @@ final class ScreenTourUITests: XCTestCase {
         let credits = app.buttons[AccessibilityID.Settings.credits]
         app.scroll(to: credits)
         capture(app, "45-settings-about")
+        app.scroll(to: credits)
         credits.tap()
         capture(app, "46-credits")
         back(app)
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
-        app.scroll(to: report, up: false)
+        app.scroll(to: report, up: false, limit: UITimeout.longPageSwipes)
         report.tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Settings.reportTitle].appears())
         capture(app, "46a-report-problem")
@@ -283,7 +289,9 @@ final class ScreenTourUITests: XCTestCase {
         locked.waitForLockScreen()
         capture(locked, "47-lock")
     }
+}
 
+extension ScreenTourUITests {
     @MainActor
     func testYearInReview() {
         let app = UILaunch.recap(extraArguments: style)
@@ -294,18 +302,16 @@ final class ScreenTourUITests: XCTestCase {
             capture(app, "\(page)-recap")
         }
     }
-}
 
-extension ScreenTourUITests {
     /// Watching Now's filter sheet, then the chips for the person picked in it.
     @MainActor
     func captureActivityFilters(_ app: XCUIApplication) {
         app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
         // The tour's feed is Following, where Grace is the friend watching.
-        let grace = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Grace Hopper")).firstMatch
+        let grace = app.buttons[AccessibilityID.Choice.person("Grace Hopper")]
         XCTAssertTrue(grace.appears())
         capture(app, "31a-activity-filters")
-        grace.flipWhenReady()
+        grace.tap()
         app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
         capture(app, "31b-activity-filtered")

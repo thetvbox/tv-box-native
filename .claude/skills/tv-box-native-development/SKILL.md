@@ -46,6 +46,7 @@ Always work as a highly skilled senior iOS developer, QA engineer, UI/UX designe
 ### 3. Design bar
 - Match the polish of Apple TV, Apple Music, Apple Podcasts, and the best-rated, award-winning iOS apps: content-first layouts, large artwork, purposeful motion, generous whitespace, restraint over decoration.
 - When a screen's design isn't specified, start from Apple's HIG pattern for that kind of screen before inventing one.
+- Use the shared pieces so every page reads as one app: choose services with `ServiceGrid`, genres and other names with `ChoiceChips`, and people by face with `chosenMark`, never with rows of switches; put a sheet of choices under what it changes with `PreviewedForm` and `PosterStrip`; stand shows beside a count with `PosterFan`; give a settings-style row an `IconTile`; and colour a person with `PersonTint`. Blue is for what can be tapped.
 
 ### 4. Architecture and clean code
 - Break code into modules and sub-directories; one type, one responsibility; if a file does two unrelated things, split it.

@@ -10,7 +10,7 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears())
         capture(app, "47a-search-picks")
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Search.picksPreview).appears())
+        XCTAssertTrue(app.anyElement(AccessibilityID.Choice.preview).appears())
         capture(app, "47b-search-tune")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
         let less = app.buttons["Less Comedy"]
@@ -21,7 +21,7 @@ extension ScreenTourUITests {
         app.scroll(to: genres)
         genres.tap()
         capture(app, "47b3-search-tune-genres")
-        let services = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search.tune-service.")).firstMatch
+        let services = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "choice.service.")).firstMatch
         app.scroll(to: services)
         services.tap()
         app.scroll(to: app.buttons[AccessibilityID.Search.picksBasedOn].firstMatch)

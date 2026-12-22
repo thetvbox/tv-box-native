@@ -141,8 +141,9 @@ struct SystemBars {
         tab = Self.frame(of: app.tabBars.firstMatch)
         navigation = Self.frame(of: app.navigationBars.firstMatch)
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
-        let input = app.otherElements[Self.inputView].firstMatch
-        let typing = keys.isEmpty || !input.exists ? keys : keys.union(input.frame)
+        // iOS 18 gives the bar of suggested words above the keys a name of its own rather than one around both.
+        let input = [Self.inputView, Self.suggestedWords].map { app.otherElements[$0].firstMatch }.first(where: \.exists)
+        let typing = keys.isEmpty ? keys : keys.union(input?.frame ?? keys)
         // iOS 26.4 floats the search field just above the keyboard, where it covers the page like the keyboard does.
         let field = app.searchFields.firstMatch
         let floating = !typing.isEmpty && field.exists && field.frame.midY > screen.midY
@@ -150,6 +151,7 @@ struct SystemBars {
     }
 
     private static let inputView = "inputView"
+    private static let suggestedWords = "SystemInputAssistantView"
     /// How far a bar's scroll edge effect reaches into the page beside it.
     static let scrollEdge: CGFloat = 44
     /// The strip at the screen's foot that the home indicator's gestures own.

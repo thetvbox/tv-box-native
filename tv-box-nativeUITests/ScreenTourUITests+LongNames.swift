@@ -35,6 +35,7 @@ extension ScreenTourUITests {
         capture(app, "65-long-show-progress")
         app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false, limit: UITimeout.longPageSwipes)
         capture(app, "66-long-show")
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false, limit: UITimeout.longPageSwipes)
         app.buttons[AccessibilityID.ShowDetail.lists].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears())
         capture(app, "67-long-list-picker")
