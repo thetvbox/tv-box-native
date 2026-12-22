@@ -84,6 +84,7 @@ One line only, directly tied to the code below it, saying what is being implemen
 - Lists and grids are lazy with stable identity, images go through `ImagePipeline` (`RemoteImage`) so they are downsampled and cached, and no network or heavy work happens in `body`.
 - Light, Dark, and System appearance are all supported and verified on every screen (the user can choose between them in Settings); no hardcoded colors.
 - Every screen works under Dynamic Type, Reduce Motion, Reduce Transparency (this replaces the web's glass-transparency toggle), Increased Contrast, and VoiceOver; every interactive element has an accessibility label and a UI-test identifier.
+- Text is never cut short with a "…" (owner, 2026-12-21). Buttons side by side go in `FittingRow`, which gives each the width its words need and stacks them when they don't fit; other pairs use `ViewThatFits`. Names of shows, episodes, lists, and people wrap instead of taking `lineLimit(1)`; a bar title with a name in it uses `fittingNavigationTitle`. The only text that stops early is a synopsis with its own More button. The screen tour writes every cut-off line to `.verify/screens/<setup>/cut-off.txt`, and `LongNamesUITests` checks Home, a show, Activity, and Profile with `-uitest-long-names`; add a new screen with names on it to both.
 - Every SwiftUI view ships a `#Preview`.
 
 ### 10. Testing is part of the build
