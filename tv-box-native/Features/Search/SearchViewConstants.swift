@@ -4,8 +4,6 @@ import Foundation
 enum SearchViewConstants {
     static let trendingSection = "trending"
     static let picksSection = "picks"
-    /// Lines a caption under a shelf poster may take, enough for a pick's reason.
-    static let captionLines = 3
     static let gridSection = "grid"
     static let shelfLimit = 10
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.

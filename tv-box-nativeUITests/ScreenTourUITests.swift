@@ -169,6 +169,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "26b-search-trending")
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
+        // Down clear of the search field, which would take the tap from a chip left under it.
+        app.swipeDown(velocity: .slow)
         apple.tapWhenReady()
         XCTAssertTrue(apple.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         capture(app, "26c-search-apple-tv")
