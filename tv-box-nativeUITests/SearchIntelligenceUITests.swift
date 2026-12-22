@@ -51,7 +51,7 @@ final class SearchIntelligenceUITests: XCTestCase {
         let app = openSearch(UILaunch.Scenario.watching)
         XCTAssertTrue(picks(app).buttons.firstMatch.appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        let preview = app.anyElement(AccessibilityID.Search.picksPreview)
+        let preview = app.anyElement(AccessibilityID.Choice.preview)
         XCTAssertTrue(preview.appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.Search.resetPicks].exists, "nothing to reset yet")
 
@@ -86,7 +86,7 @@ final class SearchIntelligenceUITests: XCTestCase {
         let anyAge = app.segmentedControls.buttons["Any Age"]
         app.scroll(to: anyAge)
         anyAge.tap()
-        let hulu = app.buttons[AccessibilityID.Search.tuneService(OfflineService.hulu)]
+        let hulu = app.buttons[AccessibilityID.Choice.service("Hulu")]
         app.scroll(to: hulu)
         hulu.tap()
         XCTAssertTrue(app.element(containing: "Only shows on Hulu").appears(timeout: UITimeout.element))
@@ -162,9 +162,4 @@ final class SearchIntelligenceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Left out").exists)
     }
-}
-
-/// TMDB's ids for the services in the offline catalog.
-private enum OfflineService {
-    static let hulu = 15
 }

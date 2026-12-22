@@ -26,7 +26,7 @@ struct SearchHome: View {
                 ServicesRow(services: model.topServices) { onPick(.platform($0)) }
             }
             if !model.genres.isEmpty {
-                GenreGrid(genres: model.genres) { onPick(.genre($0)) }
+                GenreGrid(model: model) { onPick(.genre($0)) }
             }
         }
         // While the field is active its suggestions stand in for the page, as in the TV app.
@@ -70,7 +70,7 @@ private struct ServicesRow: View {
                 HStack(alignment: .top, spacing: Metrics.spacingSmall) {
                     ForEach(services, id: \.providerID) { service in
                         let name = ServiceName.short(service.providerName)
-                        Button { onPick(service.providerName) } label: {
+                        Button { onPick(name) } label: {
                             VStack(spacing: Metrics.spacingXSmall) {
                                 ProviderLogo(
                                     path: service.logoPath,
@@ -94,45 +94,6 @@ private struct ServicesRow: View {
             .scrollIndicators(.hidden)
             .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
         }
-    }
-}
-
-/// Every genre as a tile in two columns, each browsing its popular shows.
-private struct GenreGrid: View {
-    let genres: [TmdbGenre]
-    let onPick: (TmdbGenre) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(Text("Browse by Genre"))
-            let columns = Array(
-                repeating: GridItem(.flexible(), spacing: Metrics.spacingSmall),
-                count: typeSize.isAccessibilitySize ? 1 : SearchViewConstants.genreColumns
-            )
-            LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
-                ForEach(genres, id: \.id) { genre in
-                    Button { onPick(genre) } label: {
-                        HStack(spacing: Metrics.spacingXSmall) {
-                            Text(genre.name)
-                                .textRole(.rowTitle)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                            Image(systemName: SearchViewConstants.Symbol.chevron)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                        }
-                        .padding(.horizontal, Metrics.spacingSmall)
-                        .frame(maxWidth: .infinity, minHeight: SearchViewConstants.genreTileHeight)
-                        .background(Palette.quietFill, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.pressable)
-                    .accessibilityHint(Text("Shows popular \(genre.name) shows."))
-                }
-            }
-        }
-        .padding(.horizontal, Metrics.spacingMedium)
     }
 }
 

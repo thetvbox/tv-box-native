@@ -5,7 +5,7 @@ extension SearchFacet {
     /// The facet's name as shown, with services under their current names ("Apple TV", not "Apple TV+").
     var title: String {
         switch self {
-        case .platform: ServiceName.display(name)
+        case .platform: ServiceName.short(name)
         case .genre: name
         }
     }
@@ -14,7 +14,7 @@ extension SearchFacet {
     var symbol: String {
         switch self {
         case .platform: SearchViewConstants.Symbol.platform
-        case .genre: SearchViewConstants.Symbol.genre
+        case .genre(let genre): GenreSymbol.name(for: genre)
         }
     }
 }

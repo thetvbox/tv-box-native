@@ -17,10 +17,6 @@ enum SearchViewConstants {
     static let pickPlaceholders = 3
     static let pickGenres = 2
     static let influencePosterWidth: CGFloat = 32
-    /// Tune Picks keeps the picks in view as small posters, five and a peek of the next on a phone.
-    static let previewPosterWidth: CGFloat = 62
-    static let previewPlaceholders = 8
-    static let previewPosterScale = 0.6
     static let genreSymbolWidth: CGFloat = 32
     /// Genre rows sit closer than a form's own, so the main ones and what's under them fit a phone together.
     static let genreRowInsets = EdgeInsets(
@@ -28,14 +24,6 @@ enum SearchViewConstants {
     )
     static let voteSize: CGFloat = 36
     static let genreBarHeight: CGFloat = 5
-    static let tuneServiceWidth: CGFloat = 68
-    static let tuneServiceLogoSize: CGFloat = 52
-    static let chosenRingWidth: CGFloat = 3
-    static let unchosenOpacity = 0.45
-    static let fannedPosters = 4
-    static let fannedPosterWidth: CGFloat = 24
-    static let fannedOverlap: CGFloat = 10
-    static let fannedBorder: CGFloat = 1.5
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
     static let gridPlaceholders = 12
     static let shelfPosterWidth: CGFloat = 112
@@ -45,7 +33,13 @@ enum SearchViewConstants {
     static let serviceNameLines = 2
     static let rankSize: CGFloat = 56
     static let genreColumns = 2
-    static let genreTileHeight: CGFloat = 56
+    static let wideGenreColumns = 4
+    static let genreTileHeight: CGFloat = 96
+    static let genreShade = 0.85
+    static let chartLogoSize: CGFloat = 20
+    static let chartLogoCorner: CGFloat = 5
+    static let suggestionLogoSize: CGFloat = 28
+    static let suggestionLogoCorner: CGFloat = 7
     /// Stand-in service chips while the charts load, and the words they blur out.
     static let placeholderServices = 4
     static let placeholderServiceName = "Service"
@@ -77,10 +71,7 @@ enum SearchViewConstants {
         static let less = "minus.circle"
         static let moreGenre = "hand.thumbsup"
         static let lessGenre = "hand.thumbsdown"
-        static let expand = "chevron.down"
-        static let chosen = "checkmark.circle.fill"
         static let notInterested = "hand.thumbsdown"
-        static let genre = "theatermasks"
         static let recent = "clock.arrow.circlepath"
         static let filter = "line.3.horizontal.decrease"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
@@ -89,6 +80,5 @@ enum SearchViewConstants {
         static let addToWatchlist = "bookmark"
         static let removeFromWatchlist = "bookmark.slash"
         static let share = "square.and.arrow.up"
-        static let chevron = "chevron.forward"
     }
 }

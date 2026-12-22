@@ -47,7 +47,7 @@ struct ServiceChartsSection: View {
             HStack(spacing: Metrics.spacingXSmall) {
                 if let chart {
                     ForEach(model.charts) { option in
-                        Button(option.name) { model.pickChart(option.service) }
+                        Button { model.pickChart(option.service) } label: { chipLabel(option) }
                             .buttonStyle(.chip(isSelected: option.service == chart.service))
                             .accessibilityIdentifier(AccessibilityID.Search.serviceChip(option.service))
                     }
@@ -68,6 +68,16 @@ struct ServiceChartsSection: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Streaming services"))
         .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
+    }
+
+    /// The service's logo, once known, before its name.
+    private func chipLabel(_ chart: ServiceChart) -> some View {
+        HStack(spacing: Metrics.spacingBullet) {
+            if let logo = model.logo(of: chart.name) {
+                ProviderLogo(path: logo, size: SearchViewConstants.chartLogoSize, cornerRadius: SearchViewConstants.chartLogoCorner)
+            }
+            Text(chart.name)
+        }
     }
 
     @ViewBuilder private func top(_ chart: ServiceChart?) -> some View {

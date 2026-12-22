@@ -179,7 +179,7 @@ final class SearchUITests: XCTestCase {
             app.buttons[AccessibilityID.Search.filters].tapWhenReady()
             _ = sheet.appears(timeout: UITimeout.element)
         }
-        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        app.buttons[AccessibilityID.Choice.chip(name)].tapWhenReady()
         app.navigationBars["Filter"].buttons["Done"].tap()
     }
 

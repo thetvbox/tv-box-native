@@ -210,7 +210,7 @@ struct SearchView: View {
             SectionHeader(title)
             let terms = model.isSearching ? model.understood?.terms ?? [] : []
             if !options.isEmpty || !filters.isEmpty || !terms.isEmpty {
-                SearchFilterBar(options: options, filters: $routes.searchTokens, terms: terms) { term in
+                SearchFilterBar(model: model, filters: $routes.searchTokens, terms: terms) { term in
                     Task { await model.remove(term) }
                 }
             }
