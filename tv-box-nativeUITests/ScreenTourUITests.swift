@@ -303,16 +303,16 @@ extension ScreenTourUITests {
         }
     }
 
-    /// Watching Now's filter sheet, then the chips for the person picked in it.
+    /// Watching Now's filter sheet, from the button in reach (Activity's waits under the page), then the chips for the person picked.
     @MainActor
     func captureActivityFilters(_ app: XCUIApplication) {
-        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
+        app.buttons.matching(identifier: AccessibilityID.Activity.filters).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
         // The tour's feed is Following, where Grace is the friend watching.
         let grace = app.buttons[AccessibilityID.Choice.person("Grace Hopper")]
         XCTAssertTrue(grace.appears())
         capture(app, "31a-activity-filters")
         grace.tap()
-        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
+        app.buttons["Done"].tapWhenReady()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
         capture(app, "31b-activity-filtered")
     }

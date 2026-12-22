@@ -9,7 +9,7 @@ private enum AppStoreShot {
 }
 
 extension ScreenTourUITests {
-    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks and Smart Import.
+    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks, genres, and Smart Import.
     @MainActor
     func testAppStoreScreenshots() {
         let live = [UILaunch.liveCatalogArgument] + style
@@ -21,6 +21,7 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).buttons["Tune"].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.element(containing: "Because you watched").appears(timeout: UITimeout.navigation))
         captureForStore(app, "2-search")
+        storeGenres(app)
         storeSearch(app)
         storeImport()
         storeShow()
@@ -32,6 +33,14 @@ extension ScreenTourUITests {
             captureForStore(recap, "7-recap-\(page)")
             turnPage(recap)
         }
+    }
+
+    /// Browse by Genre's tiles filling the screen, then back up to the picks.
+    @MainActor
+    private func storeGenres(_ app: XCUIApplication) {
+        app.scroll(to: app.buttons.matching(NSPredicate(format: "label == %@", "Kids")).firstMatch, limit: UITimeout.longPageSwipes)
+        captureForStore(app, "2a-genres")
+        app.scroll(to: app.buttons[AccessibilityID.Search.tunePicks], up: false, limit: UITimeout.longPageSwipes)
     }
 
     /// The picks being tuned, then a search in plain words, both on real shows.

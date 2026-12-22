@@ -272,6 +272,21 @@ TV Box now works on iOS 18 and later.
 
 Updates usually clear review in a day. Phones update on their own once it's released; anyone on iOS 18 or 26 can now install it too.
 
+## Version 1.2 (an update to 1.1)
+
+The same steps as 1.1, with these changes:
+
+1. **Make the version** as `1.2`.
+2. **Screenshots.** In each device tab, **Delete All**, then upload the 10 images from the matching folder of `TV Box 1.2 App Store Screenshots v2.zip`, in their numbered order. The earlier 1.2 zip shows the old Search and Profile.
+
+| Tab | Folder in the zip | Size |
+| --- | --- | --- |
+| iPhone with Dynamic Island (medium display) | `iPhone (medium display) - Dark` | 1206 × 2622 |
+| iPhone Duo | `iPhone Duo - Dark` | 1398 × 2034 |
+| iPad 13" display | `iPad 13-inch - Dark` | 2064 × 2752 |
+
+3. **Build.** Choose the newest 1.2 build in TestFlight.
+
 ## If Apple rejects it
 
 Read the message in **App Review** in the sidebar, then send it to Claude. The usual reasons and their fixes:
@@ -291,4 +306,4 @@ Read the message in **App Review** in the sidebar, then send it to Claude. The u
   - Gmail sends at most about 500 sign-in emails a day.
   - Upgrade either if TV Box grows.
 - **Keep TV Box free.** TMDB's and OMDb's free data is for non-commercial apps. Before adding ads, subscriptions, or tips, get TMDB's commercial license and drop the IMDb and Rotten Tomatoes scores.
-- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `large-light`, `ipad-light`, and `duo-light`, plus the `-dark` ones, `.verify/only-tour` naming `testAppStoreScreenshots`, then `./scripts/verify.sh screens`).
+- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `medium-dark`, `ipad-dark`, and `duo-dark`, `.verify/only-tour` naming `testAppStoreScreenshots`, then `./scripts/verify.sh screens`).
