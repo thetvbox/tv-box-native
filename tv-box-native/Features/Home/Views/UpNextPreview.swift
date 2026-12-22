@@ -21,7 +21,7 @@ struct UpNextPreview: View {
                     if let overview = episode.overview, !overview.isEmpty {
                         Text(overview)
                             .font(.footnote)
-                            .lineLimit(HomeViewConstants.previewOverviewLines)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

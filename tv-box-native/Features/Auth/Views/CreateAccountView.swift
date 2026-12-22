@@ -28,7 +28,7 @@ struct CreateAccountView: View {
             }
             existingAccountSection
         }
-        .navigationTitle("Create Your Account")
+        .navigationTitle("Create Account")
         .toolbar { toolbar }
         .sensoryFeedback(trigger: model.availability) { _, new in
             switch new {

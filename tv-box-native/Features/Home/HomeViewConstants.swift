@@ -58,7 +58,6 @@ enum HomeViewConstants {
     static let listTileWidth: CGFloat = 150
     static let placeholderTileCount = 4
     static let previewWidth: CGFloat = 320
-    static let previewOverviewLines = 4
     static let emptyActionWidth: CGFloat = 260
     static let weekdayHorizonDays = 6
 

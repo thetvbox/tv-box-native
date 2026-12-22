@@ -64,9 +64,12 @@ nonisolated enum OfflineGroupSeeds {
     /// Your Weekend Binges list of four shows, and Ada's Space and Spies list of two.
     static func lists(now: Date) -> (lists: [ShowList], items: [ShowListItem]) {
         let shelves = [
-            SeededList(owner: AppUser.sample().id, name: SampleNames.list("Weekend Binges"), description: Group.weekendBingesDescription, shows: [
-                (Show.bear, "The Bear"), (Show.severance, "Severance"), (Show.slowHorses, "Slow Horses"), (Show.andor, "Andor")
-            ]),
+            SeededList(
+                owner: AppUser.sample().id, name: SampleNames.list("Weekend Binges"), description: Group.weekendBingesDescription,
+                shows: [
+                    (Show.bear, "The Bear"), (Show.severance, "Severance"), (Show.slowHorses, "Slow Horses"), (Show.andor, "Andor")
+                ]
+            ),
             SeededList(owner: Person.ada, name: "Space and Spies", shows: [(Show.andor, "Andor"), (Show.severance, "Severance")])
         ]
         let at = now.addingTimeInterval(-Group.listHoursAgo * OfflineConstants.secondsPerHour)
