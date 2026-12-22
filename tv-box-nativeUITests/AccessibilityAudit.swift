@@ -89,7 +89,7 @@ extension XCTestCase {
             try performAudit(of: app, for: .contrast, bars: bars) { seen.insert($0.key) }
             confirmed.formIntersection(seen)
         }
-        for finding in contrast where confirmed.contains(finding.key) {
+        for finding in contrast where confirmed.contains(finding.key) && !MeasuredContrast.passes(finding.element) {
             report(finding, in: app)
         }
     }
