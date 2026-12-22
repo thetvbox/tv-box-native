@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 
 /// Names and fixed answers of the offline data UI tests run against.
 nonisolated enum OfflineConstants {
@@ -167,9 +168,9 @@ nonisolated enum OfflineConstants {
         static var ada: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID() }
         static var grace: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID() }
         static var linus: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID() }
-        static let adaUsername = "ada"
-        static let graceUsername = "grace"
-        static let linusUsername = "linus"
+        static let adaUsername = SampleNames.username("ada")
+        static let graceUsername = SampleNames.username("grace")
+        static let linusUsername = SampleNames.username("linus")
         static let followedDaysAgo = 2.0
         static let graceFollowedLinusHoursAgo = 6.0
     }

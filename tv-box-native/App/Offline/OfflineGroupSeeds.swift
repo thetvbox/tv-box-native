@@ -64,7 +64,7 @@ nonisolated enum OfflineGroupSeeds {
     /// Your Weekend Binges list of four shows, and Ada's Space and Spies list of two.
     static func lists(now: Date) -> (lists: [ShowList], items: [ShowListItem]) {
         let shelves = [
-            SeededList(owner: AppUser.sample().id, name: "Weekend Binges", description: Group.weekendBingesDescription, shows: [
+            SeededList(owner: AppUser.sample().id, name: SampleNames.list("Weekend Binges"), description: Group.weekendBingesDescription, shows: [
                 (Show.bear, "The Bear"), (Show.severance, "Severance"), (Show.slowHorses, "Slow Horses"), (Show.andor, "Andor")
             ]),
             SeededList(owner: Person.ada, name: "Space and Spies", shows: [(Show.andor, "Andor"), (Show.severance, "Severance")])
@@ -77,7 +77,7 @@ nonisolated enum OfflineGroupSeeds {
             lists.append(list)
             items += shelf.shows.enumerated().map { index, show in
                 let added = at.addingTimeInterval(-Double(index) * OfflineConstants.secondsPerMinute)
-                let ref = ShowRef(id: show.0, name: show.1, posterPath: OfflineRows.tourPoster(show.0))
+                let ref = ShowRef(id: show.0, name: SampleNames.show(show.1), posterPath: OfflineRows.tourPoster(show.0))
                 return ShowListItem.draft(listID: list.id, show: ref, at: added)
             }
         }

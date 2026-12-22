@@ -34,7 +34,7 @@ nonisolated enum OfflineRows {
     /// The columns every per-show row shares, merged with the row's own.
     static func showRow(_ userID: UUID, show: Int, name: String, extra: [String: Any]) -> [String: Any] {
         let base: [String: Any] = [
-            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": show, "show_name": name,
+            "id": UUID().uuidString, "user_id": userID.uuidString, "show_id": show, "show_name": SampleNames.show(name),
             "show_poster_path": tourPoster(show) as Any? ?? NSNull()
         ]
         return base.merging(extra) { _, new in new }

@@ -69,6 +69,10 @@ enum UILaunch {
     static let wrongCode = "000000"
 
     static let darkModeArguments = [darkModeMarker]
+    /// The largest of the ordinary text sizes, one step before the accessibility sizes, where rows are fullest.
+    static let largerTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+    /// Gives every show, episode, list, and person a name as long as real ones get.
+    static let longNamesArgument = "-uitest-long-names"
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     static let updatedArguments = ["-tvbox.whatsNewSeen", "0.9"]
 

@@ -67,9 +67,9 @@ nonisolated enum OfflineSocialSeeds {
         let you = AppUser.sample()
         return [
             member(you.id, you.username, first: you.firstName, last: you.lastName, now: now),
-            member(Person.ada, Person.adaUsername, first: "Ada", last: "Lovelace", now: now),
-            member(Person.grace, Person.graceUsername, first: "Grace", last: "Hopper", now: now),
-            member(Person.linus, Person.linusUsername, first: "Linus", last: nil, now: now)
+            member(Person.ada, Person.adaUsername, first: SampleNames.person("Ada"), last: "Lovelace", now: now),
+            member(Person.grace, Person.graceUsername, first: SampleNames.person("Grace"), last: "Hopper", now: now),
+            member(Person.linus, Person.linusUsername, first: SampleNames.person("Linus"), last: nil, now: now)
         ].compactMap(\.self)
     }
 

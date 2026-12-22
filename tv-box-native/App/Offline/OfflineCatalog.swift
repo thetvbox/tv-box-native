@@ -13,7 +13,7 @@ nonisolated struct OfflineCatalog: TmdbService {
         let url = bundle.url(forResource: OfflineConstants.catalogName, withExtension: OfflineConstants.catalogExtension)
         let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         let resolved = Self.resolvingRecentDates(in: text, now: now)
-        fixture = (try? JSONDecoder().decode(Fixture.self, from: Data(resolved.utf8))) ?? Fixture()
+        fixture = (try? JSONDecoder().decode(Fixture.self, from: SampleNames.catalog(Data(resolved.utf8)))) ?? Fixture()
     }
 
     /// Turns each `@daysAgo:N` placeholder into the day N days before today, so the catalog can hold episodes that just aired.

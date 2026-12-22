@@ -6,9 +6,11 @@ private enum Tour {
     static let textSize = "TVBOX_TOUR_TEXT"
     static let dark = "dark"
     static let largest = "largest"
+    static let larger = "larger"
     static let screenPrefix = "screen-"
     static let treePrefix = "tree-"
     static let auditPrefix = "audit-"
+    static let cutPrefix = "cut-"
     static let searchQuery = "s"
     static let email = "ada@example.com"
     static let birthdayYear = "1990"
@@ -311,6 +313,7 @@ extension ScreenTourUITests {
     var style: [String] {
         (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])
             + (settings[Tour.textSize] == Tour.largest ? UILaunch.largestTextArguments : [])
+            + (settings[Tour.textSize] == Tour.larger ? UILaunch.largerTextArguments : [])
     }
 
     @MainActor
@@ -322,10 +325,14 @@ extension ScreenTourUITests {
     @MainActor
     func capture(_ app: XCUIApplication, _ name: String) {
         app.waitForStillness()
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let screen = app.screenshot()
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = Tour.screenPrefix + name
         keep(shot)
-        keep(XCTAttachment(string: app.debugDescription), named: Tour.treePrefix + name)
+        let tree = app.debugDescription
+        keep(XCTAttachment(string: tree), named: Tour.treePrefix + name)
+        let cut = (try? CutOffText.lines(in: screen, written: tree)) ?? ["The text couldn't be read"]
+        keep(XCTAttachment(string: cut.map { $0 + "\n" }.joined()), named: Tour.cutPrefix + name)
         let bars = SystemBars(app)
         var findings: [String] = []
         do {

@@ -270,6 +270,8 @@ tour() {
     else
         echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
     fi
+    # Every line of text cut short with a "…", by screen, in one place.
+    (cd "$out" 2>/dev/null && grep -H . cut-*.txt > cut-off.txt) || true
     mkdir -p "$out" && grep -h 'error:' "$BUILD_DIR/tour-$name.log" > "$out/failed-steps.txt" || true
     # The whole log too, for a tour that fails without a failed step, such as one that runs out of time.
     cp "$BUILD_DIR/tour-$name.log" "$out/tour.log" 2>/dev/null || true
@@ -294,10 +296,11 @@ screens() {
         "ios18 ios18-light light default disabled" "ios18 ios18-dark dark default disabled"
         "ios26 ios26-light light default disabled" "ios26 ios26-dark dark default disabled"
     )
-    # .verify/only-screens can name the setups to run, one per line; the medium iPhone, iPad, and iPhone Duo ones run only when named.
+    # .verify/only-screens can name the setups to run, one per line; the medium iPhone, larger text, iPad, and iPhone Duo ones run only when named.
     if [[ -s .verify/only-screens ]]; then
         local wanted=() setup
         for setup in "${setups[@]}" "medium medium-light light default disabled" "medium medium-dark dark default disabled" \
+            "medium medium-larger light larger disabled" "small small-larger dark larger disabled" \
             "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled" \
             "duo duo-light light default disabled" "duo duo-dark dark default disabled"; do
             read -r _ name _ <<<"$setup"
