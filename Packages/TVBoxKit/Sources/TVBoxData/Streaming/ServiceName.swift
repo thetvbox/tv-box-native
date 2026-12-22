@@ -12,6 +12,9 @@ public nonisolated enum ServiceName {
     ]
 
     private static let plans = [
+        "Netflix Standard with Ads": "Netflix",
+        "Amazon Prime Video with Ads": "Prime Video",
+        "Amazon Prime Video Free with Ads": "Prime Video",
         "Peacock Premium": "Peacock",
         "Peacock Premium Plus": "Peacock",
         "Paramount Plus Premium": "Paramount+",
@@ -30,6 +33,13 @@ public nonisolated enum ServiceName {
     /// The name people call the service by, without which of its plans TMDB means.
     public static func short(_ name: String) -> String {
         plans[name] ?? display(name)
+    }
+
+    /// Services by name, the well-known ones first and in the order they're offered, then the rest alphabetically.
+    public static func ordered(_ names: some Sequence<String>) -> [String] {
+        let offered = Set(names)
+        return wellKnown.filter(offered.contains)
+            + offered.subtracting(wellKnown).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     /// The services worth offering from TMDB's list for a region, each once: the well-known ones, then the rest in TMDB's order.

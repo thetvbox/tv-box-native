@@ -95,6 +95,7 @@ struct ShowDetailStreamingTests {
         await model.loadProviderChoices()
 
         #expect(model.providerChoices?.map(\.name) == ["Apple TV+", "Netflix"])
+        #expect(model.popularChoices.map(\.name) == ["Netflix", "Apple TV+"])
     }
 
     @Test func providerChoicesCancelledOnTheWayBackSayNothing() async {

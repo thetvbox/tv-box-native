@@ -24,7 +24,7 @@ public final class SearchModel {
     public private(set) var genres: [TmdbGenre] = []
     public private(set) var popularPlatforms: [String] = []
     /// Whether the genres and services have been asked for once, found or not.
-    private var facetsRead = false
+    public private(set) var facetsRead = false
     /// The region's top streaming services, with their logos, for browsing by service.
     public private(set) var topServices: [TmdbProviderListItem] = []
     /// Each service's own top shows, arrivals, and departures, in the services' order; empty when the guide has none to give.
@@ -37,6 +37,9 @@ public final class SearchModel {
     public private(set) var browsed: [TmdbShowSummary] = []
     public private(set) var browsePhase: LoadPhase = .idle
     public private(set) var platformNames: [Int: Set<String>] = [:]
+    /// Wide artwork for each genre's tile, by the genre's id, from a popular show no other genre uses.
+    public internal(set) var genreArtwork: [Int: String] = [:]
+    private var logos: [String: String] = [:]
     /// The service each show on screen streams on, for the badge on its poster.
     public private(set) var badges: [Int: ResolvedProvider] = [:]
     /// Shows already asked about, answered or not, so a lookup that failed doesn't leave a service filter waiting forever.
@@ -79,6 +82,11 @@ public final class SearchModel {
         guard !isSearching else { return understood?.shows ?? results }
         var seen = Set<Int>()
         return (trending + browsed).filter { seen.insert($0.id).inserted }
+    }
+
+    /// A service's logo, by the name people call it.
+    public func logo(of service: String) -> String? {
+        topServices.first { ServiceName.short($0.providerName) == service }?.logoPath ?? logos[service]
     }
 
     /// The shows on screen once the filters are applied.
@@ -125,7 +133,7 @@ public final class SearchModel {
         do {
             providers = try await providerList
             topServices = ServiceName.leading(providers, limit: SearchConstants.popularPlatformLimit)
-            popularPlatforms = topServices.map(\.providerName)
+            popularPlatforms = topServices.map { ServiceName.short($0.providerName) }
         } catch {
             logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")
         }
@@ -209,6 +217,7 @@ public final class SearchModel {
         guard !Task.isCancelled else { return }
         platformNames.merge(found.names) { _, new in new }
         badges.merge(found.badges) { _, new in new }
+        logos.merge(found.logos) { known, _ in known }
         lookedUp.formUnion(missing)
     }
 
@@ -299,7 +308,7 @@ private nonisolated struct BrowseRequest {
             case .genre(let genre): genres.append(genre.id)
             }
         }
-        let ids = names.compactMap { name in providers.first { $0.providerName == name }?.providerID }
+        let ids = providers.filter { names.contains(ServiceName.short($0.providerName)) }.map(\.providerID)
         providerIDs = ids
         genreIDs = genres
         unknownPlatform = !names.isEmpty && ids.isEmpty

@@ -38,7 +38,7 @@ struct SearchFilteringTests {
         await model.loadFacets()
 
         #expect(model.genres.map(\.name) == ["Comedy", "Drama"])
-        #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV+"])
+        #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV"])
     }
 
     @Test func facetsThatFailToLoadAreTriedAgainNextTime() async {
@@ -52,7 +52,7 @@ struct SearchFilteringTests {
         tmdb.configure { $0.failure = nil }
         await model.loadFacets()
         #expect(model.genres.map(\.name) == ["Comedy", "Drama"])
-        #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV+"])
+        #expect(model.popularPlatforms == ["Netflix", "Hulu", "Apple TV"])
     }
 
     @Test func servicesFilterOnceTheyAreKnown() async {
@@ -65,10 +65,12 @@ struct SearchFilteringTests {
         await model.resolvePlatforms()
 
         #expect(!model.isResolvingPlatforms(for: [.platform("Hulu")]))
+        #expect(model.logo(of: "Hulu") != nil)
+        #expect(model.logo(of: "Tubi") == nil)
         #expect(model.shows(filteredBy: [.platform("Hulu")]).map(\.name) == ["The Bear"])
         let bear = model.shows(filteredBy: [.platform("Hulu")]).first?.id ?? 0
         #expect(model.badges[bear]?.name == "Hulu")
-        #expect(model.options(for: []).platforms.map(\.facet.name) == ["Apple TV+", "Hulu"])
+        #expect(model.options(for: []).platforms.map(\.facet.name) == ["Hulu", "Apple TV"])
         #expect(tmdb.watchProviderCalls.count == 2)
     }
 

@@ -49,14 +49,18 @@ extension ShowDetailModel {
         providerChoicesError = nil
         do {
             var seen = Set<String>()
-            providerChoices = try await services.tmdb.allTvProviders(region: services.region)
-                .filter { seen.insert($0.providerName).inserted }
-                .map { ProviderChoice(id: $0.providerID, name: $0.providerName, logoPath: $0.logoPath) }
+            let offered = try await services.tmdb.allTvProviders(region: services.region).filter { seen.insert($0.providerName).inserted }
+            providerChoices = offered.map(Self.choice)
+            popularChoices = ServiceName.leading(offered, limit: ShowDetailConstants.popularChoices).map(Self.choice)
         } catch where DataError.isCancellation(error) {
             return
         } catch {
             providerChoicesError = DataError.message(for: error)
         }
+    }
+
+    private static func choice(_ item: TmdbProviderListItem) -> ProviderChoice {
+        ProviderChoice(id: item.providerID, name: item.providerName, logoPath: item.logoPath)
     }
 
     /// Sets where the show streams for the whole group.

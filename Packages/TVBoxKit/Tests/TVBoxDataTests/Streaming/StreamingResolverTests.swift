@@ -64,14 +64,15 @@ struct StreamingResolverTests {
         #expect(setup.tmdb.watchProviderCalls.isEmpty)
     }
 
-    @Test func namesListEveryDirectProvider() async {
+    @Test func namesListEveryServiceWithItsLogo() async {
         let setup = makeSetup(providers: [
             1: providers(for: 1, flatrate: [TmdbFixtures.provider(8, "Netflix"), TmdbFixtures.provider(9, "Max")])
         ])
 
         let lookup = await setup.resolver.lookup([1], region: "US")
 
-        #expect(lookup.names[1] == ["Netflix", "Max"])
+        #expect(lookup.names[1] == ["Netflix", "HBO Max"])
+        #expect(Set(lookup.logos.keys) == ["Netflix", "HBO Max"])
         #expect(lookup.badges[1] != nil)
     }
 

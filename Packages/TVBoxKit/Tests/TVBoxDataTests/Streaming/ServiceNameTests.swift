@@ -16,6 +16,10 @@ struct ServiceNameTests {
         #expect(ServiceName.short("Apple TV+") == "Apple TV")
     }
 
+    @Test func servicesAreOrderedByHowKnownTheyAreThenByName() {
+        #expect(ServiceName.ordered(["Tubi", "Hulu", "Acorn TV", "Netflix", "Hulu"]) == ["Netflix", "Hulu", "Acorn TV", "Tubi"])
+    }
+
     @Test func wellKnownServicesLeadAndShopsAndRepeatsAreLeftOut() {
         let listed = [
             "Netflix", "Screambox", "Amazon Prime Video", "Apple TV", "JustWatch TV Free", "Amazon Video", "Hulu", "AMC+ Amazon Channel",

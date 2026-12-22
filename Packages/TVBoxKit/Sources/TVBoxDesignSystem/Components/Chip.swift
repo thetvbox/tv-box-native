@@ -4,6 +4,7 @@ import SwiftUI
 struct Chip<Content: View>: View {
     private let isSelected: Bool
     private let label: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(isSelected: Bool = false, @ViewBuilder label: () -> Content) {
         self.isSelected = isSelected
@@ -14,12 +15,20 @@ struct Chip<Content: View>: View {
         label
             .labelStyle(ChipLabelStyle())
             .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
+            // One line, except where the largest text would have to be cut to fit it.
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .foregroundStyle(isSelected ? Palette.prominentFillLabel : Color.primary)
             .padding(.horizontal, Metrics.chipHorizontalPadding)
+            .padding(.vertical, typeSize.isAccessibilitySize ? Metrics.spacingXSmall : 0)
             .frame(minHeight: Metrics.chipHeight)
-            .background(isSelected ? Palette.prominentFill : Palette.controlFill, in: .capsule)
-            .contentShape(.capsule)
+            .background(isSelected ? Palette.prominentFill : Palette.controlFill, in: shape)
+            .contentShape(shape)
+    }
+
+    /// A capsule, with tighter corners at the largest text sizes, where a second line would run into its round ends.
+    private var shape: AnyShape {
+        guard typeSize.isAccessibilitySize else { return AnyShape(.capsule) }
+        return AnyShape(.rect(cornerRadius: Metrics.chipWrappedCornerRadius, style: .continuous))
     }
 }
 

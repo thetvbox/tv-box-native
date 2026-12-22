@@ -38,7 +38,7 @@ public nonisolated struct HistoryFilter: Equatable, Sendable {
 
 /// Every value the filters can offer, drawn from the shows themselves so the choices never lead nowhere.
 public nonisolated struct HistoryFacets: Equatable, Sendable {
-    public let genres: [String]
+    public let genres: [TmdbGenre]
     public let decades: [Int]
     public let countries: [String]
     public let languages: [String]
@@ -51,11 +51,12 @@ nonisolated enum HistoryFiltering {
     static func facets(_ shows: [ShowActivity], details: [Int: TmdbShowDetail], platformNames: [Int: Set<String>]) -> HistoryFacets {
         let known = shows.compactMap { details[$0.showID] }
         return HistoryFacets(
-            genres: sorted(known.flatMap { $0.genres.map(\.name) }),
+            genres: Dictionary(known.flatMap { $0.genres.map { ($0.id, $0) } }) { first, _ in first }.values
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending },
             decades: Set(known.compactMap(decade)).sorted(by: >),
             countries: sorted(known.flatMap(\.originCountry)),
             languages: sorted(known.compactMap(\.originalLanguage)),
-            platforms: sorted(shows.flatMap { platformNames[$0.showID] ?? [] }),
+            platforms: ServiceName.ordered(shows.flatMap { platformNames[$0.showID] ?? [] }),
             statuses: sorted(known.compactMap(\.status))
         )
     }

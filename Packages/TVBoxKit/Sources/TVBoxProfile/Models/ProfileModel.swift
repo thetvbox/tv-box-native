@@ -14,6 +14,8 @@ public final class ProfileModel {
     public private(set) var undatedDiary: [DiaryEntry] = []
     public private(set) var providers: [Int: ResolvedProvider] = [:]
     public private(set) var platformNames: [Int: Set<String>] = [:]
+    /// The logos of the services those shows are on, by the name people call each.
+    public private(set) var serviceLogos: [String: String] = [:]
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
@@ -212,6 +214,7 @@ public final class ProfileModel {
         let found = await services.streaming.lookup(ids, region: services.region)
         providers.merge(found.badges) { _, new in new }
         platformNames.merge(found.names) { _, new in new }
+        serviceLogos.merge(found.logos) { known, _ in known }
     }
 
     /// Reads TMDB's details of the finished shows once, for the history filters; fails when any couldn't be read.

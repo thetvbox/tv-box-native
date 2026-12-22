@@ -26,6 +26,8 @@ public final class ShowDetailModel {
     var linksRead = false
     /// Every service in the region, by name, or nil until they load.
     public internal(set) var providerChoices: [ProviderChoice]?
+    /// The few of them most people have, to pick from first.
+    public internal(set) var popularChoices: [ProviderChoice] = []
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
     /// Whether the group's and the critics' scores have both come back once, so the page can hold their place until then.
     public internal(set) var scoresSettled = false

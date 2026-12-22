@@ -28,11 +28,14 @@ public nonisolated enum ProviderRules {
         return pickDirect(deduped((region.free ?? []) + (region.ads ?? [])))
     }
 
-    /// Every direct subscription or free provider name a show streams on in a region.
-    public static func streamingNames(in region: TmdbWatchProviderRegion?) -> Set<String> {
+    /// Every direct subscription or free service a show streams on in a region, each once whatever its plans, in priority order.
+    public static func services(in region: TmdbWatchProviderRegion?) -> [ResolvedProvider] {
         guard let region else { return [] }
-        let all = deduped((region.flatrate ?? []) + (region.free ?? []) + (region.ads ?? []))
-        return Set(all.map(\.providerName).filter { !isLowSignal($0) })
+        var seen = Set<String>()
+        return deduped((region.flatrate ?? []) + (region.free ?? []) + (region.ads ?? []))
+            .filter { !isLowSignal($0.providerName) }
+            .map { ResolvedProvider(name: ServiceName.short($0.providerName), logoPath: $0.logoPath) }
+            .filter { seen.insert($0.name).inserted }
     }
 
     private static func matches(_ name: String, _ pattern: String) -> Bool {
