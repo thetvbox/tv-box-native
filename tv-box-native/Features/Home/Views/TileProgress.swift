@@ -42,19 +42,16 @@ struct TileProgress: View {
     }
 }
 
-/// "Season 2 · 8 of 12 watched" on one line, saying "S2" on a tile too narrow for the whole word.
+/// "8 of 12 watched", short enough for one line of a tile; the line above it already names the season.
 struct TileCaption: View {
     let progress: SeasonProgress
     let season: Int
 
     var body: some View {
         if let current = progress.segments.first(where: { $0.seasonNumber == season }) {
-            ViewThatFits(in: .horizontal) {
-                Text("Season \(season) · \(current.watched) of \(current.total) watched")
-                Text("S\(season) · \(current.watched) of \(current.total) watched")
-                Text("S\(season) · \(current.watched) of \(current.total)")
-            }
-            .font(TextRole.eyebrow.font.monospacedDigit())
+            Text("\(current.watched) of \(current.total) watched")
+                .font(TextRole.eyebrow.font.monospacedDigit())
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -27,6 +27,9 @@ private struct FittingTitle: View {
                 .minimumScaleFactor(ShellViewConstants.barTitleMinimumScale)
                 .multilineTextAlignment(.center)
         }
+        // The bar asks for one line's height, so the room for two is kept here; like the system's, a bar title stays one size.
+        .frame(height: ShellViewConstants.barTitleHeight)
+        .dynamicTypeSize(.large)
         .accessibilityAddTraits(.isHeader)
     }
 }

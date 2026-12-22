@@ -5,7 +5,8 @@ enum ShellViewConstants {
     static let lockSymbolSize: CGFloat = 56
     /// A name too long for the bar takes two lines, shrinking no further than this.
     static let barTitleLines = 2
-    static let barTitleMinimumScale = 0.7
+    static let barTitleMinimumScale = 0.8
+    static let barTitleHeight: CGFloat = 36
 
     enum Symbol {
         static let home = "house.fill"
