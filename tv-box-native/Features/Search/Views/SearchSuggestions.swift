@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxCore
 import TVBoxSearch
 
-/// What the empty search field suggests: recent searches, the region's most popular services, and every genre, each one tap away.
+/// What the empty search field suggests: recent searches, a few ways to ask in plain words, services, and genres.
 struct SearchSuggestions: View {
     let model: SearchModel
     let routes: AppRoutes
@@ -27,10 +27,25 @@ struct SearchSuggestions: View {
                     }
                 }
             }
+            Section("Try Searching For") {
+                ForEach(Array(Self.examples.enumerated()), id: \.offset) { index, example in
+                    Button {
+                        routes.searchQuery = example
+                    } label: {
+                        Label(example, systemImage: SearchViewConstants.Symbol.example)
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Search.example(index))
+                }
+            }
             facets("Streaming Services", model.popularPlatforms.map(SearchFacet.platform))
             facets("Genres", model.genres.map(SearchFacet.genre))
         }
     }
+
+    /// Searches that show the field takes more than titles; each is one the app understands on every device.
+    private static let examples = [
+        String(localized: "New horror shows"), String(localized: "Short British mysteries"), String(localized: "Something like The Bear")
+    ]
 
     @ViewBuilder private func facets(_ title: LocalizedStringKey, _ facets: [SearchFacet]) -> some View {
         if !facets.isEmpty {

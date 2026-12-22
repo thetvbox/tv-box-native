@@ -16,13 +16,16 @@ extension AccessibilityID {
         static let leaving = "search.leaving"
         static let loading = "search.loading"
         static let picks = "search.picks"
-        static let ask = "search.ask"
-        static let askAnswer = "search.ask-answer"
-        static let askUnclear = "search.ask-unclear"
+        static let tunePicks = "search.tune-picks"
+        static let resetPicks = "search.reset-picks"
+        static let picksAge = "search.picks-age"
+        static let picksBasedOn = "search.picks-based-on"
+        static let titles = "search.titles"
+        static let thinking = "search.thinking"
 
-        /// One example plain-words search on the front page, by its place.
-        static func askExample(_ index: Int) -> String {
-            "search.ask-example.\(index)"
+        /// One example search suggested in the empty field, by its place.
+        static func example(_ index: Int) -> String {
+            "search.example.\(index)"
         }
 
         /// One streaming service's chip over the Top 10, by the service's id, such as `search.service.netflix`.

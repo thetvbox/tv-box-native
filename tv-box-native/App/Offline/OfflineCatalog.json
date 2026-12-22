@@ -97,6 +97,16 @@
    "genre_ids": [
     18
    ]
+  },
+  {
+   "id": 990302,
+   "name": "A Quiet Horror",
+   "poster_path": null,
+   "first_air_date": "@daysAgo:120",
+   "vote_average": 7.6,
+   "genre_ids": [
+    18
+   ]
   }
  ],
  "genres": [
@@ -417,6 +427,139 @@
     {
      "id": 18,
      "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990301": {
+   "id": 990301,
+   "name": "Night Ferry",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:40",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    },
+    {
+     "id": 10765,
+     "name": "Sci-Fi & Fantasy"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990302": {
+   "id": 990302,
+   "name": "A Quiet Horror",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:120",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990303": {
+   "id": 990303,
+   "name": "Harbor Lights",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:200",
+   "genres": [
+    {
+     "id": 35,
+     "name": "Comedy"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990304": {
+   "id": 990304,
+   "name": "Cold Orbit",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:15",
+   "genres": [
+    {
+     "id": 10765,
+     "name": "Sci-Fi & Fantasy"
+    }
+   ],
+   "number_of_seasons": 0,
+   "number_of_episodes": 0,
+   "status": "Ended",
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "seasons": [],
+   "external_ids": {
+    "imdb_id": null
+   }
+  },
+  "990305": {
+   "id": 990305,
+   "name": "Red Letter Road",
+   "overview": "Before Slough House.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "@daysAgo:300",
+   "genres": [
+    {
+     "id": 18,
+     "name": "Drama"
+    },
+    {
+     "id": 10768,
+     "name": "War & Politics"
     }
    ],
    "number_of_seasons": 0,
@@ -1201,5 +1344,67 @@
     "US": 4
    }
   }
- ]
+ ],
+ "fresh": [
+  {
+   "id": 990301,
+   "name": "Night Ferry",
+   "poster_path": null,
+   "first_air_date": "@daysAgo:40",
+   "vote_average": 7.6,
+   "genre_ids": [
+    18,
+    10765
+   ]
+  },
+  {
+   "id": 990303,
+   "name": "Harbor Lights",
+   "poster_path": null,
+   "first_air_date": "@daysAgo:200",
+   "vote_average": 7.6,
+   "genre_ids": [
+    35
+   ]
+  },
+  {
+   "id": 990304,
+   "name": "Cold Orbit",
+   "poster_path": null,
+   "first_air_date": "@daysAgo:15",
+   "vote_average": 7.6,
+   "genre_ids": [
+    10765
+   ]
+  },
+  {
+   "id": 990305,
+   "name": "Red Letter Road",
+   "poster_path": null,
+   "first_air_date": "@daysAgo:300",
+   "vote_average": 7.6,
+   "genre_ids": [
+    18,
+    10768
+   ]
+  }
+ ],
+ "keywords": [
+  {
+   "id": 1,
+   "name": "horror"
+  },
+  {
+   "id": 2,
+   "name": "folk horror"
+  }
+ ],
+ "keywordShows": {
+  "1": [
+   990301
+  ],
+  "2": [
+   990302
+  ]
+ }
 }

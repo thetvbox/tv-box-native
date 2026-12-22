@@ -9,4 +9,5 @@ public nonisolated enum SearchConstants {
     static let logCategory = "search"
     static let popularPlatformLimit = 8
     static let recentsKeyPrefix = "tvbox.search.recent."
+    static let tuningKeyPrefix = "tvbox.search.tuning."
 }

@@ -17,6 +17,11 @@ enum PreviewSamples {
     static var members: MemberCache { environment().data.members }
     static var search: SearchServices { environment().data.search }
     static var searchModel: SearchModel { SearchModel(services: search, recents: RecentSearches(userID: user.id)) }
+    static var library: UserLibrary { members.library(for: user.id) }
+    static var picks: PicksModel {
+        let data = environment().data
+        return PicksModel(services: data.search, library: data.members.library(for: user.id))
+    }
     static var home: HomeModel { members.home(for: user.id) }
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }
@@ -28,6 +33,14 @@ enum PreviewSamples {
         CatchUpModel(showName: "Severance", overview: nil, writer: OfflineCatchUpWriter(faults: OfflineFaults())) {
             try await OfflineCatalog().seasonDetail(showID: OfflineConstants.Watching.severance, seasonNumber: 1).episodes
         }
+    }
+
+    /// Loads what Search reads first, then the picks made from it.
+    static func fill(_ picks: PicksModel, from search: SearchModel) async {
+        await search.loadTrending()
+        await search.loadFacets()
+        await search.loadCharts()
+        if let sources = search.pickSources { await picks.load(from: sources) }
     }
 
     static var recap: RecapModel { RecapModel(source: recapSource) }

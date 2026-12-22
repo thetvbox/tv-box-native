@@ -162,6 +162,6 @@ struct SearchFilteringTests {
         await model.search("sho")
 
         #expect(model.pool.map(\.name) == ["Shōgun"])
-        #expect(model.options(for: []).genres.isEmpty)
+        #expect(model.options(for: []).genres.map(\.facet) == [.genre(drama)])
     }
 }

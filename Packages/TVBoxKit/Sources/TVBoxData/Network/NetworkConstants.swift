@@ -26,6 +26,7 @@ nonisolated enum NetworkConstants {
         static let ratings = day
         static let airDates = twelveHours
         static let genres = week
+        static let keywords = month
         static let providerList = week
         static let tvmazeShowID = month
     }
@@ -55,6 +56,7 @@ nonisolated enum TmdbAPI {
     static let byPopularity = "popularity.desc"
     static let freeToWatch = "flatrate|free|ads"
     static let anyOfSeparator = "|"
+    static let allOfSeparator = ","
 
     nonisolated enum Param {
         static let apiKey = "api_key"
@@ -68,6 +70,10 @@ nonisolated enum TmdbAPI {
         static let withWatchProviders = "with_watch_providers"
         static let withMonetizationTypes = "with_watch_monetization_types"
         static let withGenres = "with_genres"
+        static let withoutGenres = "without_genres"
+        static let withKeywords = "with_keywords"
+        static let withoutKeywords = "without_keywords"
+        static let withType = "with_type"
         static let externalSource = "external_source"
         static let withOriginCountry = "with_origin_country"
         static let withOriginalLanguage = "with_original_language"
@@ -79,22 +85,32 @@ nonisolated enum TmdbAPI {
         static let voteCountAtLeast = "vote_count.gte"
     }
 
-    /// A plain-words search leaves out shows too few people have rated to judge.
-    static let fewestVotes = 30
     static let yearStart = "-01-01"
     static let yearEnd = "-12-31"
     /// TMDB's status codes for Ended and Canceled.
     static let endedStatuses = "3|4"
+    /// TMDB's type code for a miniseries.
+    static let miniseriesType = "2"
 
     static let tvdbSource = "tvdb_id"
 
     /// IDs joined so TMDB matches any one of them, smallest first so the same choice always shares a cache entry.
     static func anyOf(_ ids: [Int]) -> String {
-        Set(ids).sorted().map(String.init).joined(separator: anyOfSeparator)
+        joined(ids, by: anyOfSeparator)
+    }
+
+    /// IDs joined so TMDB wants every one of them.
+    static func allOf(_ ids: [Int]) -> String {
+        joined(ids, by: allOfSeparator)
+    }
+
+    private static func joined(_ ids: [Int], by separator: String) -> String {
+        Set(ids).sorted().map(String.init).joined(separator: separator)
     }
 
     nonisolated enum Path {
         static let search = "/search/tv"
+        static let searchKeywords = "/search/keyword"
         static let trending = "/trending/tv/week"
         static let genres = "/genre/tv/list"
         static let providerList = "/watch/providers/tv"

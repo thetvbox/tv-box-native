@@ -64,7 +64,7 @@ nonisolated struct OfflineCatalog: TmdbService {
 
     func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked(String(showID))
-        return fixture.catalog.filter { $0.id != showID }
+        return (fixture.catalog + fixture.fresh).filter { $0.id != showID }
     }
 
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
@@ -72,10 +72,24 @@ nonisolated struct OfflineCatalog: TmdbService {
         return faults.isGone() ? [] : fixture.providerList
     }
 
-    /// The catalog's shows with every genre asked for, as TMDB's discover narrows them.
+    /// The catalog's shows and its newest ones, narrowed by genre, keyword, and year as TMDB's discover does.
     func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked()
-        return fixture.catalog.filter { show in query.genreIDs.allSatisfy { (show.genreIDs ?? []).contains($0) } }
+        return (fixture.catalog + fixture.fresh).filter { show in
+            let genres = Set(show.genreIDs ?? [])
+            let keywords = query.keywordGroups.allSatisfy { group in
+                group.contains { fixture.keywordShows[String($0)]?.contains(show.id) == true }
+            }
+            let began = show.firstYear ?? 0
+            return keywords && genres.isSuperset(of: query.genreIDs)
+                && (query.anyGenreIDs.isEmpty || !genres.isDisjoint(with: query.anyGenreIDs))
+                && began >= query.firstYear ?? .min && began <= query.lastYear ?? .max
+        }
+    }
+
+    func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        try await faults.failIfAsked()
+        return fixture.keywords.filter { $0.name.localizedStandardContains(words) }
     }
 
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
@@ -87,6 +101,10 @@ nonisolated struct OfflineCatalog: TmdbService {
 private nonisolated struct Fixture: Decodable, Sendable {
     var trending: [TmdbShowSummary] = []
     var catalog: [TmdbShowSummary] = []
+    /// Shows that began in the last year, which only discover and recommendations find.
+    var fresh: [TmdbShowSummary] = []
+    var keywords: [TmdbKeyword] = []
+    var keywordShows: [String: [Int]] = [:]
     var genres: [TmdbGenre] = []
     var shows: [String: TmdbShowDetail] = [:]
     var seasons: [String: [String: TmdbSeasonDetail]] = [:]

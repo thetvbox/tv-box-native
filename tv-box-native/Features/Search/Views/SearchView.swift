@@ -11,11 +11,10 @@ struct SearchView: View {
     let routes: AppRoutes
     @State private var model: SearchModel
     @State private var picks: PicksModel
-    /// Plain-words search, where Apple Intelligence can read it.
-    @State private var ask: AskModel?
     @State private var attempt = 0
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
     @State private var scroll = ScrollPosition(edge: .top)
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -23,10 +22,9 @@ struct SearchView: View {
         self.data = data
         self.routes = routes
         let recents = RecentSearches(defaults: data.preferences, userID: user.id)
-        _model = State(initialValue: SearchModel(services: data.search, recents: recents))
+        _model = State(initialValue: SearchModel(services: data.search, recents: recents, interpreter: data.interpreter))
         let library = data.members.library(for: user.id)
-        _picks = State(initialValue: PicksModel(services: data.search, library: library, writer: data.intelligence.writer))
-        _ask = State(initialValue: data.intelligence.interpreter.map { AskModel(services: data.search, interpreter: $0) })
+        _picks = State(initialValue: PicksModel(services: data.search, library: library, defaults: data.preferences))
     }
 
     private var filters: [SearchFacet] { routes.searchTokens }
@@ -71,13 +69,12 @@ struct SearchView: View {
             text: $routes.searchQuery,
             tokens: $routes.searchTokens,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text("Shows")
+            prompt: Text("Shows and genres")
         ) { token in
             Label(token.name, systemImage: token.symbol)
         }
         .searchSuggestions { SearchSuggestions(model: model, routes: routes) }
-        // Said outright rather than left to the suggestions going empty, which iOS 18 sometimes misses, leaving them over the results.
-        .searchSuggestions(suggesting ? .automatic : .hidden, for: .menu)
+        .dismissesLingeringSuggestions(when: !suggesting, in: sizeClass)
         .onSubmit(of: .search) { model.recents.remember(routes.searchQuery) }
         .onChange(of: routes.searchPath.count) { old, new in
             guard new > old, model.isSearching else { return }
@@ -86,7 +83,10 @@ struct SearchView: View {
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
         .task { await model.loadCharts() }
-        .task { await picks.load() }
+        .task(id: model.pickSources) {
+            guard let sources = model.pickSources else { return }
+            await picks.load(from: sources)
+        }
         .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
@@ -102,7 +102,7 @@ struct SearchView: View {
         if model.isSearching {
             results.padding(.horizontal, Metrics.spacingMedium)
         } else if filters.isEmpty {
-            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id, onAsk: askExample) { facet in
+            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }
@@ -117,41 +117,41 @@ struct SearchView: View {
         route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
     }
 
-    /// Puts an example search in the field and asks Apple Intelligence for it straight away.
-    private var askExample: ((String) -> Void)? {
-        ask.map { ask in
-            { words in
-                routes.searchQuery = words
-                Task { await ask.ask(words) }
-            }
-        }
-    }
-
-    /// Whether Apple Intelligence is offered for what's in the field, so no title matching it isn't worth saying.
-    private var askOffered: Bool {
-        ask != nil && AskModel.isQuestion(routes.searchQuery)
-    }
-
     @ViewBuilder private var results: some View {
-        if let ask, AskModel.isQuestion(routes.searchQuery) {
-            AskSearchSection(model: ask, words: routes.searchQuery, grid: grid)
-                .padding(.bottom, Metrics.spacingMedium)
-        }
-        switch model.resultsPhase {
-        case .failed:
-            failure { attempt += 1 }
-        case .loaded where model.results.isEmpty:
-            if !askOffered {
+        if model.isThinking {
+            SearchThinking()
+            loading
+        } else {
+            switch model.resultsPhase {
+            case .failed:
+                failure { attempt += 1 }
+            case .loaded where model.understood == nil && model.results.isEmpty:
                 ContentUnavailableView.search(text: model.searchedQuery)
+            // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
+            case .loading where !model.pool.isEmpty, .loaded:
+                found
+            default:
+                loading
             }
-        // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
-        case .loading where !model.results.isEmpty, .loaded:
+        }
+    }
+
+    /// Titles holding the words first when the search asked for more than a title, then everything it found.
+    private var found: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+            if !model.titleMatches.isEmpty {
+                SearchPosterShelf(
+                    title: Text("Titles"), section: SearchViewConstants.titlesSection, shows: model.titleMatches,
+                    expected: model.titleMatches.count, model: model, zoom: zoom, library: library, userID: user.id
+                )
+                .padding(.horizontal, -Metrics.spacingMedium)
+                .accessibilityIdentifier(AccessibilityID.Search.titles)
+            }
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                 header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
+                if let understood = model.understood { SearchNotes(understood: understood) }
                 filtered(identifier: AccessibilityID.Search.results)
             }
-        default:
-            loading
         }
     }
 
@@ -178,12 +178,14 @@ struct SearchView: View {
             ContentUnavailableView {
                 Label("No Matching Shows", systemImage: SearchViewConstants.Symbol.filter)
             } description: {
-                Text("No shows here match those filters.")
+                Text(filters.isEmpty ? "Nothing fits all of that. Take something off above." : "No shows here match those filters.")
                     .foregroundStyle(Palette.secondaryText)
             } actions: {
-                Button("Clear Filters") { routes.searchTokens = [] }
-                    .secondaryActionStyle()
-                    .accessibilityIdentifier(AccessibilityID.Search.clearFilters)
+                if !filters.isEmpty {
+                    Button("Clear Filters") { routes.searchTokens = [] }
+                        .secondaryActionStyle()
+                        .accessibilityIdentifier(AccessibilityID.Search.clearFilters)
+                }
             }
         } else {
             grid(shows)
@@ -206,8 +208,11 @@ struct SearchView: View {
         let options = model.options(for: filters)
         return VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
             SectionHeader(title)
-            if !options.isEmpty || !filters.isEmpty {
-                SearchFilterBar(options: options, filters: $routes.searchTokens)
+            let terms = model.isSearching ? model.understood?.terms ?? [] : []
+            if !options.isEmpty || !filters.isEmpty || !terms.isEmpty {
+                SearchFilterBar(options: options, filters: $routes.searchTokens, terms: terms) { term in
+                    Task { await model.remove(term) }
+                }
             }
         }
     }

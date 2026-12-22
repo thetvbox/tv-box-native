@@ -141,7 +141,7 @@ struct SystemBars {
         tab = Self.frame(of: app.tabBars.firstMatch)
         navigation = Self.frame(of: app.navigationBars.firstMatch)
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
-        let input = app.otherElements[Self.inputView]
+        let input = app.otherElements[Self.inputView].firstMatch
         let typing = keys.isEmpty || !input.exists ? keys : keys.union(input.frame)
         // iOS 26.4 floats the search field just above the keyboard, where it covers the page like the keyboard does.
         let field = app.searchFields.firstMatch

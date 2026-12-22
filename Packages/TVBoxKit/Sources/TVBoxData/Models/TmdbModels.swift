@@ -3,6 +3,17 @@ import Foundation
 public nonisolated struct TmdbGenre: Decodable, Equatable, Hashable, Sendable {
     public let id: Int
     public let name: String
+
+    public init(id: Int, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// One of TMDB's tags for what a show is about, such as "horror" or "time travel".
+public nonisolated struct TmdbKeyword: Decodable, Equatable, Hashable, Sendable {
+    public let id: Int
+    public let name: String
 }
 
 public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, Sendable {
@@ -12,10 +23,17 @@ public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, S
     public let firstAirDate: String?
     public let voteAverage: Double
     public let genreIDs: [Int]?
+    /// The wide artwork; TMDB leaves it out of some lists.
+    public let backdropPath: String?
+    public let originCountry: [String]?
+    public let originalLanguage: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name
         case posterPath = "poster_path"
+        case backdropPath = "backdrop_path"
+        case originCountry = "origin_country"
+        case originalLanguage = "original_language"
         case firstAirDate = "first_air_date"
         case voteAverage = "vote_average"
         case genreIDs = "genre_ids"
@@ -23,6 +41,11 @@ public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, S
 
     public var ref: ShowRef {
         ShowRef(id: id, name: name, posterPath: posterPath)
+    }
+
+    /// The year it began, when TMDB knows it.
+    public var firstYear: Int? {
+        firstAirDate.flatMap { Int($0.prefix(DataLimits.yearDigits)) }
     }
 }
 
@@ -35,7 +58,10 @@ public nonisolated extension TmdbShowSummary {
             posterPath: detail.posterPath,
             firstAirDate: detail.firstAirDate,
             voteAverage: 0,
-            genreIDs: detail.genres.map(\.id)
+            genreIDs: detail.genres.map(\.id),
+            backdropPath: detail.backdropPath,
+            originCountry: detail.originCountry,
+            originalLanguage: detail.originalLanguage
         )
     }
 }

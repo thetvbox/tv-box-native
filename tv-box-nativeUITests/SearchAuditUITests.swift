@@ -37,6 +37,22 @@ final class SearchAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testTuningPicksPassesTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
+        app.waitForHome()
+        app.openSearch()
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        XCTAssertTrue(app.buttons["Horror"].firstMatch.appears(timeout: UITimeout.element))
+        // Pulled up to its full height, where the audit reads its words on the sheet itself rather than through half a sheet of glass.
+        let bar = app.navigationBars["Tune Picks"]
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: UITapSpot.middle, dy: 0))
+        let half = bar.frame.minY
+        bar.coordinate(withNormalizedOffset: CGVector(dx: UITapSpot.middle, dy: 0)).press(forDuration: UITimeout.poll, thenDragTo: top)
+        XCTAssertTrue(UIWait.until(UITimeout.element) { bar.frame.minY < half / 2 })
+        try audit(app, skipping: .dynamicType)
+    }
+
+    @MainActor
     func testShowDetailPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

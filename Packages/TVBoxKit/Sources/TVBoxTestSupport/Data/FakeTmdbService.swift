@@ -13,6 +13,10 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var discovered: [TmdbShowSummary] = []
         public var found: [Int: TmdbShowSummary] = [:]
         public var recommended: [Int: [TmdbShowSummary]] = [:]
+        /// TMDB's keywords; a search gets the ones holding its words.
+        public var keywords: [TmdbKeyword] = []
+        /// What a query finds instead of `discovered`, when it answers.
+        public var discover: (@Sendable (ShowQuery) -> [TmdbShowSummary]?)?
         public var failure: DataError?
         /// Any other error to throw, such as a cancellation, ahead of `failure`.
         public var thrown: (any Error & Sendable)?
@@ -102,7 +106,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
         queries.withLock { $0.append(query) }
-        return try answer { $0.discovered }
+        return try answer { $0.discover?(query) ?? $0.discovered }
+    }
+
+    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        try answer { $0.keywords.filter { $0.name.contains(words) } }
     }
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

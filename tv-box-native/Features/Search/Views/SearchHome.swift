@@ -4,41 +4,21 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Search before typing, like the TV app: a service's Top 10, what's coming and going, trending shows, services, and genres.
+/// Search before typing, like the TV app: picks for the member, each service's charts, trending shows, services, and genres.
 struct SearchHome: View {
     let model: SearchModel
     let picks: PicksModel
     let zoom: Namespace.ID
     let library: UserLibrary
     let userID: UUID
-    /// Asks Apple Intelligence for a plain-words search; nil where it isn't available.
-    var onAsk: ((String) -> Void)?
     let onPick: (SearchFacet) -> Void
     let onRetry: () -> Void
     @Environment(\.isSearching) private var isSearching
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
-            if !picks.picks.isEmpty {
-                SearchPosterShelf(
-                    title: Text("Picks for You"),
-                    section: SearchViewConstants.picksSection,
-                    shows: picks.picks.map(\.show),
-                    expected: SearchViewConstants.shelfLimit,
-                    captions: Dictionary(uniqueKeysWithValues: picks.picks.map { ($0.id, Self.caption(for: $0)) }),
-                    notInterested: { show in
-                        guard let pick = picks.picks.first(where: { $0.id == show.id }) else { return }
-                        Task { await picks.notInterested(pick) }
-                    },
-                    model: model,
-                    zoom: zoom,
-                    library: library,
-                    userID: userID
-                )
-                .accessibilityIdentifier(AccessibilityID.Search.picks)
-            }
-            if let onAsk {
-                AskExamples(ask: onAsk)
+            if picks.isShown {
+                PicksShelf(picks: picks, zoom: zoom, library: library, userID: userID)
             }
             ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
             trending
@@ -49,16 +29,10 @@ struct SearchHome: View {
                 GenreGrid(genres: model.genres) { onPick(.genre($0)) }
             }
         }
-        .errorAlert(message: picks.errorMessage, dismiss: picks.dismissError)
         // While the field is active its suggestions stand in for the page, as in the TV app.
         .opacity(isSearching ? 0 : 1)
         .accessibilityHidden(isSearching)
         .motionSensitiveAnimation(.easeOut, value: isSearching)
-    }
-
-    /// Apple Intelligence's line on why, or else the favorite it came from.
-    private static func caption(for pick: Pick) -> Text {
-        pick.reason.map { Text(verbatim: $0) } ?? Text("Because you loved \(pick.because.name)")
     }
 
     @ViewBuilder private var trending: some View {
@@ -170,11 +144,7 @@ private struct GenreGrid: View {
         ScrollView {
             SearchHome(
                 model: model,
-                picks: PicksModel(
-                    services: environment.data.search,
-                    library: environment.data.members.library(for: PreviewSamples.user.id),
-                    writer: nil
-                ),
+                picks: PreviewSamples.picks,
                 zoom: zoom,
                 library: environment.data.members.library(for: PreviewSamples.user.id),
                 userID: PreviewSamples.user.id,

@@ -62,14 +62,11 @@ public nonisolated final class TmdbClient: TmdbService {
         return page.results.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
 
-    /// The most popular shows streaming free on any of the providers in the region and in any of the genres, one entry per show.
     public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
-        let page: ResultsPage<TmdbShowSummary> = try await fetch(
-            TmdbAPI.Path.discover, params: query.parameters, timeToLive: NetworkConstants.TimeToLive.discover
-        )
-        return page.results
+        try await discover(query.parameters)
     }
 
+    /// The most popular shows streaming free on any of the providers in the region and in any of the genres.
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
         if !providerIDs.isEmpty {
@@ -78,11 +75,16 @@ public nonisolated final class TmdbClient: TmdbService {
             params[TmdbAPI.Param.withMonetizationTypes] = TmdbAPI.freeToWatch
         }
         if !genreIDs.isEmpty { params[TmdbAPI.Param.withGenres] = TmdbAPI.anyOf(genreIDs) }
-        let filters = params
+        return try await discover(params)
+    }
+
+    /// The first pages of a discover, read together and joined in order, one entry per show.
+    private func discover(_ filters: [String: String]) async throws -> [TmdbShowSummary] {
         let shows = try await withThrowingTaskGroup(of: (Int, [TmdbShowSummary]).self) { group in
             for page in 1 ... DataLimits.discoverPageCount {
-                var pageParams = filters
-                pageParams[TmdbAPI.Param.page] = String(page)
+                var params = filters
+                params[TmdbAPI.Param.page] = String(page)
+                let pageParams = params
                 group.addTask {
                     let results: ResultsPage<TmdbShowSummary> = try await self.fetch(
                         TmdbAPI.Path.discover, params: pageParams, timeToLive: NetworkConstants.TimeToLive.discover
@@ -96,6 +98,15 @@ public nonisolated final class TmdbClient: TmdbService {
         }
         var seen = Set<Int>()
         return shows.filter { seen.insert($0.id).inserted }
+    }
+
+    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        let page: ResultsPage<TmdbKeyword> = try await fetch(
+            TmdbAPI.Path.searchKeywords,
+            params: [TmdbAPI.Param.query: words, TmdbAPI.Param.page: TmdbAPI.firstPage],
+            timeToLive: NetworkConstants.TimeToLive.keywords
+        )
+        return page.results
     }
 
     public func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {

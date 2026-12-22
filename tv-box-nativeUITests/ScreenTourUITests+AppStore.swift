@@ -9,17 +9,19 @@ private enum AppStoreShot {
 }
 
 extension ScreenTourUITests {
-    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks, Ask and Smart Import.
+    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks and Smart Import.
     @MainActor
     func testAppStoreScreenshots() {
         let live = [UILaunch.liveCatalogArgument] + style
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument, UILaunch.intelligenceArgument])
+        let app = launch(UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument])
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureForStore(app, "1-home")
         app.openSearch()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).buttons["Tune"].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "Because you watched").appears(timeout: UITimeout.navigation))
         captureForStore(app, "2-search")
+        storeSearch(app)
         storeImport()
         storeShow()
 
@@ -30,6 +32,19 @@ extension ScreenTourUITests {
             captureForStore(recap, "7-recap-\(page)")
             turnPage(recap)
         }
+    }
+
+    /// The picks being tuned, then a search in plain words, both on real shows.
+    @MainActor
+    private func storeSearch(_ app: XCUIApplication) {
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        app.buttons["Horror"].firstMatch.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "You asked for more Horror").appears(timeout: UITimeout.navigation))
+        captureForStore(app, "2b-tune")
+        app.navigationBars["Tune Picks"].buttons["Done"].tap()
+        app.searchField().tapAndType("horror movies\n")
+        XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.navigation))
+        captureForStore(app, "2c-plain-words")
     }
 
     /// Smart Import's review of a note, its shows found on TMDB.

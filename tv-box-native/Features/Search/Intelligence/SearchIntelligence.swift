@@ -1,8 +1,5 @@
-import Foundation
-import TVBoxSearch
-
-/// What Apple Intelligence brings to Search; both stay nil where the device doesn't have it, and Search works without them.
-struct SearchIntelligence {
-    var interpreter: (any SearchInterpreter)?
-    var writer: (any PickReasonWriter)?
+/// Apple Intelligence's part in Search: working out a request in words the app doesn't know by itself.
+enum SearchIntelligence {
+    /// More themes than this and few shows would have them all.
+    nonisolated static let mostThemes = 2
 }

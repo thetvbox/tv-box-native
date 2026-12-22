@@ -1,21 +1,47 @@
 import XCTest
 
 extension ScreenTourUITests {
-    /// Picks for You with Apple Intelligence's reasons, then a plain-words search and what it understood.
+    /// Picks for You and its Tune sheet, then searches in plain words: one the app reads itself and one Apple Intelligence works out.
     @MainActor
-    func testPicksAndAsk() {
+    func testPicksAndPlainWords() {
         let app = launch(UILaunch.Scenario.watching, [UILaunch.intelligenceArgument])
         app.waitForHome()
         app.openSearch()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears())
         capture(app, "47a-search-picks")
-        app.searchFields.firstMatch.tapAndType("finished dramas to binge")
-        let ask = app.buttons[AccessibilityID.Search.ask]
-        XCTAssertTrue(ask.appears())
-        capture(app, "47b-search-ask")
-        ask.tap()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Search.askAnswer).appears())
-        capture(app, "47c-search-answer")
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        app.buttons["Horror"].firstMatch.tapWhenReady()
+        app.buttons["Comedy"].firstMatch.tapWhenReady()
+        app.buttons["Comedy"].firstMatch.tapWhenReady()
+        capture(app, "47b-search-tune")
+        app.navigationBars["Tune Picks"].swipeUp()
+        capture(app, "47c-search-tune-all")
+        app.navigationBars["Tune Picks"].buttons["Done"].tap()
+        let field = app.searchFields.firstMatch
+        field.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.example(0)].appears())
+        capture(app, "47d-search-suggestions")
+        field.tapAndType("horror")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.titles).appears())
+        capture(app, "47e-search-understood")
+        field.clearAndTypeText("something to cry over")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.thinking).appears())
+        capture(app, "47f-search-thinking")
+        XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
+        capture(app, "47g-search-intelligence")
+    }
+
+    /// Watch Time with several years: this year picked as it opens, then an earlier one from its bar.
+    @MainActor
+    func testWatchTimeYears() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"] + style)
+        let now = Calendar.current.component(.year, from: .now)
+        let bar = app.buttons[AccessibilityID.Profile.watchTimeBar(String(now))]
+        app.scroll(to: bar)
+        app.swipeUp(velocity: .slow)
+        capture(app, "48a-watch-time")
+        app.buttons[AccessibilityID.Profile.watchTimeBar(String(now - 1))].tapWhenReady()
+        capture(app, "48b-watch-time-earlier")
     }
 
     /// Reactions under friends' entries and the palette in a row's menu.

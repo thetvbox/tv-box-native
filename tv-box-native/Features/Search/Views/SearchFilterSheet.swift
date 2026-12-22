@@ -2,10 +2,13 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The filters on, as chips under the heading with Clear All first, then the Filter button that opens the rest.
+/// The Filter button, then what the search was understood to ask for and the filters on, each a chip that comes off with a tap.
 struct SearchFilterBar: View {
     let options: FacetOptions
     @Binding var filters: [SearchFacet]
+    /// What a search in plain words was understood to ask for.
+    var terms: [SearchTerm] = []
+    var onRemove: (SearchTerm) -> Void = { _ in }
     @State private var showing = false
 
     var body: some View {
@@ -23,6 +26,16 @@ struct SearchFilterBar: View {
             .accessibilityLabel("Filter")
             .accessibilityValue(filters.isEmpty ? Text("Off") : Text("^[\(filters.count) filter](inflect: true) on"))
             .accessibilityIdentifier(AccessibilityID.Search.filters)
+            ForEach(terms) { term in
+                Button {
+                    onRemove(term)
+                } label: {
+                    Label(term.title, systemImage: SearchViewConstants.Symbol.remove)
+                        .labelStyle(TrailingSymbolLabelStyle())
+                }
+                .buttonStyle(.chip)
+                .accessibilityLabel(Text("Remove \(term.title)"))
+            }
             if !filters.isEmpty {
                 Button("Clear All", systemImage: SearchViewConstants.Symbol.clear) {
                     filters = []
@@ -43,6 +56,7 @@ struct SearchFilterBar: View {
         }
         .padding(.horizontal, -Metrics.spacingMedium)
         .motionSensitiveAnimation(.snappy, value: filters)
+        .motionSensitiveAnimation(.snappy, value: terms)
         .sheet(isPresented: $showing) {
             SearchFilterSheet(options: options, filters: $filters)
         }

@@ -23,11 +23,9 @@ nonisolated enum OfflineConstants {
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
-    /// Turns on a stand-in for Apple Intelligence in Search: every plain-words search reads as dramas.
+    /// Turns on a stand-in for Apple Intelligence in Search: every search the app can't place reads as dramas.
     static let intelligenceArgument = "-uitest-intelligence"
     static let askedGenre = "Drama"
-    /// A search with this word asks only for shows that have ended.
-    static let finishedWord = "finished"
     /// A search with this word can't be understood.
     static let unclearWord = "zzz"
     /// A search with this word asks for every genre at once, which no show is.
@@ -76,6 +74,8 @@ nonisolated enum OfflineConstants {
         static let shogun = 126_308
         static let severance = 95_396
         static let slowHorses = 95_480
+        /// A new show nobody tracks yet, for Picks for You.
+        static let nightFerry = 990_301
         static let andor = 83_867
         static let bearEpisodesWatched = 3
         static let bearTotalEpisodes = 8

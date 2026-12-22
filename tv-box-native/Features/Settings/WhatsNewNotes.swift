@@ -20,7 +20,12 @@ enum WhatsNewNotes {
             detail: "Import from TV Time, Trakt, spreadsheets, PDFs, notes or screenshots.",
             symbol: "square.and.arrow.down.on.square.fill"
         ),
-        WhatsNewFeature(title: "Picks for You", detail: "Shows picked for you, and searches in plain words.", symbol: "sparkles"),
+        WhatsNewFeature(title: "Picks for You", detail: "What's popular now, picked for you and yours to tune.", symbol: "sparkles"),
+        WhatsNewFeature(
+            title: "Search in Plain Words",
+            detail: "Try “new horror shows” or “something like The Bear”.",
+            symbol: "sparkle.magnifyingglass"
+        ),
         WhatsNewFeature(title: "Hide Spoilers", detail: "Now hides episode names and friends' diaries too.", symbol: "eye.slash.fill"),
         WhatsNewFeature(
             title: "React to Friends",
