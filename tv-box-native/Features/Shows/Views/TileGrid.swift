@@ -5,13 +5,15 @@ import TVBoxDesignSystem
 struct TileGrid: Layout {
     let minimumWidth: CGFloat
     let spacing: CGFloat
+    /// The space between rows, where it differs from the space between columns.
+    var rowSpacing: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         // Asked with no limit, as a side-by-side layout first asks, it sizes for one column rather than an endless row.
         let proposed = proposal.width ?? minimumWidth
         let width = proposed.isFinite ? proposed : minimumWidth
         let heights = rowHeights(subviews, width: width)
-        let total = heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0))
+        let total = heights.reduce(0, +) + (rowSpacing ?? spacing) * CGFloat(max(heights.count - 1, 0))
         return CGSize(width: width, height: total)
     }
 
@@ -26,7 +28,7 @@ struct TileGrid: Layout {
                 let leading = bounds.minX + CGFloat(column) * (tileWidth + spacing)
                 subviews[index].place(at: CGPoint(x: leading, y: top), proposal: ProposedViewSize(width: tileWidth, height: height))
             }
-            top += height + spacing
+            top += height + (rowSpacing ?? spacing)
         }
     }
 

@@ -20,7 +20,8 @@ struct ServiceGrid: View {
     @ScaledMetric(relativeTo: .caption) private var width = ShowsViewConstants.serviceTileWidth
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: width), alignment: .top)], spacing: Metrics.spacingMedium) {
+        // Not a lazy grid: in a form's row on iPhone Duo, one scrolled into view stayed empty.
+        TileGrid(minimumWidth: width, spacing: Metrics.spacingXSmall, rowSpacing: Metrics.spacingMedium) {
             ForEach(services) { tile($0) }
         }
         .padding(.vertical, Metrics.spacingXSmall)

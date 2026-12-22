@@ -93,6 +93,15 @@ public extension View {
         }
     }
 
+    /// Keeps the bar and its buttons in place on scroll, where iOS 27 would tuck them away on iPhone Duo; earlier systems always do.
+    @ViewBuilder func keepsNavigationBarOnScroll() -> some View {
+        if #available(iOS 27, *) {
+            toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            self
+        }
+    }
+
     /// Shrinks the tab bar while scrolling down; iOS 18's tab bar stays full size.
     @ViewBuilder func minimizesTabBarOnScroll() -> some View {
         if #available(iOS 26, *) {

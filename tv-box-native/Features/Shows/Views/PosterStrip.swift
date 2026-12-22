@@ -67,6 +67,7 @@ struct PreviewedForm<Preview: View, Content: View>: View {
             content
         }
         .adaptiveTopBar { if keepsPreviewInView { preview } }
+        .keepsNavigationBarOnScroll()
     }
 
     /// Large text and a phone on its side leave too little room under a fixed row of posters.

@@ -82,7 +82,7 @@ private struct PeopleGrid: View {
     @ScaledMetric(relativeTo: .caption) private var width = ShowsViewConstants.serviceTileWidth
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: width), alignment: .top)], spacing: Metrics.spacingMedium) {
+        TileGrid(minimumWidth: width, spacing: Metrics.spacingXSmall, rowSpacing: Metrics.spacingMedium) {
             ForEach(model.people) { person in
                 face(person)
             }
