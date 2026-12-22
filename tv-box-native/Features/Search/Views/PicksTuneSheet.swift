@@ -8,22 +8,17 @@ struct PicksTuneSheet: View {
     let picks: PicksModel
     @State private var showsEveryGenre = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         NavigationStack {
-            Form {
-                if !keepsPreviewInView {
-                    PicksPreview(picks: picks)
-                        .listRowInsets(EdgeInsets())
-                }
+            PreviewedForm {
+                PicksPreview(picks: picks)
+            } content: {
                 genres
                 age
                 services
                 influences
             }
-            .adaptiveTopBar { if keepsPreviewInView { PicksPreview(picks: picks) } }
             .navigationTitle("Tune Picks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -39,13 +34,7 @@ struct PicksTuneSheet: View {
             }
             .sensoryFeedback(.selection, trigger: picks.tuning)
             .motionSensitiveAnimation(.snappy, value: picks.tuning)
-            .motionSensitiveAnimation(.snappy, value: showsEveryGenre)
         }
-    }
-
-    /// Large text and a phone on its side leave too little room under a fixed row of posters, so there it scrolls away.
-    private var keepsPreviewInView: Bool {
-        !typeSize.isAccessibilitySize && height != .compact
     }
 
     /// The genres the member watches most, then every other one on request.
@@ -55,19 +44,11 @@ struct PicksTuneSheet: View {
                 PickGenreRow(genre: genre, picks: picks)
             }
             if !showsEveryGenre {
-                Button { showsEveryGenre = true } label: {
-                    HStack {
-                        Text("All Genres")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: SearchViewConstants.Symbol.expand)
-                            .font(.footnote.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                }
-                .accessibilityIdentifier(AccessibilityID.Search.allGenres)
+                ShowAllButton("All Genres") { showsEveryGenre = true }
+                    .accessibilityIdentifier(AccessibilityID.Search.allGenres)
             }
         } header: {
-            Text("Genres")
+            SectionTitle("Genres")
         } footer: {
             Text("Each bar shows how much a genre counts toward your picks.")
         }
@@ -85,7 +66,7 @@ struct PicksTuneSheet: View {
             .listRowBackground(Color.clear)
             .accessibilityIdentifier(AccessibilityID.Search.picksAge)
         } header: {
-            Text("How New")
+            SectionTitle("How New")
         } footer: {
             switch picks.tuning.age {
             case .new: Text("Shows that began in the last year.")
@@ -98,9 +79,11 @@ struct PicksTuneSheet: View {
     @ViewBuilder private var services: some View {
         if !picks.streamingServices.isEmpty {
             Section {
-                PickServiceGrid(picks: picks)
+                ServiceGrid(services: offered, chosen: picks.tuning.services) { service in
+                    Task { await picks.toggle(service: service.id) }
+                }
             } header: {
-                Text("Your Services")
+                SectionTitle("Your Services")
             } footer: {
                 if chosenServices.isEmpty {
                     Text("Choose yours to see only what you can watch.")
@@ -111,8 +94,14 @@ struct PicksTuneSheet: View {
         }
     }
 
+    private var offered: [ServiceOption] {
+        picks.streamingServices.map {
+            ServiceOption(id: $0.providerName, name: ServiceName.short($0.providerName), logoPath: $0.logoPath)
+        }
+    }
+
     private var chosenServices: [String] {
-        picks.streamingServices.map(\.providerName).filter(picks.tuning.services.contains).map(ServiceName.short)
+        offered.filter { picks.tuning.services.contains($0.id) }.map(\.name)
     }
 
     private var influences: some View {
@@ -124,7 +113,7 @@ struct PicksTuneSheet: View {
                 AdaptiveStack {
                     Text("Based On")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    PosterFan(shows: Array(counted.prefix(SearchViewConstants.fannedPosters)))
+                    PosterFan(shows: counted)
                     Text("^[\(counted.count) Show](inflect: true)")
                         .foregroundStyle(Palette.secondaryText)
                 }
@@ -132,25 +121,6 @@ struct PicksTuneSheet: View {
             .accessibilityIdentifier(AccessibilityID.Search.picksBasedOn)
         } footer: {
             Text("In Search, touch and hold a pick to ask for more or less like it.")
-        }
-    }
-}
-
-/// A few posters overlapping, the strongest influence in front.
-private struct PosterFan: View {
-    let shows: [ShowRef]
-
-    var body: some View {
-        HStack(spacing: -SearchViewConstants.fannedOverlap) {
-            ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
-                PosterImage(path: show.posterPath, size: .w154, compact: true)
-                    .frame(width: SearchViewConstants.fannedPosterWidth)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: ShowsViewConstants.thumbnailCornerRadius, style: .continuous)
-                            .stroke(Palette.card, lineWidth: SearchViewConstants.fannedBorder)
-                    }
-                    .zIndex(-Double(index))
-            }
         }
     }
 }

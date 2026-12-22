@@ -26,6 +26,24 @@ enum ShowsViewConstants {
     static let badgeShadowRadius: CGFloat = 2
     static let badgeInset: CGFloat = 6
     static let rowBadgeInset: CGFloat = 3
+    /// Services to choose from, four across a phone, each the size of a small app icon.
+    static let serviceTileWidth: CGFloat = 68
+    static let serviceLogoSize: CGFloat = 52
+    static let serviceLogoCorner: CGFloat = 14
+    static let chosenRingWidth: CGFloat = 3
+    /// How far what isn't chosen steps back once something is.
+    static let unchosenOpacity = 0.45
+    /// How many services show before asking to see them all: two rows on a phone.
+    static let mainServices = 8
+    /// Small posters over a sheet of choices, five and a peek of the next on a phone.
+    static let stripPosterWidth: CGFloat = 62
+    static let stripPlaceholders = 8
+    static let stripPosterScale = 0.6
+    static let stripLimit = 20
+    static let fannedPosters = 4
+    static let fannedPosterWidth: CGFloat = 24
+    static let fannedOverlap: CGFloat = 0.4
+    static let fannedBorder: CGFloat = 1.5
     static let undoSymbol = "arrow.uturn.backward"
 
     enum Symbol {
@@ -33,5 +51,7 @@ enum ShowsViewConstants {
         static let calendar = "calendar"
         static let unknownDate = "questionmark.circle"
         static let star = "star.fill"
+        static let chosen = "checkmark.circle.fill"
+        static let expand = "chevron.down"
     }
 }

@@ -28,55 +28,19 @@ struct PicksSummary: View {
 /// The picks as a row of small posters at the top of Tune Picks, moving into their new order as each change lands.
 struct PicksPreview: View {
     let picks: PicksModel
-    @State private var position = ScrollPosition(edge: .leading)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            posters
-            Group {
-                if isEmpty {
-                    Text("Nothing fits that right now. Let more in below.")
-                        .textRole(.meta)
-                } else {
-                    PicksSummary(picks: picks)
-                }
-            }
-            .padding(.horizontal, Metrics.spacingMedium)
-        }
-        .padding(.vertical, Metrics.spacingXSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .motionSensitiveAnimation(.bouncy, value: picks.picks.map(\.id))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Search.picksPreview)
-    }
-
-    private var isEmpty: Bool { picks.phase == .loaded && picks.picks.isEmpty }
-
-    private var posters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Metrics.spacingXSmall) {
-                if picks.phase == .loaded, !isEmpty {
-                    ForEach(picks.picks) { pick in
-                        PosterImage(path: pick.show.posterPath, size: .w154, compact: true)
-                            .frame(width: SearchViewConstants.previewPosterWidth)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(pick.show.name))
-                            .transition(.scale(scale: SearchViewConstants.previewPosterScale).combined(with: .opacity))
-                    }
-                } else {
-                    ForEach(0..<SearchViewConstants.previewPlaceholders, id: \.self) { _ in
-                        PosterImage(path: nil, compact: true)
-                            .frame(width: SearchViewConstants.previewPosterWidth)
-                    }
-                }
+        PosterStrip(shows: shows, isLoading: picks.phase != .loaded) {
+            if picks.phase == .loaded, shows.isEmpty {
+                Text("Nothing fits that right now. Let more in below.")
+                    .textRole(.meta)
+            } else {
+                PicksSummary(picks: picks)
             }
         }
-        .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
-        .scrollPosition($position)
-        // A change starts again from its best pick.
-        .onChange(of: picks.tuning) { position.scrollTo(edge: .leading) }
     }
+
+    private var shows: [ShowRef] { picks.picks.map(\.show.ref) }
 }
 
 #Preview {

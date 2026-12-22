@@ -20,7 +20,6 @@ extension AccessibilityID {
         static let resetPicks = "search.reset-picks"
         static let picksAge = "search.picks-age"
         static let picksBasedOn = "search.picks-based-on"
-        static let picksPreview = "search.picks-preview"
         static let allGenres = "search.all-genres"
         static let titles = "search.titles"
         static let thinking = "search.thinking"
@@ -34,13 +33,21 @@ extension AccessibilityID {
         static func moreOf(_ genre: Int) -> String { "search.more.\(genre)" }
         static func lessOf(_ genre: Int) -> String { "search.less.\(genre)" }
 
-        /// One streaming service in Tune Picks, by TMDB's id for it.
-        static func tuneService(_ id: Int) -> String { "search.tune-service.\(id)" }
-
         /// One streaming service's chip over the Top 10, by the service's id, such as `search.service.netflix`.
         static func serviceChip(_ service: String) -> String {
             "search.service.\(service)"
         }
+    }
+
+    /// Choosing by sight, the same in every filter and picker.
+    enum Choice {
+        /// The posters over the choices, showing what they leave.
+        static let preview = "choice.preview"
+        /// Shows every service, past the ones most people have.
+        static let allServices = "choice.all-services"
+        static func service(_ name: String) -> String { "choice.service.\(name)" }
+        static func chip(_ title: String) -> String { "choice.chip.\(title)" }
+        static func person(_ name: String) -> String { "choice.person.\(name)" }
     }
 
     enum ListDetail {

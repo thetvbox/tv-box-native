@@ -18,7 +18,7 @@ struct PickInfluences: View {
                     }
                 }
             } header: {
-                Text("Watched and Rated")
+                SectionTitle("Watched and Rated")
             } footer: {
                 Text("Turn off a show that shouldn't shape your picks, like one someone else watched.")
             }
@@ -29,7 +29,7 @@ struct PickInfluences: View {
 
     @ViewBuilder private func asked(_ title: LocalizedStringKey, _ shows: [ShowRef]) -> some View {
         if !shows.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(shows, id: \.id) { show in
                     HStack {
                         row(show)
@@ -41,6 +41,8 @@ struct PickInfluences: View {
                         .buttonStyle(.borderless)
                     }
                 }
+            } header: {
+                SectionTitle(title)
             }
         }
     }
