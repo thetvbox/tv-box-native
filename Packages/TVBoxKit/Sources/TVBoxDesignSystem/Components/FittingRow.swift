@@ -4,7 +4,7 @@ import SwiftUI
 public struct FittingRow: Layout {
     private let spacing: CGFloat
 
-    public init(spacing: CGFloat = Metrics.spacingSmall) {
+    @MainActor public init(spacing: CGFloat = Metrics.spacingSmall) {
         self.spacing = spacing
     }
 
