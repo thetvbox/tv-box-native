@@ -30,4 +30,7 @@ public nonisolated enum DataLimits {
     public static let ratingStep = 0.5
     public static let maximumRating = 5.0
     public static let minutesPerHour = 60
+    public static let secondsPerMinute = 60
+    /// How many digits of a date like "2026-12-05" are its year.
+    public static let yearDigits = 4
 }

@@ -149,7 +149,7 @@ struct RatingChart: View {
         } label: {
             Color.clear
         }
-        .buttonStyle(BarPressStyle(isSelected: isSelected))
+        .buttonStyle(BarPressStyle())
         .frame(width: max(end - start, 0), height: plot.height)
         .position(x: plot.minX + center, y: plot.midY)
         .accessibilityLabel(Text("\(bucket.rating, format: .number) stars"))

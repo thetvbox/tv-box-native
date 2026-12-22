@@ -1,14 +1,16 @@
 import Charts
 import SwiftUI
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// How long the member has watched, all time by default or one year, picked from the menu or by tapping that year's bar.
+/// How long the member has watched: this year to start with, or another year or all time from the menu or the bars.
 struct WatchTimeCard: View {
     let breakdown: WatchTimeBreakdown
     /// Opens Year in Review on a year; nil on someone else's profile.
     var openYearInReview: ((Int) -> Void)?
-    @State private var scope: WatchTimeScope = .allTime
+    /// The period picked, or nil until one is, which reads as this year.
+    @State private var picked: WatchTimeScope?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -27,6 +29,14 @@ struct WatchTimeCard: View {
         .motionSensitiveAnimation(.snappy, value: scope)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTime)
+    }
+
+    private var scope: WatchTimeScope {
+        picked ?? .year(breakdown.currentYear)
+    }
+
+    private var selection: Binding<WatchTimeScope> {
+        Binding { scope } set: { picked = $0 }
     }
 
     private var total: WatchTimeTotal {
@@ -56,7 +66,7 @@ struct WatchTimeCard: View {
 
     /// All Time first, then each year newest first, then Date Unknown, as the system's own menu.
     private var periodMenu: some View {
-        Picker("Period", selection: $scope) {
+        Picker("Period", selection: selection) {
             Text("All Time").tag(WatchTimeScope.allTime)
             Section {
                 ForEach(breakdown.years, id: \.scope) { year in
@@ -101,13 +111,29 @@ struct WatchTimeCard: View {
         }
     }
 
-    /// Says what Date Unknown counts, since the name alone doesn't.
-    @ViewBuilder private var footnote: some View {
-        if scope == .dateUnknown {
-            Text("Episodes marked watched without a date.")
-                .textRole(.meta)
+    /// One line on the period: a year's average day, when all time began, or what Date Unknown counts.
+    private var footnote: some View {
+        Group {
+            switch scope {
+            case let .year(year):
+                if let minutes = breakdown.minutesADay(in: scope) {
+                    Text("About \(Duration.seconds(minutes * DataLimits.secondsPerMinute), format: Self.averageDay) a day")
+                } else if total.episodes == 0 {
+                    Text("Nothing logged in \(String(year)) yet")
+                } else {
+                    Text("Less than a minute a day")
+                }
+            case .allTime:
+                if let year = breakdown.firstYear { Text("Since \(String(year))") }
+            case .dateUnknown:
+                Text("Episodes marked watched without a date.")
+            }
         }
+        .textRole(.meta)
+        .contentTransition(.numericText())
     }
+
+    private static let averageDay = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .wide)
 
     private var spoken: Text {
         let episodes = Text("^[\(total.episodes) episode](inflect: true)")
@@ -116,18 +142,38 @@ struct WatchTimeCard: View {
         return Text("\(Text(name(of: scope))): \(episodes), \(hours), \(days) days")
     }
 
-    /// One bar per year, oldest first, and a grey one for Date Unknown; tapping a bar picks it, tapping it again goes back to All Time.
+    /// One slim bar per year with its hours on top, and a grey one for Date Unknown; the picked one stays bright while the rest fade.
     private var chart: some View {
         Chart(breakdown.bars, id: \.scope) { bar in
-            BarMark(x: .value("Period", axisName(of: bar.scope)), y: .value("Minutes", bar.minutes))
-                .cornerRadius(ProfileViewConstants.chartCornerRadius)
-                .foregroundStyle(bar.scope == .dateUnknown ? AnyShapeStyle(Palette.secondaryText) : AnyShapeStyle(Palette.accent.gradient))
-                .opacity(scope == .allTime || scope == bar.scope ? 1 : ProfileViewConstants.unselectedBarOpacity)
-                .accessibilityHidden(true)
+            BarMark(
+                x: .value("Period", axisName(of: bar.scope)),
+                y: .value("Minutes", max(bar.minutes, shortestBar)),
+                width: labelsEveryBar ? .fixed(ProfileViewConstants.watchTimeBarWidth) : .automatic
+            )
+            .cornerRadius(ProfileViewConstants.watchTimeBarCorner)
+            .foregroundStyle(bar.scope == .dateUnknown ? AnyShapeStyle(Palette.secondaryText) : AnyShapeStyle(Palette.accent.gradient))
+            .opacity(isLit(bar) ? 1 : ProfileViewConstants.unselectedBarOpacity)
+            .annotation(position: .top, spacing: Metrics.spacingTiny) {
+                if labelsEveryBar || scope == bar.scope {
+                    Text("\(bar.hours)h")
+                        .font(.caption.weight(scope == bar.scope ? .bold : .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(scope == bar.scope ? Color.primary : Palette.secondaryText)
+                        .fixedSize()
+                }
+            }
+            .accessibilityHidden(true)
         }
         .chartXAxis {
-            AxisMarks { _ in
-                AxisValueLabel(collisionResolution: .greedy)
+            AxisMarks { value in
+                AxisValueLabel(collisionResolution: .greedy) {
+                    if let name = value.as(String.self) {
+                        let isPicked = name == axisName(of: scope)
+                        Text(verbatim: name)
+                            .fontWeight(isPicked ? .bold : .regular)
+                            .foregroundStyle(isPicked ? Color.primary : Palette.secondaryText)
+                    }
+                }
             }
         }
         .chartYAxis(.hidden)
@@ -146,17 +192,33 @@ struct WatchTimeCard: View {
         .accessibilityLabel(Text("Watch Time by Year"))
     }
 
+    /// All Time lights every bar; a year or Date Unknown lights only its own.
+    private func isLit(_ bar: WatchTimeTotal) -> Bool {
+        scope == .allTime || scope == bar.scope
+    }
+
+    /// With few enough bars each one is slim and carries its hours; with more, only the picked one does.
+    private var labelsEveryBar: Bool {
+        breakdown.bars.count <= ProfileViewConstants.mostLabeledBars
+    }
+
+    /// The least a bar rises, so a year with an hour or two still shows beside one with hundreds.
+    private var shortestBar: Int {
+        let tallest = breakdown.bars.map(\.minutes).max() ?? 0
+        return Int(Double(tallest) * ProfileViewConstants.shortestBarShare)
+    }
+
     /// A tappable column the full height of a bar's slot, so short bars are as easy to pick as tall ones.
     private func column(_ bar: WatchTimeTotal, proxy: ChartProxy, plot: CGRect) -> some View {
         let center = proxy.position(forX: axisName(of: bar.scope)) ?? 0
         let width = plot.width / CGFloat(max(breakdown.bars.count, 1))
         let isSelected = scope == bar.scope
         return Button {
-            scope = isSelected ? .allTime : bar.scope
+            picked = isSelected ? .allTime : bar.scope
         } label: {
             Color.clear
         }
-        .buttonStyle(BarPressStyle(isSelected: isSelected))
+        .buttonStyle(BarPressStyle())
         .frame(width: width, height: plot.height)
         .position(x: plot.minX + center, y: plot.midY)
         .accessibilityLabel(Text(name(of: bar.scope)))
@@ -166,9 +228,9 @@ struct WatchTimeCard: View {
         .accessibilityIdentifier(AccessibilityID.Profile.watchTimeBar(identifier(of: bar.scope)))
     }
 
-    /// Offers the picked year's Year in Review on your own profile, once that year has something in it.
+    /// Offers an earlier year's Year in Review on your own profile; this year's already has its own card above.
     @ViewBuilder private var reviewLink: some View {
-        if case let .year(year) = scope, total.episodes > 0, let openYearInReview {
+        if case let .year(year) = scope, year != breakdown.currentYear, total.episodes > 0, let openYearInReview {
             Button {
                 openYearInReview(year)
             } label: {
@@ -197,7 +259,8 @@ struct WatchTimeCard: View {
     private func axisName(of scope: WatchTimeScope) -> String {
         switch scope {
         case let .year(year): String(year)
-        default: String(localized: "Unknown")
+        case .dateUnknown: String(localized: "Unknown")
+        case .allTime: ""
         }
     }
 }

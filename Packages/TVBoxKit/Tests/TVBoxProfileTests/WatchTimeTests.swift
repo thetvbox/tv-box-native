@@ -49,6 +49,20 @@ struct WatchTimeTests {
         #expect(watch.years.last?.scope == .year(2025))
     }
 
+    @Test func aYearsMinutesSpreadOverItsDaysOrTheDaysSoFar() {
+        let watch = breakdown()
+        let secondOfJanuary = DataFixtures.date("2026-01-02T12:00:00Z")
+
+        #expect(watch.currentYear == 2026)
+        #expect(watch.firstYear == 2025)
+        #expect(watch.minutesADay(in: .year(2026), now: secondOfJanuary, calendar: .utc) == 15)
+        #expect(watch.minutesADay(in: .year(2025), now: secondOfJanuary, calendar: .utc) == nil, "under a minute a day")
+        #expect(watch.minutesADay(in: .allTime, now: secondOfJanuary, calendar: .utc) == nil)
+        let undatedOnly = WatchTimeBreakdown(summaries: summaries, dated: [], undated: undated, currentYear: 2026, calendar: .utc)
+        #expect(undatedOnly.firstYear == nil)
+        #expect(undatedOnly.minutesADay(in: .year(2026)) == nil)
+    }
+
     @Test func daysAppearOnlyFromTwoWholeDays() {
         let oneDay = 24 * 60
         #expect(WatchTimeTotal(scope: .allTime, episodes: 1, minutes: oneDay * 2 - 1).days == nil)

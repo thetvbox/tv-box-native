@@ -26,10 +26,14 @@ enum ProfileViewConstants {
     static let diaryPreviewLines = 6
     /// How many saved shows the profile's watchlist shelf holds before See All.
     static let watchlistPreviewCount = 12
-    static let barPressOpacity = 0.15
     /// How faint the other bars go while one is picked.
     static let unselectedBarOpacity = 0.35
-    static let selectedBarStroke: CGFloat = 2
+    /// Watch Time's bars: slim and rounded, with the hours over each while there are few enough to fit.
+    static let watchTimeBarWidth: CGFloat = 30
+    static let watchTimeBarCorner: CGFloat = 8
+    static let mostLabeledBars = 6
+    /// The share of the tallest bar the shortest one still rises.
+    static let shortestBarShare = 0.03
     static let newListStroke: CGFloat = 1.5
     static let newListDashLength: CGFloat = 6
     static let newListDashGap: CGFloat = 4
