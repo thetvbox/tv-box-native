@@ -25,6 +25,8 @@ extension ScreenTourUITests {
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
         XCTAssertTrue(details.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
         capture(app, "63-long-show-episodes")
+        // The capture's audit tries larger text, which can leave the list scrolled elsewhere.
+        app.scroll(to: details, limit: UITimeout.longPageSwipes)
         details.tap()
         XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
         capture(app, "64-long-episode-sheet")
