@@ -144,7 +144,7 @@ final class ShowDetailUITests: XCTestCase {
         // Searching dismisses the keyboard, whose suggestions can also offer "Netflix".
         services.clearAndTypeText("Net\n")
         app.collectionViews.buttons["Netflix"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Streaming on Netflix").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Watch on Netflix").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Set by your group").exists)
         change.tap()
         app.buttons["Use TMDB's Answer"].tapWhenReady()

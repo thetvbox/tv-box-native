@@ -14,6 +14,7 @@ extension ShowDetailModel {
             notePartFailure(DataError.message(for: error))
         }
         provider = await resolved[showID]
+        providerRead = true
     }
 
     /// The links that open the show in a streaming app; when they can't be read the page simply offers none.
@@ -23,6 +24,18 @@ extension ShowDetailModel {
         } catch {
             logger.error("Watch links failed to load: \(error.localizedDescription, privacy: .public)")
         }
+        if !Task.isCancelled { linksRead = true }
+    }
+
+    /// Where to Watch in one answer that is only ever given once, so the card never says one thing and then another.
+    public var watchOffer: WatchOffer {
+        guard providerRead else { return .loading }
+        if let provider {
+            let link = watchLink.map(WatchOffer.Link.ready) ?? (linksRead ? .missing : .loading)
+            return .service(name: ServiceName.display(provider.name), logoPath: provider.logoPath, link: link)
+        }
+        guard linksRead else { return .loading }
+        return watchLink.map { .service(name: $0.name, logoPath: nil, link: .ready($0)) } ?? .nowhere
     }
 
     /// The link that opens the show in the app of the service it streams on; none when that service has no link.

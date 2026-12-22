@@ -30,6 +30,62 @@ struct ShowDetailStreamingTests {
         #expect(model.errorMessage == nil)
     }
 
+    @Test func whereToWatchWaitsForTheServiceThenKeepsTheSameNameAsItsLinkArrives() async throws {
+        let harness = ShowDetailHarness()
+        #expect(harness.model().watchOffer == .loading)
+
+        let model = await harness.loadedModel()
+        #expect(model.watchOffer.isFindingLink)
+        #expect(model.watchOffer.link == nil)
+        guard case let .service(name, _, _) = model.watchOffer else {
+            Issue.record("Expected the service")
+            return
+        }
+        #expect(name == "Apple TV")
+
+        await model.loadWatchLinks()
+        guard case let .service(sameName, _, .ready(link)) = model.watchOffer else {
+            Issue.record("Expected the link")
+            return
+        }
+        #expect(sameName == name)
+        #expect(model.watchOffer.link == link)
+        #expect(!model.watchOffer.isFindingLink)
+    }
+
+    @Test func aServiceWithoutALinkSaysSoOnlyOnceTheLinksAreIn() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        harness.guide.fail(with: .unreadableResponse)
+
+        await model.loadWatchLinks()
+
+        guard case .service(_, _, .missing) = model.watchOffer else {
+            Issue.record("Expected no link")
+            return
+        }
+        #expect(!model.watchOffer.isFindingLink)
+    }
+
+    @Test func aShowWithNoServiceIsNowhereUnlessALinkSaysOtherwise() async {
+        let harness = ShowDetailHarness()
+        harness.tmdb.configure { $0.providers = [:] }
+        let model = await harness.loadedModel()
+        #expect(model.watchOffer == .loading)
+
+        await model.loadWatchLinks()
+        #expect(model.watchOffer.link?.service == "prime")
+
+        let lost = ShowDetailHarness()
+        lost.tmdb.configure { $0.providers = [:] }
+        lost.guide.fail(with: .unreadableResponse)
+        let alone = await lost.loadedModel()
+        await alone.loadWatchLinks()
+        #expect(alone.watchOffer == .nowhere)
+        #expect(alone.watchOffer.link == nil)
+        #expect(!alone.watchOffer.isFindingLink)
+    }
+
     @Test func providerChoicesComeMostPopularFirstAndLoadOnce() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()

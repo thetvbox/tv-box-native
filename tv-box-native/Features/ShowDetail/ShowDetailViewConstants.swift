@@ -36,6 +36,8 @@ enum ShowDetailViewConstants {
     static let actionLines = 2
     static let nextStillWidth: CGFloat = 112
     static let nextMarkSize: CGFloat = 44
+    /// The words blurred out while where the show streams is on its way.
+    static let placeholderService = "Watch on Service"
     static let nextCardCornerRadius: CGFloat = 22
     /// Lets the zoom into the page finish before it scrolls to the next episode.
     static let focusDelayMilliseconds = 450

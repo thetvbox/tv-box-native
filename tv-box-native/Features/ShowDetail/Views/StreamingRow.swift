@@ -8,62 +8,95 @@ struct StreamingRow: View {
     let model: ShowDetailModel
     let onChange: () -> Void
     @Environment(\.openURL) private var openURL
+    /// Tapped before the link arrived, so the app opens as soon as it does.
+    @State private var opensWhenReady = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            if let link = model.watchLink {
-                Button { openURL(link.playURL) } label: { card(link: link) }
-                    .buttonStyle(.pressable)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Watch on \(link.name)"))
-                    .accessibilityHint(Text("Opens the \(link.name) app."))
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
-            } else {
-                card(link: nil)
-                    .accessibilityElement(children: .combine)
-            }
+            offer
+                .transition(.opacity)
             footer
+        }
+        .motionSensitiveAnimation(.smooth, value: model.watchOffer)
+        .onChange(of: model.watchOffer) { _, offer in
+            guard opensWhenReady, !offer.isFindingLink else { return }
+            opensWhenReady = false
+            if let link = offer.link { openURL(link.playURL) }
         }
     }
 
-    private func card(link: WatchLink?) -> some View {
+    @ViewBuilder private var offer: some View {
+        switch model.watchOffer {
+        case .loading:
+            card(logoPath: nil, title: Text(ShowDetailViewConstants.placeholderService), detail: Text("Opens the app"), mark: .play)
+                .redacted(reason: .placeholder)
+                .placeholderBreathing()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Loading"))
+        case let .service(name, logoPath, .missing):
+            card(
+                logoPath: logoPath, title: Text("Watch on \(name)"), detail: Text("Search for it in the \(name) app"), mark: .none
+            )
+            .accessibilityElement(children: .combine)
+        case let .service(name, logoPath, link):
+            Button {
+                if case let .ready(link) = link { openURL(link.playURL) } else { opensWhenReady = true }
+            } label: {
+                card(
+                    logoPath: logoPath, title: Text("Watch on \(name)"), detail: Text("Opens the \(name) app"),
+                    mark: opensWhenReady ? .opening : .play
+                )
+            }
+            .buttonStyle(.pressable)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Watch on \(name)"))
+            .accessibilityHint(Text("Opens the \(name) app."))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(AccessibilityID.ShowDetail.watchOn)
+        case .nowhere:
+            card(
+                logoPath: nil, title: Text("Not streaming where you are"), detail: Text("Set a service if you watch it somewhere"),
+                mark: .none
+            )
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func card(logoPath: String?, title: Text, detail: Text, mark: Mark) -> some View {
         AdaptiveStack {
             ProviderLogo(
-                path: model.provider?.logoPath,
+                path: logoPath,
                 size: ShowDetailViewConstants.watchLogoSize,
                 cornerRadius: ShowDetailViewConstants.watchLogoCornerRadius
             )
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                title(link: link)
+                title
                     .textRole(.rowTitle)
-                subtitle(link: link)
+                detail
                     .textRole(.rowDetail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if link != nil {
-                Image(systemName: ShowDetailViewConstants.Symbol.play)
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(Palette.prominentFillLabel)
-                    .frame(width: ShowDetailViewConstants.nextMarkSize, height: ShowDetailViewConstants.nextMarkSize)
-                    .background(Palette.prominentFill, in: .circle)
-            }
+            if mark != .none { play(mark) }
         }
         .padding(Metrics.spacingSmall)
         .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
         .contentShape(.rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
     }
 
-    private func title(link: WatchLink?) -> Text {
-        if let link { return Text("Watch on \(link.name)") }
-        if let provider = model.provider { return Text("Streaming on \(ServiceName.display(provider.name))") }
-        return Text("Not streaming where you are")
-    }
-
-    private func subtitle(link: WatchLink?) -> Text {
-        if let link { return Text("Opens the \(link.name) app") }
-        if model.provider != nil { return Text("No link to the app yet") }
-        return Text("Set a service if you watch it somewhere")
+    /// The round play mark, turning into a spinner while a tap waits for the link.
+    private func play(_ mark: Mark) -> some View {
+        Group {
+            if mark == .opening {
+                ProgressView()
+                    .tint(Palette.prominentFillLabel)
+            } else {
+                Image(systemName: ShowDetailViewConstants.Symbol.play)
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Palette.prominentFillLabel)
+            }
+        }
+        .frame(width: ShowDetailViewConstants.nextMarkSize, height: ShowDetailViewConstants.nextMarkSize)
+        .background(Palette.prominentFill, in: .circle)
     }
 
     /// Whether the group chose the service, and the way to correct it, kept small under the card; sources live in Credits.
@@ -73,7 +106,7 @@ struct StreamingRow: View {
                 Label("Set by your group", systemImage: ShowDetailViewConstants.Symbol.group)
             }
             Spacer(minLength: Metrics.spacingXSmall)
-            Button(model.provider == nil ? "Set Service" : "Change Service", action: onChange)
+            Button(model.watchOffer == .nowhere ? "Set Service" : "Change Service", action: onChange)
                 .font(.footnote.weight(.semibold))
                 .buttonStyle(.borderless)
                 .frame(minHeight: Metrics.minimumTapTarget)
@@ -83,6 +116,11 @@ struct StreamingRow: View {
         .textRole(.meta)
         .padding(.horizontal, Metrics.spacingXSmall)
     }
+}
+
+/// What the card's trailing edge shows.
+private enum Mark {
+    case play, opening, none
 }
 
 /// A streaming service's square logo, or a TV glyph when there is none.

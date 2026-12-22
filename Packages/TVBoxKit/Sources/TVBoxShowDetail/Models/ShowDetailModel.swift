@@ -21,6 +21,9 @@ public final class ShowDetailModel {
     public internal(set) var streamingOverride: StreamingOverride?
     /// The ways to open the show in a streaming app that comes with a subscription or is free, empty until they load.
     public internal(set) var watchLinks: [WatchLink] = []
+    /// Whether the service, and the links that open it, have come back once, so the page can hold their place until then.
+    var providerRead = false
+    var linksRead = false
     /// Every service in the region, by name, or nil until they load.
     public internal(set) var providerChoices: [ProviderChoice]?
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
