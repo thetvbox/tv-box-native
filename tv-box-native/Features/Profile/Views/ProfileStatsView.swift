@@ -3,55 +3,76 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The two counts that open pages, as cards with a chevron: every rating, and the shows finished, which counts what its page lists.
+/// The two counts that open pages, as cards with a few of the shows behind them: every rating, and the shows finished.
 struct ProfileStatsView: View {
     let model: ProfileModel
     let owner: ProfileOwner
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Only the layout changes with the text size, never the views, so each card keeps its identity as text grows.
     var body: some View {
         AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-            tile(
-                model.stats.showsRated, "Shows Rated", symbol: ProfileViewConstants.Symbol.shows,
-                opens: .ratings(owner.member, nil), id: AccessibilityID.Profile.library("ratings")
-            )
-            tile(
-                model.history.count, "Finished", symbol: ProfileViewConstants.Symbol.finished,
-                opens: .library(owner.member, .history, .finished), id: AccessibilityID.Profile.library(ProfileSection.history.name)
-            )
+            NavigationLink(value: PeopleRoute.ratings(owner.member, nil)) {
+                StatCard(title: "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, value: model.stats.showsRated, shows: rated)
+            }
+            .accessibilityIdentifier(AccessibilityID.Profile.library("ratings"))
+            NavigationLink(value: PeopleRoute.library(owner.member, .history, .finished)) {
+                StatCard(title: "Finished", symbol: ProfileViewConstants.Symbol.finished, value: model.history.count, shows: finished)
+            }
+            .accessibilityIdentifier(AccessibilityID.Profile.library(ProfileSection.history.name))
         }
+        .buttonStyle(.pressable)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.stats)
     }
 
-    private func tile(_ value: Int, _ title: LocalizedStringKey, symbol: String, opens route: PeopleRoute, id: String) -> some View {
-        NavigationLink(value: route) {
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                HStack(alignment: .firstTextBaseline) {
-                    Label(title, systemImage: symbol)
-                        .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
-                        .textRole(.statLabel)
-                    Spacer(minLength: 0)
-                    Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Palette.secondaryText)
-                }
+    /// The best-rated shows, first in front.
+    private var rated: [ShowRef] {
+        model.ratings.buckets.reversed().flatMap(\.shows).prefix(ProfileViewConstants.statPosters)
+            .map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
+    }
+
+    /// The latest finished shows, newest in front.
+    private var finished: [ShowRef] {
+        model.history.prefix(ProfileViewConstants.statPosters)
+            .map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
+    }
+}
+
+/// A count under its name, with a few of its shows fanned out beside it.
+private struct StatCard: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let value: Int
+    let shows: [ShowRef]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(title, systemImage: symbol)
+                    .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
+                    .textRole(.statLabel)
+                Spacer(minLength: 0)
+                Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            HStack(alignment: .center) {
                 Text(value, format: .number)
                     .textRole(.statValue)
                     .contentTransition(.numericText(value: Double(value)))
+                Spacer(minLength: 0)
+                PosterFan(shows: shows)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(Metrics.spacingSmall)
-            .profileCard()
-            .contentShape(.rect)
         }
-        .buttonStyle(.pressable)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(Metrics.spacingSmall)
+        .profileCard()
+        .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(Text(title)), \(value)"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(id)
     }
 }
 

@@ -14,5 +14,5 @@ struct BarPressStyle: ButtonStyle {
         Palette.quietFill
     }
     .buttonStyle(BarPressStyle())
-    .frame(width: ProfileViewConstants.librarySymbolSize, height: ProfileViewConstants.chartHeight)
+    .frame(width: ProfileViewConstants.watchTimeBarWidth, height: ProfileViewConstants.chartHeight)
 }
