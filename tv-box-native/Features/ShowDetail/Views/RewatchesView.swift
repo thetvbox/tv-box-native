@@ -9,23 +9,37 @@ struct RewatchesHeader: View {
     let onChooseDate: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            SectionTitle("Rewatches")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Menu {
-                WatchDateMenuItems(
-                    allowsUnknown: false,
-                    onPick: { _ in Task { await model.logRewatch(on: .now) } },
-                    onChooseDate: onChooseDate
-                )
-            } label: {
-                Label("Log Rewatch", systemImage: ShowDetailViewConstants.Symbol.rewatch)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                title
+                Spacer()
+                logButton
             }
-            .secondaryActionStyle()
-            .accessibilityIdentifier(AccessibilityID.ShowDetail.logRewatch)
+            VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+                title
+                logButton
+            }
         }
+    }
+
+    private var title: some View {
+        SectionTitle("Rewatches")
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var logButton: some View {
+        Menu {
+            WatchDateMenuItems(
+                allowsUnknown: false,
+                onPick: { _ in Task { await model.logRewatch(on: .now) } },
+                onChooseDate: onChooseDate
+            )
+        } label: {
+            Label("Log Rewatch", systemImage: ShowDetailViewConstants.Symbol.rewatch)
+        }
+        .secondaryActionStyle()
+        .accessibilityIdentifier(AccessibilityID.ShowDetail.logRewatch)
     }
 }
 

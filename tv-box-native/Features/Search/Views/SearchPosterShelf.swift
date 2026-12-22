@@ -71,7 +71,7 @@ struct SearchPosterShelf: View {
             HStack(alignment: .posterBottom, spacing: 0) {
                 if ranked { rank(place) }
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                    ShowPosterCard(show: show, provider: model.badges[show.id], titleLines: ShowsViewConstants.shelfTitleLines)
+                    ShowPosterCard(show: show, provider: model.badges[show.id], onShelf: captions[show.id] == nil)
                         .matchedTransitionSource(id: source, in: zoom)
                     if let caption = captions[show.id] {
                         caption

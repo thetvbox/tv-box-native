@@ -12,7 +12,8 @@ struct ListCoverTile: View {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary.list.name)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("^[\(summary.itemCount) show](inflect: true)")
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)

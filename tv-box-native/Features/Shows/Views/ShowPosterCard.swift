@@ -7,8 +7,8 @@ import TVBoxSearch
 struct ShowPosterCard: View {
     let show: TmdbShowSummary
     var provider: ResolvedProvider?
-    /// Lines the title always takes, on a shelf; nil lets it wrap freely in a grid.
-    var titleLines: Int?
+    /// On a shelf every card keeps room for the same lines, so shows landing never move it; in a grid a name wraps freely.
+    var onShelf = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -22,17 +22,29 @@ struct ShowPosterCard: View {
                 }
                 .motionSensitiveAnimation(.snappy, value: provider?.name)
                 .posterBottomGuide()
+            ZStack(alignment: .topLeading) {
+                if onShelf { PosterCardWords().hidden() }
+                words
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .showEntity(show.id)
+    }
+
+    /// The name whole, then the year right under it however short the name is.
+    private var words: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             Text(show.name)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(titleLines ?? .max, reservesSpace: titleLines != nil)
+                .lineLimit(onShelf ? ShowsViewConstants.shelfTitleLines : nil)
+                .minimumScaleFactor(onShelf ? ShowsViewConstants.shelfTitleMinimumScale : 1)
+                .multilineTextAlignment(.leading)
             if let year {
                 Text(verbatim: year)
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
             }
         }
-        .accessibilityElement(children: .combine)
-        .showEntity(show.id)
     }
 
     private var year: String? {

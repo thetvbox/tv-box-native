@@ -17,13 +17,12 @@ extension ScreenTourUITests {
         capture(app, "62-long-notifications")
         app.buttons["Close"].tap()
 
-        app.openShow()
+        app.openShow("The Bear")
         capture(app, "63-long-show")
-        let next = app.buttons[AccessibilityID.ShowDetail.nextUp]
-        app.scroll(to: next, limit: UITimeout.longPageSwipes)
+        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], limit: UITimeout.longPageSwipes)
         capture(app, "64-long-show-progress")
-        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
-        app.scroll(to: details, limit: UITimeout.longPageSwipes)
+        let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
+        app.scroll(clearOfTabBar: details)
         app.waitForStillness()
         capture(app, "65-long-show-episodes")
         details.tap()

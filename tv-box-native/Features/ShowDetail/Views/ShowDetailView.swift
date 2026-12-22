@@ -45,8 +45,7 @@ struct ShowDetailView: View {
         }
         .fitsTwoColumns($isWide)
         .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
-        .navigationTitle(titleShown ? model.show?.name ?? route.name : "")
-        .navigationBarTitleDisplayMode(.inline)
+        .fittingNavigationTitle(Text(verbatim: titleShown ? model.show?.name ?? route.name : ""))
         .toolbar { toolbar }
         .task {
             guard model.phase == .idle else { return }

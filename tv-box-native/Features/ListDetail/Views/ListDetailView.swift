@@ -16,8 +16,7 @@ struct ListDetailView: View {
 
     var body: some View {
         content
-            .navigationTitle(model?.list?.name ?? route.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingNavigationTitle(Text(verbatim: model?.list?.name ?? route.name))
             .accessibilityIdentifier(AccessibilityID.ListDetail.screen)
             .toolbar { toolbar }
             .task {
@@ -41,7 +40,7 @@ struct ListDetailView: View {
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
             .sheet(isPresented: $reordering) {
                 if let model {
-                    ReorderListSheet(name: model.list?.name ?? route.name, items: model.items) { order in
+                    ReorderListSheet(items: model.items) { order in
                         Task { await model.reorder(order) }
                     }
                 }

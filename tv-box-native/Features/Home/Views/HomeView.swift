@@ -13,6 +13,8 @@ struct HomeView: View {
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
     @State private var stack: PeopleStack
+    /// The room a large title has, for picking a greeting that fits it.
+    @State private var titleWidth = CGFloat.infinity
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -35,7 +37,8 @@ struct HomeView: View {
                     .padding(.top, Metrics.spacingXSmall)
                     .padding(.bottom, Metrics.spacingLarge)
             }
-            .navigationTitle(typeSize.isAccessibilitySize ? model.greeting.title : model.greeting.title(name: user.nameForDisplay))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 - Metrics.spacingReadingInset * Metrics.sides }
+            .navigationTitle(title)
             .adaptiveNavigationSubtitle(subtitle)
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
@@ -60,6 +63,11 @@ struct HomeView: View {
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .sensoryFeedback(.success, trigger: model.markedCount)
         .undoToast(model.undo)
+    }
+
+    private var title: String {
+        let greeting = model.greeting
+        return typeSize.isAccessibilitySize ? greeting.title : greeting.title(name: user.nameForDisplay, fitting: titleWidth)
     }
 
     private var content: some View {

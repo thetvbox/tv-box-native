@@ -14,6 +14,7 @@ struct ShowActionsView: View {
                 regular: HStackLayout(spacing: Metrics.spacingXSmall),
                 accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingXSmall)
             ) { buttons }
+                .fixedSize(horizontal: false, vertical: true)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: model.savedToggles)
     }
@@ -65,7 +66,7 @@ struct ShowActionsView: View {
     }
 }
 
-/// The symbol over a one-line caption filling an equal share of the row, or an ordinary label when stacked rows are used.
+/// The symbol over its caption filling an equal share of the row, or an ordinary label when stacked rows are used.
 private struct ActionLabel: View {
     let title: LocalizedStringKey
     let symbol: String
@@ -79,10 +80,11 @@ private struct ActionLabel: View {
                     .contentTransition(.symbolEffect(.replace))
                 Text(title)
                     .font(.caption.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(ShowDetailViewConstants.actionLines)
+                    .multilineTextAlignment(.center)
                     .minimumScaleFactor(ShowDetailViewConstants.actionMinimumScale)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, Metrics.spacingTiny)
         } else {
             Label(title, systemImage: symbol)

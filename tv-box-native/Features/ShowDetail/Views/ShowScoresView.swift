@@ -30,7 +30,10 @@ struct ShowScoresView: View {
                     .accessibilityHidden(true)
             } else if model.groupRating != nil || model.externalRatings?.imdbRating != nil
                         || model.externalRatings?.rottenTomatoesScore != nil {
-                AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingLarge)) { scores }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: Metrics.spacingLarge) { scores }
+                    FlowLayout(spacing: Metrics.spacingMedium) { scores }
+                }
             }
             if !model.friendRatings.isEmpty {
                 FriendsWhoRated(ratings: model.friendRatings) { showingRatings = true }

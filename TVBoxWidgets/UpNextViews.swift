@@ -18,7 +18,8 @@ struct SmallUpNextView: View {
             Spacer(minLength: 0)
             Text(episode.showName)
                 .font(.caption.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(WidgetConstants.nameLines)
+                .minimumScaleFactor(WidgetConstants.minimumTextScale)
             Text(episode.code)
                 .font(.title2.weight(.heavy))
                 .contentTransition(.numericText())
@@ -81,12 +82,14 @@ struct UpNextRow: View {
                     Text(episode.showName)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
+                        .minimumScaleFactor(WidgetConstants.minimumTextScale)
                     if episode.isNew { NewBadge() }
                 }
                 Text(episode.title.map { "\(episode.code) · \($0)" } ?? episode.code)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(WidgetConstants.nameLines)
+                    .minimumScaleFactor(WidgetConstants.minimumTextScale)
                     .invalidatableContent()
                 ProgressView(value: episode.progress)
             }
@@ -105,9 +108,11 @@ struct RectangularUpNextView: View {
                 .font(.headline)
                 .widgetAccentable()
                 .lineLimit(1)
+                .minimumScaleFactor(WidgetConstants.minimumTextScale)
             Text(episode.title.map { "\(episode.code) · \($0)" } ?? episode.code)
                 .font(.caption)
                 .lineLimit(1)
+                .minimumScaleFactor(WidgetConstants.minimumTextScale)
             ProgressView(value: episode.progress)
         }
         .containerBackground(for: .widget) {}

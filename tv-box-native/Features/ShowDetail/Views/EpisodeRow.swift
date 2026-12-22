@@ -54,7 +54,7 @@ struct EpisodeRow: View {
             EpisodeName(name: episode.name, isHidden: hidesSpoilers)
                 .font(TextRole.rowTitle.font)
                 .foregroundStyle(hasAired ? Color.primary : Palette.secondaryText)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : ShowDetailViewConstants.episodeNameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
             if let watch {
                 EpisodeFormat.watchedLine(watch)
                     .font(.footnote.weight(.medium))

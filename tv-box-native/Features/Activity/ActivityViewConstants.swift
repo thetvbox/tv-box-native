@@ -10,7 +10,6 @@ enum ActivityViewConstants {
     static let bylineMonogramSize: CGFloat = 22
     static let followedMonogramSize: CGFloat = 22
     static let followedOffset: CGFloat = 8
-    static let showNameLines = 2
     static let starSpacing: CGFloat = 2
     static let tileProgressHeight: CGFloat = 4
     static let progressTrackOpacity = 0.35

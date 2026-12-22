@@ -19,7 +19,8 @@ enum CutOffText {
         let words = tree.replacingOccurrences(of: dots, with: ellipsis)
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.filter { line in
             let read = line.replacingOccurrences(of: dots, with: ellipsis)
-            guard let cut = read.range(of: ellipsis) else { return false }
+            // Without a letter before it, the "…" is a More button's three dots.
+            guard let cut = read.range(of: ellipsis), read[..<cut.lowerBound].contains(where: \.isLetter) else { return false }
             return !words.contains(read[..<cut.lowerBound].suffix(ownLetters) + ellipsis)
         }
     }

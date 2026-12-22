@@ -49,9 +49,8 @@ private struct LicenseView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Metrics.spacingReadingInset)
         }
-        .navigationTitle(package.name)
+        .fittingNavigationTitle(Text(verbatim: package.name))
         .readableContentWidth()
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

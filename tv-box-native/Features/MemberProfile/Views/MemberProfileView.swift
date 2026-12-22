@@ -19,8 +19,7 @@ struct MemberProfileView: View {
 
     var body: some View {
         content
-            .navigationTitle(Text(verbatim: "@\(route.username)"))
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingNavigationTitle(Text(verbatim: "@\(route.username)"))
             .accessibilityIdentifier(AccessibilityID.MemberProfile.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -187,7 +186,7 @@ struct MemberProfileView: View {
     }
 }
 
-/// Follow and Compare side by side under a member's name, like the App Store's Get and Share under an app.
+/// Follow and Compare side by side under a member's name, or stacked where both don't fit, like Get and Share in the App Store.
 private struct MemberActions: View {
     let member: Member
     let directory: MembersModel
@@ -195,29 +194,34 @@ private struct MemberActions: View {
     let onCompare: () -> Void
 
     var body: some View {
-        AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
-            FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
-                Task {
-                    if directory.isFollowing(member) {
-                        await directory.unfollow(member)
-                    } else {
-                        await directory.follow(member)
-                    }
-                    await onFollowChange()
-                }
-            }
-            .accessibilityIdentifier(AccessibilityID.MemberProfile.follow)
-            Button(action: onCompare) {
-                Label("Compare", systemImage: MemberProfileViewConstants.Symbol.compare)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryFillLabel)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.secondaryFill)
-            .accessibilityIdentifier(AccessibilityID.MemberProfile.compare)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.spacingSmall) { buttons }
+            VStack(spacing: Metrics.spacingSmall) { buttons }
         }
         .controlSize(.large)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
+            Task {
+                if directory.isFollowing(member) {
+                    await directory.unfollow(member)
+                } else {
+                    await directory.follow(member)
+                }
+                await onFollowChange()
+            }
+        }
+        .accessibilityIdentifier(AccessibilityID.MemberProfile.follow)
+        Button(action: onCompare) {
+            Label("Compare", systemImage: MemberProfileViewConstants.Symbol.compare)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.secondaryFillLabel)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(Palette.secondaryFill)
+        .accessibilityIdentifier(AccessibilityID.MemberProfile.compare)
     }
 }
 

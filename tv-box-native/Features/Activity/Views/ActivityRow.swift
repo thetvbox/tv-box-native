@@ -10,7 +10,6 @@ struct ActivityRow: View {
     let model: ActivityModel
     let library: UserLibrary
     let reactions: ReactionsModel
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     var body: some View {
@@ -75,22 +74,23 @@ struct ActivityRow: View {
                 .zoomSource(zoomID)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 byline
-                AdaptiveStack(
-                    regular: HStackLayout(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny),
-                    accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)
-                ) {
-                    Text(verb(event))
-                        .textRole(.eyebrow)
-                        .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
-                    (typeSize.isAccessibilitySize ? when : Text("· \(when)"))
-                        .lineLimit(singleLine)
+                // What they did and when on one line, or one above the other where both don't fit.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
+                        verbLabel(event)
+                        Text("· \(when)")
+                    }
+                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                        verbLabel(event)
+                        when
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
                 .padding(.top, Metrics.spacingTiny)
                 Text(event.showName)
                     .textRole(.cardTitle)
-                    .lineLimit(ActivityViewConstants.showNameLines)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let rating = event.rating {
                     StarRow(rating: rating)
                 }
@@ -102,6 +102,12 @@ struct ActivityRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func verbLabel(_ event: GroupActivityEvent) -> some View {
+        Text(verb(event))
+            .textRole(.eyebrow)
+            .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
     }
 
     /// Both people's faces overlapping, then the sentence and when.
@@ -135,7 +141,7 @@ struct ActivityRow: View {
             ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.bylineMonogramSize)
             Text(model.displayName(of: item.actorID, fallback: actorUsername))
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(singleLine)
+                .fixedSize(horizontal: false, vertical: true)
             newDot
         }
     }
@@ -224,11 +230,6 @@ struct ActivityRow: View {
 
     private var when: Text {
         item.relativeWhen
-    }
-
-    /// One line for names and times, unless the text is so large that they must wrap to be read whole.
-    private var singleLine: Int? {
-        typeSize.isAccessibilitySize ? nil : 1
     }
 }
 

@@ -24,7 +24,7 @@ struct NextEpisodeCard: View {
                                 .foregroundStyle(Palette.accent)
                             Text(episode.name)
                                 .textRole(.rowTitle)
-                                .lineLimit(ShowDetailViewConstants.episodeNameLineLimit)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .multilineTextAlignment(.leading)
                             if let runtime = episode.runtime, runtime > 0 {
                                 Text("\(runtime) min")

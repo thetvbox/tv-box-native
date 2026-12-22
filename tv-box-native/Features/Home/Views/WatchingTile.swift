@@ -91,17 +91,15 @@ struct WatchingTile: View {
             }
             Text(card.name)
                 .font(TextRole.cardTitle.font)
-                .lineLimit(HomeViewConstants.nameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
             nextLine
                 .font(TextRole.meta.font)
-                .lineLimit(HomeViewConstants.nameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.numericText())
             if let progress = card.progress {
                 let season = episode?.seasonNumber ?? progress.currentSeasonNumber
-                TileProgress.caption(progress, season: season)?
-                    .font(TextRole.eyebrow.font.monospacedDigit())
-                    .fixedSize(horizontal: false, vertical: true)
+                TileCaption(progress: progress, season: season)
                     .padding(.top, Metrics.spacingXSmall)
                 TileProgress(progress: progress, season: season)
             }

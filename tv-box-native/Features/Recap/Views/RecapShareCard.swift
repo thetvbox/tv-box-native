@@ -46,7 +46,8 @@ struct RecapShareCard: View {
                         .foregroundStyle(Palette.accent)
                     Text(top.name)
                         .font(.title3.weight(.bold))
-                        .lineLimit(1)
+                        .lineLimit(RecapViewConstants.shareCardNameLines)
+                        .minimumScaleFactor(RecapViewConstants.minimumTextScale)
                 }
                 .padding(.top, Metrics.spacingXSmall)
             }

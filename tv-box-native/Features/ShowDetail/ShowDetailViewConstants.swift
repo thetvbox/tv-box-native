@@ -10,7 +10,6 @@ enum ShowDetailViewConstants {
     static let titleRevealOffset: CGFloat = 260
     static let overviewLineLimit = 4
     static let overviewExpandableLength = 220
-    static let episodeNameLineLimit = 2
     static let stillWidthUnits: CGFloat = 16
     static let stillHeightUnits: CGFloat = 9
     static let stillAspectRatio = stillWidthUnits / stillHeightUnits
@@ -34,6 +33,7 @@ enum ShowDetailViewConstants {
     /// Stands in for a score while scores load; only its shape shows.
     static let placeholderScore = "0.0★"
     static let actionMinimumScale = 0.8
+    static let actionLines = 2
     static let nextStillWidth: CGFloat = 112
     static let nextMarkSize: CGFloat = 44
     static let nextCardCornerRadius: CGFloat = 22

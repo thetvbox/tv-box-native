@@ -4,13 +4,11 @@ import TVBoxDesignSystem
 
 /// The list's shows with grab handles, like editing a playlist in Music; Done saves the new order.
 struct ReorderListSheet: View {
-    let name: String
     let save: ([Int]) -> Void
     @State private var items: [ShowListItem]
     @Environment(\.dismiss) private var dismiss
 
-    init(name: String, items: [ShowListItem], save: @escaping ([Int]) -> Void) {
-        self.name = name
+    init(items: [ShowListItem], save: @escaping ([Int]) -> Void) {
         self.save = save
         _items = State(initialValue: items)
     }
@@ -30,7 +28,7 @@ struct ReorderListSheet: View {
                 .onMove { from, to in items.move(fromOffsets: from, toOffset: to) }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle(Text("Reorder \(name)"))
+            .navigationTitle("Reorder Shows")
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier(AccessibilityID.ListDetail.reorderSheet)
             .toolbar {
@@ -50,5 +48,5 @@ struct ReorderListSheet: View {
 
 #Preview {
     let shows = [ShowRef(id: 1, name: "Severance", posterPath: nil), ShowRef(id: 2, name: "Andor", posterPath: nil)]
-    ReorderListSheet(name: "Weekend Binges", items: shows.map { ShowListItem.draft(listID: UUID(), show: $0, at: .now) }) { _ in }
+    ReorderListSheet(items: shows.map { ShowListItem.draft(listID: UUID(), show: $0, at: .now) }) { _ in }
 }

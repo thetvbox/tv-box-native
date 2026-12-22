@@ -22,12 +22,6 @@ struct TileProgress: View {
         .accessibilityHidden(true)
     }
 
-    /// "Season 2 · 4 of 10 watched", the words over the ticks.
-    static func caption(_ progress: SeasonProgress, season: Int) -> Text? {
-        guard let current = progress.segments.first(where: { $0.seasonNumber == season }) else { return nil }
-        return Text("Season \(season) · \(current.watched) of \(current.total) watched")
-    }
-
     private var current: SeasonSegment? {
         progress.segments.first { $0.seasonNumber == season }
     }
@@ -45,6 +39,23 @@ struct TileProgress: View {
         if earlier.isEmpty { return thisSeason }
         let before = done == earlier.count ? Text("earlier seasons all watched") : Text("\(done) of \(earlier.count) earlier seasons done")
         return Text("\(thisSeason), \(before)")
+    }
+}
+
+/// "Season 2 · 8 of 12 watched" on one line, saying "S2" on a tile too narrow for the whole word.
+struct TileCaption: View {
+    let progress: SeasonProgress
+    let season: Int
+
+    var body: some View {
+        if let current = progress.segments.first(where: { $0.seasonNumber == season }) {
+            ViewThatFits(in: .horizontal) {
+                Text("Season \(season) · \(current.watched) of \(current.total) watched")
+                Text("S\(season) · \(current.watched) of \(current.total) watched")
+                Text("S\(season) · \(current.watched) of \(current.total)")
+            }
+            .font(TextRole.eyebrow.font.monospacedDigit())
+        }
     }
 }
 
