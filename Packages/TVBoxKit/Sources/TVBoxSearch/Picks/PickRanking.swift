@@ -130,6 +130,10 @@ nonisolated enum PicksConstants {
     static let signals = 24
     static let seeds = 8
     static let topGenres = 3
+    /// How many genres can be tuned before asking to see them all.
+    static let mainGenres = 5
+    /// How full the favorite genre's bar is, leaving room above it for one that's asked for.
+    static let mostUntuned = 0.7
     /// How many of a service's newest arrivals are looked at.
     static let arrivals = 5
     /// Charted shows are small and mostly kept from the day before, so more are read at once than usual.

@@ -50,7 +50,7 @@ struct PicksModelTests {
         #expect(model.picks.isEmpty)
         #expect(model.leanings.isEmpty)
 
-        await model.cycle(PicksHarness.crime)
+        await model.ask(for: .more, of: PicksHarness.crime)
         #expect(model.isShown)
     }
 
@@ -72,7 +72,7 @@ struct PicksModelTests {
         #expect(model.picks.map(\.id) == [82])
         #expect(model.picks.first?.link == nil)
         #expect(model.influences.isEmpty, "a dropped show and a disliked one shape nothing")
-        await model.cycle(PicksHarness.news)
+        await model.ask(for: .more, of: PicksHarness.news)
         #expect(model.picks.first?.id == 81)
     }
 

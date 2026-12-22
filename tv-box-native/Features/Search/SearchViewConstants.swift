@@ -1,4 +1,5 @@
-import Foundation
+import SwiftUI
+import TVBoxDesignSystem
 
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
@@ -16,6 +17,25 @@ enum SearchViewConstants {
     static let pickPlaceholders = 3
     static let pickGenres = 2
     static let influencePosterWidth: CGFloat = 32
+    /// Tune Picks keeps the picks in view as small posters, five and a peek of the next on a phone.
+    static let previewPosterWidth: CGFloat = 62
+    static let previewPlaceholders = 8
+    static let previewPosterScale = 0.6
+    static let genreSymbolWidth: CGFloat = 32
+    /// Genre rows sit closer than a form's own, so the main ones and what's under them fit a phone together.
+    static let genreRowInsets = EdgeInsets(
+        top: Metrics.spacingBullet, leading: Metrics.spacingSmall, bottom: Metrics.spacingBullet, trailing: Metrics.spacingSmall
+    )
+    static let voteSize: CGFloat = 36
+    static let genreBarHeight: CGFloat = 5
+    static let tuneServiceWidth: CGFloat = 68
+    static let tuneServiceLogoSize: CGFloat = 52
+    static let chosenRingWidth: CGFloat = 3
+    static let unchosenOpacity = 0.45
+    static let fannedPosters = 4
+    static let fannedPosterWidth: CGFloat = 24
+    static let fannedOverlap: CGFloat = 10
+    static let fannedBorder: CGFloat = 1.5
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
     static let gridPlaceholders = 12
     static let shelfPosterWidth: CGFloat = 112
@@ -55,8 +75,10 @@ enum SearchViewConstants {
         static let new = "sparkles"
         static let more = "hand.thumbsup"
         static let less = "minus.circle"
-        static let moreGenre = "arrow.up"
-        static let lessGenre = "arrow.down"
+        static let moreGenre = "hand.thumbsup"
+        static let lessGenre = "hand.thumbsdown"
+        static let expand = "chevron.down"
+        static let chosen = "checkmark.circle.fill"
         static let notInterested = "hand.thumbsdown"
         static let genre = "theatermasks"
         static let recent = "clock.arrow.circlepath"

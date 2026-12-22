@@ -42,20 +42,7 @@ struct PicksShelf: View {
                     .accessibilityHint(Text("Changes what's picked for you."))
                     .accessibilityIdentifier(AccessibilityID.Search.tunePicks)
             }
-            source
-                .textRole(.meta)
-                .contentTransition(.opacity)
-        }
-    }
-
-    private var source: Text {
-        let genres = picks.leanings
-        guard !genres.isEmpty else { return Text("What's popular right now") }
-        let named = genres.formatted(.list(type: .and))
-        return switch picks.tuning.age {
-        case .new: Text("New this year in \(named)")
-        case .current: Text("Popular now in \(named)")
-        case .any: Text("Old and new in \(named)")
+            PicksSummary(picks: picks)
         }
     }
 

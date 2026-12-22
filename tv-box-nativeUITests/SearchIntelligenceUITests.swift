@@ -47,20 +47,28 @@ final class SearchIntelligenceUITests: XCTestCase {
     }
 
     @MainActor
-    func testTuningChangesThePicksBehindTheSheet() {
+    func testTuningAGenreMovesThePicksAtTheTopOfTheSheet() {
         let app = openSearch(UILaunch.Scenario.watching)
         XCTAssertTrue(picks(app).buttons.firstMatch.appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        let preview = app.anyElement(AccessibilityID.Search.picksPreview)
+        XCTAssertTrue(preview.appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.buttons[AccessibilityID.Search.resetPicks].exists, "nothing to reset yet")
 
-        let horror = app.buttons["Horror"].firstMatch
-        horror.tapWhenReady()
-        XCTAssertTrue(horror.waitForValue("More"))
-        XCTAssertTrue(app.element(containing: "You asked for more Horror").appears(timeout: UITimeout.element))
-        horror.tap()
-        XCTAssertTrue(horror.waitForValue("Less"))
+        app.scroll(to: app.buttons[AccessibilityID.Search.allGenres])
+        app.buttons[AccessibilityID.Search.allGenres].tap()
+        let more = app.buttons["More Horror"], less = app.buttons["Less Horror"]
+        app.scroll(to: more)
+        more.tap()
+        XCTAssertTrue(more.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Popular now in Horror").appears(timeout: UITimeout.element))
+        less.tap()
+        XCTAssertTrue(less.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        XCTAssertFalse(more.isSelected)
 
         app.buttons[AccessibilityID.Search.resetPicks].tapWhenReady()
-        XCTAssertTrue(horror.waitForValue("As usual"))
+        XCTAssertTrue(less.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.resetPicks].disappears(timeout: UITimeout.element))
         app.navigationBars["Tune Picks"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Tune Picks"].disappears(timeout: UITimeout.element))
     }
@@ -73,12 +81,15 @@ final class SearchIntelligenceUITests: XCTestCase {
         less.press(forDuration: UITimeout.longPress)
         app.buttons["Less Like This"].tapWhenReady()
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        let sheet = app.navigationBars["Tune Picks"]
-        XCTAssertTrue(sheet.appears(timeout: UITimeout.element))
-        sheet.swipeUp()
+        XCTAssertTrue(app.navigationBars["Tune Picks"].appears(timeout: UITimeout.element))
 
-        app.segmentedControls.buttons["Any Age"].tapWhenReady()
-        app.collectionViews.buttons["Hulu"].firstMatch.tapWhenReady()
+        let anyAge = app.segmentedControls.buttons["Any Age"]
+        app.scroll(to: anyAge)
+        anyAge.tap()
+        let hulu = app.buttons[AccessibilityID.Search.tuneService(OfflineService.hulu)]
+        app.scroll(to: hulu)
+        hulu.tap()
+        XCTAssertTrue(app.element(containing: "Only shows on Hulu").appears(timeout: UITimeout.element))
         let basedOn = app.buttons[AccessibilityID.Search.picksBasedOn].firstMatch
         app.scroll(to: basedOn)
         basedOn.tap()
@@ -151,4 +162,9 @@ final class SearchIntelligenceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Left out").exists)
     }
+}
+
+/// TMDB's ids for the services in the offline catalog.
+private enum OfflineService {
+    static let hulu = 15
 }

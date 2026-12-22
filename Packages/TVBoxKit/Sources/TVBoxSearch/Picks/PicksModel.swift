@@ -63,6 +63,22 @@ public final class PicksModel {
         }
     }
 
+    /// The genres to tune first: the ones the member watches most, and any already tuned.
+    public var mainGenres: [TmdbGenre] {
+        let ranked = genres
+        return ranked.prefix(PicksConstants.mainGenres)
+            + ranked.dropFirst(PicksConstants.mainGenres).filter { tuning.level(of: $0.id) != .usual }
+    }
+
+    /// How much a genre counts toward the picks, from 0 to 1: what the member watches says, or all the way for more and none for less.
+    public func share(of genre: TmdbGenre) -> Double {
+        switch tuning.level(of: genre.id) {
+        case .usual: max(pool.taste.genres[genre.id, default: 0], 0) * PicksConstants.mostUntuned
+        case .more: 1
+        case .less: 0
+        }
+    }
+
     /// The region's services a pick can be asked to be on.
     public var streamingServices: [TmdbProviderListItem] { pool.sources.services }
 
@@ -97,6 +113,7 @@ public final class PicksModel {
         await library.loadStatuses()
         await library.watched.loadSummaries()
         pool.sources = sources
+        forgetMissingServices()
         guard isShown else {
             phase = .loaded
             return
@@ -104,6 +121,14 @@ public final class PicksModel {
         pool.charted = await charted(in: sources)
         await gather()
         phase = .loaded
+    }
+
+    /// Lets go of a chosen service that's no longer offered, which would otherwise hide shows with no way to turn it off.
+    private func forgetMissingServices() {
+        let offered = Set(streamingServices.map(\.providerName))
+        guard !offered.isEmpty, !tuning.services.isSubset(of: offered) else { return }
+        tuning.services.formIntersection(offered)
+        store.save(tuning)
     }
 
     /// Never suggests the show again, with an undo; it's the same "not for me" the rest of the app keeps.
@@ -133,9 +158,9 @@ public final class PicksModel {
         }
     }
 
-    /// Moves a genre on to its next level: more, less, then back to usual.
-    public func cycle(_ genre: TmdbGenre) async {
-        await retune { $0.set(genre.id, to: $0.level(of: genre.id).next) }
+    /// Asks for more or less of a genre, or, when that's already asked for, goes back to what the member's watching says.
+    public func ask(for level: PicksTuning.Level, of genre: TmdbGenre) async {
+        await retune { $0.set(genre.id, to: $0.level(of: genre.id) == level ? .usual : level) }
     }
 
     public func setAge(_ age: PicksTuning.Age) async {

@@ -38,9 +38,11 @@ extension ScreenTourUITests {
     @MainActor
     private func storeSearch(_ app: XCUIApplication) {
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        app.buttons["Horror"].firstMatch.tapWhenReady()
-        XCTAssertTrue(app.element(containing: "You asked for more Horror").appears(timeout: UITimeout.navigation))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.resetPicks].appears(timeout: UITimeout.navigation))
         captureForStore(app, "2b-tune")
+        app.scroll(to: app.buttons[AccessibilityID.Search.picksBasedOn].firstMatch)
+        captureForStore(app, "2b2-tune-services")
         app.navigationBars["Tune Picks"].buttons["Done"].tap()
         app.searchField().tapAndType("horror movies\n")
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.navigation))

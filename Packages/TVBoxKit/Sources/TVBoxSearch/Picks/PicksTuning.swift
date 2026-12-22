@@ -15,15 +15,6 @@ public nonisolated struct PicksTuning: Codable, Equatable, Sendable {
     /// Whether a genre is suggested more, less, or as often as the member's watching says.
     public enum Level: Sendable {
         case usual, more, less
-
-        /// What a tap turns it into: more, then less, then back to usual.
-        var next: Level {
-            switch self {
-            case .usual: .more
-            case .more: .less
-            case .less: .usual
-            }
-        }
     }
 
     var more: Set<Int> = []

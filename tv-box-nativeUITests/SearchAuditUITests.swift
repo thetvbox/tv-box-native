@@ -42,13 +42,10 @@ final class SearchAuditUITests: XCTestCase {
         app.waitForHome()
         app.openSearch()
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        XCTAssertTrue(app.buttons["Horror"].firstMatch.appears(timeout: UITimeout.element))
-        // Pulled up to its full height, where the audit reads its words on the sheet itself rather than through half a sheet of glass.
-        let bar = app.navigationBars["Tune Picks"]
-        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: UITapSpot.middle, dy: 0))
-        let half = bar.frame.minY
-        bar.coordinate(withNormalizedOffset: CGVector(dx: UITapSpot.middle, dy: 0)).press(forDuration: UITimeout.poll, thenDragTo: top)
-        XCTAssertTrue(UIWait.until(UITimeout.element) { bar.frame.minY < half / 2 })
+        let genres = app.buttons[AccessibilityID.Search.allGenres]
+        app.scroll(to: genres)
+        genres.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
         try audit(app, skipping: .dynamicType)
     }
 

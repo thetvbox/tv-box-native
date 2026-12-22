@@ -20,6 +20,8 @@ extension AccessibilityID {
         static let resetPicks = "search.reset-picks"
         static let picksAge = "search.picks-age"
         static let picksBasedOn = "search.picks-based-on"
+        static let picksPreview = "search.picks-preview"
+        static let allGenres = "search.all-genres"
         static let titles = "search.titles"
         static let thinking = "search.thinking"
 
@@ -27,6 +29,13 @@ extension AccessibilityID {
         static func example(_ index: Int) -> String {
             "search.example.\(index)"
         }
+
+        /// The button that asks for more, or less, of a genre, by the genre's id.
+        static func moreOf(_ genre: Int) -> String { "search.more.\(genre)" }
+        static func lessOf(_ genre: Int) -> String { "search.less.\(genre)" }
+
+        /// One streaming service in Tune Picks, by TMDB's id for it.
+        static func tuneService(_ id: Int) -> String { "search.tune-service.\(id)" }
 
         /// One streaming service's chip over the Top 10, by the service's id, such as `search.service.netflix`.
         static func serviceChip(_ service: String) -> String {

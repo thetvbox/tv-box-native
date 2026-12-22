@@ -8,7 +8,7 @@ import TVBoxTestSupport
 struct PicksTuningTests {
     private let bench = PicksHarness()
 
-    @Test func aGenreTurnsUpThenDownThenBackAndTheTuningIsKept() async throws {
+    @Test func aGenreIsAskedForMoreOrLessOrLeftAloneAndTheTuningIsKept() async throws {
         bench.watchCrime()
         bench.tmdb.configure { answers in
             let funny = listed(21, "Funny", genres: [35]), grim = listed(22, "Grim")
@@ -18,7 +18,12 @@ struct PicksTuningTests {
         await first.load(from: bench.sources())
         #expect(first.picks.map(\.id) == [22])
 
-        await first.cycle(PicksHarness.comedy)
+        #expect(first.share(of: PicksHarness.crime) == PicksConstants.mostUntuned, "the favorite leaves room to be asked for")
+        #expect(first.share(of: PicksHarness.comedy) < PicksConstants.mostUntuned)
+        #expect(first.share(of: PicksHarness.news) == 0)
+
+        await first.ask(for: .more, of: PicksHarness.comedy)
+        #expect(first.share(of: PicksHarness.comedy) == 1)
         #expect(first.tuning.level(of: 35) == .more)
         #expect(first.picks.map(\.id) == [21, 22])
         #expect(first.picks.first?.link == .askedGenre("Comedy"))
@@ -29,10 +34,11 @@ struct PicksTuningTests {
         #expect(second.tuning.level(of: 35) == .more, "the next launch starts from it")
         #expect(second.isShown)
 
-        await first.cycle(PicksHarness.comedy)
+        await first.ask(for: .less, of: PicksHarness.comedy)
+        #expect(first.share(of: PicksHarness.comedy) == 0)
         #expect(first.tuning.level(of: 35) == .less)
         #expect(first.picks.map(\.id) == [22, 21])
-        await first.cycle(PicksHarness.comedy)
+        await first.ask(for: .less, of: PicksHarness.comedy)
         #expect(first.tuning.isUntouched)
         #expect(bench.model().tuning.isUntouched)
     }
@@ -49,14 +55,47 @@ struct PicksTuningTests {
         let horror = try #require(model.genres.first { $0.name == "Horror" })
         let romance = try #require(model.genres.first { $0.name == "Romance" })
 
-        await model.cycle(horror)
+        await model.ask(for: .more, of: horror)
         #expect(model.picks.first?.id == 31)
         #expect(model.picks.first?.genres == ["Horror"])
 
-        await model.cycle(horror)
+        await model.ask(for: .less, of: horror)
         #expect(model.picks.map(\.id) == [22, 31])
-        await model.cycle(romance)
+        await model.ask(for: .more, of: romance)
         #expect(model.picks.map(\.id) == [22, 31], "a theme TMDB has no keyword for finds nothing new")
+    }
+
+    @Test func theGenresWatchedMostComeFirstWithAnyThatAreTuned() async throws {
+        bench.watchCrime()
+        let model = bench.model()
+        await model.load(from: bench.sources())
+        #expect(model.genres.count > PicksConstants.mainGenres)
+        #expect(model.mainGenres.map(\.id) == model.genres.prefix(PicksConstants.mainGenres).map(\.id))
+        #expect(model.mainGenres.first == PicksHarness.crime)
+
+        let last = try #require(model.genres.last)
+        await model.ask(for: .more, of: last)
+        #expect(model.mainGenres.last == last)
+        #expect(model.mainGenres.count == PicksConstants.mainGenres + 1)
+    }
+
+    @Test func everyGenreHasItsOwnSymbol() {
+        let symbols = PickTheme.all.map(GenreSymbol.name)
+        #expect(Set(symbols).count == PickTheme.all.count)
+        #expect(GenreSymbol.name(for: PicksHarness.comedy) == "face.smiling")
+        #expect(GenreSymbol.name(for: TmdbGenre(id: 0, name: "New")) == GenreSymbol.other)
+    }
+
+    @Test func aChosenServiceThatIsNoLongerOfferedIsLetGo() async {
+        bench.watchCrime()
+        let before = bench.model()
+        await before.toggle(service: "Screambox")
+        await before.toggle(service: "Netflix")
+
+        let model = bench.model()
+        await model.load(from: bench.sources())
+        #expect(model.tuning.services == ["Netflix"])
+        #expect(bench.model().tuning.services == ["Netflix"])
     }
 
     @Test func howNewDecidesWhichShowsCount() async {

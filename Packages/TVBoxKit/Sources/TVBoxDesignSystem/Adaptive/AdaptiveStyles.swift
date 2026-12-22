@@ -30,6 +30,15 @@ public extension View {
     }
 
     #if os(iOS)
+    /// Keeps content under the navigation bar while the page scrolls beneath it: part of the bar's own fade, or iOS 18's bar material.
+    @ViewBuilder func adaptiveTopBar(@ViewBuilder content: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .top, spacing: 0, content: content)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0) { content().background(.bar) }
+        }
+    }
+
     /// Hides the soft fade where content scrolls under a bar; iOS 18 has no such fade.
     @ViewBuilder func hidesScrollEdgeEffect(for edges: Edge.Set) -> some View {
         if #available(iOS 26, *) {
