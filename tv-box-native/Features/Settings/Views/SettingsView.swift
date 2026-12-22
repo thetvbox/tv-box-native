@@ -41,12 +41,12 @@ struct SettingsView: View {
                 membersSection
                 notificationsSection
                 SupportSettingsSection(viewing: environment.viewing) { reporting = true }
-                aboutSection
+                AboutSettingsSection()
                 Section {
                     Button(role: .destructive) {
                         confirmingSignOut = true
                     } label: {
-                        BusyLabel("Sign Out", isBusy: signingOut)
+                        BusyLabel(isBusy: signingOut) { Text("Sign Out") }
                     }
                     .disabled(signingOut)
                     .accessibilityIdentifier(AccessibilityID.Settings.signOut)
@@ -101,7 +101,9 @@ struct SettingsView: View {
             Button {
                 Task { await account.addPasskey(authorize: PasskeyAuthorizer.registration(using: authorizationController)) }
             } label: {
-                BusyLabel("Add a Passkey", systemImage: SettingsViewConstants.passkeySymbol, isBusy: account.isAddingPasskey)
+                BusyLabel(isBusy: account.isAddingPasskey) {
+                    SettingsLabel("Add a Passkey", symbol: SettingsViewConstants.Symbol.passkey, tint: .gray)
+                }
             }
             .disabled(account.isAddingPasskey)
             .accessibilityIdentifier(AccessibilityID.Settings.addPasskey)
@@ -155,7 +157,9 @@ struct SettingsView: View {
 
     private var privacySection: some View {
         Section {
-            Toggle(environment.appLock.biometry.requireTitle, isOn: appLockEnabled)
+            Toggle(isOn: appLockEnabled) {
+                SettingsLabel(environment.appLock.biometry.requireTitle, symbol: environment.appLock.biometry.symbol, tint: .green)
+            }
                 .disabled(!environment.appLock.isAvailable)
                 .accessibilityIdentifier(AccessibilityID.Settings.appLock)
         } header: {
@@ -180,7 +184,7 @@ struct SettingsView: View {
                     directory: environment.data.members.directory(for: user.id)
                 )
             } label: {
-                Label("Blocked Members", systemImage: LegalConstants.blockedSymbol)
+                SettingsLabel("Blocked Members", symbol: SettingsViewConstants.Symbol.blocked, tint: .red)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.blockedMembers)
         } header: {
@@ -193,16 +197,22 @@ struct SettingsView: View {
 
     private var notificationsSection: some View {
         Section {
-            LabeledContent("Notifications") {
+            LabeledContent {
                 Text(notificationStatus)
+            } label: {
+                SettingsLabel("Notifications", symbol: SettingsViewConstants.Symbol.notifications, tint: .red)
             }
             if environment.push.authorization == .notDetermined || environment.push.authorization == .provisional {
-                Button("Turn On Notifications") {
+                Button {
                     Task { await environment.push.turnOn() }
+                } label: {
+                    SettingsLabel("Turn On Notifications", symbol: SettingsViewConstants.Symbol.turnOn, tint: .blue)
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.notifications)
             } else if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                Button("Notification Settings") { openURL(url) }
+                Button { openURL(url) } label: {
+                    SettingsLabel("Notification Settings", symbol: SettingsViewConstants.Symbol.system, tint: .gray)
+                }
                     .accessibilityIdentifier(AccessibilityID.Settings.notifications)
             }
             PushChoiceToggles(weeklyDigest: environment.weeklyDigest, reactions: environment.reactionPushes, userID: user.id)
@@ -211,39 +221,6 @@ struct SettingsView: View {
         } footer: {
             Text("The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts.")
                 .foregroundStyle(Palette.secondaryText)
-        }
-    }
-
-    private var aboutSection: some View {
-        Section {
-            NavigationLink("What's New") {
-                WhatsNewView()
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.whatsNew)
-            NavigationLink("Credits") {
-                CreditsView()
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.credits)
-            NavigationLink("Terms of Use") {
-                TermsOfUseView()
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.terms)
-            NavigationLink("Privacy Policy") {
-                PrivacyPolicyView()
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.privacy)
-            if let contact = LegalConstants.contactURL {
-                Link(destination: contact) {
-                    LabeledContent("Contact the Developer") {
-                        Image(systemName: LegalConstants.contactSymbol)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .accessibilityIdentifier(AccessibilityID.Settings.contact)
-            }
-            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: SettingsViewConstants.versionKey) as? String ?? "")
-        } header: {
-            SectionTitle("About")
         }
     }
 

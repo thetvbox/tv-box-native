@@ -1,24 +1,18 @@
 import SwiftUI
 
 /// A Settings row's title with a spinner at the trailing edge while its action runs, like Software Update's rows.
-struct BusyLabel: View {
-    let title: LocalizedStringKey
-    var systemImage: String?
-    let isBusy: Bool
+struct BusyLabel<Title: View>: View {
+    private let isBusy: Bool
+    private let title: Title
 
-    init(_ title: LocalizedStringKey, systemImage: String? = nil, isBusy: Bool) {
-        self.title = title
-        self.systemImage = systemImage
+    init(isBusy: Bool, @ViewBuilder title: () -> Title) {
         self.isBusy = isBusy
+        self.title = title()
     }
 
     var body: some View {
         HStack {
-            if let systemImage {
-                Label(title, systemImage: systemImage)
-            } else {
-                Text(title)
-            }
+            title
             Spacer()
             if isBusy {
                 ProgressView()
@@ -31,7 +25,7 @@ struct BusyLabel: View {
 
 #Preview {
     Form {
-        BusyLabel("Add a Passkey", systemImage: SettingsViewConstants.passkeySymbol, isBusy: true)
-        BusyLabel("Sign Out", isBusy: false)
+        BusyLabel(isBusy: true) { SettingsLabel("Add a Passkey", symbol: SettingsViewConstants.Symbol.passkey, tint: .gray) }
+        BusyLabel(isBusy: false) { Text(verbatim: "Sign Out") }
     }
 }

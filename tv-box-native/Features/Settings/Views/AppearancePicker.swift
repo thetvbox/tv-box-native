@@ -36,6 +36,7 @@ struct AppearancePicker: View {
                     }
                 Text(choice.title)
                     .font(.subheadline)
+                    .foregroundStyle(Color.primary)
                 Image(systemName: isSelected ? SettingsViewConstants.selected : SettingsViewConstants.unselected)
                     .font(.title3)
                     .foregroundStyle(isSelected ? Palette.accent : Palette.secondaryText)

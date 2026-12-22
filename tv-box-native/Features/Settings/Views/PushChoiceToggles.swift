@@ -9,9 +9,13 @@ struct PushChoiceToggles: View {
 
     var body: some View {
         Group {
-            Toggle("Weekly Friends Recap", isOn: binding(weeklyDigest))
+            Toggle(isOn: binding(weeklyDigest)) {
+                SettingsLabel("Weekly Friends Recap", symbol: SettingsViewConstants.Symbol.recap, tint: .orange)
+            }
                 .accessibilityIdentifier(AccessibilityID.Settings.weeklyDigest)
-            Toggle("Reactions", isOn: binding(reactions))
+            Toggle(isOn: binding(reactions)) {
+                SettingsLabel("Reactions", symbol: SettingsViewConstants.Symbol.reactions, tint: .pink)
+            }
                 .accessibilityIdentifier(AccessibilityID.Settings.reactionPushes)
         }
         .task { await weeklyDigest.load(userID: userID) }
