@@ -13,6 +13,12 @@ public nonisolated enum Palette {
 
     /// A quiet grey a step off the page, behind artwork while it loads and under progress, matching the system's fifth grey.
     public static let quietFill = Color("QuietFill", bundle: .module)
+    /// The system's own fill for a small control, see-through so it stands out from a page, a card, and a sheet's card alike.
+    #if canImport(UIKit)
+    public static let controlFill = Color(uiColor: .secondarySystemFill)
+    #else
+    public static let controlFill = Color(nsColor: .quaternaryLabelColor)
+    #endif
     /// The label on a prominent fill, white in every appearance and contrast.
     public static let prominentFillLabel = Color("ProminentFillLabel", bundle: .module)
     /// A grey that carries a white label, for a swipe action that undoes something.

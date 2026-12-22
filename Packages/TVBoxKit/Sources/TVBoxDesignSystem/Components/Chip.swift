@@ -18,7 +18,7 @@ struct Chip<Content: View>: View {
             .foregroundStyle(isSelected ? Palette.prominentFillLabel : Color.primary)
             .padding(.horizontal, Metrics.chipHorizontalPadding)
             .frame(minHeight: Metrics.chipHeight)
-            .background(isSelected ? Palette.prominentFill : Palette.quietFill, in: .capsule)
+            .background(isSelected ? Palette.prominentFill : Palette.controlFill, in: .capsule)
             .contentShape(.capsule)
     }
 }
