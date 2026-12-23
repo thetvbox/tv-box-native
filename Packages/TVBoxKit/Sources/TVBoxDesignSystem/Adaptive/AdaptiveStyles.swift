@@ -66,6 +66,24 @@ public extension View {
         }
     }
 
+    /// Lines page margins inside a grouped list's row up with its headings and other rows; iOS 18 sets those in by the page's margin.
+    @ViewBuilder func usesGroupedRowMargins() -> some View {
+        if #available(iOS 26, *) {
+            environment(\.pageMargin, PageMargin(leading: Metrics.groupedRowInset, trailing: Metrics.groupedRowInset))
+        } else {
+            self
+        }
+    }
+
+    /// Sets a list beside another column in from it; iOS 27 keeps a list's own margin only at the screen's edge.
+    @ViewBuilder func keepsMarginBesideColumn() -> some View {
+        if #available(iOS 27, *) {
+            modifier(MarginBesideColumn())
+        } else {
+            self
+        }
+    }
+
     /// Hides a list row's chevron; iOS 18 keeps it.
     @ViewBuilder func hidesNavigationLinkIndicator() -> some View {
         if #available(iOS 26, *) {
@@ -128,6 +146,14 @@ public extension View {
 }
 
 #if os(iOS)
+private struct MarginBesideColumn: ViewModifier {
+    @Environment(\.pageMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content.contentMargins(.leading, margin.leading, for: .scrollContent)
+    }
+}
+
 /// Follows the window's width, since an iPad window as narrow as a phone lays its bar out like one.
 private struct TitleBesideButtons: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass

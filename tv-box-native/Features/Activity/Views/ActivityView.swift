@@ -71,6 +71,7 @@ struct ActivityView: View {
         List {
             if model.isFiltering {
                 ActivityFilterChips(model: model)
+                    .usesGroupedRowMargins()
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -84,14 +85,17 @@ struct ActivityView: View {
                 Label("^[\(model.newCount) new update](inflect: true) since you last looked", systemImage: ActivityViewConstants.Symbol.new)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.accent)
+                    .pageMargins()
+                    .usesGroupedRowMargins()
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Metrics.spacingMedium, bottom: 0, trailing: Metrics.spacingMedium))
+                    .listRowInsets(EdgeInsets())
                     .accessibilityIdentifier(AccessibilityID.Activity.newCount)
             }
             if !model.watching.isEmpty {
                 Section {
                     // Only the shelf runs edge to edge; the header keeps the inset the day headings have.
                     WatchingShelf(model: model)
+                        .usesGroupedRowMargins()
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } header: {

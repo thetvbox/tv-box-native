@@ -40,6 +40,7 @@ struct ShowDetailView: View {
                     if model.phase == .loaded { episodeRows }
                 }
                 .listStyle(.plain)
+                .keepsMarginBesideColumn()
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.episodesPane)
             }
         }

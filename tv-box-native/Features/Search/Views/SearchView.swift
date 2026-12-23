@@ -13,7 +13,7 @@ struct SearchView: View {
     @State private var picks: PicksModel
     @State private var attempt = 0
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
-    @State private var scroll = ScrollPosition(edge: .top)
+    @State private var scroll = ScrollPosition()
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var zoom
 
