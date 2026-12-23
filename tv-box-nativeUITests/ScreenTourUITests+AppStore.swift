@@ -6,6 +6,8 @@ private enum AppStoreShot {
     /// How long real posters and backdrops get to arrive from TMDB before a screenshot.
     static let artworkSeconds: TimeInterval = 5
     static let recapPages = 3
+    /// The seasons marked seen on the import's show page.
+    static let seasonsSeen = [1, 2]
 }
 
 extension ScreenTourUITests {
@@ -58,17 +60,20 @@ extension ScreenTourUITests {
         captureForStore(app, "2c-plain-words")
     }
 
-    /// Smart Import's review of a note, its shows found on TMDB.
+    /// Smart Import opened from Search: one show found from its name, with some of its seasons picked.
     @MainActor
     private func storeImport() {
-        let app = launch(UILaunch.Scenario.ready, [UILaunch.liveCatalogArgument, "-uitest-import-file", "OfflineImportNotes.txt"])
+        let app = launch(
+            UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument, "-uitest-import-file", "OfflineImportName.txt"]
+        )
         app.waitForHome()
-        app.openSettings()
-        let open = app.buttons[AccessibilityID.ImportHistory.open]
-        app.scroll(to: open)
-        open.tap()
+        app.openSearch()
+        XCTAssertTrue(app.element(containing: "Because you watched").appears(timeout: UITimeout.navigation))
+        app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
         app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.ImportHistory.showcaseTitle].appears())
+        for season in AppStoreShot.seasonsSeen { app.buttons[AccessibilityID.ImportHistory.season(season)].tapWhenReady() }
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears())
         captureForStore(app, "3-import")
     }
 
