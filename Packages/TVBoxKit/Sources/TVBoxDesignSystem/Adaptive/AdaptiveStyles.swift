@@ -39,6 +39,15 @@ public extension View {
         }
     }
 
+    /// Keeps a page's main button at its foot while the page fades out beneath it, or passes under iOS 18's bar material.
+    @ViewBuilder func adaptiveBottomBar(@ViewBuilder content: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .bottom, spacing: 0, content: content)
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0) { content().frame(maxWidth: .infinity).background(.bar) }
+        }
+    }
+
     /// Hides the soft fade where content scrolls under a bar; iOS 18 has no such fade.
     @ViewBuilder func hidesScrollEdgeEffect(for edges: Edge.Set) -> some View {
         if #available(iOS 26, *) {

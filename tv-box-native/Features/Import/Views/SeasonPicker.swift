@@ -39,6 +39,7 @@ struct SeasonPicker: View {
         return Button { onChange(chosen.symmetricDifference([season.number])) } label: {
             VStack(spacing: Metrics.spacingXSmall) {
                 PosterImage(path: season.posterPath ?? show.show.posterPath, size: .w185)
+                    .frame(maxWidth: ImportViewConstants.seasonWidestPoster)
                     .chosenMark(isChosen, in: .rect(cornerRadius: ShowsViewConstants.posterCornerRadius, style: .continuous))
                 VStack(spacing: 0) {
                     Text("Season \(season.number)")

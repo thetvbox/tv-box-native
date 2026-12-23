@@ -46,6 +46,16 @@ struct FlippingPoster: View {
     }
 }
 
+extension View {
+    /// The large poster's size: a share of the page, so what's below it shows on a small screen or beside very large words too.
+    func showcasePosterSize() -> some View {
+        containerRelativeFrame(.vertical) { height, _ in
+            min(height * ImportViewConstants.showcasePosterShare,
+                ImportViewConstants.showcasePosterWidth / ShowsViewConstants.posterAspectRatio)
+        }
+    }
+}
+
 /// Two sides of a card turning about its middle; the back shows from halfway round.
 private struct TurningCard<Front: View, Back: View>: View, Animatable {
     var turn: Double

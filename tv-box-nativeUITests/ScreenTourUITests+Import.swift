@@ -10,9 +10,11 @@ extension ScreenTourUITests {
         let open = app.buttons[AccessibilityID.ImportHistory.open]
         app.scroll(to: open)
         open.tap()
-        let choose = app.buttons[AccessibilityID.ImportHistory.chooseFile]
-        XCTAssertTrue(choose.appears())
+        XCTAssertTrue(app.staticTexts["Add What You've Watched"].appears())
         capture(app, "46b-import")
+        let choose = app.buttons[AccessibilityID.ImportHistory.chooseFile]
+        // The largest words on the smallest screen push the choices below it.
+        app.scroll(toExisting: choose)
         choose.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears(timeout: UITimeout.navigation))
         capture(app, "46d-import-review")
@@ -33,7 +35,10 @@ extension ScreenTourUITests {
         app.waitForHome()
         app.openSearch()
         app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
-        app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
+        XCTAssertTrue(app.staticTexts["Add What You've Watched"].appears())
+        let choose = app.buttons[AccessibilityID.ImportHistory.chooseFile]
+        app.scroll(toExisting: choose)
+        choose.tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.progress).appears())
         capture(app, "46g-poster-reading")
         XCTAssertTrue(app.staticTexts[AccessibilityID.ImportHistory.showcaseTitle].appears())

@@ -9,13 +9,12 @@ struct ImportShowcase: View {
     let show: ReviewedShow
     let isImporting: Bool
     let onFindAnother: () -> Void
-    @WideScaledMetric(relativeTo: .title) private var posterWidth = ImportViewConstants.showcasePosterWidth
 
     var body: some View {
         ScrollView {
             VStack(spacing: Metrics.spacingLarge) {
                 FlippingPoster(picture: show.isPictured ? model.pictures.first : nil, posterPath: posterPath)
-                    .frame(width: min(posterWidth, ImportViewConstants.showcaseWidestPoster))
+                    .showcasePosterSize()
                     .padding(.top, Metrics.spacingMedium)
                 title
                 if !show.seasons.isEmpty {
@@ -29,7 +28,7 @@ struct ImportShowcase: View {
             .background(alignment: .top) { ShowcaseBackdrop(posterPath: posterPath) }
         }
         .accessibilityIdentifier(AccessibilityID.ImportHistory.showcase)
-        .safeAreaInset(edge: .bottom) { ShowcaseAction(model: model, show: show, isImporting: isImporting) }
+        .adaptiveBottomBar { ShowcaseAction(model: model, show: show, isImporting: isImporting) }
         .task(id: show.id) { await model.prepareSeasons(of: show) }
     }
 
@@ -121,7 +120,7 @@ private struct ShowcaseAction: View {
             }
         }
         .padding(.horizontal, Metrics.spacingLarge)
-        .padding(.bottom, Metrics.spacingSmall)
+        .padding(.vertical, Metrics.spacingSmall)
         .frame(maxWidth: Metrics.formMaxWidth)
     }
 }

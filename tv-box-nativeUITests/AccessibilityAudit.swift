@@ -4,6 +4,8 @@ enum AccessibilityAudit {
     private static let keyboardSuggestionCell = "TUIPredictionViewCell"
 
     private static let sectionIndex = "UIIndexBarAccessoryView"
+    /// The search field's own ✕, which iOS draws small.
+    private static let clearText = "Clear text"
 
     private static let auditErrorDomain = "com.apple.xcode.xctest.accessibilityAudit"
     private static let auditTimeoutCode = -56
@@ -22,7 +24,9 @@ enum AccessibilityAudit {
     static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         if issue.detailedDescription.contains(keyboardSuggestionCell) { return true }
         if #unavailable(iOS 26), isOlderSystemStyle(issue, in: bars) { return true }
-        if issue.auditType == .hitRegion, issue.detailedDescription.contains(sectionIndex) { return true }
+        if issue.auditType == .hitRegion, issue.detailedDescription.contains(sectionIndex) || issue.element?.label == clearText {
+            return true
+        }
         if let element = issue.element, element.exists, issue.auditType == .dynamicType {
             if !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
@@ -63,7 +67,9 @@ enum AccessibilityAudit {
 
 extension XCTestCase {
     @MainActor
-    func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
+    func audit(
+        _ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = [], under floating: XCUIElement? = nil
+    ) throws {
         continueAfterFailure = true
         app.waitForStillness()
         let screen = XCTAttachment(screenshot: app.screenshot())
@@ -89,7 +95,10 @@ extension XCTestCase {
             try performAudit(of: app, for: .contrast, bars: bars) { seen.insert($0.key) }
             confirmed.formIntersection(seen)
         }
+        // What scrolls under a floating button is fading out there, as it does under a bar.
+        let fade = floating.map { $0.frame.minY - SystemBars.scrollEdge } ?? .infinity
         for finding in contrast where confirmed.contains(finding.key) && !MeasuredContrast.passes(finding.element) {
+            if let element = finding.element, element.exists, element.frame.maxY > fade { continue }
             report(finding, in: app)
         }
     }
@@ -139,7 +148,8 @@ struct SystemBars {
     init(_ app: XCUIApplication) {
         screen = app.windows.firstMatch.frame
         tab = Self.frame(of: app.tabBars.firstMatch)
-        navigation = Self.frame(of: app.navigationBars.firstMatch)
+        // The last bar is the front sheet's, when one covers the page.
+        navigation = app.navigationBars.allElementsBoundByIndex.last(where: \.isHittable)?.frame ?? .zero
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
         // iOS 18 gives the bar of suggested words above the keys a name of its own rather than one around both.
         let input = [Self.inputView, Self.suggestedWords].map { app.otherElements[$0].firstMatch }.first(where: \.exists)

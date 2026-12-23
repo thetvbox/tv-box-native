@@ -41,6 +41,7 @@ struct ImportReadingView: View {
                 .foregroundStyle(Palette.secondaryText)
                 .contentTransition(.numericText())
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.ImportHistory.progress)
@@ -80,7 +81,7 @@ private struct ScannedPicture: View {
                         .padding(Metrics.spacingXSmall)
                 }
             }
-            .frame(width: ImportViewConstants.showcasePosterWidth)
+            .showcasePosterSize()
             .accessibilityHidden(true)
     }
 

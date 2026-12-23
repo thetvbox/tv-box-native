@@ -34,7 +34,7 @@ struct ImportReviewList: View {
             }
         }
         .motionSensitiveAnimation(.snappy, value: review)
-        .safeAreaInset(edge: .bottom) { importButton }
+        .adaptiveBottomBar { importButton }
         .sheet(item: $seasonsOf) { SeasonPickerSheet(model: model, showID: $0.id) }
     }
 
@@ -75,7 +75,7 @@ struct ImportReviewList: View {
                 .disabled(!review.isReady)
         }
         .padding(.horizontal, Metrics.spacingLarge)
-        .padding(.bottom, Metrics.spacingSmall)
+        .padding(.vertical, Metrics.spacingSmall)
         .frame(maxWidth: Metrics.formMaxWidth)
     }
 
