@@ -27,8 +27,8 @@ public final class HomeModel {
     /// Shows with a mark still saving, so a quick second tap doesn't mark the episode after it too.
     @ObservationIgnored var marking: Set<Int> = []
     @ObservationIgnored let logger = Logger(subsystem: HomeConstants.subsystem, category: HomeConstants.logCategory)
-    /// The shows in progress as last worked out, kept until the library's rows change.
-    @ObservationIgnored private var nowWatchingCache: (revisions: [Int], shows: [ShowActivity])?
+    /// The library's shows as last worked out, kept until its rows change.
+    @ObservationIgnored private var activityCache: LibraryActivity?
 
     public init(library: UserLibrary, services: HomeServices) {
         self.library = library
@@ -43,21 +43,25 @@ public final class HomeModel {
     }
 
     /// Shows started but not finished, hidden, or dropped, most recently watched first; worked out again only when the library changes.
-    public var nowWatching: [ShowActivity] {
+    public var nowWatching: [ShowActivity] { activity.nowWatching }
+
+    /// Every show the library knows something about, summarized.
+    var activity: LibraryActivity {
         let revisions = [
             library.ratings.revision, library.watched.revision, library.started.revision,
             library.dismissed.revision, library.dropped.revision
         ]
-        if let cached = nowWatchingCache, cached.revisions == revisions { return cached.shows }
-        let shows = ShowActivityFilters.nowWatching(ShowActivitySummary.summarize(
+        if let cached = activityCache, cached.revisions == revisions { return cached }
+        let shows = ShowActivitySummary.summarize(
             ratings: library.ratings.rows,
             summaries: library.watched.summaries,
             started: library.started.rows,
             dismissed: library.dismissed.rows,
             dropped: library.dropped.rows
-        ))
-        nowWatchingCache = (revisions, shows)
-        return shows
+        )
+        let activity = LibraryActivity(revisions: revisions, shows: shows, nowWatching: ShowActivityFilters.nowWatching(shows))
+        activityCache = activity
+        return activity
     }
 
     /// True until the first full read places every show, since a show not yet placed would sit in Continue Watching and then move.
@@ -208,6 +212,13 @@ public final class HomeModel {
     public func dismissSaveError() {
         saveError = nil
     }
+}
+
+/// The library's shows summed up, with those in progress picked out, as of its rows at one moment.
+nonisolated struct LibraryActivity {
+    let revisions: [Int]
+    let shows: [ShowActivity]
+    let nowWatching: [ShowActivity]
 }
 
 /// One season of one show.

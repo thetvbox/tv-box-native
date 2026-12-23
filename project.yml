@@ -70,6 +70,29 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSUserActivityTypes: [com.thetvbox.ios.show]
+        # Puts TV Box in the share sheet for photos and files, which open straight into Import.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Picture
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.image, public.jpeg, public.png, public.heic]
+          - CFBundleTypeName: Watch History
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.comma-separated-values-text
+              - public.tab-separated-values-text
+              - public.plain-text
+              - public.json
+              - public.html
+              - public.rtf
+              - public.zip-archive
+              - com.adobe.pdf
+              - org.openxmlformats.spreadsheetml.sheet
+              - org.openxmlformats.wordprocessingml.document
+              - com.apple.iwork.numbers.sffnumbers
+              - com.apple.iwork.pages.sffpages
         CFBundleURLTypes:
           - CFBundleURLName: com.thetvbox.ios
             CFBundleURLSchemes: [tvbox]

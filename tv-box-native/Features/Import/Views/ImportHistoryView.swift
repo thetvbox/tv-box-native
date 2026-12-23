@@ -10,8 +10,11 @@ struct ImportHistoryView: View {
     @State private var scanning = false
     @State private var finding: Finding?
     @Environment(\.dismiss) private var dismiss
+    /// What another app shared, read as soon as Import opens.
+    private let files: [URL]
 
-    init(model: ImportModel) {
+    init(model: ImportModel, files: [URL] = []) {
+        self.files = files
         _model = State(initialValue: model)
     }
 
@@ -40,6 +43,10 @@ struct ImportHistoryView: View {
                 }
                 .errorAlert("Couldn't Import", message: model.saveError, dismiss: model.dismissSaveError)
                 .errorAlert("Couldn't Load", message: finding == nil ? model.problem : nil, dismiss: model.dismissProblem)
+                .task {
+                    guard !files.isEmpty, case .choosing = model.phase else { return }
+                    await model.read(await BroughtFiles.read(files))
+                }
                 .sensoryFeedback(.success, trigger: isFinished) { _, finished in finished }
         }
         // A swipe down can't throw away a review; Close still can.

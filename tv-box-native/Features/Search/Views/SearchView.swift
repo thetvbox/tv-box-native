@@ -9,8 +9,6 @@ struct SearchView: View {
     let user: AppUser
     let data: DataServices
     let routes: AppRoutes
-    @State private var importing = false
-    @Environment(\.imagePipeline) private var artwork
     @State private var model: SearchModel
     @State private var picks: PicksModel
     @State private var attempt = 0
@@ -63,7 +61,9 @@ struct SearchView: View {
             .navigationTitle("Search")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add from a Photo or File", systemImage: SearchViewConstants.Symbol.fromPicture) { importing = true }
+                    Button("Add from a Photo or File", systemImage: SearchViewConstants.Symbol.fromPicture) {
+                        routes.importing = ImportRequest()
+                    }
                         .accessibilityIdentifier(AccessibilityID.ImportHistory.openFromSearch)
                 }
             }
@@ -104,9 +104,6 @@ struct SearchView: View {
         .task { await library.loadStatuses() }
         .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
         .undoToast(library.undo)
-        .sheet(isPresented: $importing) {
-            ImportHistoryView(model: data.members.importer(for: user.id, artwork: artwork ?? ImagePipeline()))
-        }
     }
 
     @ViewBuilder private var content: some View {

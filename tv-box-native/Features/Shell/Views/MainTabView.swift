@@ -57,6 +57,12 @@ struct MainTabView: View {
             SettingsView(user: user, environment: environment)
                 .privacyCovered(environment.appLock.isObscured)
         }
+        .sheet(item: $routes.importing) { request in
+            ImportHistoryView(
+                model: environment.data.members.importer(for: user.id, artwork: environment.images), files: request.files
+            )
+            .privacyCovered(environment.appLock.isObscured)
+        }
         .sheet(isPresented: $whatsNew.isShowing) {
             WhatsNewView { whatsNew.dismiss() }
                 .interactiveDismissDisabled()
@@ -69,6 +75,11 @@ struct MainTabView: View {
             obscured: environment.appLock.isObscured
         )
         .task { whatsNew.appeared() }
+        .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
+        .onChange(of: home.finishedShows) { old, new in
+            guard let old, let new, !new.subtracting(old).isEmpty else { return }
+            environment.rating.finishedShow()
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await environment.notifications.refreshCount(userID: user.id)

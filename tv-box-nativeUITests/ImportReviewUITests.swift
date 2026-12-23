@@ -24,19 +24,16 @@ final class ImportReviewUITests: XCTestCase {
     func testNamedShowsAreAnsweredOneByOneThenAllTogether() {
         let app = openNames()
         XCTAssertFalse(app.buttons[AccessibilityID.ImportHistory.save].isEnabled)
-        app.buttons[AccessibilityID.ImportHistory.add(ShowID.severance)].tap()
-        app.buttons["Choose Seasons…"].tapWhenReady()
+        app.choose("Choose Seasons…", from: app.buttons[AccessibilityID.ImportHistory.add(ShowID.severance)])
         app.buttons[AccessibilityID.ImportHistory.season(1)].tapWhenReady()
         app.buttons[AccessibilityID.ImportHistory.seasonsDone].tap()
         let severance = app.buttons[AccessibilityID.ImportHistory.show(ShowID.severance)]
         XCTAssertTrue(severance.appears(timeout: UITimeout.element))
         XCTAssertTrue(severance.label.contains("9 episodes"))
 
-        app.buttons[AccessibilityID.ImportHistory.add(ShowID.andor)].tap()
-        app.buttons["Leave Out"].tapWhenReady()
+        app.choose("Leave Out", from: app.buttons[AccessibilityID.ImportHistory.add(ShowID.andor)])
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.add(ShowID.andor)].disappears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.ImportHistory.add(ShowID.bear)].tap()
-        app.buttons["Add to Watchlist"].tapWhenReady()
+        app.choose("Add to Watchlist", from: app.buttons[AccessibilityID.ImportHistory.add(ShowID.bear)])
         XCTAssertTrue(app.element(containing: "Saved for later").appears(timeout: UITimeout.element))
 
         app.saveImport(answering: "Mark as Date Unknown")
@@ -66,8 +63,7 @@ final class ImportReviewUITests: XCTestCase {
     @MainActor
     func testEveryNamedShowGoesToTheWatchlistAtOnce() {
         let app = openNames()
-        app.buttons[AccessibilityID.ImportHistory.addEvery].tap()
-        app.buttons["Add to Watchlist"].tapWhenReady()
+        app.choose("Add to Watchlist", from: app.buttons[AccessibilityID.ImportHistory.addEvery])
         let save = app.buttons[AccessibilityID.ImportHistory.save]
         XCTAssertTrue(save.waits(for: \.label, toBe: "Add 3 Shows to Watchlist", timeout: UITimeout.element))
         save.tap()

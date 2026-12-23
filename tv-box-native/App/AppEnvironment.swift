@@ -17,6 +17,8 @@ struct AppEnvironment {
     let ageSignal: any AgeSignal
     let appearance: AppearanceStore
     let viewing: ViewingPreferences
+    /// When to ask for an App Store rating.
+    let rating: RatingPrompt
     let notifications: NotificationsModel
     let push: PushModel
     /// Whether the Sunday recap of friends' week is on.
@@ -43,6 +45,7 @@ struct AppEnvironment {
         ageSignal: any AgeSignal,
         appearance: AppearanceStore,
         viewing: ViewingPreferences,
+        rating: RatingPrompt,
         notifications: NotificationsModel,
         push: PushModel,
         weeklyDigest: PushChoiceModel,
@@ -60,6 +63,7 @@ struct AppEnvironment {
         self.ageSignal = ageSignal
         self.appearance = appearance
         self.viewing = viewing
+        self.rating = rating
         self.notifications = notifications
         self.push = push
         self.weeklyDigest = weeklyDigest
@@ -83,6 +87,10 @@ struct AppEnvironment {
         let viewing = ViewingPreferences(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ImportFile.pasteArgument) { OfflineImportSamples.copyToPasteboard() }
+        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ratingArgument) {
+            defaults.set(Date.distantPast, forKey: ShellConstants.Rating.firstUseKey)
+            defaults.set(ShellConstants.Rating.finishedShows - 1, forKey: ShellConstants.Rating.finishedKey)
+        }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
         return AppEnvironment(
@@ -96,6 +104,7 @@ struct AppEnvironment {
             ageSignal: OfflineAgeSignal(faults: faults),
             appearance: appearance,
             viewing: viewing,
+            rating: RatingPrompt(version: WhatsNewNotes.version, defaults: defaults),
             notifications: NotificationsModel(
                 backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
                 badge: SilentAppBadge()
@@ -136,6 +145,7 @@ struct AppEnvironment {
             ageSignal: AppleAgeSignal(),
             appearance: AppearanceStore(),
             viewing: ViewingPreferences(),
+            rating: RatingPrompt(version: WhatsNewNotes.version),
             notifications: NotificationsModel(backend: SupabaseNotificationsBackend(client: client), badge: NotificationCenterBadge()),
             push: PushModel(
                 permission: SystemNotificationPermission(),

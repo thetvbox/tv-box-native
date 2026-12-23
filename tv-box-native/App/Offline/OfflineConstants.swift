@@ -20,6 +20,8 @@ nonisolated enum OfflineConstants {
     /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
     static let motionArgument = "-uitest-motion"
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
+    /// Makes the next finished show the one that earns a rating request.
+    static let ratingArgument = "-uitest-rating"
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"

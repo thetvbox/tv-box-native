@@ -30,6 +30,15 @@ extension XCUIApplication {
         return summary
     }
 
+    /// Picks from a menu once it has finished opening, since a tap before then is lost.
+    @MainActor
+    func choose(_ title: String, from menu: XCUIElement) {
+        menu.tapWhenReady()
+        XCTAssertTrue(buttons[title].appears(timeout: UITimeout.element))
+        waitForStillness()
+        buttons[title].tap()
+    }
+
     /// Imports, answering the date question as asked when some episodes have no date.
     @MainActor
     func saveImport(answering answer: String? = nil) {
