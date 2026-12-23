@@ -89,7 +89,7 @@ struct ListDetailView: View {
                     .motionSensitiveAnimation(.snappy, value: model.items.map(\.id))
                 }
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .padding(.bottom, Metrics.spacingLarge)
         }
         .refreshable { await model.refresh() }

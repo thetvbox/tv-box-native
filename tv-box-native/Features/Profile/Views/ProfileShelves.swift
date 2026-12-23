@@ -26,7 +26,7 @@ struct ProfileWatchlistShelf: View {
                         : Text("@\(owner.member.username) hasn't saved any shows.")
                 )
                 .profileCard()
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
             } else {
                 Shelf {
                     ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
@@ -76,7 +76,7 @@ struct ProfileListsShelf: View {
             if model.lists.isEmpty, !owner.isYou {
                 CardPlaceholder(title: "No Lists Yet", message: Text("@\(owner.member.username) hasn't made any lists."))
                     .profileCard()
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             } else {
                 Shelf {
                     if owner.isYou {
@@ -178,7 +178,7 @@ struct ProfileDroppedRow: View {
         }
         .buttonStyle(.plain)
         .profileCard()
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(AccessibilityID.Profile.library(ProfileSection.dropped.name))

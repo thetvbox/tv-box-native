@@ -17,6 +17,6 @@ public struct Shelf<Content: View>: View {
         }
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .pageScrollMargins()
     }
 }

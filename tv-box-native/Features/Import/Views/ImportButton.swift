@@ -52,7 +52,7 @@ private struct ImportDayPicker: View {
         NavigationStack {
             DatePicker("Watched On", selection: $day, in: ...Date.now, displayedComponents: .date)
                 .datePickerStyle(.graphical)
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
                 .navigationTitle("^[\(count) Episode](inflect: true)")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

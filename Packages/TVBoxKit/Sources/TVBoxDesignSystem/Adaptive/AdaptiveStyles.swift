@@ -75,6 +75,11 @@ public extension View {
         }
     }
 
+    /// A tab's large title on the same row as its buttons; iPad's tab bar takes that row, so there the title gets its own.
+    func titleBesideButtons() -> some View {
+        modifier(TitleBesideButtons())
+    }
+
     /// The line under a large title; iOS 18's bar has none, so it shows the title alone.
     @ViewBuilder func adaptiveNavigationSubtitle(_ subtitle: Text) -> some View {
         if #available(iOS 26, *) {
@@ -121,6 +126,17 @@ public extension View {
     }
     #endif
 }
+
+#if os(iOS)
+/// Follows the window's width, since an iPad window as narrow as a phone lays its bar out like one.
+private struct TitleBesideButtons: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content.toolbarTitleDisplayMode(sizeClass == .regular ? .large : .inlineLarge)
+    }
+}
+#endif
 
 /// Groups glass buttons so they render together on iOS 26; on iOS 18 it simply shows its content.
 public struct AdaptiveGlassGroup<Content: View>: View {

@@ -61,11 +61,12 @@ private struct ServicesRow: View {
     let services: [TmdbProviderListItem]
     let onPick: (String) -> Void
     @WideScaledMetric(relativeTo: .footnote) private var tileWidth = SearchViewConstants.serviceTileWidth
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             SectionHeader(Text("Browse by Service"))
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: Metrics.spacingSmall) {
                     ForEach(services, id: \.providerID) { service in
@@ -90,10 +91,17 @@ private struct ServicesRow: View {
                         .accessibilityHint(Text("Shows what's popular on \(name)."))
                     }
                 }
+                .padding(.leading, -overhang)
             }
             .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+            .pageScrollMargins()
         }
+    }
+
+    /// How far the first tile starts before the margin, so its logo and not the room around it lines up with the title.
+    private var overhang: CGFloat {
+        guard !typeSize.isAccessibilitySize else { return 0 }
+        return (tileWidth - SearchViewConstants.serviceLogoSize) / Metrics.sides
     }
 }
 

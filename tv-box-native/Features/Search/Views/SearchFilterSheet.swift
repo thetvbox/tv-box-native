@@ -55,7 +55,6 @@ struct SearchFilterBar: View {
                 }
             }
         }
-        .padding(.horizontal, -Metrics.spacingMedium)
         .motionSensitiveAnimation(.snappy, value: filters)
         .motionSensitiveAnimation(.snappy, value: terms)
         .sheet(isPresented: $showing) {

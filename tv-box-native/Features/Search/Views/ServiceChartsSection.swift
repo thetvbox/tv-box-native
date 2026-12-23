@@ -17,7 +17,7 @@ struct ServiceChartsSection: View {
             VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
                 VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                     SectionHeader(Text("Top 10"))
-                        .padding(.horizontal, Metrics.spacingMedium)
+                        .pageMargins()
                     picker(chart)
                     top(chart)
                 }
@@ -64,7 +64,7 @@ struct ServiceChartsSection: View {
             }
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .pageScrollMargins()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Streaming services"))
         .accessibilityIdentifier(AccessibilityID.Search.chartPicker)

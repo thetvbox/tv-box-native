@@ -130,6 +130,7 @@ struct ActivityFilterChips: View {
                 chip(Text(genre.genre.name)) { model.toggle(genre: genre.id) }
             }
         }
+        .pageMargins()
         .motionSensitiveAnimation(.snappy, value: model.selectedPeople.count + model.selectedGenres.count)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Activity.appliedFilters)

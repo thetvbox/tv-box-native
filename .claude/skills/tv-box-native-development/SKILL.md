@@ -79,6 +79,7 @@ One line only, directly tied to the code below it, saying what is being implemen
 - Every number, repeated or semantic string, SF Symbol name, accessibility identifier, glass/animation ID, URL, key, and table/column name lives in a centralized constants file per module (`<Module>Constants.swift`; `DesignSystem` holds shared UI metrics and symbols); never inline.
 - User-facing copy is the one exception: it stays in views as localized literals and is extracted into each module's String Catalog, which is its centralized home.
 - Colors come from semantic styles and asset-catalog color sets, never raw values. A small control's resting fill is `Palette.controlFill`, never `quietFill`, which is the same grey as a card in a dark sheet.
+- A page's side margins come from `pageMargins()` or `pageScrollMargins()`, never a fixed inset, and a tab's large title shares a row with its buttons through `titleBesideButtons()`.
 
 ### 9. Performance, theming, accessibility
 - Buttery-smooth 120 Hz: prefer implicit animations, `withAnimation`, `PhaseAnimator`, `matchedGeometryEffect`, zoom navigation transitions, and `scrollTransition` over manual timers; verify with Instruments and hitch metrics instead of assuming.

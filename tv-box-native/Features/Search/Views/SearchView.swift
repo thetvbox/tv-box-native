@@ -59,12 +59,13 @@ struct SearchView: View {
             // A new page opens at its top instead of where the last one was scrolled to; one scroll view keeps the filter sheet open.
             .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
+            .titleBesideButtons()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add from a Photo or File", systemImage: SearchViewConstants.Symbol.fromPicture) {
                         routes.importing = ImportRequest()
                     }
-                        .accessibilityIdentifier(AccessibilityID.ImportHistory.openFromSearch)
+                    .accessibilityIdentifier(AccessibilityID.ImportHistory.openFromSearch)
                 }
             }
             .accessibilityIdentifier(AccessibilityID.Search.screen)
@@ -108,7 +109,7 @@ struct SearchView: View {
 
     @ViewBuilder private var content: some View {
         if model.isSearching {
-            results.padding(.horizontal, Metrics.spacingMedium)
+            results.pageMargins()
         } else if filters.isEmpty {
             SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
                 routes.searchTokens.append(facet)
@@ -116,7 +117,7 @@ struct SearchView: View {
                 Task { await model.loadTrending() }
             }
         } else {
-            browsing.padding(.horizontal, Metrics.spacingMedium)
+            browsing.pageMargins()
         }
     }
 
@@ -152,7 +153,7 @@ struct SearchView: View {
                     title: Text("Titles"), section: SearchViewConstants.titlesSection, shows: model.titleMatches,
                     expected: model.titleMatches.count, model: model, zoom: zoom, library: library, userID: user.id
                 )
-                .padding(.horizontal, -Metrics.spacingMedium)
+                .reachesPastPageMargins()
                 .accessibilityIdentifier(AccessibilityID.Search.titles)
             }
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {

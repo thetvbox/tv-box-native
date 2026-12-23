@@ -19,7 +19,8 @@ struct FriendsWatchingView: View {
                     FriendWatchingTile(entry: entry, model: model)
                 }
             }
-            .padding(Metrics.spacingMedium)
+            .padding(.vertical, Metrics.spacingMedium)
+            .pageMargins()
             .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
         }
         .navigationTitle("Watching Now")

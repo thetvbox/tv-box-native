@@ -14,7 +14,7 @@ struct PosterStrip<Caption: View>: View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
             posters
             caption
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
         }
         .padding(.vertical, Metrics.spacingXSmall)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,7 +46,7 @@ struct PosterStrip<Caption: View>: View {
             }
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, Metrics.spacingMedium, for: .scrollContent)
+        .pageScrollMargins()
         .scrollPosition($position)
     }
 }

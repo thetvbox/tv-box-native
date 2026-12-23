@@ -277,7 +277,7 @@ Updates usually clear review in a day. Phones update on their own once it's rele
 The same steps as 1.1, with these changes:
 
 1. **Make the version** as `1.2`.
-2. **Screenshots.** In each device tab, **Delete All**, then upload the 10 images from the matching folder of `TV Box 1.2 App Store Screenshots v3.zip`, in their numbered order. The earlier 1.2 zips show the old Search, Profile, and Smart Import.
+2. **Screenshots.** In each device tab, **Delete All**, then upload the 10 images from the matching folder of `TV Box 1.2 App Store Screenshots v4.zip`, in their numbered order. The earlier 1.2 zips show older versions of the pages.
 
 | Tab | Folder in the zip | Size |
 | --- | --- | --- |

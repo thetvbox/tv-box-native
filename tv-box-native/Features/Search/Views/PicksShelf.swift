@@ -17,11 +17,11 @@ struct PicksShelf: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             heading
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
             if picks.phase == .loaded, picks.picks.isEmpty {
                 Text("Nothing fits that right now. Tune it to let more in.")
                     .textRole(.rowDetail)
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             } else {
                 shelf
             }

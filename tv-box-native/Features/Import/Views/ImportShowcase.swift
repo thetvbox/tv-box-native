@@ -21,7 +21,7 @@ struct ImportShowcase: View {
                     SeasonPicker(show: show) { seasons in Task { await model.setSeasons(seasons, of: show) } }
                 }
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .padding(.bottom, Metrics.spacingLarge)
             .frame(maxWidth: Metrics.readableWidth)
             .frame(maxWidth: .infinity)

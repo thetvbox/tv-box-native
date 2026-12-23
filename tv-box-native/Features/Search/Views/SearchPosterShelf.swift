@@ -31,7 +31,7 @@ struct SearchPosterShelf: View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             if let title {
                 SectionHeader(title)
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             }
             Shelf {
                 if shown.isEmpty {

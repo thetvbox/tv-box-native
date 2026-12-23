@@ -28,7 +28,7 @@ struct ProfileDiaryCard: View {
                 }
             }
             .profileCard()
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
         }
     }
 

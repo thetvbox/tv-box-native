@@ -21,6 +21,7 @@ struct GenreChips: View {
                     .accessibilityIdentifier(AccessibilityID.ShowDetail.genre(genre.id))
                 }
             }
+            .pageMargins()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.ShowDetail.genres)
         }

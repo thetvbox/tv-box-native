@@ -199,9 +199,11 @@ final class ActivityUITests: XCTestCase {
         row.press(forDuration: UITimeout.longPress)
         XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
         let (first, then) = add.exists ? (add, remove) : (remove, add)
+        first.waitForStillness()
         first.tap()
+        XCTAssertTrue(first.disappears(timeout: UITimeout.element))
         // The Undo banner now covers the row's lower half, so the second press goes near its top.
-        row.waitForStillness()
+        app.waitForStillness()
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
         // iOS 18 drops a tap on a menu that's still opening, or on the page while the menu is still closing.

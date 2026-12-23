@@ -23,7 +23,7 @@ struct GenreGrid: View {
                 }
             }
         }
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .motionSensitiveAnimation(.easeOut, value: model.genreArtwork)
         .task(id: model.facetsRead) { await model.loadGenreArtwork() }
     }

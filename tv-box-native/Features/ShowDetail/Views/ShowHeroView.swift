@@ -71,7 +71,7 @@ struct ShowHeroView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .padding(.vertical, Metrics.spacingSmall)
     }
 

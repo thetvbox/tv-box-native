@@ -33,7 +33,7 @@ struct ProfileBody<Header: View>: View {
                             .profileCard()
                     }
                 }
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
             } trailing: {
                 // A plain stack at its full height: a lazy one kept re-measuring the page's end on iOS 26 and never settled.
                 VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {

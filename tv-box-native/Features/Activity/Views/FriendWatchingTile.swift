@@ -14,8 +14,9 @@ struct FriendWatchingTile: View {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 PosterImage(path: entry.activity.showPosterPath)
                     .overlay(alignment: .bottom) { progressBar }
-                    .overlay(alignment: .bottomTrailing) { badge }
                     .zoomSource(zoomID)
+                    // After the zoom's source, which iOS 18 cuts to the poster's edges.
+                    .overlay(alignment: .bottomTrailing) { badge }
                 Text(entry.activity.showName)
                     .font(.footnote.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)

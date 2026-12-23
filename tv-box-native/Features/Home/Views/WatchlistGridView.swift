@@ -15,7 +15,7 @@ struct WatchlistGridView: View {
                     tile(item)
                 }
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .padding(.bottom, Metrics.spacingLarge)
             .motionSensitiveAnimation(.snappy, value: shown.map(\.showID))
         }

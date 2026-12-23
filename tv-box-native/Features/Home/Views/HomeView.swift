@@ -13,12 +13,14 @@ struct HomeView: View {
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
     @State private var stack: PeopleStack
-    /// The room a large title has, for picking a greeting that fits it.
-    @State private var titleWidth = CGFloat.infinity
+    /// How wide the page is, for picking a greeting that fits beside the bell.
+    @State private var width = CGFloat.infinity
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
+    @Environment(\.pageMargin) private var pageMargin
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
         self.user = user
@@ -37,9 +39,9 @@ struct HomeView: View {
                     .padding(.top, Metrics.spacingXSmall)
                     .padding(.bottom, Metrics.spacingLarge)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 - Metrics.spacingReadingInset * Metrics.sides }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .navigationTitle(title)
-            .adaptiveNavigationSubtitle(subtitle)
+            .titleBesideButtons()
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { bell }
@@ -70,21 +72,30 @@ struct HomeView: View {
         return typeSize.isAccessibilitySize ? greeting.title : greeting.title(name: user.nameForDisplay, fitting: titleWidth)
     }
 
+    /// The room for the greeting inside the page's margins, beside the bell unless the title has a row to itself.
+    private var titleWidth: CGFloat {
+        let room = pageMargin.room(in: width)
+        return sizeClass == .regular ? room : room - Metrics.minimumTapTarget - Metrics.spacingMedium
+    }
+
     private var content: some View {
-        PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { HomePlaceholder() }
+        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+            today
+            PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { placeholder }
+        }
     }
 
     private func loaded(_ sections: HomeSections) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if let message = model.loadError {
                 ErrorText(message: message, alignment: .leading)
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             }
             if sections.cards.isEmpty {
                 empty
             } else if model.isSettling {
                 // Shows kept from last launch wait here until each one's place is known, instead of landing and then moving.
-                HomePlaceholder()
+                placeholder
             } else {
                 WatchingSections(sections: sections, zoom: zoom, actions: actions)
             }
@@ -103,8 +114,17 @@ struct HomeView: View {
     }
 
     /// Today's date under the greeting, as on the lock screen; how many shows are on sits with them below.
-    private var subtitle: Text {
+    private var today: some View {
         Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.secondaryText)
+            .pageMargins()
+    }
+
+    /// Leaves the line for how many shows are on, so the tiles land where their stand-ins were.
+    private var placeholder: some View {
+        HomePlaceholder()
+            .padding(.top, Metrics.spacingLarge)
     }
 
     private var actions: UpNextActions {
@@ -132,6 +152,8 @@ struct HomeView: View {
             }
             .frame(maxWidth: HomeViewConstants.emptyActionWidth)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Metrics.spacingLarge)
     }
 
     private var failure: some View {

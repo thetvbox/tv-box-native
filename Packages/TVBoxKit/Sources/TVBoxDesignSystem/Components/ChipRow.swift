@@ -13,7 +13,6 @@ public struct ChipRow<Content: View>: View {
         // Each chip's tap area already spaces the lines, until the largest text makes the chips taller than it.
         FlowLayout(spacing: Metrics.spacingXSmall, lineSpacing: typeSize.isAccessibilitySize ? Metrics.spacingXSmall : 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Metrics.spacingMedium)
     }
 }
 
