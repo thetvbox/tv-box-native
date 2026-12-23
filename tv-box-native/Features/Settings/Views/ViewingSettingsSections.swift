@@ -34,7 +34,7 @@ struct HistorySettingsSection: View {
         } header: {
             SectionTitle("History")
         } footer: {
-            Text("Bring in the episodes you logged in TV Time or Trakt.")
+            Text("From a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt.")
                 .foregroundStyle(Palette.secondaryText)
         }
     }

@@ -9,6 +9,8 @@ struct SearchView: View {
     let user: AppUser
     let data: DataServices
     let routes: AppRoutes
+    @State private var importing = false
+    @Environment(\.imagePipeline) private var artwork
     @State private var model: SearchModel
     @State private var picks: PicksModel
     @State private var attempt = 0
@@ -59,6 +61,12 @@ struct SearchView: View {
             // A new page opens at its top instead of where the last one was scrolled to; one scroll view keeps the filter sheet open.
             .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add from a Photo or File", systemImage: SearchViewConstants.Symbol.fromPicture) { importing = true }
+                        .accessibilityIdentifier(AccessibilityID.ImportHistory.openFromSearch)
+                }
+            }
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
                 ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
@@ -96,6 +104,9 @@ struct SearchView: View {
         .task { await library.loadStatuses() }
         .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
         .undoToast(library.undo)
+        .sheet(isPresented: $importing) {
+            ImportHistoryView(model: data.members.importer(for: user.id, artwork: artwork ?? ImagePipeline()))
+        }
     }
 
     @ViewBuilder private var content: some View {

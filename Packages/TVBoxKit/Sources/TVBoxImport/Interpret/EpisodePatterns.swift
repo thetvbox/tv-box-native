@@ -17,6 +17,16 @@ nonisolated enum EpisodePatterns {
         found(in: text)?.spans
     }
 
+    /// Whether the text says a whole show was watched, such as "finished" or "all seasons".
+    static func saysWholeShow(_ text: String) -> Bool {
+        text.firstMatch(of: Pattern.wholeShow) != nil
+    }
+
+    /// Whether the text speaks of seasons or episodes at all.
+    static func speaksOfEpisodes(_ text: String) -> Bool {
+        text.firstMatch(of: Pattern.anyEpisode) != nil
+    }
+
     /// The spans in a line and the stretch of text that named them.
     fileprivate static func found(in text: String) -> (spans: [WatchClaim.Span], range: Range<String.Index>)? {
         if let match = text.firstMatch(of: Pattern.episodes) {
@@ -67,7 +77,7 @@ private nonisolated struct Reading {
         }
         let title = Self.title(from: rest)
         guard let spans = found?.spans else {
-            if title.isEmpty, let date { contextDate = date } else if Self.isPlausibleTitle(title) { begin(title, year: year) }
+            if title.isEmpty, let date { contextDate = date } else if Relevance.couldBeTitle(title) { begin(title, year: year) }
             return
         }
         if !title.isEmpty { begin(title, year: year) }
@@ -113,12 +123,6 @@ private nonisolated struct Reading {
         while let last = words.last, ImportConstants.connectors.contains(last.lowercased()) { words.removeLast() }
         return words.joined(separator: " ")
     }
-
-    /// Words that head a list rather than name a show.
-    private static func isPlausibleTitle(_ title: String) -> Bool {
-        guard title.count <= ImportConstants.longestTitle, title.contains(where: \.isLetter) else { return false }
-        return !ImportConstants.notTitles.contains(title.lowercased())
-    }
 }
 
 /// A show named on a line of its own, carried to the lines under it.
@@ -146,6 +150,8 @@ private nonisolated enum Pattern {
         (?i) \b (?: finished | completed | complete \s+ series | all \s+ seasons | all \s+ episodes
         | whole \s+ (?:show|series) | entire \s+ (?:show|series) | binged ) \b
         /#
+    /// Any mention of a season or an episode, in words or a code.
+    nonisolated(unsafe) static let anyEpisode = /(?i)\b(?:seasons?|series|episodes?|eps?|part|s\d|e\d|\d{1,2}x\d)/
     nonisolated(unsafe) static let bullet = /^\s*(?:[-*•·▪◦►✓✔☑✅]+|\d{1,3}[.)])\s*/
     nonisolated(unsafe) static let leadingVerb = #/
         (?i) ^ \s* (?:i \s+)? (?: watched | finished | completed | saw | binged | started | rewatched | caught \s+ up \s+ on

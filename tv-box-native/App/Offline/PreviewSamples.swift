@@ -3,6 +3,7 @@ import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxHome
+import TVBoxImport
 import TVBoxProfile
 import TVBoxRecap
 import TVBoxSearch
@@ -22,6 +23,7 @@ enum PreviewSamples {
         let data = environment().data
         return PicksModel(services: data.search, library: data.members.library(for: user.id))
     }
+    static var importer: ImportModel { members.importer(for: user.id, artwork: ImagePipeline()) }
     static var home: HomeModel { members.home(for: user.id) }
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }

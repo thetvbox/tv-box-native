@@ -60,6 +60,7 @@ enum SearchViewConstants {
     }
 
     enum Symbol {
+        static let fromPicture = "camera.viewfinder"
         static let platform = "play.tv"
         static let intelligence = "apple.intelligence"
         static let example = "sparkle.magnifyingglass"

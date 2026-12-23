@@ -14,18 +14,18 @@ final class SmartImportUITests: XCTestCase {
         let summary = app.anyElement(AccessibilityID.ImportHistory.summary)
         XCTAssertTrue(summary.appears(timeout: UITimeout.navigation))
         XCTAssertTrue(summary.label.hasPrefix("13 episodes from 4 shows"))
-        XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.show(ShowID.severance)).label.contains("3 episodes, 3 without a date"))
+        XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.show(ShowID.severance)).label.contains("3 episodes, no dates"))
         XCTAssertTrue(app.staticTexts["Zyxwv Quest"].exists)
 
         let check = app.buttons[AccessibilityID.ImportHistory.check(ShowID.slowHorses)]
-        app.scroll(to: check)
-        check.tap()
+        // Not scrolled to: iOS 18 calls a menu in a list's row unhittable, though it opens at a tap.
+        check.tapWhenReady()
         app.buttons["Slow Horses: Origins"].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.show(ShowID.slowHorsesOrigins)).appears(timeout: UITimeout.element))
         XCTAssertFalse(app.buttons[AccessibilityID.ImportHistory.check(ShowID.slowHorsesOrigins)].exists)
-        let addShogun = app.buttons[AccessibilityID.ImportHistory.addAll(ShowID.shogun)]
-        app.scroll(to: addShogun)
-        addShogun.tap()
+        let addShogun = app.buttons[AccessibilityID.ImportHistory.add(ShowID.shogun)]
+        addShogun.tapWhenReady()
+        app.buttons["Every Episode"].tapWhenReady()
         XCTAssertTrue(addShogun.disappears(timeout: UITimeout.element))
 
         app.saveImport(answering: "Choose a Date…")
@@ -69,8 +69,8 @@ final class SmartImportUITests: XCTestCase {
         XCTAssertTrue(summary.appears(timeout: UITimeout.navigation))
         XCTAssertTrue(summary.label.hasPrefix("5 episodes from 4 shows"))
         let check = app.buttons[AccessibilityID.ImportHistory.check(ShowID.slowHorses)]
-        app.scroll(to: check)
-        check.tap()
+        // Not scrolled to: iOS 18 calls a menu in a list's row unhittable, though it opens at a tap.
+        check.tapWhenReady()
         app.buttons["Slow Horses Is Right"].tapWhenReady()
         XCTAssertTrue(check.disappears(timeout: UITimeout.element))
     }

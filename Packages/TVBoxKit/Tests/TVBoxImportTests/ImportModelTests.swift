@@ -37,7 +37,10 @@ struct ImportModelTests {
             answers.shows = [show(1, "Shrinking Violets"), show(136311, "shrinking")]
         }
         let reading = ImportReading(vision: FakeVision(), interpreter: nil, now: { Date(timeIntervalSince1970: 1_800_000_000) })
-        return ImportModel(userID: userID, tmdb: tmdb, watched: watched, reading: reading, onImported: refreshed)
+        return ImportModel(
+            userID: userID, tmdb: tmdb, library: ImportLibrary(watched: watched, saveForLater: { _ in }, refresh: refreshed),
+            reading: reading
+        )
     }
 
     @Test func readingAHistoryFindsEachShowByItsBestIDAndListsTheOnesNotFound() async throws {
@@ -48,7 +51,7 @@ struct ImportModelTests {
         guard case let .reviewing(review) = model.phase else { Issue.record("Expected a review, got \(model.phase)"); return }
         #expect(review.source == .trakt)
         #expect(Set(review.shows.map(\.show.name)) == ["Severance", "The Bear", "Shrinking"])
-        #expect(review.unmatched == ["Nobody Knows"])
+        #expect(review.missing.map(\.title) == ["Nobody Knows"])
         #expect(review.episodeCount == 4)
         #expect(review.shows.first { $0.id == 136315 }?.undatedCount == 1)
     }
@@ -57,10 +60,11 @@ struct ImportModelTests {
         var refreshes = 0
         let model = makeModel { refreshes += 1 }
         await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
+        let review = try #require(model.review)
 
         await model.save()
 
-        #expect(model.phase == .finished(added: 4, shows: 3))
+        #expect(model.phase == .finished(ImportOutcome(added: 4, shows: review.shows.map(\.show))))
         #expect(refreshes == 1)
         let rows = try #require(watched.imported.first)
         let bear = try #require(rows.first { $0.showID == 136315 })
@@ -91,10 +95,10 @@ struct ImportModelTests {
         #expect(model.saveError == nil)
         watched.failure = nil
         await model.save()
-        #expect(model.phase == .finished(added: review.episodeCount, shows: review.shows.count))
+        #expect(model.phase == .finished(ImportOutcome(added: review.episodeCount, shows: review.shows.map(\.show))))
         #expect(model.review == nil)
         model.dismissSaveError()
-        #expect(model.phase == .finished(added: review.episodeCount, shows: review.shows.count))
+        #expect(model.phase == .finished(ImportOutcome(added: review.episodeCount, shows: review.shows.map(\.show))))
     }
 
     @Test func filesThatCantBeUsedSayWhyAndStartOverGoesBackToChoosing() async {
@@ -105,6 +109,10 @@ struct ImportModelTests {
 
         let unknown = #"[{"type":"episode","episode":{"season":1,"number":1},"show":{"title":"Nobody Knows","ids":{}}}]"#
         await model.read([.file(name: "trakt.json", data: Data(unknown.utf8))])
+        #expect(model.review?.missing.map(\.title) == ["Nobody Knows"])
+        #expect(model.review?.isReady == false)
+
+        await model.read([.text("Nobody Knows This Either")])
         #expect(model.phase == .unreadable(.noEpisodes))
 
         await model.save()

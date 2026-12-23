@@ -4,6 +4,12 @@
     "TV Box couldn't find any shows in that. Try another file or screenshot." : {
 
     },
+    "TV Box couldn't load %@. Try again." : {
+
+    },
+    "TV Box couldn't load the seasons of %@. Try again." : {
+
+    },
     "TV Box couldn't read anything in that. Try another file or a clearer screenshot." : {
 
     }

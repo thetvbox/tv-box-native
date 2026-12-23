@@ -89,7 +89,7 @@ struct SettingsView: View {
                 ProblemReportSheet(user: user, backend: environment.problemReports)
             }
             .sheet(isPresented: $importingHistory) {
-                ImportHistoryView(model: environment.data.members.importer(for: user.id))
+                ImportHistoryView(model: environment.data.members.importer(for: user.id, artwork: environment.images))
             }
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
         }

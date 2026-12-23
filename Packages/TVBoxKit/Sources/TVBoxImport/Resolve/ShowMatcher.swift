@@ -10,6 +10,12 @@ nonisolated struct MatchedShow: Equatable, Sendable {
     /// False when the name only came close, or more than one show has it, so the match is worth a look.
     let isExact: Bool
     let seasons: [TmdbSeasonSummary]
+    var year: Int?
+
+    /// Whether it goes by exactly this name, so a near miss isn't taken for it.
+    func isNamed(_ name: String) -> Bool {
+        TitleKey(show.name).withoutArticle == TitleKey(name).withoutArticle
+    }
 }
 
 /// Finds a show on TMDB: by its TMDB id, else its TVDB id, else its name, exactly when it can and closely when it must.
@@ -30,7 +36,8 @@ nonisolated struct ShowMatcher: Sendable {
     func matched(id: Int, alternatives: [ShowRef] = [], isExact: Bool = true) async -> MatchedShow? {
         guard let detail = try? await tmdb.showDetail(id: id) else { return nil }
         return MatchedShow(
-            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: alternatives, isExact: isExact, seasons: detail.seasons
+            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: alternatives, isExact: isExact, seasons: detail.seasons,
+            year: TmdbShowSummary(detail).firstYear
         )
     }
 
@@ -60,13 +67,6 @@ nonisolated struct ShowMatcher: Sendable {
         let id: Int
         let alternatives: [ShowRef]
         let isExact: Bool
-    }
-}
-
-extension TmdbShowSummary {
-    /// The year the show began, from TMDB's first air date.
-    nonisolated var firstYear: Int? {
-        firstAirDate.flatMap { Int($0.prefix(ImportConstants.yearDigits)) }
     }
 }
 

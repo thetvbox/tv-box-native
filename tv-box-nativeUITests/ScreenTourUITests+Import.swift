@@ -1,13 +1,10 @@
 import XCTest
 
 extension ScreenTourUITests {
-    /// Import from its first screen, through reading notes and the review, to the date question and the end.
+    /// Import from its first screen, through the review of some notes, to the date question and the end.
     @MainActor
     func testImportHistory() {
-        // Every search is slowed, so the reading screen stays up long enough to capture.
-        let slow = Array(repeating: [UILaunch.slowArgument, Fault.searchShows], count: 6).flatMap(\.self)
-        let notes = ["-uitest-import-file", "OfflineImportNotes.txt"] + slow
-        let app = launch(UILaunch.Scenario.ready, notes)
+        let app = launch(UILaunch.Scenario.ready, ["-uitest-import-file", "OfflineImportNotes.txt"])
         app.waitForHome()
         app.openSettings()
         let open = app.buttons[AccessibilityID.ImportHistory.open]
@@ -17,8 +14,6 @@ extension ScreenTourUITests {
         XCTAssertTrue(choose.appears())
         capture(app, "46b-import")
         choose.tap()
-        XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.progress).appears())
-        capture(app, "46c-import-reading")
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears(timeout: UITimeout.navigation))
         capture(app, "46d-import-review")
         app.buttons[AccessibilityID.ImportHistory.save].tap()
@@ -27,5 +22,33 @@ extension ScreenTourUITests {
         app.buttons["Mark as Date Unknown"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.done].appears(timeout: UITimeout.navigation))
         capture(app, "46f-import-done")
+    }
+
+    /// A photo of a poster, from its glow to the show's page, a season picked, and finding another show by name.
+    @MainActor
+    func testImportAPoster() {
+        // The first searches are slowed, so the reading screen stays up long enough to capture.
+        let slow = Array(repeating: [UILaunch.slowArgument, Fault.searchShows], count: 2).flatMap(\.self)
+        let app = launch(UILaunch.Scenario.ready, ["-uitest-import-file", "OfflineImportPoster.png"] + slow)
+        app.waitForHome()
+        app.openSearch()
+        app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
+        app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.progress).appears())
+        capture(app, "46g-poster-reading")
+        XCTAssertTrue(app.staticTexts[AccessibilityID.ImportHistory.showcaseTitle].appears())
+        capture(app, "46h-poster-found")
+        let season = app.buttons[AccessibilityID.ImportHistory.season(1)]
+        app.scroll(to: season)
+        season.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears())
+        capture(app, "46i-poster-seasons")
+        let notThis = app.buttons[AccessibilityID.ImportHistory.notThisShow]
+        app.scroll(to: notThis, up: false)
+        notThis.tap()
+        app.buttons["Find Another Show…"].tapWhenReady()
+        app.searchField().tapAndType("Slow")
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.result(ShowID.slowHorses)].appears())
+        capture(app, "46j-find-show")
     }
 }

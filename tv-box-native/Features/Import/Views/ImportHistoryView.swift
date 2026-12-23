@@ -1,13 +1,14 @@
 import SwiftUI
-import TVBoxCore
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxImport
 
-/// Import: bring anything that lists what was watched, watch TV Box find the shows, look them over, then add them in one go.
+/// Import: a poster, a screenshot, or a file goes in, TV Box finds the shows in it, and one tap adds them.
 struct ImportHistoryView: View {
     @State private var model: ImportModel
     @State private var choosingFile = false
     @State private var scanning = false
+    @State private var finding: Finding?
     @Environment(\.dismiss) private var dismiss
 
     init(model: ImportModel) {
@@ -24,13 +25,25 @@ struct ImportHistoryView: View {
                         CloseButton { dismiss() }
                             .disabled(isImporting)
                     }
+                    if model.review != nil {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Start Over", action: model.startOver)
+                                .disabled(isImporting)
+                                .accessibilityIdentifier(AccessibilityID.ImportHistory.chooseAnother)
+                        }
+                    }
                 }
                 .historyFilePicker(isPresented: $choosingFile, onPick: read)
                 .documentScanner(isPresented: $scanning) { pages in read(pages.map(ImportInput.image)) }
+                .sheet(item: $finding) { finding in
+                    FindShowSheet(model: model, missing: finding.missing) { show in pick(show, for: finding) }
+                }
                 .errorAlert("Couldn't Import", message: model.saveError, dismiss: model.dismissSaveError)
+                .errorAlert("Couldn't Load", message: finding == nil ? model.problem : nil, dismiss: model.dismissProblem)
                 .sensoryFeedback(.success, trigger: isFinished) { _, finished in finished }
         }
-        .interactiveDismissDisabled(isImporting)
+        // A swipe down can't throw away a review; Close still can.
+        .interactiveDismissDisabled(model.review != nil && !isFinished)
         .accessibilityIdentifier(AccessibilityID.ImportHistory.screen)
     }
 
@@ -41,13 +54,11 @@ struct ImportHistoryView: View {
         case let .unreadable(problem):
             intro(problem: problem)
         case let .reading(found):
-            ImportReadingView(found: found, isIntelligent: model.isIntelligent)
-        case let .finished(added, shows):
-            finished(added: added, shows: shows)
+            ImportReadingView(found: found, pictures: model.pictures, isIntelligent: model.isIntelligent)
+        case let .finished(outcome):
+            ImportFinishedView(outcome: outcome, onAddMore: model.startOver) { dismiss() }
         case .reviewing, .importing, .failedToSave:
-            if let review = model.review {
-                ImportReviewList(review: review, isImporting: isImporting, actions: actions)
-            }
+            if let review = model.review { reviewing(review) }
         }
     }
 
@@ -61,39 +72,28 @@ struct ImportHistoryView: View {
         )
     }
 
-    private var actions: ImportReviewActions {
-        ImportReviewActions(
-            save: { choice in Task { await model.save(undated: choice) } },
-            chooseAnother: chooseAnother,
-            choose: { other, show in Task { await model.choose(other, for: show) } },
-            confirm: { show in model.confirm(show) },
-            addAll: { show in Task { await model.addAllEpisodes(of: show) } },
-            remove: { show in model.remove(show) }
-        )
+    /// One show gets the whole screen; more than one are listed.
+    @ViewBuilder private func reviewing(_ review: ImportReview) -> some View {
+        if let show = review.only {
+            ImportShowcase(model: model, show: show, isImporting: isImporting) { finding = .instead(show) }
+        } else {
+            ImportReviewList(model: model, review: review, isImporting: isImporting) { finding = $0.map(Finding.missing) ?? .another }
+        }
+    }
+
+    private func pick(_ show: ShowRef, for finding: Finding) {
+        Task {
+            if case let .instead(wrong) = finding {
+                await model.choose(show, for: wrong)
+            } else {
+                await model.add(show, for: finding.missing)
+            }
+        }
     }
 
     private func read(_ inputs: [ImportInput]) {
         guard !inputs.isEmpty else { return }
         Task { await model.read(inputs) }
-    }
-
-    private func finished(added: Int, shows: Int) -> some View {
-        ContentUnavailableView {
-            Label("History Imported", systemImage: ImportViewConstants.Symbol.finished)
-                .symbolRenderingMode(.multicolor)
-        } description: {
-            Text("Added ^[\(added) new episode](inflect: true) from ^[\(shows) show](inflect: true). Your profile counts them now.")
-                .foregroundStyle(Palette.secondaryText)
-        } actions: {
-            Button("Done") { dismiss() }
-                .prominentActionStyle()
-                .controlSize(.large)
-                .accessibilityIdentifier(AccessibilityID.ImportHistory.done)
-        }
-    }
-
-    private func chooseAnother() {
-        model.startOver()
     }
 
     private var isImporting: Bool {
@@ -105,6 +105,25 @@ struct ImportHistoryView: View {
     }
 }
 
+/// What a search by name is for: a name TMDB didn't have, one more show, or the right show in place of a wrong one.
+private enum Finding: Identifiable {
+    case missing(MissingShow)
+    case another
+    case instead(ReviewedShow)
+
+    var missing: MissingShow? {
+        if case let .missing(name) = self { name } else { nil }
+    }
+
+    var id: String {
+        switch self {
+        case let .missing(name): name.id
+        case .another: ""
+        case let .instead(show): String(show.id)
+        }
+    }
+}
+
 #Preview {
-    ImportHistoryView(model: PreviewSamples.environment(.ready).data.members.importer(for: PreviewSamples.user.id))
+    ImportHistoryView(model: PreviewSamples.importer)
 }

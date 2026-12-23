@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxImport
 
-/// The ways in: Files, Photos, Paste, and Scan, under a line saying anything works, from TV Time's export to a handwritten list.
+/// The ways in: the camera first, for a poster or a list, then Photos, Files, and Paste.
 struct ImportIntro: View {
     /// Why the last thing brought couldn't be used, if it couldn't.
     let problem: ImportError?
@@ -15,10 +15,12 @@ struct ImportIntro: View {
         ScrollView {
             VStack(spacing: Metrics.spacingLarge) {
                 heading
-                LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
-                    tile("Files", systemImage: ImportViewConstants.Symbol.files, id: ImportID.chooseFile, action: onChooseFile)
-                    PhotosImportTile(onRead: onRead)
+                VStack(spacing: Metrics.spacingSmall) {
                     ScanImportTile(onScan: onScan)
+                    LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
+                        PhotosImportTile(onRead: onRead)
+                        tile("Files", systemImage: ImportViewConstants.Symbol.files, id: ImportID.chooseFile, action: onChooseFile)
+                    }
                 }
                 PasteButton(supportedContentTypes: PastedItems.types) { providers in
                     Task { onRead(await PastedItems.inputs(from: providers)) }
@@ -54,10 +56,10 @@ struct ImportIntro: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
-            Text("Bring Your History")
+            Text("Add What You've Watched")
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
-            Text("Choose anything that lists what you've watched. TV Box finds the shows and episodes for you.")
+            Text("Snap a show's poster, or bring a screenshot or a list. TV Box finds the shows for you.")
                 .foregroundStyle(Palette.secondaryText)
         }
         .multilineTextAlignment(.center)
@@ -98,8 +100,9 @@ private struct ImportFormatsNote: View {
 
     var body: some View {
         let intelligence = isIntelligent
-            ? Text(" Apple Intelligence reads loose notes and screenshots right on this device.") : Text(verbatim: "")
-        Text("TV Time and Trakt exports, spreadsheets, CSV, PDF, Word, notes, screenshots, and photos of lists all work.\(intelligence)")
+            ? Text(" Apple Intelligence reads pictures and notes right on this device.") : Text(verbatim: "")
+        let kinds = Text("Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work.")
+        Text("\(kinds)\(intelligence)")
             .font(.footnote)
             .foregroundStyle(Palette.secondaryText)
             .multilineTextAlignment(.center)

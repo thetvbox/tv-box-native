@@ -8,15 +8,19 @@ nonisolated struct DocumentReader: Sendable {
     func read(_ input: ImportInput) async -> ImportDocument {
         switch input {
         case let .text(text): return Self.classify(text)
-        case let .image(data): return Self.classify(await vision.text(inImage: data))
+        case let .image(data): return await read(picture: data)
         case let .file(name, data): return await read(file: data, named: name)
         }
+    }
+
+    private func read(picture data: Data) async -> ImportDocument {
+        .picture(Picture(data: data, text: await vision.text(inImage: data)))
     }
 
     private func read(file data: Data, named name: String) async -> ImportDocument {
         if let archive = ZipArchive(data) { return await read(archive: archive, named: name, data: data) }
         if data.starts(with: FileSignature.pdf) { return Self.classify(await vision.text(inPDF: data)) }
-        if FileSignature.isImage(data) { return Self.classify(await vision.text(inImage: data)) }
+        if FileSignature.isImage(data) { return await read(picture: data) }
         if let text = TextDecoding.string(from: data), !text.hasPrefix(FileSignature.rtf) {
             if let history = KnownHistory.read(text: text, data: data) { return .history(history) }
             if let rows = JSONTable.rows(from: data) { return .table(rows) }
@@ -71,7 +75,7 @@ nonisolated enum KnownHistory {
 }
 
 /// How a file says what it is in its first bytes.
-private nonisolated enum FileSignature {
+nonisolated enum FileSignature {
     static let pdf = Data("%PDF".utf8)
     /// Rich text is text, but its words are buried in markup, so a picture of it is read instead.
     static let rtf = "{\\rtf"

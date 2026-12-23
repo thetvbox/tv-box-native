@@ -12,14 +12,14 @@ extension View {
     }
 }
 
-/// The Scan way in, shown only where the device has a document camera.
+/// The camera, for a poster or a list, shown only where the device has a document camera.
 struct ScanImportTile: View {
     let onScan: () -> Void
 
     var body: some View {
         if DocumentScanner.isAvailable {
             Button(action: onScan) {
-                ImportSourceTile(title: "Scan", systemImage: ImportViewConstants.Symbol.scan)
+                ImportSourceTile(title: "Camera", systemImage: ImportViewConstants.Symbol.scan)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityID.ImportHistory.scan)
@@ -27,7 +27,7 @@ struct ScanImportTile: View {
     }
 }
 
-/// iOS's own document camera, for a printed or handwritten list; each page comes back as a picture to read.
+/// iOS's own document camera, which finds a poster's or a page's edges and straightens it; each one comes back as a picture to read.
 struct DocumentScanner: UIViewControllerRepresentable {
     /// False where the device has no document camera, such as the Simulator.
     static var isAvailable: Bool {

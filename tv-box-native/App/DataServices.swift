@@ -4,6 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxHome
 import TVBoxImport
+import TVBoxIntents
 import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
@@ -331,15 +332,18 @@ final class MemberCache {
     var tmdb: any TmdbService { services.tmdb }
 
     /// Bringing in history from another tracker; once it's saved, Profile and Home read the member's library again.
-    func importer(for userID: UUID) -> ImportModel {
+    func importer(for userID: UUID, artwork: ImagePipeline) -> ImportModel {
         let profile = profile(for: userID)
         let home = home(for: userID)
         let interpreter = services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
-        let reading = ImportReading(vision: AppDocumentVision(), interpreter: interpreter)
-        return ImportModel(userID: userID, tmdb: services.tmdb, watched: backends.watched, reading: reading) {
+        let reading = ImportReading(vision: AppDocumentVision(artwork: artwork), interpreter: interpreter)
+        let library = ImportLibrary(watched: backends.watched) { show in
+            _ = try await home.addToWatchlist(ShowEntity(id: show.id, name: show.name, posterPath: show.posterPath))
+        } refresh: {
             await profile.refresh()
             await home.refresh()
         }
+        return ImportModel(userID: userID, tmdb: services.tmdb, library: library, reading: reading)
     }
 
     /// One member's history with one show, as the viewer sees it.

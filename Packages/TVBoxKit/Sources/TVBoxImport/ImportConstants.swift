@@ -35,7 +35,6 @@ nonisolated enum ImportConstants {
     static let closeName = 0.75
     /// How many other shows a match that isn't clear offers to pick from.
     static let alternatives = 3
-    static let yearDigits = 4
     /// How many rows are looked at to tell what a column holds.
     static let sampleRows = 20
     /// A line longer than this is a sentence, not a show's name.
@@ -43,11 +42,38 @@ nonisolated enum ImportConstants {
     /// Lines that head a list in notes and screenshots rather than name a show.
     static let notTitles: Set<String> = [
         "watched", "tv", "tv shows", "shows", "my shows", "watch list", "watchlist", "up next", "continue watching", "history",
-        "episodes", "seasons", "to watch", "done", "finished", "netflix", "hulu", "max", "hbo", "disney+", "apple tv", "prime video"
+        "episodes", "seasons", "to watch", "done", "finished", "netflix", "hulu", "max", "hbo", "disney+", "apple tv", "prime video",
+        "hbo max", "peacock", "paramount+", "share", "save", "visit", "search", "home", "profile", "settings", "menu", "more", "see all",
+        "play", "resume", "trailer", "my list", "my stuff", "library", "new", "new & hot", "popular", "trending", "trending now", "top 10",
+        "for you", "because you watched", "recently watched", "images", "image", "all", "news", "videos", "shopping", "imdb", "wikipedia",
+        "cast", "overview", "details", "download", "downloads", "back", "close", "cancel", "follow", "like", "comment", "edit", "sort",
+        "filter"
     ]
+    /// A line with more words than this is a sentence or a tagline.
+    static let mostTitleWords = 10
+    /// What a table's kind column calls things that aren't TV.
+    static let notTV = ["movie", "film", "short", "book", "game", "music", "podcast", "anime film", "concert"]
     /// Small words left around a show's name once its episodes and date are taken out, as in "S1E2 of Andor on May 3".
     static let connectors: Set<String> = ["on", "at", "in", "of", "from", "-", "and", "&"]
     static let htmlMarkers = ["<html", "<body", "<table", "<!doctype html"]
+
+    /// How a poster is recognized.
+    nonisolated enum Poster {
+        /// The most names looked up for one picture, how many of TMDB's answers to each are compared, and how many shows in all.
+        static let searches = 5
+        static let resultsPerSearch = 5
+        static let candidates = 14
+        /// How many of the nearest shows have their seasons' posters compared too.
+        static let closeLooks = 3
+        /// The furthest a photo of a poster looks from the real one; other shows' posters measured 0.99 and up, the same ones 0.42 to 0.74.
+        static let samePoster = 0.85
+        /// Words at least this share of the tallest are part of the title, when they come to a few lines.
+        static let tallShare = 0.6
+        static let titleLines = 2 ... 4
+        /// How many times taller than the middle line a title stands.
+        static let standout = 1.5
+        static let middle = 2
+    }
 
     nonisolated enum TVTimeColumn {
         static let key = "key"

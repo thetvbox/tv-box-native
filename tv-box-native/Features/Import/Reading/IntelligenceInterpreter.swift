@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import ImageIO
 import TVBoxImport
 
 /// Apple Intelligence's on-device model reading what the rules can't; every answer is checked against the text and TMDB.
@@ -22,12 +23,31 @@ struct IntelligenceInterpreter: HistoryInterpreter {
         )
     }
 
-    func claims(in text: String) async -> [WatchClaim] {
+    func claims(in text: String) async -> [WatchClaim]? {
         let session = LanguageModelSession(instructions: Instructions(ImportPrompts.watches))
-        guard let read = try? await session.respond(to: text, generating: WatchList.self).content else {
-            return []
-        }
-        return read.watches.compactMap(\.claim)
+        return try? await session.respond(to: text, generating: WatchList.self).content.watches.compactMap(\.claim)
+    }
+
+    /// From iOS 27 the model looks at the picture itself; before that it only reads words.
+    func look(at picture: Data, words: String) async -> PictureLook? {
+        guard #available(iOS 27, *), let image = Self.image(from: picture) else { return nil }
+        let session = LanguageModelSession(instructions: Instructions(ImportPrompts.picture))
+        let answer = try? await session.respond(generating: PictureAnswer.self, options: GenerationOptions(samplingMode: .greedy)) {
+            "Which TV shows does this picture show?"
+            Attachment(image)
+            "Words found in the picture, biggest first:\n" + words.prefix(ImportViewConstants.Reading.mostWords)
+        }.content
+        return answer.map { PictureLook(kind: $0.kind.look, titles: $0.shows) }
+    }
+
+    /// The picture upright and no bigger than the model needs, which keeps its answer quick.
+    private static func image(from data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: ImportViewConstants.Reading.lookPixels
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
 
@@ -36,6 +56,37 @@ enum ImportIntelligence {
     static var interpreter: (any HistoryInterpreter)? {
         if #available(iOS 26, *) { return IntelligenceInterpreter.available }
         return nil
+    }
+}
+
+/// What a picture is and which shows it has.
+@available(iOS 26, *)
+@Generable
+private struct PictureAnswer {
+    @Guide(description: "What the picture mostly shows")
+    var kind: PictureKind
+    @Guide(description: """
+        The names of the TV shows pictured, as their titles are written, most prominent first; \
+        never taglines, streaming services, websites, buttons, or movies
+        """)
+    var shows: [String]
+}
+
+@available(iOS 26, *)
+@Generable
+private enum PictureKind {
+    case posterOfOneShow
+    case listOrGridOfShows
+    case episodesSomeoneWatched
+    case somethingElse
+
+    var look: PictureLook.Kind {
+        switch self {
+        case .posterOfOneShow: .poster
+        case .listOrGridOfShows: .shows
+        case .episodesSomeoneWatched: .watched
+        case .somethingElse: .other
+        }
     }
 }
 
@@ -108,6 +159,10 @@ private enum ImportPrompts {
         You read notes, lists, or screenshot text about TV a person watched. List each TV show the text says they watched, \
         with its season and episodes when given. A season heading followed by a list of episodes is one run. \
         Ignore movies, ads, app buttons, menus, and anything that isn't a TV show they watched. Never invent shows.
+        """
+    static let picture = """
+        You look at pictures for a TV diary and say which TV shows are in them. Name a show only when its title can be read \
+        or its artwork is known to you. Leave out everything else on the page, screen, or wall around it.
         """
 }
 

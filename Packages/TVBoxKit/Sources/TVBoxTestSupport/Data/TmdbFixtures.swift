@@ -70,7 +70,7 @@ public enum TmdbFixtures {
         let seasonRows: [[String: Any]] = seasons.map { season in
             [
                 "id": season.id, "season_number": season.seasonNumber, "name": season.name, "episode_count": season.episodeCount,
-                "poster_path": NSNull(), "air_date": season.airDate as Any? ?? NSNull()
+                "poster_path": season.posterPath as Any? ?? NSNull(), "air_date": season.airDate as Any? ?? NSNull()
             ]
         }
         return decode(TmdbShowDetail.self, [
