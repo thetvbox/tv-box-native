@@ -30,15 +30,17 @@ nonisolated struct ClaimReader: Sendable {
         return ClaimReading(claims: await claims(inText: lines.joined(separator: "\n")))
     }
 
-    /// The interpreter reads a chunk at a time, held to what the chunk really says; the rules add what it missed, bare names as guesses.
+    /// The rules are exact about any show whose episodes are written out; the interpreter, held to what the text says, reads the others.
     private func claims(inText text: String) async -> [WatchClaim] {
         let rules = EpisodePatterns.claims(in: text)
         guard let interpreter else { return rules }
+        let exact = Set(rules.filter { $0.span != .unspecified }.map { TitleKey($0.title) })
         var read: [WatchClaim] = []
         for chunk in Self.chunks(of: text) {
             guard let answer = await interpreter.claims(in: chunk) else { return rules }
             let named = TitleKey(chunk)
-            read += answer.filter { named.contains(TitleKey($0.title)) }.map { $0.backed(by: chunk) }
+            let others = answer.filter { named.contains(TitleKey($0.title)) && !exact.contains(TitleKey($0.title)) }
+            read += others.map { $0.backed(by: chunk) }
         }
         let covered = Set(read.map { TitleKey($0.title) })
         return read + rules.filter { !covered.contains(TitleKey($0.title)) }.map { $0.span == .unspecified ? $0.guessed : $0 }

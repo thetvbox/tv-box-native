@@ -11,11 +11,14 @@ struct IntelligenceInterpreter: HistoryInterpreter {
         SystemLanguageModel.default.availability == .available ? IntelligenceInterpreter() : nil
     }
 
+    /// The model's likeliest answer every time, so the same notes always read the same.
+    private static var steady: GenerationOptions { GenerationOptions(samplingMode: .greedy) }
+
     func columns(of rows: [[String]]) async -> ColumnMap? {
         let table = rows.enumerated().map { "Row \($0.offset): " + $0.element.enumerated().map { "[\($0.offset)] \($0.element)" }
             .joined(separator: " | ") }.joined(separator: "\n")
         let session = LanguageModelSession(instructions: Instructions(ImportPrompts.columns))
-        guard let guess = try? await session.respond(to: table, generating: ColumnGuess.self).content,
+        guard let guess = try? await session.respond(to: table, generating: ColumnGuess.self, options: Self.steady).content,
               guess.showColumn >= 0 else { return nil }
         return ColumnMap(
             show: guess.showColumn, season: guess.seasonColumn.nonNegative, episode: guess.episodeColumn.nonNegative,
@@ -25,14 +28,14 @@ struct IntelligenceInterpreter: HistoryInterpreter {
 
     func claims(in text: String) async -> [WatchClaim]? {
         let session = LanguageModelSession(instructions: Instructions(ImportPrompts.watches))
-        return try? await session.respond(to: text, generating: WatchList.self).content.watches.compactMap(\.claim)
+        return try? await session.respond(to: text, generating: WatchList.self, options: Self.steady).content.watches.compactMap(\.claim)
     }
 
     /// From iOS 27 the model looks at the picture itself; before that it only reads words.
     func look(at picture: Data, words: String) async -> PictureLook? {
         guard #available(iOS 27, *), let image = Self.image(from: picture) else { return nil }
         let session = LanguageModelSession(instructions: Instructions(ImportPrompts.picture))
-        let answer = try? await session.respond(generating: PictureAnswer.self, options: GenerationOptions(samplingMode: .greedy)) {
+        let answer = try? await session.respond(generating: PictureAnswer.self, options: Self.steady) {
             "Which TV shows does this picture show?"
             Attachment(image)
             "Words found in the picture, biggest first:\n" + words.prefix(ImportViewConstants.Reading.mostWords)

@@ -156,6 +156,15 @@ struct SmartImportTests {
         #expect(review.shows.first { $0.id == 95396 }?.episodes.count == 2)
     }
 
+    @Test func episodesWrittenOutAreReadExactlyWhateverTheModelSays() async throws {
+        let wrong = WatchClaim(title: "Severance", span: .episodes(season: 1, first: 1, last: 1))
+        let model = makeModel(interpreter: FakeInterpreter(claims: [wrong]))
+
+        await model.read([.text("Severance - Season 1\nSilo S1E1")])
+
+        #expect(try review(of: model).show(95396)?.episodes.count == 3)
+    }
+
     @Test func appleIntelligenceNamesColumnsTheRulesDontKnow() async throws {
         let rows = "Programa\tTemporada\tCapítulo\nSeverance\t1\t3\nSilo\t1\t2"
         let mapped = makeModel(interpreter: FakeInterpreter(columns: ColumnMap(show: 0, season: 1, episode: 2)))

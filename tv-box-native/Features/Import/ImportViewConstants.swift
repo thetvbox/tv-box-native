@@ -55,6 +55,8 @@ enum ImportViewConstants {
         static let shadowRadius: CGFloat = 24
         static let backdropHeight: CGFloat = 480
         static let backdropRise: CGFloat = 140
+        /// How much wider than the page it is, shared by both sides.
+        static let backdropSpill: CGFloat = 280
         static let backdropBlur: CGFloat = 50
         static let backdropOpacity = 0.55
     }

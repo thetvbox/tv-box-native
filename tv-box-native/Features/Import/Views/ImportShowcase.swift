@@ -69,8 +69,8 @@ private struct ShowcaseBackdrop: View {
             .blur(radius: ImportViewConstants.Showcase.backdropBlur, opaque: true)
             .opacity(ImportViewConstants.Showcase.backdropOpacity)
             .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
-            .containerRelativeFrame(.horizontal)
-            // Reaches up behind the toolbar, so its colour has no edge there.
+            // Reaches past the sides and up behind the toolbar, so its colour has no edge there, even beside iPhone Duo's camera.
+            .containerRelativeFrame(.horizontal) { width, _ in width + ImportViewConstants.Showcase.backdropSpill }
             .padding(.top, -ImportViewConstants.Showcase.backdropRise)
             .accessibilityHidden(true)
     }
