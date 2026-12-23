@@ -13,7 +13,7 @@ struct SearchView: View {
     @State private var picks: PicksModel
     @State private var attempt = 0
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
-    @State private var scroll = ScrollPosition()
+    @State private var scroll = ScrollPosition(edge: .top)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var zoom
 
@@ -59,7 +59,8 @@ struct SearchView: View {
             // A new page opens at its top instead of where the last one was scrolled to; one scroll view keeps the filter sheet open.
             .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
-            .titleBesideButtons()
+            // Beside the button on iPhone; on iPad the tab bar already names the page, over a search field that never leaves.
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add from a Photo or File", systemImage: SearchViewConstants.Symbol.fromPicture) {
