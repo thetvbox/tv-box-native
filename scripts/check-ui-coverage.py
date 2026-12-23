@@ -54,6 +54,8 @@ DEVICE_ONLY_FUNCTIONS = (
     "UIWindow.motionEnded(",
     "View.onShake(",
     "ShakeToReport.",
+    # Compares a photo with TMDB's posters, which UI tests don't download; the live poster tour runs it.
+    "PosterLikeness.distances(",
 )
 
 

@@ -11,7 +11,7 @@ enum ImportViewConstants {
     static let foundPosterWidth: CGFloat = 52
     /// The one show a picture turned out to be, large, and its seasons as smaller posters.
     static let showcasePosterWidth: CGFloat = 164
-    static let showcasePosterShare = 0.33
+    static let showcasePosterShare = 0.29
     static let seasonPosterWidth: CGFloat = 92
     static let seasonWidestPoster: CGFloat = 180
     static let finishedPosterWidth: CGFloat = 96

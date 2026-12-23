@@ -22,6 +22,20 @@ struct RelevanceTests {
         #expect(Relevance.couldBeTitle(line))
     }
 
+    @Test(arguments: [
+        "Recently watched", "Shows I've watched:", "Currently Watching", "Watched this year", "My Watchlist",
+        "Watch History", "Continue Watching"
+    ])
+    func headingsNameNoShow(_ line: String) {
+        #expect(Relevance.isHeading(line))
+        #expect(EpisodePatterns.claims(in: "\(line)\nSeverance S1E1").map(\.title) == ["Severance"])
+    }
+
+    @Test(arguments: ["Severance watched", "Watched Severance", "The Watcher", "What We Do in the Shadows", "Last Week Tonight"])
+    func linesWithAShowAreNoHeading(_ line: String) {
+        #expect(!Relevance.isHeading(line))
+    }
+
     @Test func netflixsHistoryIsReadEpisodeByEpisodeAndItsMoviesLeftOut() throws {
         let rows = [
             ["Title", "Date"], ["You: Season 5: The Luckiest Guy in NY", "4/26/25"],

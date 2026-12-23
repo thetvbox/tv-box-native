@@ -6,8 +6,6 @@ import TVBoxImport
 /// Finding a show by name, for one the import missed, read wrong, or never saw.
 struct FindShowSheet: View {
     let model: ImportModel
-    /// The name it stands in for, which starts the search, or nil for one more show.
-    let missing: MissingShow?
     let onPick: (ShowRef) -> Void
     @State private var query: String
     @State private var results: [TmdbShowSummary] = []
@@ -16,9 +14,9 @@ struct FindShowSheet: View {
     @State private var attempt = 0
     @Environment(\.dismiss) private var dismiss
 
+    /// Starts with the name it stands in for, or with nothing for one more show.
     init(model: ImportModel, missing: MissingShow? = nil, onPick: @escaping (ShowRef) -> Void) {
         self.model = model
-        self.missing = missing
         self.onPick = onPick
         _query = State(initialValue: missing?.title ?? "")
     }

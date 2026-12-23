@@ -23,8 +23,10 @@ nonisolated struct ClaimResolver: Sendable {
             await matcher.match(ImportedShowID(tmdb: nil, tvdb: nil, title: groups[index].title), year: groups[index].year)
         }
         let isList = Self.isList(groups, matches: matches)
+        // One name brought alone was meant, so it may be spelled a little wrong, as a list's may.
+        let mayBeClose = isList || groups.count == 1
         let kept = groups.indices.filter { index in
-            matches[index].map { groups[index].isRelevant(as: $0, inList: isList) } ?? false
+            matches[index].map { groups[index].isRelevant(as: $0, inList: mayBeClose) } ?? false
         }
         let reviewed = await boundedResults(for: kept) { index -> ReviewedShow? in
             guard let match = matches[index] else { return nil }

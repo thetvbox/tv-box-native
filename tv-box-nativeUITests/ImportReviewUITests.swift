@@ -45,6 +45,25 @@ final class ImportReviewUITests: XCTestCase {
     }
 
     @MainActor
+    func testSeveralPicturesAreReadTogether() {
+        let app = XCUIApplication.openImport(
+            file: "OfflineImportPoster.png,OfflineImportScreenshot.png", [UILaunch.slowArgument, Fault.searchShows]
+        )
+        _ = app.importChosenFile()
+        XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.show(ShowID.bear)).exists)
+        XCTAssertFalse(app.element(containing: "Couldn't Find").exists, "A heading isn't a show")
+        XCTAssertTrue(app.element(containing: "Shōgun").exists)
+    }
+
+    @MainActor
+    func testMoviesInASpreadsheetAreLeftOutAndCounted() {
+        let app = XCUIApplication.openImport(file: "OfflineImportMovies.csv")
+        XCTAssertTrue(app.importChosenFile().label.hasPrefix("2 episodes from 2 shows"))
+        XCTAssertTrue(app.element(containing: "Left out 1 title").exists)
+        XCTAssertFalse(app.element(containing: "Inception").exists)
+    }
+
+    @MainActor
     func testEveryNamedShowGoesToTheWatchlistAtOnce() {
         let app = openNames()
         app.buttons[AccessibilityID.ImportHistory.addEvery].tap()
@@ -61,6 +80,8 @@ final class ImportReviewUITests: XCTestCase {
         let app = XCUIApplication.openImport(file: "OfflineImportNotes.txt", failing + [UILaunch.failArgument, Fault.searchShows])
         _ = app.importChosenFile()
         let find = app.buttons[AccessibilityID.ImportHistory.find("Zyxwv Quest")]
+        // Lifted clear of the Import button first, which takes the taps meant for a row beneath it.
+        app.swipeUp()
         app.scroll(to: find)
         find.tap()
         app.buttons[AccessibilityID.ImportHistory.searchAgain].tapWhenReady()
@@ -71,6 +92,10 @@ final class ImportReviewUITests: XCTestCase {
         XCTAssertTrue(find.disappears(timeout: UITimeout.element))
 
         let another = app.buttons[AccessibilityID.ImportHistory.addAnother]
+        // The page is still settling as the search sheet and its keyboard leave.
+        app.waitForStillness()
+        app.swipeUp()
+        app.waitForStillness()
         app.scroll(to: another)
         another.tap()
         XCTAssertTrue(app.searchField().exists)

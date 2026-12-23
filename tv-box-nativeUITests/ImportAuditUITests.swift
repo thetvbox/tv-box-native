@@ -21,7 +21,8 @@ final class ImportAuditUITests: XCTestCase {
 
     @MainActor
     func testAPostersShowPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        try audit(openPoster(UILaunch.darkModeArguments + UILaunch.largestTextArguments), skipping: .textClipped)
+        let app = openPoster(UILaunch.darkModeArguments + UILaunch.largestTextArguments)
+        try audit(app, skipping: .textClipped, under: app.buttons[AccessibilityID.ImportHistory.saveForLater])
     }
 
     @MainActor
@@ -37,6 +38,7 @@ final class ImportAuditUITests: XCTestCase {
         _ = app.importChosenFile()
         try audit(app, skipping: [.dynamicType, .textClipped], under: app.buttons[AccessibilityID.ImportHistory.save])
         let another = app.buttons[AccessibilityID.ImportHistory.addAnother]
+        app.swipeUp()
         app.scroll(to: another)
         another.tap()
         app.searchField().tapAndType("Slow")

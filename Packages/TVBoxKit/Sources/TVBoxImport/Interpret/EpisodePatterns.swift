@@ -5,7 +5,7 @@ nonisolated enum EpisodePatterns {
     /// Every watch in the text, line by line; a line naming only a show, or only a date, carries it to the lines under it.
     static func claims(in text: String, now: Date = .now) -> [WatchClaim] {
         var reading = Reading()
-        for line in text.split(whereSeparator: \.isNewline) {
+        for line in text.split(whereSeparator: \.isNewline) where !Relevance.isHeading(String(line)) {
             reading.read(String(line), now: now)
         }
         reading.finish()

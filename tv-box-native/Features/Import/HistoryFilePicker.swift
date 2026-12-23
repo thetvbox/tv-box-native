@@ -14,11 +14,11 @@ private struct HistoryFilePicker: ViewModifier {
     let onPick: ([ImportInput]) -> Void
 
     func body(content: Content) -> some View {
-        if let sample = Self.uiTestFile {
+        if let samples = Self.uiTestFiles {
             content.onChange(of: isPresented) { _, presented in
                 guard presented else { return }
                 isPresented = false
-                onPick([sample])
+                onPick(samples)
             }
         } else {
             content.fileImporter(
@@ -37,10 +37,11 @@ private struct HistoryFilePicker: ViewModifier {
         return (try? Data(contentsOf: url)) ?? Data()
     }
 
-    /// The bundled file a UI test names, such as `-uitest-import-file OfflineImportNotes.txt`.
-    private static var uiTestFile: ImportInput? {
-        guard let name = UserDefaults.standard.string(forKey: OfflineConstants.ImportFile.key),
-              let url = Bundle.main.url(forResource: name, withExtension: nil), let data = try? Data(contentsOf: url) else { return nil }
-        return .file(name: name, data: data)
+    /// The bundled files a UI test names, such as `-uitest-import-file OfflineImportNotes.txt`, with commas between several.
+    private static var uiTestFiles: [ImportInput]? {
+        guard let names = UserDefaults.standard.string(forKey: OfflineConstants.ImportFile.key) else { return nil }
+        return names.split(separator: ",").map(String.init).compactMap { name in
+            Bundle.main.url(forResource: name, withExtension: nil).map { .file(name: name, data: contents(of: $0)) }
+        }
     }
 }

@@ -17,7 +17,7 @@ enum WhatsNewNotes {
     static let features = [
         WhatsNewFeature(
             title: "Bring Your History",
-            detail: "Import from TV Time, Trakt, spreadsheets, PDFs, notes or screenshots.",
+            detail: "Snap a show's poster, or import from Netflix, TV Time, Trakt, files or screenshots.",
             symbol: "square.and.arrow.down.on.square.fill"
         ),
         WhatsNewFeature(title: "Picks for You", detail: "What's popular now, picked for you and yours to tune.", symbol: "sparkles"),

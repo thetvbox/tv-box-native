@@ -12,10 +12,10 @@ struct ImportShowcase: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Metrics.spacingLarge) {
+            VStack(spacing: Metrics.spacingMedium) {
                 FlippingPoster(picture: show.isPictured ? model.pictures.first : nil, posterPath: posterPath)
                     .showcasePosterSize()
-                    .padding(.top, Metrics.spacingMedium)
+                    .padding(.top, Metrics.spacingSmall)
                 title
                 if !show.seasons.isEmpty {
                     SeasonPicker(show: show) { seasons in Task { await model.setSeasons(seasons, of: show) } }

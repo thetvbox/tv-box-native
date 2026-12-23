@@ -63,6 +63,27 @@ final class PosterImportUITests: XCTestCase {
     }
 
     @MainActor
+    func testAShowOnlyNamedCanBeSwappedForOneWithAnAlikeName() {
+        let app = XCUIApplication.openImport(file: "OfflineImportName.txt")
+        app.buttons[AccessibilityID.ImportHistory.chooseFile].tap()
+        let title = app.staticTexts[AccessibilityID.ImportHistory.showcaseTitle]
+        XCTAssertTrue(title.waits(for: \.label, toBe: "Slow Horses", timeout: UITimeout.element))
+        app.buttons[AccessibilityID.ImportHistory.notThisShow].tap()
+        app.buttons["Slow Horses: Origins"].tapWhenReady()
+        XCTAssertTrue(title.waits(for: \.label, toBe: "Slow Horses: Origins", timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testHoldingASeasonMarksEverySeasonUpToIt() {
+        let app = openPoster()
+        let season = app.buttons[AccessibilityID.ImportHistory.season(1)]
+        app.scroll(to: season)
+        season.press(forDuration: UITimeout.longPress)
+        app.buttons["Seen Up to Season 1"].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.save].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testSeasonsThatDontLoadSaySoAndCanBeTriedAgain() {
         let season = "seasonDetail(showID:seasonNumber:)\(ShowID.shogun)"
         let app = openPoster(Array(repeating: [UILaunch.failArgument, season], count: 2).flatMap(\.self))

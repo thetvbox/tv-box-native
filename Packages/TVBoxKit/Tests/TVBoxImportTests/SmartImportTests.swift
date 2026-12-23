@@ -71,6 +71,17 @@ struct SmartImportTests {
         try #require(model.review)
     }
 
+    @Test func oneNameAloneIsFoundEvenSpelledALittleWrong() async throws {
+        let model = makeModel()
+
+        await model.read([.text("Slow Horse")])
+        #expect(try review(of: model).only?.id == 3)
+        #expect(try review(of: model).only?.isUncertain == true)
+
+        await model.read([.text("Zyxwv Quest")])
+        #expect(model.phase == .unreadable(.noEpisodes))
+    }
+
     @Test func notesBecomeEpisodesTMDBConfirmsWithSeasonsAndWholeShowsSpelledOut() async throws {
         let model = makeModel()
 

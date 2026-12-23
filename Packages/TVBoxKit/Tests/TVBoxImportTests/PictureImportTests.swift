@@ -136,7 +136,8 @@ struct PictureImportTests {
         let model = makeModel(distances: ["/you.jpg": 0.5])
         await model.read([.image(Data())])
         await model.setSeasons([1], of: try #require(try review(of: model).only))
-        let first = try #require(try review(of: model).shows.first)
+        let first = try #require(try review(of: model).show(Self.you))
+        #expect(first.seasons.map(\.id) == [1, 2])
         #expect(first.episodeCount(inSeason: 1) == 2)
         #expect(first.episodeCount(inSeason: 2) == 0)
         #expect(try review(of: model).only?.id == Self.you)
@@ -188,7 +189,7 @@ struct PictureImportTests {
         let model = makeModel()
         await model.read([.text("Yuo Netflix S1E1\nRotten Tomatoes")])
         let missing = try #require(try review(of: model).missing.first)
-        #expect(missing.id == "Yuo Netflix")
+        #expect(missing.id == MissingShow(title: "Yuo Netflix").id)
 
         let found = try await model.search("You")
         await model.add(try #require(found.first { $0.id == Self.you }).ref, for: missing)
