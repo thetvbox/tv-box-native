@@ -286,6 +286,7 @@ The same steps as 1.1, with these changes:
 | iPad 13" display | `iPad 13-inch - Dark` | 2064 × 2752 |
 
 3. **Build.** Choose the newest 1.2 build in TestFlight.
+4. **App Privacy.** Leave the answers as they are, with Photos or Videos unticked: pictures and files are read on the device and never uploaded. The camera needs no form.
 
 ## If Apple rejects it
 

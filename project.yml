@@ -104,7 +104,7 @@ targets:
         ENABLE_PREVIEWS: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSCameraUsageDescription: "TV Box uses the camera to scan a printed or handwritten list of shows you want to import."
+        INFOPLIST_KEY_NSCameraUsageDescription: "TV Box uses the camera to read a show's poster or a list of shows you want to import."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "TV Box uses Face ID to keep your watch history private when you open the app."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "TV Box adds your Year in Review card to your photos when you save it."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
