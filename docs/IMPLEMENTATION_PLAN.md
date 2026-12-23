@@ -435,7 +435,7 @@ The owner prefers 1.0's pages (commit `f323483`, the App Store screenshots of De
 The work is committed locally on `main` on top of 23fb527 and not pushed. A copy of the commits is in `.verify/import-2026-12-22.bundle` on the Mac, whose working tree has the same changes uncommitted. `.verify/HANDOFF.md` has the working steps.
 
 - Done: lint, app build, and package tests pass; a live run with a real *You* poster on the 6.3-inch iPhone in dark found the show, its real posters, and all 5 seasons
-- [ ] Read the last UI run: PosterImport, ImportReview, SmartImport, ImportHistory, SearchAudit, SettingsAudit, and SheetAudit on iOS 18, 26, and 27. Fix what failed. (iOS 18 reports a menu in a list row as unhittable though it opens at a tap, so tests tap those without scrolling to them)
+- [x] UI tests: PosterImport, ImportReview, SmartImport, ImportHistory, SearchAudit, SettingsAudit, and SheetAudit all pass on iOS 18, 26, and 27 (87 tests). iOS 18 reports a menu in a list row as unhittable though it opens at a tap, so tests tap those without scrolling to them
 - [ ] Look at the pages again: the showcase's backdrop now rises behind the toolbar, which hasn't been seen yet, and Check is a chip
 - [ ] Add accessibility audits of the showcase, the review, and the Find sheet, light and dark
 - [ ] Tour `testImportAPoster` and `testImportHistory` on every setup (small, largest text, iOS 18, iPad, Duo, light and dark), and the live poster run again
