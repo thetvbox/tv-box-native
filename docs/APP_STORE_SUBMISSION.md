@@ -288,6 +288,15 @@ The same steps as 1.1, with these changes:
 3. **Build.** Choose the newest 1.2 build in TestFlight.
 4. **App Privacy.** Leave the answers as they are, with Photos or Videos unticked: pictures and files are read on the device and never uploaded. The camera needs no form.
 
+## Version 1.3 (an update to 1.2)
+
+The same steps as 1.2, with these changes:
+
+1. **Make the version** as `1.3`.
+2. **Screenshots.** The 1.2 ones can stay; only Search's field looks different.
+3. **Build.** Choose the newest 1.3 build in TestFlight.
+4. **App Privacy.** Leave the answers as they are. The camera in Search reads what it sees on the device and never uploads it.
+
 ## If Apple rejects it
 
 Read the message in **App Review** in the sidebar, then send it to Claude. The usual reasons and their fixes:

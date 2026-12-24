@@ -88,6 +88,7 @@ The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't 
 - [ ] Handoff: a show open on the iPhone appears on the Mac or iPad, and opening it there lands on the same show
 - [ ] Activity updates live when a friend marks an episode on the web
 - [ ] Year in Review plays through, and its share card shows your year
+- [ ] Search: the camera in the search field asks once, sees upright in portrait and landscape, finds a poster by itself, the light works, a picked photo is read, and turning the camera off in Settings shows how to turn it back on
 - [ ] Import: Camera reads a poster on a wall; sharing one photo from Photos, a new screenshot, and a file from Files or Mail to TV Box opens it in Import
 - [ ] Spoiler shield: unwatched episodes' stills and synopses are blurred until tapped
 - [ ] Shake to Report opens Report a Problem; closing it with words typed asks first

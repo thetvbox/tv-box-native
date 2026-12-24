@@ -471,6 +471,18 @@ The owner prefers 1.0's pages (commit `f323483`, the App Store screenshots of De
   - Found on the way: on iOS 18 the friend's face on a Watching Now poster was cut at the poster's edges by the zoom's source
 - Testing note: `ProfileUITests.testTheDiaryTellsOneNamedEpisodeFromAFewScatteredOnes` failed on iOS 27.3 in narrowed runs, at the 1.1 commit too, but passed in the full run
 
+### Phase 15 — Version 1.3 (owner's request, 2026-12-24)
+
+- [x] Search finds shows the way people ask for them ("margot robbie shows" found nothing). TMDB can't filter TV by actor, so a name is looked up as a person and answered with everything they were in or made. In order, all on every device unless it says otherwise:
+  - **People.** Names are found among the words (`PeopleFinder`), forgiving typos and taking a last name alone when it means nothing else. The page shows who it is and who they played in each show; faces appear while a name is typed. "From the creator of Fleabag" goes by who made the show, and lists only what they made
+  - **Titles with typos** say what they were taken to mean ("Showing results for “Severance”")
+  - **Moods** ("feel good", "sad", "mind bending", "light") go by the several keywords TMDB has for each; occasions ("for date night") are ignored; nightly talk and news stay out of lists unless asked for
+  - **Stories** (three themes or more) are answered with the shows sharing the most of them, the rarest theme telling most, so "guy goes back in time to stop kennedy assassination" finds 11.22.63 with no model at all. Nothing near finds nothing rather than noise
+  - **When nothing fits it all**, at most two things are let go, the least telling first, and the page says which
+  - **Apple Intelligence** (iOS 26 and later) spells badly misspelled names right and suggests shows a description could mean. Nothing it says is taken on trust: a person has to exist and be close to what was typed, and a show has to exist on TMDB with a summary or keywords that share at least two of the description's words
+  - Checked with about 45 real searches against TMDB on the simulator with the Mac's own model. Still weak: a plot told in words TMDB doesn't use ("people split work and home memories"). iOS 27's `PrivateCloudComputeLanguageModel` would answer those; it needs the App Store Small Business Program and an entitlement Apple grants on request, so it waits for the owner
+- [x] The camera is inside the search field, and only finds shows; importing lives in Settings alone. SwiftUI has no place for a button in `.searchable`'s field, so `searchFieldButton` gives UIKit's own field a trailing view while it's empty. The page is a live camera (`LiveCamera`, an actor on its own queue) that recognizes a poster by itself, and only by looks, so it never guesses; the shutter or a picked photo looks harder and can offer several. Pictures never leave the device. UI tests see a still picture with `-uitest-camera`; the Simulator has no camera, so the live part needs a real iPhone
+
 ## Every phase includes
 Platform-capability decision (system UI first, Rule 0), the "iOS way" choices recorded above the phase's checkboxes, success and failure tests, UI tests, accessibility audits in light and in real dark mode at the largest text size, a look at screenshots of each new screen in both appearances, `scripts/verify.sh` green, and a review only when the owner asks for one.
 
