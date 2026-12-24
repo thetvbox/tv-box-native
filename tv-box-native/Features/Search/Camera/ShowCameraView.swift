@@ -19,10 +19,14 @@ struct ShowCameraView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                middle
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.vertical, Metrics.spacingLarge)
+                if !isAnswered {
+                    middle
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.vertical, Metrics.spacingLarge)
+                }
+                // An answer has the whole height to grow into at the largest text.
                 controls
+                    .frame(maxHeight: isAnswered ? .infinity : nil, alignment: .bottom)
             }
             .background { backdrop }
             .toolbar {
@@ -58,15 +62,13 @@ struct ShowCameraView: View {
             .overlay {
                 LinearGradient(stops: SearchViewConstants.Camera.shading, startPoint: .top, endPoint: .bottom)
             }
-            .overlay { Color.black.opacity(isFound || isNothing ? SearchViewConstants.Camera.dimmed : 0) }
+            .overlay { Color.black.opacity(isAnswered ? SearchViewConstants.Camera.dimmed : 0) }
             .ignoresSafeArea()
     }
 
     /// The frame to aim with, or why there's no camera.
     @ViewBuilder private var middle: some View {
-        if isFound || isNothing {
-            Color.clear
-        } else if camera.state == .ready || isReading {
+        if camera.state == .ready || isReading {
             PosterFrame(isBusy: isReading)
         } else {
             switch camera.state {
@@ -138,7 +140,7 @@ struct ShowCameraView: View {
 
     private var isReading: Bool { if case .reading = model.phase { true } else { false } }
     private var isFound: Bool { if case .found = model.phase { true } else { false } }
-    private var isNothing: Bool { if case .nothing = model.phase { true } else { false } }
+    private var isAnswered: Bool { model.picture != nil && !isReading }
 }
 
 /// A big round shutter, like the Camera app's.

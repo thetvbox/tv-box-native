@@ -36,6 +36,9 @@ final class SearchCameraUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Search.shutter].tapWhenReady()
         app.buttons[AccessibilityID.Search.keepLooking].tapWhenReady()
+        // The card slides away over the shutter, and a tap on the way lands on neither.
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.keepLooking].disappears())
+        app.waitForStillness()
         app.buttons[AccessibilityID.Search.shutter].tapWhenReady()
         XCTAssertTrue(app.element(containing: "No Show Found").appears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Search.keepLooking].tapWhenReady()

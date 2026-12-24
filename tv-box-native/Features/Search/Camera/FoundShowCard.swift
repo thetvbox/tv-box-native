@@ -22,7 +22,7 @@ struct FoundShowCard: View {
                             .accessibilityAddTraits(.isHeader)
                         GlassActionButton(title: "Open", style: .prominent) { onOpen(show) }
                             .accessibilityIdentifier(AccessibilityID.Search.openFound)
-                        GlassActionButton(title: "Not This One", action: onKeepLooking)
+                        GlassActionButton(title: "Not This", action: onKeepLooking)
                             .accessibilityIdentifier(AccessibilityID.Search.keepLooking)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
