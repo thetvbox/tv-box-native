@@ -3,7 +3,7 @@ import Foundation
 /// A search's words as they're read one after another: what has been understood, and what is left.
 nonisolated struct Scan {
     /// The words as typed, for the name of a show.
-    private let raw: [String]
+    let raw: [String]
     let keys: [String]
     private(set) var terms: [SearchTerm] = []
     /// Where the words that weren't understood are.
@@ -15,6 +15,8 @@ nonisolated struct Scan {
     private var position = 0
     private let end: Int
     private var span: (from: Int?, to: Int?)?
+    /// The show whose makers were asked for, as in "from the creator of Fleabag".
+    private(set) var makersOf: String?
 
     init(words: [String]) {
         var raw: [String] = [], keys: [String] = []
@@ -43,11 +45,14 @@ nonisolated struct Scan {
 
     /// The runs of words not understood, joined where they stood side by side.
     var leftovers: [String] {
-        var runs: [[Int]] = []
-        for index in left {
+        Self.runs(of: left).map { run in run.map { keys[$0] }.joined(separator: " ") }
+    }
+
+    /// Places standing side by side, together.
+    static func runs(of places: [Int]) -> [[Int]] {
+        places.reduce(into: []) { runs, index in
             if let last = runs.last?.last, last == index - 1 { runs[runs.count - 1].append(index) } else { runs.append([index]) }
         }
-        return runs.map { run in run.map { keys[$0] }.joined(separator: " ") }
     }
 
     /// The next `length` words as one phrase, or nil when there aren't that many.
@@ -89,12 +94,31 @@ nonisolated struct Scan {
     mutating func takeLike() {
         guard let like = keys.indices.first(where: { startsLike(at: $0) }) else { return }
         let start = keys[like] == PhraseConstants.likeWord ? like + 1 : like + PhraseConstants.similarWords.count
-        let stop = keys[start...].firstIndex { PhraseConstants.endsLike.contains($0) } ?? keys.count
-        guard start < stop else { return }
-        let name = raw[start..<stop].joined(separator: " ").trimmingCharacters(in: .punctuationCharacters)
-        var rest = Scan(words: Array(raw[..<like]) + Array(raw[stop...]))
-        rest.terms = [.like(name)]
+        guard let (name, rest) = splitting(from: like, naming: start) else { return }
+        let (makers, wasAsking) = (makersOf, isAsking)
         self = rest
+        terms = [.like(name)]
+        makersOf = makers
+        isAsking = wasAsking
+    }
+
+    /// Takes "from the creator of Fleabag" or "the people behind Dark" off the words the same way.
+    mutating func takeMakers() {
+        guard let maker = keys.indices.first(where: { PhraseConstants.makerWords.contains(keys[$0]) }), maker + 1 < keys.count,
+              PhraseConstants.afterMaker.contains(keys[maker + 1]),
+              let (name, rest) = splitting(from: maker, naming: maker + PhraseConstants.pair) else { return }
+        self = rest
+        makersOf = name
+        isAsking = true
+    }
+
+    /// The name that starts at a word and runs up to a "but" or the like, and the words around it.
+    private func splitting(from first: Int, naming start: Int) -> (name: String, rest: Scan)? {
+        guard start < keys.count else { return nil }
+        let stop = keys[start...].firstIndex { PhraseConstants.endsLike.contains($0) } ?? keys.count
+        guard start < stop else { return nil }
+        let name = raw[start..<stop].joined(separator: " ").trimmingCharacters(in: .punctuationCharacters)
+        return (name, Scan(words: Array(raw[..<first]) + Array(raw[stop...])))
     }
 
     private func startsLike(at index: Int) -> Bool {

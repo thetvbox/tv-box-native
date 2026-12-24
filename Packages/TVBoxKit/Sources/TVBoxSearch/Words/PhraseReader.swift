@@ -10,6 +10,15 @@ nonisolated struct PhraseReading: Equatable, Sendable {
     var isAsking = false
     /// Whether the member asked for movies, which the app doesn't have.
     var asksForFilms = false
+    /// Words that could be someone's name, to look up.
+    var nameGuesses: [NameGuess] = []
+    /// The show whose makers were asked for, as in "from the creator of Fleabag".
+    var makersOf: String?
+
+    /// Whether someone was named.
+    var namesSomeone: Bool {
+        terms.contains { if case .person = $0 { true } else { false } }
+    }
 
     /// Every word was understood and there is something to search by.
     var isComplete: Bool { leftovers.isEmpty && hasSubject }
@@ -37,9 +46,12 @@ nonisolated struct PhraseReader: Sendable {
     /// The region's services by the names people type for them.
     private let services: [String: String]
     private let year: Int
+    /// People already found on TMDB, by the words in the search that name them.
+    private let people: [String: TmdbPerson]
 
-    init(genres: [TmdbGenre], services: [String], year: Int) {
+    init(genres: [TmdbGenre], services: [String], year: Int, people: [String: TmdbPerson] = [:]) {
         self.genres = genres
+        self.people = people
         self.year = year
         self.services = services.reduce(into: [:]) { names, service in
             for name in [service, ServiceName.display(service), ServiceName.short(service)] {
@@ -51,10 +63,14 @@ nonisolated struct PhraseReader: Sendable {
 
     func read(_ text: String) -> PhraseReading {
         var scan = Scan(words: text.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "–" || $0 == "/" }).map(String.init))
+        scan.takeMakers()
         scan.takeLike()
         while !scan.isDone { step(&scan) }
+        let names = scan.nameGuesses
         secondLook(&scan)
-        return reading(from: scan)
+        var reading = reading(from: scan)
+        reading.nameGuesses = names
+        return reading
     }
 
     /// Reads the longest phrase starting at the next word, else notes the word as one that wasn't understood.
@@ -78,6 +94,7 @@ nonisolated struct PhraseReader: Sendable {
 
     /// The terms a phrase stands for; a genre TMDB doesn't list here isn't one.
     private func terms(for phrase: String, after previous: String?) -> [SearchTerm]? {
+        if let person = people[phrase] { return [.person(person)] }
         if let service = service(named: phrase, after: previous) { return [.service(service)] }
         guard let meanings = SearchVocabulary.meanings(of: phrase) else { return nil }
         let terms = meanings.compactMap(term)
@@ -138,13 +155,17 @@ nonisolated struct PhraseReader: Sendable {
         let excluded = terms.compactMap { if case let .without(term) = $0 { term } else { nil } }
         var seen = Set<SearchTerm>()
         terms = terms.filter { !excluded.contains($0) && seen.insert($0).inserted }
-        return PhraseReading(terms: terms, leftovers: scan.leftovers, isAsking: scan.isAsking, asksForFilms: scan.asksForFilms)
+        return PhraseReading(
+            terms: terms, leftovers: scan.leftovers, isAsking: scan.isAsking, asksForFilms: scan.asksForFilms, makersOf: scan.makersOf
+        )
     }
 
     /// The known word one slip away from a longer word, or nil.
     private static func closest(to word: String) -> String? {
         guard word.count >= PhraseConstants.shortestTypo else { return nil }
-        return knownWords.first { $0.count >= PhraseConstants.shortestTypo && word.isOneSlip(from: $0) }
+        return knownWords.first { known in
+            known.count >= PhraseConstants.shortestTypo && !PhraseConstants.neverMeant.contains(known) && word.isOneSlip(from: known)
+        }
     }
 
     private static func starts(_ word: String) -> Bool {
@@ -155,7 +176,7 @@ nonisolated struct PhraseReader: Sendable {
 }
 
 nonisolated enum PhraseConstants {
-    static let longestPhrase = 3
+    static let longestPhrase = 4
     static let onWord = "on"
     static let bestScore = 8.0
     static let lastClassicYear = 1_999
@@ -168,10 +189,16 @@ nonisolated enum PhraseConstants {
     static let pair = 2
     static let shortestTypo = 5
     static let shortestStart = 2
+    /// Known words too close to other everyday ones to guess at, as "night" is to "light".
+    static let neverMeant: Set<String> = ["light", "happy", "chill"]
     static let likeWord = "like"
     static let similarWords = ["similar", "to"]
     /// Words that end the name of a show after "like".
     static let endsLike: Set<String> = ["but", "except", "without", "only", "on"]
+    static let makerWords: Set<String> = [
+        "creator", "creators", "maker", "makers", "writer", "writers", "people", "team", "showrunner", "director", "directors"
+    ]
+    static let afterMaker: Set<String> = ["of", "behind"]
     static let sinceWords: Set<String> = ["since", "after"]
     static let beforeWords: Set<String> = ["before", "until"]
     static let minuteWords: Set<String> = ["minute", "minutes", "min", "mins"]

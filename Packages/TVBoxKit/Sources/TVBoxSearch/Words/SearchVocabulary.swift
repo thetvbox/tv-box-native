@@ -48,9 +48,14 @@ nonisolated enum SearchVocabulary {
         meanings[phrase]
     }
 
+    /// Whether a theme is one the vocabulary leads to, such as "horror" or "heist".
+    static func isTheme(_ name: String) -> Bool {
+        meanings.values.contains { $0.contains(.theme(name)) }
+    }
+
     static let meanings: [String: [Meaning]] = {
         var words: [String: [Meaning]] = [:]
-        for (phrases, meaning) in genres + themes + places + kinds {
+        for (phrases, meaning) in genres + themes + occasions + places + kinds {
             for phrase in phrases.split(separator: ",") { words[String(phrase)] = meaning }
         }
         return words
@@ -102,7 +107,20 @@ nonisolated enum SearchVocabulary {
         ("game show,game shows", [.theme("game show")]),
         ("musical,musicals", [.theme("musical")]),
         ("christmas", [.theme("christmas")]),
-        ("anime", [.genre(Genre.animation), .language("ja")])
+        ("anime", [.genre(Genre.animation), .language("ja")]),
+        ("feel good,feelgood,heartwarming,uplifting,wholesome,cozy,cosy,comforting,comfort,lighthearted", [.theme("feel good")]),
+        ("light,light hearted,easy,easygoing,chill,relaxing,cheerful,happy", [.theme("feel good")]),
+        ("gore,gory,bloody,violent,violence", [.theme("gore")]),
+        ("sad,tearjerker,tearjerkers,tear jerker,heartbreaking,emotional,cry,cry over,cry to,crying", [.theme("sad")]),
+        ("mind bending,mindbending,trippy,twisty,plot twists", [.theme("mind bending")]),
+        ("dark comedy,dark comedies,black comedy,black comedies", [.genre(Genre.comedy), .theme("dark comedy")])
+    ]
+
+    /// When and with whom something is watched, which says nothing about what it is.
+    private static let occasions: [(String, [Meaning])] = [
+        ("date night,movie night,family night,girls night,game night,after work,before bed,rainy day,the weekend,this weekend", []),
+        ("while cooking,while eating,while working,with my wife,with my husband,with my girlfriend,with my boyfriend,with my partner", []),
+        ("with friends,with my friends,with my mom,with my dad,with my parents,on a plane,on the plane", [])
     ]
 
     private static let places: [(String, [Meaning])] = [
@@ -159,10 +177,18 @@ nonisolated enum SearchVocabulary {
         ("classic,classics,old,older,retro", [.years(.classic)])
     ]
 
+    /// The names TMDB's keywords use for a theme people ask for in other words, mostly moods.
+    static let otherNames = [
+        "feel good": ["feel good", "heartwarming", "lighthearted", "comforting", "wholesome"],
+        "sad": ["tearjerker", "sad", "grief", "melancholy"],
+        "mind bending": ["mind bending", "plot twist", "psychological thriller", "surreal"],
+        "dark comedy": ["dark comedy", "black comedy"]
+    ]
+
     /// Words that say what follows is a request, not a title.
     static let asking: Set<String> = [
         "show", "shows", "series", "movie", "movies", "film", "films", "something", "anything", "about", "set", "find", "recommend",
-        "suggest", "want", "watch", "programs", "programme", "programmes"
+        "suggest", "want", "watch", "programs", "programme", "programmes", "starring", "featuring"
     ]
 
     /// The words for films, which the app doesn't have, so it can say these are shows.
@@ -175,8 +201,20 @@ nonisolated enum SearchVocabulary {
         "please", "good", "great", "nice", "popular", "trending", "top", "tv", "television", "tonight", "need", "looking", "would", "like",
         "give", "can", "all", "more", "most", "kind", "type", "story", "stories", "episodes", "episode", "under", "less", "than",
         "since", "after", "before", "between", "until", "made", "streaming", "available", "only", "just", "ones", "one", "stuff", "has",
-        "have", "wanna", "similar", "be", "it", "not", "no"
+        "have", "wanna", "similar", "be", "it", "not", "no",
+        "what", "whats", "should", "could", "do", "does", "did", "was", "were", "when", "how", "got", "get", "make", "makes",
+        "feel", "feels", "feeling", "mood", "kinda", "sort", "there", "their", "them", "they", "he", "she", "his", "her", "stars",
+        "played", "plays", "playing", "actor", "actress", "actors", "cast", "directed", "created", "written", "produced", "hosted",
+        "role", "now", "today", "lot", "lots", "many", "much", "maybe", "if", "as",
+        "been", "seen", "starred", "appeared", "appears", "acted", "ever", "while"
     ])
+
+    /// Words that tell a story but say nothing about which one, so they're no theme by themselves.
+    static let plain: Set<String> = [
+        "people", "person", "guy", "guys", "man", "men", "woman", "women", "girl", "girls", "boy", "boys", "goes", "going", "went", "back",
+        "stop", "stops", "over", "their", "split", "forced", "make", "makes", "making", "becomes", "gets", "getting", "tries", "trying",
+        "finds", "takes", "comes", "lives", "living", "thing", "things", "called", "name", "start", "starts", "into", "other", "every"
+    ]
 
     /// Words that turn the next genre or theme into one to leave out.
     static let negations: Set<String> = ["not", "no", "without", "except", "non", "nothing", "isnt", "arent", "dont", "minus"]

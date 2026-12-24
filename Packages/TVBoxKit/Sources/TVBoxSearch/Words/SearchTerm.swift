@@ -5,6 +5,8 @@ import TVBoxData
 public nonisolated enum SearchTerm: Hashable, Identifiable, Sendable {
     /// A show named as the model, as in "something like Shōgun".
     case like(String)
+    /// Someone in it or behind it.
+    case person(TmdbPerson)
     case genre(TmdbGenre)
     /// What it's about, by the name of TMDB's keyword, such as "horror", which TMDB has no TV genre for.
     case theme(String)
@@ -27,7 +29,8 @@ public nonisolated enum SearchTerm: Hashable, Identifiable, Sendable {
     /// The term as its chip says it: "Horror", "From United Kingdom", "2010–2019", "No Horror".
     public var title: String {
         switch self {
-        case let .like(name): String(localized: "Like \(name)", bundle: .module)
+        case let .like(name): String(localized: "Like \(name == name.lowercased() ? name.localizedCapitalized : name)", bundle: .module)
+        case let .person(person): person.name
         case let .genre(genre): genre.name
         case let .theme(name): name.localizedCapitalized
         case let .service(name): String(localized: "On \(ServiceName.display(name))", bundle: .module)
@@ -55,6 +58,12 @@ public nonisolated enum SearchTerm: Hashable, Identifiable, Sendable {
         }
     }
 
+    var isGenre: Bool { kind == "genre" }
+
+    var isPerson: Bool { kind == "person" }
+
+    var isTheme: Bool { kind == "theme" }
+
     /// Only a genre or a theme can be asked to stay out.
     var canBeLeftOut: Bool {
         switch self {
@@ -63,17 +72,33 @@ public nonisolated enum SearchTerm: Hashable, Identifiable, Sendable {
         }
     }
 
-    /// What a search can only have one of, so what was read for certain wins over a guess at the same thing; nil when it can have many.
-    var onlyOne: String? {
+    /// The sort of thing it is, for telling two of a kind apart and which says the least.
+    private var kind: String {
         switch self {
         case .like: "like"
+        case .person: "person"
+        case .genre: "genre"
+        case .theme: "theme"
+        case .service: "service"
         case .country: "country"
         case .language: "language"
         case .years: "years"
         case .episodesUnder: "length"
+        case .miniseries: "miniseries"
+        case .ended: "ended"
         case .rated: "rated"
-        default: nil
+        case .without: "without"
         }
+    }
+
+    /// What a search can only have one of, so what was read for certain wins over a guess at the same thing; nil when it can have many.
+    var onlyOne: String? {
+        ["like", "country", "language", "years", "length", "rated"].contains(kind) ? kind : nil
+    }
+
+    /// How much it says about the show wanted, for letting the least go first when nothing fits; nil for what can't be let go.
+    var importance: Int? {
+        ["rated", "length", "ended", "miniseries", "years", "language", "country", "service", "genre", "theme"].firstIndex(of: kind)
     }
 }
 

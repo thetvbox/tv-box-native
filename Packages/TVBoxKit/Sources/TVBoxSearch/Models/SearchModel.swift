@@ -18,6 +18,10 @@ public final class SearchModel {
     public internal(set) var understood: UnderstoodSearch?
     /// Titles holding the words typed, shown over what the words asked for so a show by that name is never buried.
     public internal(set) var titleMatches: [TmdbShowSummary] = []
+    /// Well-known people whose names start with what's typed, to go to their shows from.
+    public private(set) var people: [TmdbPerson] = []
+    /// The title a misspelt search was taken to mean, so the page can say so.
+    public private(set) var corrected: String?
     /// True while Apple Intelligence works out what the words mean.
     public internal(set) var isThinking = false
     public internal(set) var errorMessage: String?
@@ -265,6 +269,8 @@ public final class SearchModel {
             results = []
             understood = nil
             titleMatches = []
+            people = []
+            corrected = nil
             resultsPhase = .idle
             return
         }
@@ -281,6 +287,8 @@ public final class SearchModel {
         case .success(let shows):
             results = shows
             understood = found.understood
+            people = found.people
+            corrected = found.corrected
             titleMatches = understood == nil ? [] : Array(Self.titles(in: shows, holding: query).prefix(WordsConstants.titleShelf))
             resultsPhase = .loaded
             await thinkFurther(about: query, after: found, search: search)

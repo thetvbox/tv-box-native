@@ -7,11 +7,15 @@ import TVBoxTestSupport
 /// An interpreter answering as told, in place of Apple Intelligence.
 private struct FakeInterpreter: SearchInterpreter {
     var answer: [SearchTerm] = []
+    var people: [String] = []
+    var shows: [String] = []
     var gate: AsyncGate?
 
-    func terms(for words: String, genres: [TmdbGenre]) async -> [SearchTerm] {
+    func person(misspelledAs name: String) async -> String? { nil }
+
+    func guess(at words: String, genres: [TmdbGenre]) async -> SearchGuess {
         await gate?.wait()
-        return answer
+        return SearchGuess(terms: answer, people: people, shows: shows)
     }
 }
 
@@ -77,7 +81,7 @@ struct WordsSearchTests {
 
         let query = try #require(tmdb.queryCalls.first)
         #expect(query.genreIDs == [80])
-        #expect(query.excludedGenreIDs == [35])
+        #expect(query.excludedGenreIDs == [35, 10_763, 10_767], "nightly talk and news stay out unless they're asked for")
         #expect(query.excludedKeywordIDs == [1, 2])
         #expect(query.providerIDs == [8])
         #expect(query.region == "US")
@@ -176,7 +180,7 @@ struct WordsSearchTests {
 
         #expect(model.understood?.usedIntelligence == false)
         #expect(model.pool.map(\.id) == [30])
-        #expect(model.understood?.unplaced == ["keep", "up"])
+        #expect(model.understood?.unplaced == ["keep"])
     }
 
     @Test func aRequestNobodyUnderstandsIsJustATitleSearch() async {
@@ -214,6 +218,7 @@ struct WordsSearchTests {
         await model.search("shows like shogun but funny")
         #expect(model.pool.map(\.id) == [41, 43], "a recommendation that isn't funny is left out")
 
+        tmdb.configure { $0.facts = [41: TmdbFixtures.facts(streamingOn: 8), 42: TmdbFixtures.facts()] }
         await model.search("shows like shogun on netflix")
         #expect(model.pool.map(\.id) == [41, 43], "where it streams is TMDB's to say, with what's recommended first")
         #expect(tmdb.queryCalls.last?.genreIDs == [80, 35])
@@ -284,8 +289,8 @@ struct WordsSearchTests {
         configure(found: [show(30, "Found")])
         let finder = WordsFinder(tmdb: tmdb, providers: [], region: "US", year: 2_026)
 
-        #expect(try await finder.shows(for: [.theme("nonsense")]).isEmpty)
-        #expect(try await finder.shows(for: [.service("Netflix")]).isEmpty)
-        #expect(try await finder.shows(for: [.without(.ended)]).count == 1)
+        #expect(try await finder.shows(for: [.theme("nonsense")]).shows.isEmpty)
+        #expect(try await finder.shows(for: [.service("Netflix")]).shows.isEmpty)
+        #expect(try await finder.shows(for: [.without(.ended)]).shows.count == 1)
     }
 }

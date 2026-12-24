@@ -1,6 +1,23 @@
 import Foundation
 import TVBoxData
 
+/// The shows a search came to, what the person named did on each, and what was let go when nothing fit it all.
+nonisolated struct FoundShows: Sendable {
+    var shows: [TmdbShowSummary] = []
+    var roles: [Int: ShowRole] = [:]
+    var letGo: [SearchTerm] = []
+    /// Whether these only share some of what was asked, as when a story was told.
+    var isNearest = false
+}
+
+/// What leftover words turned out to be about, and the ones that meant nothing.
+nonisolated struct ReadThemes: Sendable {
+    var found: [SearchTerm] = []
+    var unknown: [String] = []
+    /// Whether a run of words only made sense in pieces, which is worth a second opinion.
+    var isPieced = false
+}
+
 /// Turns terms into TMDB's filters and shows, looking up the keyword behind each theme.
 nonisolated struct WordsFinder: Sendable {
     let tmdb: any TmdbService
@@ -8,39 +25,158 @@ nonisolated struct WordsFinder: Sendable {
     let region: String
     let year: Int
 
-    /// The leftover words that TMDB knows as a keyword, as themes, and the ones it doesn't.
-    func themes(in leftovers: [String]) async -> (found: [SearchTerm], unknown: [String]) {
-        var found: [SearchTerm] = []
-        var unknown: [String] = []
-        for words in leftovers {
-            if await keywords(for: words).isEmpty { unknown.append(words) } else { found.append(.theme(words)) }
+    /// What leftover words are about, by TMDB's keywords: a run whole when TMDB knows it, else the parts of it that it knows.
+    func themes(in leftovers: [String]) async -> ReadThemes {
+        var read = ReadThemes()
+        for run in leftovers {
+            if await !keywords(for: run).isEmpty {
+                read.found.append(.theme(run))
+                continue
+            }
+            let words = run.split(separator: " ").map(String.init)
+            guard words.count > 1 else {
+                read.unknown.append(run)
+                continue
+            }
+            read.isPieced = true
+            var missed: [String] = []
+            var place = 0
+            while place < words.count {
+                let pair = words[place...].prefix(PhraseConstants.pair)
+                if pair.count == PhraseConstants.pair, await !keywords(for: pair.joined(separator: " ")).isEmpty {
+                    read.found.append(.theme(pair.joined(separator: " ")))
+                    place += PhraseConstants.pair
+                } else if SearchVocabulary.plain.contains(words[place]) {
+                    place += 1
+                } else {
+                    let word = words[place]
+                    let isTelling = word.count >= WordsConstants.shortestTheme
+                    if isTelling, await !keywords(for: word).isEmpty { read.found.append(.theme(word)) } else { missed.append(word) }
+                    place += 1
+                }
+            }
+            if !missed.isEmpty { read.unknown.append(missed.joined(separator: " ")) }
         }
-        return (found, unknown)
+        return read
     }
 
-    /// The shows that fit every term, most popular first; a show named after "like" leads with what TMDB recommends from it.
-    func shows(for terms: [SearchTerm]) async throws -> [TmdbShowSummary] {
-        guard let query = await query(for: terms) else { return [] }
+    /// The people TMDB credits with creating a show.
+    func makers(of show: String) async -> [SearchTerm] {
+        guard let found = try? await tmdb.searchShows(query: show).first,
+              let facts = try? await tmdb.showFacts(id: found.id) else { return [] }
+        return facts.creators.prefix(PeopleConstants.mostCreators).map { maker in
+            .person(TmdbPerson(id: maker.id, name: maker.name, profilePath: maker.profilePath, department: PeopleConstants.maker))
+        }
+    }
+
+    /// The shows that fit every term; when none does, the ones left by letting go of as few as possible, the least telling first.
+    func shows(for terms: [SearchTerm]) async throws -> FoundShows {
+        let themes = terms.filter(\.isTheme)
+        if themes.count >= WordsConstants.themesInAStory {
+            return await nearest(to: themes, among: terms.filter { !$0.isTheme })
+        }
+        let exact = try await matches(for: terms)
+        let loose = terms.filter { $0.importance != nil }.sorted { $0.importance ?? 0 < $1.importance ?? 0 }
+        guard exact.shows.isEmpty, terms.count > 1 else { return exact }
+        let ways = loose.map { [$0] } + loose.indices.dropFirst().map { Array(loose[...$0]) }
+        for letGo in ways where letGo.count < terms.count && letGo.count <= WordsConstants.mostLetGo {
+            var close = try await matches(for: terms.filter { !letGo.contains($0) })
+            guard !close.shows.isEmpty else { continue }
+            close.letGo = letGo
+            return close
+        }
+        return exact
+    }
+
+    /// For a story told in many words, which no show has all of: the shows sharing the most of its themes, the rarest telling most.
+    private func nearest(to themes: [SearchTerm], among others: [SearchTerm]) async -> FoundShows {
+        let lists = await boundedResults(for: themes) { theme in try? await matches(for: others + [theme]).shows }
+        var scores: [Int: Double] = [:]
+        var themesOf: [Int: Set<SearchTerm>] = [:]
+        var shows: [TmdbShowSummary] = []
+        for theme in themes {
+            let list = lists[theme] ?? []
+            let isPhrase = theme.title.contains(" ")
+            let telling = (isPhrase ? WordsConstants.phraseWeight : 1) + 1 / Double(max(list.count, 1))
+            for show in list {
+                if scores[show.id] == nil { shows.append(show) }
+                scores[show.id, default: 0] += telling
+                themesOf[show.id, default: []].insert(theme)
+            }
+        }
+        // One everyday word in common is a coincidence.
+        let close = shows.filter { scores[$0.id] ?? 0 > WordsConstants.phraseWeight }
+        let best = close.enumerated().sorted { one, other in
+            let (mine, theirs) = (scores[one.element.id] ?? 0, scores[other.element.id] ?? 0)
+            return mine == theirs ? one.offset < other.offset : mine > theirs
+        }.prefix(WordsConstants.mostNearest).map(\.element)
+        let used = best.reduce(into: Set<SearchTerm>()) { $0.formUnion(themesOf[$1.id] ?? []) }
+        return FoundShows(shows: best, letGo: themes.filter { !used.contains($0) }, isNearest: true)
+    }
+
+    private func matches(for terms: [SearchTerm]) async throws -> FoundShows {
+        guard let query = await query(for: terms) else { return FoundShows() }
+        let people = terms.compactMap { if case let .person(person) = $0 { person } else { nil } }
+        if !people.isEmpty { return try await shows(with: people, matching: query) }
         guard let like = terms.compactMap({ if case let .like(name) = $0 { name } else { nil } }).first else {
-            return try await tmdb.discoverShows(matching: query)
+            return FoundShows(shows: try await discover(query))
         }
-        guard let model = try await tmdb.searchShows(query: like).first else { return [] }
-        return try await similar(to: model, matching: query)
+        guard let model = try await tmdb.searchShows(query: like).first else { return FoundShows() }
+        return FoundShows(shows: try await similar(to: model, matching: query))
     }
 
-    /// Recommendations that fit the query, topped up with shows of the same genres; what a summary can't show is left to TMDB to check.
+    /// The shows everyone named was in or made, best known first, with what the first of them did on each.
+    private func shows(with people: [TmdbPerson], matching query: ShowQuery) async throws -> FoundShows {
+        var credits: [PersonShows] = []
+        for person in people {
+            credits.append(PersonShows(try await tmdb.tvCredits(personID: person.id), of: person))
+        }
+        guard let first = credits.first else { return FoundShows() }
+        let others = credits.dropFirst().map { Set($0.shows.map(\.id)) }
+        let shared = first.shows.filter { show in others.allSatisfy { $0.contains(show.id) } && query.allows(show) }
+        return FoundShows(shows: await checked(shared, against: query), roles: first.roles)
+    }
+
+    /// The shows whose themes, services, and length fit too, asked of TMDB one by one; as they are when the query needs none of that.
+    private func checked(_ shows: [TmdbShowSummary], against query: ShowQuery) async -> [TmdbShowSummary] {
+        guard query.needsTMDB else { return shows }
+        let tmdb = tmdb
+        let asked = Array(shows.prefix(PeopleConstants.factChecks))
+        let fits = await boundedResults(for: asked.map(\.id)) { id in
+            (try? await tmdb.showFacts(id: id)).map(query.allows)
+        }
+        return asked.filter { fits[$0.id] == true }
+    }
+
+    /// TMDB's shows for a query; with several themes, each is asked for by itself, since TMDB can't take every tag for more than one.
+    private func discover(_ asked: ShowQuery) async throws -> [TmdbShowSummary] {
+        var query = asked
+        // Nightly talk and news top every popular list, and hardly anyone means them without saying so.
+        let talk = PeopleConstants.talkGenres
+        if talk.isDisjoint(with: query.genreIDs) { query.excludedGenreIDs += talk.sorted() }
+        guard query.keywordGroups.count > 1 else { return try await tmdb.discoverShows(matching: query) }
+        var shared = try await tmdb.discoverShows(matching: query)
+        var ids: Set<Int>?
+        var themed: [TmdbShowSummary] = []
+        for group in query.keywordGroups {
+            var one = query
+            one.keywordGroups = [group]
+            themed = try await tmdb.discoverShows(matching: one)
+            ids = ids?.intersection(themed.map(\.id)) ?? Set(themed.map(\.id))
+        }
+        let known = Set(shared.map(\.id))
+        shared += themed.filter { ids?.contains($0.id) == true && !known.contains($0.id) }
+        return shared
+    }
+
+    /// Recommendations that fit the query, topped up with shows of the same genres that TMDB says fit.
     private func similar(to model: TmdbShowSummary, matching query: ShowQuery) async throws -> [TmdbShowSummary] {
-        let recommended = try await tmdb.recommendations(showID: model.id).filter(query.allows)
-        if !query.needsTMDB, recommended.count >= WordsConstants.enoughSimilar { return recommended }
+        let recommended = await checked(try await tmdb.recommendations(showID: model.id).filter(query.allows), against: query)
+        if recommended.count >= WordsConstants.enoughSimilar { return recommended }
         var wider = query
         if wider.genreIDs.isEmpty { wider.genreIDs = Array((model.genreIDs ?? []).prefix(WordsConstants.sharedGenres)) }
-        let more = try await tmdb.discoverShows(matching: wider).filter { $0.id != model.id }
-        guard query.needsTMDB else {
-            let known = Set(recommended.map(\.id))
-            return recommended + more.filter { !known.contains($0.id) }
-        }
-        let close = Set(recommended.map(\.id))
-        return more.filter { close.contains($0.id) } + more.filter { !close.contains($0.id) }
+        let known = Set(recommended.map(\.id) + [model.id])
+        return recommended + (try await discover(wider)).filter { !known.contains($0.id) }
     }
 
     /// The terms as one query, or nil when something asked for doesn't exist on TMDB, so nothing can match.
@@ -68,6 +204,13 @@ nonisolated struct WordsFinder: Sendable {
 
     /// TMDB's keywords holding the words whole, the exact one first, so "horror" also finds "folk horror"; "vampires" tries "vampire" too.
     func keywords(for words: String) async -> [Int] {
+        guard let names = SearchVocabulary.otherNames[words] else { return await keywords(named: words) }
+        var ids: [Int] = []
+        for name in names { ids += await keywords(named: name).filter { !ids.contains($0) } }
+        return ids
+    }
+
+    private func keywords(named words: String) async -> [Int] {
         for form in Self.forms(of: words) {
             let found = ((try? await tmdb.keywords(matching: form)) ?? []).map { (id: $0.id, key: SearchVocabulary.key($0.name)) }
             let wanted = SearchVocabulary.key(form)
@@ -130,6 +273,17 @@ nonisolated enum WordsConstants {
     static let mostKeywords = 20
     static let plural = "s"
     static let shortestPlural = 3
+    /// Shorter words by themselves say too little to be what a show is about.
+    static let shortestTheme = 4
+    static let mostGuessedShows = 8
+    /// This many themes at once is a story being told rather than a list of wishes.
+    static let themesInAStory = 3
+    /// Letting go of more than this leaves shows nobody asked for.
+    static let mostLetGo = 2
+    static let phraseWeight = 2.0
+    static let mostNearest = 12
+    /// How much of a misspelt word is searched for, since its start is usually right.
+    static let trustedShare = 0.6
     /// Fewer words than this are a name, so Apple Intelligence isn't asked about them.
     static let fewestWordsToAsk = 2
     static let titleShelf = 10

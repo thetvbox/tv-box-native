@@ -1,13 +1,17 @@
 import Foundation
 import TVBoxData
 
-/// Everything one search found: titles, and what the words asked for.
+/// Everything one search found: titles, people, and what the words asked for.
 nonisolated struct SearchFindings: Sendable {
     let titles: Result<[TmdbShowSummary], any Error>
     var understood: UnderstoodSearch?
     /// Words nobody has placed yet, worth asking Apple Intelligence about.
     var isUnfinished = false
     var reading = PhraseReading()
+    /// People whose names start with the words, for the shelf of faces.
+    var people: [TmdbPerson] = []
+    /// The title a misspelt search was taken to mean.
+    var corrected: String?
 }
 
 extension SearchModel {
@@ -18,36 +22,118 @@ extension SearchModel {
         return shows.filter { SearchVocabulary.key($0.name).contains(wanted) }
     }
 
-    private var finder: WordsFinder {
+    /// Whether a title is what was typed: it holds the words, or, once someone is named, is exactly them.
+    private static func isTitle(_ query: String, among shows: [TmdbShowSummary], exactly: Bool) -> Bool {
+        let wanted = SearchVocabulary.key(query)
+        guard exactly else {
+            return shows.contains { show in
+                let name = SearchVocabulary.key(show.name)
+                return name.contains(wanted) || Likeness.share(of: name, and: wanted) >= PeopleConstants.sameName
+            }
+        }
+        return shows.contains { SearchVocabulary.key($0.name) == wanted }
+    }
+
+    var finder: WordsFinder {
         WordsFinder(tmdb: services.tmdb, providers: providers, region: services.region, year: Self.currentYear)
     }
+
+    var peopleFinder: PeopleFinder { PeopleFinder(tmdb: services.tmdb) }
 
     private static var currentYear: Int {
         Calendar.current.component(.year, from: .now)
     }
 
+    private func read(_ query: String, people: [String: TmdbPerson] = [:]) -> PhraseReading {
+        PhraseReader(genres: genres, services: providers.map(\.providerName), year: Self.currentYear, people: people).read(query)
+    }
+
     /// Looks for titles and reads the words at once, so a search that asks for something lands with its answer in one go.
     func findings(for query: String) async -> SearchFindings {
         async let titled = titles(for: query)
+        async let faces = peopleFinder.matching(query)
         await loadFacets()
-        let reading = PhraseReader(genres: genres, services: providers.map(\.providerName), year: Self.currentYear).read(query)
-        if reading.isComplete, !reading.isEmpty {
+        var reading = await readingWithPeople(query)
+        if reading.isComplete, !reading.isEmpty, !reading.namesSomeone {
             let answer = await answer(reading.terms, to: reading)
             return SearchFindings(titles: await titled, understood: answer)
         }
         let titles = await titled
-        guard case .success(let shows) = titles, Self.titles(in: shows, holding: query).isEmpty else {
-            return SearchFindings(titles: titles)
+        guard case .success(let shows) = titles, !Self.isTitle(query, among: shows, exactly: reading.namesSomeone) else {
+            return SearchFindings(titles: titles, people: await faces)
         }
         // "Good shows to watch" names nothing to narrow by, so it gets what's popular.
-        if reading.isComplete { return SearchFindings(titles: titles, understood: await answer([], to: reading)) }
+        if reading.isComplete { return SearchFindings(titles: titles, understood: await answer(reading.terms, to: reading)) }
         guard reading.mayMeanMore || (shows.isEmpty && !reading.leftovers.isEmpty) else {
-            return SearchFindings(titles: titles)
+            return SearchFindings(titles: titles, people: await faces)
         }
-        let (themes, unknown) = await finder.themes(in: reading.leftovers)
-        let terms = reading.terms.adding(themes)
-        let answer = terms.isEmpty ? nil : await answer(terms, to: reading, unplaced: unknown)
-        return SearchFindings(titles: titles, understood: answer, isUnfinished: !unknown.isEmpty, reading: reading)
+        if !reading.mayMeanMore, let close = await closestTitles(to: query) {
+            return SearchFindings(titles: .success(close.shows), people: await faces, corrected: close.name)
+        }
+        let misspelt = reading.namesSomeone ? [:] : await peopleFinder.closest(to: reading.nameGuesses)
+        if !misspelt.isEmpty { reading = rereading(query, after: reading, naming: misspelt) }
+        if reading.isComplete { return SearchFindings(titles: titles, understood: await answer(reading.terms, to: reading)) }
+        return await finish(reading, titles: titles, faces: await faces)
+    }
+
+    /// Looks up what the leftover words are about and answers with that.
+    private func finish(
+        _ reading: PhraseReading, titles: Result<[TmdbShowSummary], any Error>, faces: [TmdbPerson]
+    ) async -> SearchFindings {
+        let themes = await finder.themes(in: reading.leftovers)
+        let terms = reading.terms.adding(themes.found)
+        var answer = terms.isEmpty ? nil : await answer(terms, to: reading, unplaced: themes.unknown)
+        // A story nothing comes near says so plainly, rather than as a row of its own words.
+        if answer?.isNearest == true, answer?.shows.isEmpty == true { answer = nil }
+        let isUnfinished = !themes.unknown.isEmpty || themes.isPieced || answer?.shows.isEmpty != false
+        return SearchFindings(titles: titles, understood: answer, isUnfinished: isUnfinished, reading: reading, people: faces)
+    }
+
+    /// Reads the words with whoever they name: the well known first, else anyone whose exact name isn't also a theme.
+    private func readingWithPeople(_ query: String) async -> PhraseReading {
+        var reading = read(query)
+        if let show = reading.makersOf {
+            let makers = await finder.makers(of: show)
+            reading.terms += makers
+            if makers.isEmpty { reading.leftovers.append(show) }
+        }
+        guard !reading.nameGuesses.isEmpty else { return reading }
+        let found = await peopleFinder.people(for: reading.nameGuesses)
+        var people = found.sure
+        if people.isEmpty {
+            for (phrase, person) in found.unsure where await finder.keywords(for: phrase).isEmpty { people[phrase] = person }
+        }
+        return people.isEmpty ? reading : rereading(query, after: reading, naming: people)
+    }
+
+    /// The same words read again knowing who some of them name, keeping a show's makers found the first time.
+    private func rereading(_ query: String, after first: PhraseReading, naming people: [String: TmdbPerson]) -> PhraseReading {
+        var reading = read(query, people: people)
+        reading.terms = first.terms.filter { if case .person = $0 { true } else { false } } + reading.terms
+        return reading
+    }
+
+    /// The titles nearest a search that found none, looked for by the parts of it most likely spelled right.
+    private func closestTitles(to query: String) async -> (name: String, shows: [TmdbShowSummary])? {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let last = words.last, query.count >= PhraseConstants.shortestTypo else { return nil }
+        let start = last.prefix(max(PhraseConstants.shortestStart, Int(Double(last.count) * WordsConstants.trustedShare)))
+        let tries = [
+            (words.dropLast() + [String(start)]).joined(separator: " "),
+            words.dropFirst().joined(separator: " "),
+            words.dropLast().joined(separator: " ")
+        ].filter { !$0.isEmpty }
+        let tmdb = services.tmdb
+        let found = await boundedResults(for: Array(Set(tries))) { words in try? await tmdb.searchShows(query: words) }
+        let wanted = SearchVocabulary.key(query)
+        var likeness: [Int: Double] = [:]
+        var shows: [TmdbShowSummary] = []
+        for show in tries.flatMap({ found[$0] ?? [] }) where likeness[show.id] == nil {
+            likeness[show.id] = Likeness.share(of: SearchVocabulary.key(show.name), and: wanted)
+            if likeness[show.id] ?? 0 >= PeopleConstants.sameName { shows.append(show) }
+        }
+        shows.sort { likeness[$0.id] ?? 0 > likeness[$1.id] ?? 0 }
+        return shows.first.map { (name: $0.name, shows: shows) }
     }
 
     private func titles(for query: String) async -> Result<[TmdbShowSummary], any Error> {
@@ -55,38 +141,14 @@ extension SearchModel {
     }
 
     /// The shows for the terms; when TMDB can't be asked, the search goes on by title alone.
-    private func answer(
+    func answer(
         _ terms: [SearchTerm], to reading: PhraseReading, unplaced: [String] = [], usedIntelligence: Bool = false
     ) async -> UnderstoodSearch? {
-        guard let shows = try? await finder.shows(for: terms) else { return nil }
+        guard let found = try? await finder.shows(for: terms) else { return nil }
         return UnderstoodSearch(
-            terms: terms, shows: shows, unplaced: unplaced, usedIntelligence: usedIntelligence, asksForFilms: reading.asksForFilms
+            terms: terms, shows: found.shows, roles: found.roles, letGo: found.letGo, isNearest: found.isNearest,
+            unplaced: unplaced, usedIntelligence: usedIntelligence, asksForFilms: reading.asksForFilms
         )
-    }
-
-    /// Asks Apple Intelligence about words nothing else could place, once typing has really stopped, and keeps what finds shows.
-    func thinkFurther(about query: String, after found: SearchFindings, search: Int) async {
-        let words = query.split(whereSeparator: \.isWhitespace)
-        guard let interpreter, found.isUnfinished, words.count >= WordsConstants.fewestWordsToAsk else { return }
-        isThinking = true
-        defer { if search == searches { isThinking = false } }
-        do { try await sleep(.milliseconds(WordsConstants.thinkingPauseMilliseconds)) } catch { return }
-        guard search == searches else { return }
-        var guesses = await interpreter.terms(for: query, genres: genres).filter { Self.isBelievable($0, in: query) }
-        let (_, unknown) = await finder.themes(in: guesses.compactMap { if case let .theme(name) = $0 { name } else { nil } })
-        guesses.removeAll { if case let .theme(name) = $0 { unknown.contains(name) } else { false } }
-        guard search == searches, !guesses.isEmpty else { return }
-        let terms = found.reading.terms.adding(found.understood?.terms ?? []).adding(guesses)
-        guard let answer = await answer(terms, to: found.reading, usedIntelligence: true), search == searches else { return }
-        guard !answer.shows.isEmpty || found.understood?.shows.isEmpty != false else { return }
-        understood = answer
-    }
-
-    /// A show named as the model has to be in the words; the model sometimes offers one of its own.
-    private static func isBelievable(_ term: SearchTerm, in query: String) -> Bool {
-        guard case let .like(name) = term else { return true }
-        let named = SearchVocabulary.key(name)
-        return !named.isEmpty && SearchVocabulary.key(query).contains(named)
     }
 
     /// Takes one thing off what was understood and searches again; with nothing left, the titles are all there is.
@@ -103,9 +165,13 @@ extension SearchModel {
         }
         understood?.terms = left
         do {
-            let shows = try await finder.shows(for: left)
+            let found = try await finder.shows(for: left)
             guard search == searches else { return }
-            understood?.shows = shows
+            understood?.shows = found.shows
+            understood?.roles = found.roles
+            understood?.letGo = found.letGo
+            understood?.isNearest = found.isNearest
+            understood?.guesses = []
         } catch where DataError.isCancellation(error) {
             return
         } catch {
