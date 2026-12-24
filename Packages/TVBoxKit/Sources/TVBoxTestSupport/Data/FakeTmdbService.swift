@@ -15,6 +15,12 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var recommended: [Int: [TmdbShowSummary]] = [:]
         /// TMDB's keywords; a search gets the ones holding its words.
         public var keywords: [TmdbKeyword] = []
+        /// Everyone TMDB knows; a search gets those whose name holds its words.
+        public var people: [TmdbPerson] = []
+        public var credits: [Int: TmdbTVCredits] = [:]
+        public var facts: [Int: TmdbShowFacts] = [:]
+        /// What a title search finds instead of `shows`, when it answers.
+        public var search: (@Sendable (String) -> [TmdbShowSummary]?)?
         /// What a query finds instead of `discovered`, when it answers.
         public var discover: (@Sendable (ShowQuery) -> [TmdbShowSummary]?)?
         public var failure: DataError?
@@ -28,6 +34,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
     private let providerCalls = Mutex<[Int]>([])
     private let discoverRequests = Mutex<[DiscoverRequest]>([])
     private let seasonRequests = Mutex<[Int]>([])
+    private let peopleRequests = Mutex<[String]>([])
     private let queries = Mutex<[ShowQuery]>([])
 
     public init() {}
@@ -49,6 +56,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
         queries.withLock { $0 }
     }
 
+    /// Every name looked for among people, in order.
+    public var peopleCalls: [String] {
+        peopleRequests.withLock { $0 }
+    }
+
     public var seasonCalls: [Int] {
         seasonRequests.withLock { $0 }
     }
@@ -67,7 +79,20 @@ public final class FakeTmdbService: TmdbService, Sendable {
             return answers.searchGate
         }
         await gate?.wait()
-        return try answer { $0.shows }
+        return try answer { $0.search?(query) ?? $0.shows }
+    }
+
+    public func people(named name: String) async throws -> [TmdbPerson] {
+        peopleRequests.withLock { $0.append(name) }
+        return try answer { answers in answers.people.filter { $0.name.localizedStandardContains(name) } }
+    }
+
+    public func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try answer { $0.credits[personID] }
+    }
+
+    public func showFacts(id: Int) async throws -> TmdbShowFacts {
+        try answer { $0.facts[id] }
     }
 
     public func trendingShows() async throws -> [TmdbShowSummary] {

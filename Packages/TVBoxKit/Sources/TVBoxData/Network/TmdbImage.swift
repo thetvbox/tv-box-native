@@ -22,6 +22,10 @@ public nonisolated enum TmdbImage {
         url(path, size: size)
     }
 
+    public static func portrait(_ path: String?, size: Size = .w185) -> URL? {
+        url(path, size: size)
+    }
+
     public static func providerLogo(_ path: String?, size: Size = .w92) -> URL? {
         url(path, size: size)
     }

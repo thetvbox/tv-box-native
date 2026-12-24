@@ -27,6 +27,8 @@ nonisolated enum NetworkConstants {
         static let airDates = twelveHours
         static let genres = week
         static let keywords = month
+        static let people = week
+        static let showFacts = day
         static let providerList = week
         static let tvmazeShowID = month
     }
@@ -53,6 +55,8 @@ nonisolated enum TmdbAPI {
     static let notAdult = "false"
     static let firstPage = "1"
     static let externalIDs = "external_ids"
+    /// A show's themes and where it streams, asked for along with its details.
+    static let factParts = "keywords,watch/providers"
     static let byPopularity = "popularity.desc"
     static let freeToWatch = "flatrate|free|ads"
     static let anyOfSeparator = "|"
@@ -91,6 +95,10 @@ nonisolated enum TmdbAPI {
     static let endedStatuses = "3|4"
     /// TMDB's type code for a miniseries.
     static let miniseriesType = "2"
+    /// The same two things as a show's own page words them.
+    static let endedNames: Set<String> = ["Ended", "Canceled"]
+    static let miniseriesName = "Miniseries"
+    static let actingDepartment = "Acting"
 
     static let tvdbSource = "tvdb_id"
 
@@ -111,6 +119,7 @@ nonisolated enum TmdbAPI {
     nonisolated enum Path {
         static let search = "/search/tv"
         static let searchKeywords = "/search/keyword"
+        static let searchPeople = "/search/person"
         static let trending = "/trending/tv/week"
         static let genres = "/genre/tv/list"
         static let providerList = "/watch/providers/tv"
@@ -120,6 +129,7 @@ nonisolated enum TmdbAPI {
         static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }
         static func watchProviders(_ id: Int) -> String { "/tv/\(id)/watch/providers" }
         static func recommendations(_ id: Int) -> String { "/tv/\(id)/recommendations" }
+        static func credits(_ personID: Int) -> String { "/person/\(personID)/tv_credits" }
         static func find(_ externalID: Int) -> String { "/find/\(externalID)" }
     }
 }

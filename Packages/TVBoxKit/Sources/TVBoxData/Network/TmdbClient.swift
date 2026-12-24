@@ -125,6 +125,28 @@ public nonisolated final class TmdbClient: TmdbService {
         return page.results
     }
 
+    public func people(named name: String) async throws -> [TmdbPerson] {
+        guard !name.isEmpty else { return [] }
+        let page: ResultsPage<TmdbPerson> = try await fetch(
+            TmdbAPI.Path.searchPeople,
+            params: [TmdbAPI.Param.query: name, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult, TmdbAPI.Param.page: TmdbAPI.firstPage],
+            timeToLive: NetworkConstants.TimeToLive.people
+        )
+        return page.results
+    }
+
+    public func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try await fetch(TmdbAPI.Path.credits(personID), timeToLive: NetworkConstants.TimeToLive.people)
+    }
+
+    public func showFacts(id: Int) async throws -> TmdbShowFacts {
+        try await fetch(
+            TmdbAPI.Path.show(id),
+            params: [TmdbAPI.Param.appendToResponse: TmdbAPI.factParts],
+            timeToLive: NetworkConstants.TimeToLive.showFacts
+        )
+    }
+
     private func fetch<Value: Decodable & Sendable>(
         _ path: String,
         params: [String: String] = [:],

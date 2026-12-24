@@ -19,4 +19,10 @@ public nonisolated protocol TmdbService: Sendable {
     func findShow(tvdbID: Int) async throws -> TmdbShowSummary?
     /// Shows TMDB suggests to people who watched this one, best first.
     func recommendations(showID: Int) async throws -> [TmdbShowSummary]
+    /// People by that name, or part of it, best known first.
+    func people(named name: String) async throws -> [TmdbPerson]
+    /// Every show someone was in or worked on.
+    func tvCredits(personID: Int) async throws -> TmdbTVCredits
+    /// A show's themes, services, length, and makers, for checking it against a search.
+    func showFacts(id: Int) async throws -> TmdbShowFacts
 }

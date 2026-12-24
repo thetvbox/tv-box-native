@@ -71,19 +71,8 @@ nonisolated struct ShowMatcher: Sendable {
 }
 
 nonisolated extension TitleKey {
-    /// How alike two names are, from 0 to 1, by the edits that turn one into the other; forgives typos and OCR slips.
+    /// How alike two names are, from 0 to 1; forgives typos and OCR slips.
     func similarity(to other: TitleKey) -> Double {
-        let left = Array(withoutArticle.joined(separator: " ")), right = Array(other.withoutArticle.joined(separator: " "))
-        let longest = max(left.count, right.count)
-        guard longest > 0 else { return 0 }
-        var previous = Array(0 ... right.count)
-        for (row, character) in left.enumerated() {
-            var current = [row + 1]
-            for (column, other) in right.enumerated() {
-                current.append(min(previous[column + 1] + 1, current[column] + 1, previous[column] + (character == other ? 0 : 1)))
-            }
-            previous = current
-        }
-        return 1 - Double(previous[right.count]) / Double(longest)
+        Likeness.share(of: withoutArticle.joined(separator: " "), and: other.withoutArticle.joined(separator: " "))
     }
 }

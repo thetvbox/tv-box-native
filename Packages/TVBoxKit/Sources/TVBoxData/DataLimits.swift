@@ -31,6 +31,8 @@ public nonisolated enum DataLimits {
     public static let maximumRating = 5.0
     public static let minutesPerHour = 60
     public static let secondsPerMinute = 60
+    /// How many ratings make something well known, so the people in it are too.
+    static let wellKnownVotes = 100
     /// How many digits of a date like "2026-12-05" are its year.
     public static let yearDigits = 4
 }
