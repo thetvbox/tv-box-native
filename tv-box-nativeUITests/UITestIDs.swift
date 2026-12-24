@@ -18,6 +18,8 @@ enum UITestLabel {
     static let overflowMenu = "More"
     /// The area around a popover that closes it, as iOS names it.
     static let popoverDismiss = "PopoverDismissRegion"
+    /// Safari's in-app view closes with a button iOS names either way.
+    static let browserClose = ["Close", "Done"]
 }
 
 /// The sign-in agreement's links, found by their words (joined by non-breaking spaces) since links in text carry no identifier.
@@ -49,6 +51,8 @@ enum Fault {
     static let notifications = "fetchRecent(userID:limit:)Notifications"
     static let showProgress = "fetch(userID:showID:limit:)"
     static let services = "allTvProviders(region:)"
+    static let watchLinks = "links(showID:region:)"
+    static let whereOriginsStreams = "watchProviders(showID:)" + String(ShowID.slowHorsesOrigins)
     static let episodeGroup = "fetchEpisodeAllUsers(showID:episode:)"
     static let declaredAge = "standInAge()"
     static let listMembership = "fetchMembership(userID:showID:)"

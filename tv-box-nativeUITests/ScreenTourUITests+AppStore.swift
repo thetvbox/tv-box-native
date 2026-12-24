@@ -42,7 +42,9 @@ extension ScreenTourUITests {
     private func storeGenres(_ app: XCUIApplication) {
         app.scroll(to: app.buttons.matching(NSPredicate(format: "label == %@", "Kids")).firstMatch, limit: UITimeout.longPageSwipes)
         captureForStore(app, "2a-genres")
-        app.scroll(to: app.buttons[AccessibilityID.Search.tunePicks], up: false, limit: UITimeout.longPageSwipes)
+        let tune = app.buttons[AccessibilityID.Search.tunePicks]
+        // Flung back up, since slow swipes don't reach the top of iPad's long page.
+        for _ in 0..<UITimeout.longPageSwipes where !tune.isHittable { app.swipeDown(velocity: .fast) }
     }
 
     /// The picks being tuned, then a search in plain words, both on real shows.
@@ -85,11 +87,7 @@ extension ScreenTourUITests {
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
-        // Once the page has moved to the next episode, back to the top, so the shot leads with the show's artwork.
-        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Opens on the next episode")], timeout: UITimeout.stillness)
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nowWatching], up: false)
-        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
         captureForStore(app, "4-show")
     }
 

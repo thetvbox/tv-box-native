@@ -16,6 +16,11 @@ enum WhatsNewNotes {
 
     static let features = [
         WhatsNewFeature(
+            title: "New Show Pages",
+            detail: "Your next episode first, and IMDb and Rotten Tomatoes without leaving the app.",
+            symbol: "play.tv.fill"
+        ),
+        WhatsNewFeature(
             title: "Search by Actor",
             detail: "Type a name to see everything they're in, and who they played.",
             symbol: "person.crop.rectangle.stack.fill"

@@ -150,7 +150,10 @@ private struct MarginBesideColumn: ViewModifier {
     @Environment(\.pageMargin) private var margin
 
     func body(content: Content) -> some View {
-        content.contentMargins(.leading, margin.leading, for: .scrollContent)
+        content
+            .contentMargins(.leading, margin.leading, for: .scrollContent)
+            // The list now holds that margin, so a row that keeps its own would stand in twice.
+            .environment(\.pageMargin, PageMargin(leading: 0, trailing: margin.trailing))
     }
 }
 

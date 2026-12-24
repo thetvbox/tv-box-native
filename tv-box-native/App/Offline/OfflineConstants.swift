@@ -7,6 +7,9 @@ nonisolated enum OfflineConstants {
     static let catalogExtension = "json"
     static let imdbRating = 8.7
     static let rottenTomatoesScore = 97
+    /// Slow Horses, whose Rotten Tomatoes page is known but not its score, like most shows.
+    static let unscoredIMDbID = "tt5875444"
+    static let rottenTomatoesPage = URL(string: "https://www.rottentomatoes.com/tv/slow_horses")
     static let region = "US"
     /// What a UI test adds to the name of a browse to make a genre's fail, rather than a service's.
     static let genreFault = "genre"
@@ -59,6 +62,11 @@ nonisolated enum OfflineConstants {
     static let stillPNG = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAXUlEQVR42o2PUQ7AIAhDab2PR9qJdma6D7eADhOTfgA+bEG/brpR"
         + "aA4KTeAoUhtDgXCjEHJUrb1y456zxKWniZMhuJhD60L10y7eGZfi1b6fLX7xeHRotp1uWE0KPQ+rkRIqMjNkAAAAAElFTkSuQmCC"
     static let stillPathPrefix = "/offline-still"
+    /// Black bars on a clear background, standing in for a show's title art.
+    static let logoPNG = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAMCAQAAACOs/baAAAAI0lEQVR42mNgoDFgZPiPxmdgYKCmGBOtfTBqwagFoxbQAQAAN4kFFGEI20YAAAAA"
+        + "SUVORK5CYII="
+    static let logoPath = "/offline-logo.png"
+    static let logoAspectRatio = 4.0
     /// TVmaze's episodes per season where the streamer splits TMDB's seasons: Slow Horses' first season as two of three.
     static let streamerSeasonSizes = ["tt5875444": Array(repeating: slowHorsesPartSize, count: slowHorsesParts)]
     static let slowHorsesPartSize = 3

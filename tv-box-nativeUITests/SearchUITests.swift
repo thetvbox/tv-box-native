@@ -79,7 +79,6 @@ final class SearchUITests: XCTestCase {
         app.openShow()
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].exists)
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].exists)
         let watch = app.buttons[AccessibilityID.ShowDetail.watchOn]
         app.scroll(toExisting: watch)
         XCTAssertEqual(watch.label, "Watch on Apple TV")

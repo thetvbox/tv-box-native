@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sizes and SF Symbols shared by every screen that shows posters.
-enum ShowsViewConstants {
+nonisolated enum ShowsViewConstants {
     static let posterWidthUnits: CGFloat = 2
     static let posterHeightUnits: CGFloat = 3
     static let posterAspectRatio = posterWidthUnits / posterHeightUnits

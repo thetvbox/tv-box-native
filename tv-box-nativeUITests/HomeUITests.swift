@@ -59,8 +59,9 @@ final class HomeUITests: XCTestCase {
         card(app, ShowID.bear).tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
-        let next = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
-        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The page never scrolled to the next episode")
+        let next = app.buttons[AccessibilityID.ShowDetail.nextUp]
+        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        XCTAssertTrue(next.waitForLabel(containing: "Up Next, Season 1, Episode 4"))
     }
 
     @MainActor

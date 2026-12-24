@@ -8,6 +8,13 @@ extension HomeModel {
         await enrich(rereading: .nothing)
     }
 
+    /// Reads the title art of the shows in progress ahead of time, so a show's page has it from its first frame.
+    public func readTitleLogos() async -> [TmdbLogo] {
+        let catalog = services.catalog
+        let logos = await boundedResults(for: nowWatching.map(\.showID)) { await catalog.titleLogo(showID: $0) }
+        return Array(logos.values)
+    }
+
     /// Fetches what the cards still need, and reads again what `known` holds.
     func enrich(rereading known: HomeReread) async {
         let previous = enriching

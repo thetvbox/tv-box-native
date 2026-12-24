@@ -17,13 +17,14 @@ extension ScreenTourUITests {
         capture(app, "62-long-notifications")
         app.buttons["Close"].tap()
 
-        // The show opens scrolled to its next episode, so the rest of the page is above it.
         let card = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
         app.scroll(to: card, up: false, limit: UITimeout.longPageSwipes)
         app.swipeDown(velocity: .fast)
         card.tapWhenReady()
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        capture(app, "66-long-show")
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
-        XCTAssertTrue(details.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        app.scroll(to: details, limit: UITimeout.longPageSwipes)
         capture(app, "63-long-show-episodes")
         // The capture's audit tries larger text, which can leave the list scrolled elsewhere.
         app.scroll(to: details, limit: UITimeout.longPageSwipes)
@@ -31,13 +32,7 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
         capture(app, "64-long-episode-sheet")
         app.buttons["Close"].tap()
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], up: false, limit: UITimeout.longPageSwipes)
-        capture(app, "65-long-show-progress")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false, limit: UITimeout.longPageSwipes)
-        capture(app, "66-long-show")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false, limit: UITimeout.longPageSwipes)
-        app.buttons[AccessibilityID.ShowDetail.lists].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears())
+        app.openShowLists()
         capture(app, "67-long-list-picker")
     }
 

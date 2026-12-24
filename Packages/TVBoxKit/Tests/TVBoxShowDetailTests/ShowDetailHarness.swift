@@ -13,6 +13,7 @@ final class ShowDetailHarness {
     let tmdb = FakeTmdbService()
     let tvmaze: FakeTvmazeService
     let omdb: FakeOmdbService
+    let tomatoes: FakeRottenTomatoesPages
     let watched = FakeWatchedBackend()
     let ratings = FakeShowRowBackend<ShowRating>()
     let watchlist = FakeShowRowBackend<WatchlistItem>()
@@ -41,9 +42,12 @@ final class ShowDetailHarness {
         dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists, follows: FakeFollowsBackend()
     ))
 
-    init(corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, streamerSeasonSizes: [Int]? = nil) {
+    init(
+        corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, tomatoes: URL? = nil, streamerSeasonSizes: [Int]? = nil
+    ) {
         tvmaze = FakeTvmazeService(corrections: corrections, seasonSizes: streamerSeasonSizes)
         omdb = FakeOmdbService(ratings: scores)
+        self.tomatoes = FakeRottenTomatoesPages(page: tomatoes)
         tmdb.configure { answers in
             answers.details[Self.showID] = Self.show
             answers.seasons[Self.showID] = [1: Self.seasonOne, 2: Self.seasonTwo]
@@ -52,12 +56,17 @@ final class ShowDetailHarness {
         }
     }
 
-    func model(now: Date = ShowDetailHarness.today, catchUp: any CatchUpWriter = NoCatchUpWriter()) -> ShowDetailModel {
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
+    /// Kept between models, as the app keeps one, so a second page knows what the first read.
+    lazy var catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
+
+    func model(
+        now: Date = ShowDetailHarness.today, catchUp: any CatchUpWriter = NoCatchUpWriter(), provider: ResolvedProvider? = nil
+    ) -> ShowDetailModel {
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
             omdb: omdb,
+            tomatoes: tomatoes,
             tvmaze: tvmaze,
             streaming: StreamingResolver(tmdb: tmdb, overrides: overrides),
             overrides: overrides,
@@ -69,7 +78,7 @@ final class ShowDetailHarness {
             catchUp: catchUp,
             now: { now }
         )
-        return ShowDetailModel(showID: Self.showID, user: user, library: library, services: services)
+        return ShowDetailModel(showID: Self.showID, user: user, library: library, services: services, provider: provider)
     }
 
     func loadedModel() async -> ShowDetailModel {

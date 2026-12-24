@@ -37,7 +37,7 @@ struct EpisodeStill: View {
             Text(episode.episodeNumber, format: .number)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(Palette.secondaryText)
-                .minimumScaleFactor(ShowDetailViewConstants.actionMinimumScale)
+                .minimumScaleFactor(ShowDetailViewConstants.placeholderNumberMinimumScale)
         }
     }
 }

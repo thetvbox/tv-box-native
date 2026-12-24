@@ -249,15 +249,6 @@ extension XCUIApplication {
     }
 
     @MainActor
-    func openShow(_ name: String = UILaunch.sampleShow) {
-        openSearch()
-        element(containing: name).tapWhenReady()
-        let share = buttons[AccessibilityID.ShowDetail.share]
-        XCTAssertTrue(share.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The zoom into the show never settled")
-        XCTAssertTrue(buttons[AccessibilityID.ShowDetail.lists].appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
     func openHomeList(_ name: String) {
         let lists = descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
         scroll(toExisting: lists)

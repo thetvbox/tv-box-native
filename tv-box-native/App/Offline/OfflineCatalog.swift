@@ -52,6 +52,12 @@ nonisolated struct OfflineCatalog: TmdbService {
         return season
     }
 
+    /// Only Shōgun has title art, so the other shows' names show in words.
+    func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        guard showID == OfflineConstants.Watching.shogun else { return nil }
+        return TmdbLogo(filePath: OfflineConstants.logoPath, aspectRatio: OfflineConstants.logoAspectRatio)
+    }
+
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
         try await faults.failIfAsked(String(showID))
         guard let providers = fixture.providers[String(showID)] else { throw DataError.notFound }
@@ -134,7 +140,7 @@ private nonisolated struct Fixture: Decodable, Sendable {
 }
 
 /// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
-nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend {
+nonisolated final class OfflineScores: TvmazeService, OmdbService, RottenTomatoesPages, SeasonSplitBackend {
     private let faults: OfflineFaults
     private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
 
@@ -153,7 +159,12 @@ nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBa
     /// Like OMDb, which looks scores up by IMDb ID, a show without one has none.
     func externalRatings(imdbID: String?) async -> ExternalRatings? {
         guard imdbID != nil else { return nil }
-        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: OfflineConstants.rottenTomatoesScore)
+        let score = imdbID == OfflineConstants.unscoredIMDbID ? nil : OfflineConstants.rottenTomatoesScore
+        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: score)
+    }
+
+    func page(wikidataID: String?) async -> URL? {
+        wikidataID.flatMap { _ in OfflineConstants.rottenTomatoesPage }
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {

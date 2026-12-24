@@ -14,7 +14,7 @@ final class ShowLogUITests: XCTestCase {
         app.openSearch()
         app.searchField().tapAndType("Andor")
         app.otherElements[AccessibilityID.Search.results].buttons.firstMatch.tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.showLead.appears(timeout: UITimeout.element))
         return app
     }
 
@@ -29,7 +29,7 @@ final class ShowLogUITests: XCTestCase {
     @MainActor
     func testFinishingOnAChosenDayOpensARewatchLogThatTakesTodayOrADay() {
         let app = openAndor()
-        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
+        app.chooseFromOverflowMenu("Mark All Watched")
         app.buttons["On a Date…"].tapWhenReady()
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 4 episodes watched").appears(timeout: UITimeout.element))
@@ -39,13 +39,14 @@ final class ShowLogUITests: XCTestCase {
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
 
         let rewatches = app.cells.containing(NSPredicate(format: "label == %@", today))
+        app.scroll(toExisting: rewatches.element(boundBy: 1))
         XCTAssertTrue(UIWait.until(UITimeout.element) { rewatches.count == 2 })
     }
 
     @MainActor
     func testARewatchCanBeDeletedAndTheDateSheetClosedWithoutSaving() {
         let app = openAndor()
-        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
+        app.chooseFromOverflowMenu("Mark All Watched")
         app.buttons["Today"].tapWhenReady()
         logRewatch(app, choice: "On a Date…")
         app.buttons["Close"].tapWhenReady()
@@ -57,6 +58,24 @@ final class ShowLogUITests: XCTestCase {
         app.tapSwipeAction("Delete")
 
         XCTAssertTrue(row.disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAShowSeenBeforeWithMoreToWatchLogsARewatchFromItsMenu() {
+        let app = openAndor()
+        app.chooseFromOverflowMenu("Mark All Watched")
+        app.buttons["Today"].tapWhenReady()
+        logRewatch(app, choice: "Today")
+        let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 1)]
+        app.scroll(clearOfTabBar: episode)
+        episode.tap()
+        XCTAssertTrue(episode.waitForValue("Not watched"))
+
+        app.chooseFromOverflowMenu("Log Rewatch…")
+        app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
+
+        let rewatches = app.cells.containing(NSPredicate(format: "label == %@", today))
+        app.scroll(to: rewatches.element(boundBy: 1), up: false)
     }
 
     @MainActor

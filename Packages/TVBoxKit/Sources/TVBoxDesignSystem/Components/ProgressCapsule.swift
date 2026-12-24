@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A thin capsule filled from the leading edge as far as `fraction`, for how much of a season or a show is watched.
+/// A thin capsule filled from the leading edge as far as `fraction`, such as how much a genre counts toward the picks.
 public struct ProgressCapsule<Fill: ShapeStyle, Track: ShapeStyle>: View {
     private let fraction: Double
     private let fill: Fill
@@ -26,6 +26,6 @@ public struct ProgressCapsule<Fill: ShapeStyle, Track: ShapeStyle>: View {
 
 #Preview {
     ProgressCapsule(fraction: 0.4, fill: Palette.accent, track: Palette.quietFill)
-        .frame(height: Metrics.progressCapsuleHeight)
+        .frame(height: Metrics.spacingTiny)
         .padding()
 }

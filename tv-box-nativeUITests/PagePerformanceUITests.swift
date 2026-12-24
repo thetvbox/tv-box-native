@@ -75,7 +75,7 @@ final class PagePerformanceUITests: XCTestCase {
     func testShow() {
         measurePage { $0.openSearch() } open: { app in
             app.element(containing: UILaunch.sampleShow).tapWhenReady()
-            XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].appears(timeout: UITimeout.element))
+            XCTAssertTrue(app.showLead.appears(timeout: UITimeout.element))
             fling(app)
         }
     }

@@ -2,6 +2,8 @@ import Foundation
 
 /// Accessibility identifiers shared by the app views and the UI tests.
 enum AccessibilityID {
+    static let browser = "in-app-browser"
+
     enum SignIn {
         static let passkey = "sign-in.passkey"
         static let email = "sign-in.email"
@@ -112,18 +114,17 @@ enum AccessibilityID {
         static let screen = "show-detail.screen"
         static let share = "show-detail.share"
         static let rating = "show-detail.rating"
-        static let nowWatching = "show-detail.now-watching"
         static let watchlist = "show-detail.watchlist"
         static let lists = "show-detail.lists"
         static let episodesPane = "show-detail.episodes-pane"
         static let progress = "show-detail.progress"
         static let markAll = "show-detail.mark-all"
         static let nextUp = "show-detail.next-up"
+        static let standing = "show-detail.standing"
         static let logRewatch = "show-detail.log-rewatch"
         static let streaming = "show-detail.streaming"
         static let watchOn = "show-detail.watch-on"
         static let markNextUp = "show-detail.mark-next-up"
-        static let seasonPicker = "show-detail.season-picker"
         static let seasonMenu = "show-detail.season-menu"
         static let seasonRating = "show-detail.season-rating"
         static let newList = "show-detail.new-list"
@@ -145,7 +146,6 @@ enum AccessibilityID {
         static let rewatch = "show-detail.rewatch"
         static let groupScore = "show-detail.group-score"
         static let memberRatings = "show-detail.member-ratings"
-        static let friendsWhoRated = "show-detail.friends-who-rated"
         static let estimatedRating = "show-detail.estimated-rating"
         static let seasonGroupRating = "show-detail.season-group-rating"
         static let genres = "show-detail.genres"

@@ -10,7 +10,9 @@ final class CatchUpUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: extraArguments)
         app.waitForHome()
         app.openShow()
-        app.buttons[AccessibilityID.ShowDetail.catchUp].tapWhenReady()
+        let catchUp = app.buttons[AccessibilityID.ShowDetail.catchUp]
+        app.scroll(to: catchUp)
+        catchUp.tap()
         XCTAssertTrue(app.element(containing: "Helly wants out").appears(timeout: UITimeout.element))
         return app
     }
@@ -30,7 +32,9 @@ final class CatchUpUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, "write(prompt:instructions:)"])
         app.waitForHome()
         app.openShow()
-        app.buttons[AccessibilityID.ShowDetail.catchUp].tapWhenReady()
+        let catchUp = app.buttons[AccessibilityID.ShowDetail.catchUp]
+        app.scroll(to: catchUp)
+        catchUp.tap()
         XCTAssertTrue(app.element(containing: "Couldn't Catch You Up").appears(timeout: UITimeout.element))
 
         app.buttons["Try Again"].tap()

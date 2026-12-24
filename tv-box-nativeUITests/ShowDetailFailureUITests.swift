@@ -19,7 +19,7 @@ final class ShowDetailFailureUITests: XCTestCase {
 
         app.retry(AccessibilityID.ShowDetail.retryParts)
 
-        // Progress sits under the titled Ratings section, below the first screen of the page.
+        // Progress sits over the episodes, below the first screen of the page.
         app.scroll(toExisting: app.staticTexts[AccessibilityID.ShowDetail.progress])
         XCTAssertTrue(app.staticTexts[AccessibilityID.ShowDetail.progress].exists)
     }
@@ -27,14 +27,12 @@ final class ShowDetailFailureUITests: XCTestCase {
     @MainActor
     func testTheServiceAndListSheetsSayWhyTheyCouldNotLoadAndRetry() {
         let app = launchOnSeverance(failing: Fault.services, Fault.services, Fault.listMembership)
-        let change = app.buttons[AccessibilityID.ShowDetail.streaming]
-        app.scroll(to: change)
 
-        change.tap()
+        app.openShowServices()
         app.retry(AccessibilityID.ShowDetail.retryProviders)
         XCTAssertTrue(app.buttons["Netflix"].appears(timeout: UITimeout.element))
         app.buttons["Close"].tap()
-        app.buttons[AccessibilityID.ShowDetail.lists].tapWhenReady()
+        app.chooseFromOverflowMenu("Add to List…")
         app.retry(AccessibilityID.ShowDetail.retryLists)
 
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch.exists)
@@ -47,10 +45,8 @@ final class ShowDetailFailureUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: empty)
         app.waitForHome()
         app.openShow()
-        let change = app.buttons[AccessibilityID.ShowDetail.streaming]
-        app.scroll(to: change)
 
-        change.tap()
+        app.openShowServices()
 
         XCTAssertTrue(app.element(containing: "No Services Listed").appears(timeout: UITimeout.element))
     }

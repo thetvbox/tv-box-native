@@ -49,8 +49,6 @@ public enum Metrics {
     /// A box's two opposite sides, which centered content splits the room left over between.
     public static let sides: CGFloat = 2
 
-    public static let progressCapsuleHeight: CGFloat = 4
-
     /// The coloured square behind a row's symbol, the size Settings uses, and how far it grows with the text.
     public static let iconTileSize: CGFloat = 30
     public static let iconTileLargest: CGFloat = 56

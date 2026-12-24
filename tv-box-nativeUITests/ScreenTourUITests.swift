@@ -144,16 +144,12 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "23-catch-up")
         app.buttons["Close"].tap()
 
-        // Above the group's score, so a short screen scrolls back up to it.
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
-        app.buttons[AccessibilityID.ShowDetail.streaming].tap()
+        app.openShowServices()
         XCTAssertTrue(app.searchFields.firstMatch.appears())
         capture(app, "24-provider-picker")
         app.buttons["Close"].tap()
 
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false)
-        app.buttons[AccessibilityID.ShowDetail.lists].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears())
+        app.openShowLists()
         capture(app, "25-list-picker")
     }
 
@@ -385,16 +381,13 @@ extension ScreenTourUITests {
         app.backButton.tap()
     }
 
-    /// Home, then a tile opening its show on the next episode.
+    /// Home, then a tile opening its show.
     @MainActor
     private func captureContinueWatching(_ app: XCUIApplication) {
         capture(app, "12-home")
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
-        XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
-        capture(app, "12b-show-on-next-episode")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], up: false, limit: UITimeout.longPageSwipes)
-        capture(app, "12c-show-next-episode-card")
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        capture(app, "12b-show-from-home")
         back(app)
     }
 }

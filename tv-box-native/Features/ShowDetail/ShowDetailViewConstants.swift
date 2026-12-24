@@ -1,13 +1,22 @@
 import Foundation
 
 /// Sizes, limits, and SF Symbols of Show Detail.
-enum ShowDetailViewConstants {
-    static let heroHeight: CGFloat = 340
-    static let heroPosterWidth: CGFloat = 104
-    static let heroPosterOverlap: CGFloat = 96
-    static let heroFadeStart = 0.45
-    static let heroFadeEnd = 1.0
-    static let titleRevealOffset: CGFloat = 260
+nonisolated enum ShowDetailViewConstants {
+    /// The hero is square, as Home's tiles nearly are, until a wide screen would make it fill the page.
+    static let heroMaximumHeight: CGFloat = 520
+    static let heroShortHeight: CGFloat = 220
+    static let heroPosterBlur: CGFloat = 40
+    static let heroFadeStart = 0.35
+    static let heroFadeMiddle = 0.68
+    static let heroFadeMiddleOpacity = 0.72
+    static let heroFadeEnd = 0.95
+    static let titleRevealOffset: CGFloat = 340
+    static let logoWidth: CGFloat = 270
+    static let logoHeight: CGFloat = 96
+    static let logoShadowOpacity = 0.6
+    /// Title art darker than this on a dark page, or lighter than the other on a light one, is drawn in the text's colour.
+    static let logoTooDark = 0.22
+    static let logoTooLight = 0.7
     static let overviewLineLimit = 4
     static let overviewExpandableLength = 220
     static let stillWidthUnits: CGFloat = 16
@@ -19,43 +28,35 @@ enum ShowDetailViewConstants {
     static let watchedStillOpacity = 0.6
     static let spoilerBlurRadius: CGFloat = 14
     static let placeholderBackdropOpacity = 0.35
+    static let placeholderNumberMinimumScale = 0.8
     static let listCoverWidth: CGFloat = 40
-    /// Narrow enough for the group, IMDb, and Rotten Tomatoes side by side on the smallest phone.
-    static let scoreCellMinimumWidth: CGFloat = 96
+    static let tomato = "🍅"
     static let groupMonogramSize: CGFloat = 36
     static let logoSize: CGFloat = 44
     static let logoCornerRadius: CGFloat = 10
     static let starSpacing: CGFloat = 6
     static let ratingFractionDigits = 1
-    static let friendFaceSize: CGFloat = 22
+    static let friendFaceSize: CGFloat = 20
     /// How much each friend's face tucks under the one before, as a share of its width.
     static let friendFaceOverlap: CGFloat = 0.3
     static let friendFaceRing: CGFloat = 1.5
     static let friendFaces = 3
-    static let friendNames = 2
     /// Stands in for a score while scores load; only its shape shows.
-    static let placeholderScore = "0.0★"
-    static let placeholderScores = 3
-    static let actionMinimumScale = 0.8
-    static let actionLines = 2
+    static let placeholderScore = "IMDb 0.0"
+    static let placeholderScores = 2
     static let nextStillWidth: CGFloat = 112
-    static let nextMarkSize: CGFloat = 44
-    /// The words blurred out while where the show streams is on its way.
-    static let placeholderService = "Watch on Service"
+    /// The next episode's still on the card, apart from the same one in the list, for the sheet to zoom out of.
+    static let nextStillSource = "show-detail.next-still"
     static let nextCardCornerRadius: CGFloat = 22
-    /// Lets the zoom into the page finish before it scrolls to the next episode.
-    static let focusDelayMilliseconds = 450
-    static var focusDelay: Duration { .milliseconds(focusDelayMilliseconds) }
     static let secondsPerMinute = 60
 
-    /// Narrow enough for three season cards across a phone.
-    static let seasonCellMinimumWidth: CGFloat = 104
-    static let seasonCellCornerRadius: CGFloat = 14
-    static let currentSeasonStroke: CGFloat = 1.5
-    static let watchLogoSize: CGFloat = 52
-    static let watchLogoCornerRadius: CGFloat = 12
-    /// The anchor the season cards scroll to, at the top of the episode list.
-    static let episodesAnchor = "show-detail.episodes"
+    static let seasonRingSize: CGFloat = 40
+    static let seasonRingWidth: CGFloat = 3.5
+    static let seasonPillInset: CGFloat = 3
+    /// Rings fill from the top, as Activity's do.
+    static let ringStartDegrees = -90.0
+    static let watchLogoSize: CGFloat = 24
+    static let watchLogoCornerRadius: CGFloat = 6
 
     enum Symbol {
         static let play = "play.fill"
@@ -69,14 +70,11 @@ enum ShowDetailViewConstants {
         static let spoiler = "eye.slash"
         static let reveal = "eye"
         static let disclosure = "chevron.right"
-        static let externalLink = "arrow.up.forward"
+        static let hide = "eye.slash"
         static let nowWatching = "play.circle"
-        static let nowWatchingOn = "checkmark.circle.fill"
         static let watchlist = "bookmark"
         static let watchlistOn = "bookmark.fill"
         static let lists = "text.badge.plus"
-        static let seasonActions = "ellipsis.circle"
-        static let seasonChooser = "chevron.down"
         static let drop = "xmark.bin"
         static let pickUp = "arrow.uturn.backward.circle"
         static let markAll = "checkmark.circle.badge.plus"

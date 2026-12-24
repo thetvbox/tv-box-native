@@ -128,11 +128,10 @@ final class EpisodeUITests: XCTestCase {
         XCTAssertTrue(rating.waitForValue("4 of 5 stars"))
         rating.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
         XCTAssertTrue(rating.waitForValue("Not rated"))
-        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.seasonMenu])
-        app.buttons["Mark Season Watched"].tapWhenReady()
-        app.buttons["Today"].tapWhenReady()
+        let season = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.seasonMenu).firstMatch
+        app.tapMenu(season)
         XCTAssertTrue(episode(app, 9).waitForValue("Watched"))
-        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.seasonMenu], up: false)
+        app.tapMenu(season, up: false)
         app.buttons["Unmark Season"].tapWhenReady()
 
         XCTAssertTrue(episode(app, 9).waitForValue("Not watched"))

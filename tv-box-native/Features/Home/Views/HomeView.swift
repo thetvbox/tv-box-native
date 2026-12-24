@@ -20,6 +20,8 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @Environment(\.pageMargin) private var pageMargin
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
@@ -51,7 +53,10 @@ struct HomeView: View {
         }
         .environment(\.peopleStack, stack)
         .task { await model.load() }
-        .task(id: model.enrichmentKey) { await model.enrich() }
+        .task(id: model.enrichmentKey) {
+            await model.enrich()
+            await readShowPages()
+        }
         // Initial too: unlocking the app brings Home back already active, and a stale Home should catch up then.
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -65,6 +70,20 @@ struct HomeView: View {
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .sensoryFeedback(.success, trigger: model.markedCount)
         .undoToast(model.undo)
+    }
+
+    /// Puts each show's title art and next still in memory once Home itself has settled, so the page a tile opens is complete at once.
+    private func readShowPages() async {
+        let still = ImagePipeline.pixelSize(forPoints: ShowDetailViewConstants.nextStillWidth, scale: displayScale)
+        for card in model.cards {
+            guard !Task.isCancelled else { return }
+            guard let url = TmdbImage.still(card.readyEpisode?.stillPath, size: .w300) else { continue }
+            _ = await pipeline?.image(for: url, pixelSize: still)
+        }
+        for logo in await model.readTitleLogos() {
+            guard !Task.isCancelled, let url = TitleArt.url(of: logo) else { return }
+            _ = await pipeline?.image(for: url, pixelSize: TitleArt.pixelSize(at: displayScale))
+        }
     }
 
     private var title: String {

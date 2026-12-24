@@ -2,77 +2,67 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A stretchy full-bleed backdrop fading into the page, with the poster rising out of it beside the name and facts.
+/// A stretchy full-bleed picture fading into the page, with the show's title art and facts at its foot, as its Home tile has them.
 struct ShowHeroView: View {
     let route: ShowRoute
     let show: TmdbShowDetail?
+    let logo: TmdbLogo?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            backdrop
-                .frame(height: ShowDetailViewConstants.heroHeight)
-                .frame(maxWidth: .infinity)
+        // The largest text takes its own room under the picture instead of climbing up it.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(ZStackLayout(alignment: .bottomLeading))
+        layout {
+            picture
             identity
         }
     }
 
-    private var backdrop: some View {
-        let height = ShowDetailViewConstants.heroHeight
-        return Palette.quietFill
-            .overlay {
-                RemoteImage(url: backdropURL)
-            }
-            .clipped()
-            .extendsBackgroundUnderBars()
-            .overlay { fade }
-            .visualEffect { content, proxy in
-                let pull = max(0, proxy.frame(in: .scrollView(axis: .vertical)).minY)
-                return content.scaleEffect(1 + pull / height, anchor: .bottom)
-            }
-            .accessibilityHidden(true)
+    private var picture: some View {
+        HeroLayout(maximumHeight: maximumHeight) {
+            HeroArtwork(route: route, show: show)
+                .extendsBackgroundUnderBars()
+                .overlay { fade }
+                .visualEffect { content, proxy in
+                    let pull = max(0, proxy.frame(in: .scrollView(axis: .vertical)).minY)
+                    return content.scaleEffect(1 + pull / max(proxy.size.height, 1), anchor: .bottom)
+                }
+        }
     }
 
-    private var backdropURL: URL? {
-        if let backdrop = show?.backdropPath { return TmdbImage.backdrop(backdrop) }
-        return TmdbImage.poster(show?.posterPath ?? route.posterPath, size: .w780)
+    /// A phone on its side is short, so the picture leaves room for the next episode under it.
+    private var maximumHeight: CGFloat {
+        heightClass == .compact ? ShowDetailViewConstants.heroShortHeight : ShowDetailViewConstants.heroMaximumHeight
     }
 
     private var fade: some View {
-        LinearGradient(
+        let page = Color(uiColor: .systemBackground)
+        return LinearGradient(
             stops: [
-                .init(color: .clear, location: ShowDetailViewConstants.heroFadeStart),
-                .init(color: Color(uiColor: .systemBackground), location: ShowDetailViewConstants.heroFadeEnd)
+                .init(color: page.opacity(0), location: ShowDetailViewConstants.heroFadeStart),
+                .init(color: page.opacity(ShowDetailViewConstants.heroFadeMiddleOpacity), location: ShowDetailViewConstants.heroFadeMiddle),
+                .init(color: page, location: ShowDetailViewConstants.heroFadeEnd)
             ],
             startPoint: .top,
             endPoint: .bottom
         )
     }
 
-    /// The poster overlapping the backdrop beside the name and facts; at accessibility sizes the text takes the full width.
     private var identity: some View {
-        HStack(alignment: .top, spacing: Metrics.spacingMedium) {
-            if !typeSize.isAccessibilitySize {
-                PosterImage(path: show?.posterPath ?? route.posterPath)
-                    .frame(width: ShowDetailViewConstants.heroPosterWidth)
-                    .shadow(radius: Metrics.spacingXSmall)
-                    .padding(.top, -ShowDetailViewConstants.heroPosterOverlap)
-            }
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(show?.name ?? route.name)
-                    .font(.title.bold())
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            TitleArt(name: show?.name ?? route.name, logo: logo)
+            if let facts {
+                Text(verbatim: facts)
+                    .font(.subheadline.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if let facts {
-                    Text(verbatim: facts)
-                        .font(.subheadline.weight(.medium))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .pageMargins()
-        .padding(.vertical, Metrics.spacingSmall)
+        .padding(.bottom, Metrics.spacingTiny)
     }
 
     /// The first year and the number of seasons, joined by a middle dot; the genres are tags under the overview.
@@ -87,6 +77,8 @@ struct ShowHeroView: View {
 
 #Preview {
     ScrollView {
-        ShowHeroView(route: ShowRoute(id: OfflineConstants.Watching.severance, name: "Severance", posterPath: nil), show: nil)
+        ShowHeroView(
+            route: ShowRoute(id: OfflineConstants.Watching.severance, name: "Severance", posterPath: nil), show: nil, logo: nil
+        )
     }
 }

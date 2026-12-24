@@ -42,6 +42,7 @@ struct DataServices {
             catalog: catalog,
             tmdb: tmdb,
             omdb: OmdbClient(http: http, apiKey: Secrets.omdbAPIKey),
+            tomatoes: WikidataClient(http: http),
             tvmaze: tvmaze,
             streaming: streaming,
             overrides: shared.overrides,
@@ -78,6 +79,11 @@ struct DataServices {
         TmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.tmdbAPIKey)
     }
 
+    /// The scores those real shows have, so the screenshots only show what the app does.
+    static var tourCatalogScores: OmdbClient {
+        OmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.omdbAPIKey)
+    }
+
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
     static func offline(scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults) -> DataServices {
         let tmdb: any TmdbService = OfflineConstants.usesLiveCatalog ? tourCatalog : OfflineCatalog(faults: faults)
@@ -102,7 +108,8 @@ struct DataServices {
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
-            omdb: scores,
+            omdb: OfflineConstants.usesLiveCatalog ? tourCatalogScores : scores,
+            tomatoes: scores,
             tvmaze: scores,
             streaming: streaming,
             overrides: overrides,

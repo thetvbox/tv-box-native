@@ -89,4 +89,11 @@ struct HomeRestoreTests {
     }
 
     private static let month: TimeInterval = 2_592_000
+
+    @Test func titleArtIsReadAheadForShowsInProgress() async {
+        let logo = TmdbLogo(filePath: "/bear.png", aspectRatio: 2.0)
+        harness.tmdb.configure { $0.logos[HomeHarness.bear] = logo }
+
+        #expect(await harness.loadedModel().readTitleLogos() == [logo])
+    }
 }

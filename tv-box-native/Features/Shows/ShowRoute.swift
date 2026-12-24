@@ -5,10 +5,12 @@ struct ShowRoute: Hashable {
     let id: Int
     let name: String
     let posterPath: String?
+    /// The wide artwork, when the screen it came from knows it, for the page's hero from its first frame.
+    var backdropPath: String?
+    /// The service it streams on, when the screen it came from knows it.
+    var provider: ResolvedProvider?
     /// Which of several posters of the same show the page zooms out of, when a screen shows the show more than once.
     var zoomSource: String?
-    /// True when the page should open on the episode to watch next, as it does from Continue Watching.
-    var focusesNextUp = false
 
     init(id: Int, name: String, posterPath: String?, zoomSource: String? = nil) {
         self.id = id
@@ -19,6 +21,7 @@ struct ShowRoute: Hashable {
 
     init(_ show: TmdbShowSummary) {
         self.init(id: show.id, name: show.name, posterPath: show.posterPath)
+        backdropPath = show.backdropPath
     }
 
     init(_ item: ShowListItem, zoomSource: String? = nil) {

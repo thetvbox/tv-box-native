@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// One show: hero, actions, streaming, progress, ratings, rewatches, and episodes, which sit beside the rest on a wide screen.
+/// One show: its picture, what to watch next, what it's about, and its episodes, which sit beside the rest on a wide screen.
 struct ShowDetailView: View {
     let route: ShowRoute
     @State private var model: ShowDetailModel
@@ -13,28 +13,20 @@ struct ShowDetailView: View {
     @State private var showingLists = false
     @State private var titleShown = false
     @State private var overviewExpanded = false
-    @State private var jumpedTo: EpisodeKey?
-    /// Whether the page has already opened on the next episode, so coming back to it doesn't scroll again.
-    @State private var focused = false
-    @State private var openedEpisode: TmdbEpisode?
+    @State private var opened: OpenedEpisode?
     @State private var isWide = false
     @Namespace private var stills
 
     init(route: ShowRoute, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
         self.route = route
-        _model = State(initialValue: ShowDetailModel(showID: route.id, user: user, library: library, services: services))
+        _model = State(initialValue: ShowDetailModel(
+            showID: route.id, user: user, library: library, services: services, provider: route.provider
+        ))
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            page(scrollingWith: proxy)
-                .task(id: model.phase == .loaded && model.nextUp != nil) { await focusNextUp(proxy) }
-        }
-    }
-
-    private func page(scrollingWith proxy: ScrollViewProxy) -> some View {
         HStack(spacing: 0) {
-            mainList(proxy)
+            mainList
             if isWide {
                 List {
                     if model.phase == .loaded { episodeRows }
@@ -48,37 +40,34 @@ struct ShowDetailView: View {
         .userActivity(ShowHandoff.activityType, element: route) { route, activity in ShowHandoff.describe(route, in: activity) }
         .fittingNavigationTitle(Text(verbatim: titleShown ? model.show?.name ?? route.name : ""))
         .toolbar { toolbar }
-        .task {
-            guard model.phase == .idle else { return }
-            await model.load()
-        }
+        .task { await model.loadOnce() }
         .task { await model.loadWatchLinks() }
+        .task(id: model.progress?.currentSeasonNumber) { await model.readSeasonInProgress() }
         .sheet(item: $prompt) { prompt in
             WatchDateSheet(title: title(for: prompt)) { date in
                 Task { await record(prompt, on: date) }
             }
         }
         .sheet(isPresented: $showingProviders) { ProviderPickerSheet(model: model) }
-
         .sheet(isPresented: $showingLists) { ListPickerSheet(model: model) }
-        .sheet(item: $openedEpisode) { episode in
-            EpisodeSheet(model: model, episode: episode)
-                .navigationTransition(.zoom(sourceID: episode.key, in: stills))
+        .sheet(item: $opened) { opened in
+            EpisodeSheet(model: model, episode: opened.episode)
+                .navigationTransition(.zoom(sourceID: opened.source, in: stills))
         }
         .errorAlert(message: model.errorMessage, dismiss: model.dismissError)
         .sensoryFeedback(.success, trigger: model.savedMarks)
-        .sensoryFeedback(.selection, trigger: jumpedTo)
+        .sensoryFeedback(.impact(weight: .light), trigger: model.savedToggles)
     }
 
     /// The hero and everything about the show, with the episodes under it unless they have their own column.
-    private func mainList(_ proxy: ScrollViewProxy) -> some View {
+    private var mainList: some View {
         List {
-            ShowHeroView(route: route, show: model.show)
+            ShowHeroView(route: route, show: model.show, logo: model.logo)
                 .listRowInsets(EdgeInsets())
                 .detailRow()
             switch model.phase {
             case .loaded:
-                loadedRows(proxy)
+                loadedRows
                 if !isWide { episodeRows }
             case .failed:
                 ShowLoadFailure(model: model).detailRow()
@@ -99,7 +88,7 @@ struct ShowDetailView: View {
         .accessibilityIdentifier(AccessibilityID.ShowDetail.screen)
     }
 
-    @ViewBuilder private func loadedRows(_ proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private var loadedRows: some View {
         if let message = model.partError {
             VStack(spacing: Metrics.spacingSmall) {
                 ErrorText(message: message)
@@ -110,31 +99,32 @@ struct ShowDetailView: View {
             .frame(maxWidth: .infinity)
             .detailRow()
         }
-        VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
-            ShowActionsView(model: model) { showingLists = true }
-            overview
-        }
-        .padding(.top, Metrics.spacingXSmall)
-        .detailRow()
-        GenreChips(genres: model.show?.genres ?? [])
+        // The chips' own tap areas already space them from what's above and below.
+        ScoreStrip(model: model)
+            .pageMargins()
             .listRowInsets(EdgeInsets())
             .detailRow()
-        sectionHeader("Where to Watch")
-        StreamingRow(model: model) { showingProviders = true }
-            .detailRow()
-        sectionHeader("Progress")
-        ShowProgressView(model: model) {
-            prompt = .allEpisodes
-        } onChooseEpisodeDate: { episode in
+        ShowNextCard(model: model, stills: stills) { episode in
+            opened = OpenedEpisode(episode: episode, source: ShowDetailViewConstants.nextStillSource)
+        } onChooseDate: { episode in
             prompt = .episode(episode)
-        } onJumpToNextUp: {
-            jumpToNextUp(proxy)
-        } onSelectSeason: { number in
-            showSeason(number, proxy)
+        } onRewatch: {
+            prompt = .rewatch
+        } onChangeService: {
+            showingProviders = true
         }
         .detailRow()
-        if model.tracking.isFinished || !model.rewatches.isEmpty {
-            RewatchesHeader(model: model) { prompt = .rewatch }
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            overview
+            GenreChips(model: model)
+        }
+        .detailRow()
+        MyRatingRow(model: model)
+            .detailRow()
+        if !model.rewatches.isEmpty {
+            SectionTitle("Rewatches")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 .detailRow()
             ForEach(model.rewatches) { rewatch in
                 RewatchRow(rewatch: rewatch)
@@ -143,27 +133,17 @@ struct ShowDetailView: View {
                     .contextMenu { deleteButton(rewatch) }
             }
         }
-        sectionHeader("Ratings")
-        ShowScoresView(model: model)
-            .detailRow()
     }
 
-    /// The season picker over the selected season's episodes.
+    /// The seasons over the selected one's episodes.
     @ViewBuilder private var episodeRows: some View {
         if !model.realSeasons.isEmpty {
-            SeasonHeader(model: model) { prompt = .season }
-                .padding(.top, isWide ? Metrics.spacingXSmall : Metrics.spacingLarge)
+            EpisodesHeader(model: model) { prompt = .season }
+                .padding(.top, isWide ? Metrics.spacingXSmall : Metrics.spacingMedium)
+                .listRowInsets(EdgeInsets())
                 .detailRow()
-                .id(ShowDetailViewConstants.episodesAnchor)
             episodes
         }
-    }
-
-    /// A section's bold title with room above it, so the page reads as titled parts like the TV app's.
-    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
-        SectionHeader(Text(title))
-            .padding(.top, Metrics.spacingLarge)
-            .detailRow()
     }
 
     @ViewBuilder private var overview: some View {
@@ -198,9 +178,8 @@ struct ShowDetailView: View {
             ) { episode in
                 prompt = .episode(episode)
             } onOpen: { episode in
-                openedEpisode = episode
+                opened = OpenedEpisode(episode: episode, source: episode.key)
             }
-            .id(episode.key)
         }
         if model.selectedSeasonDetail == nil {
             if let error = model.seasonError {
@@ -228,29 +207,26 @@ struct ShowDetailView: View {
         }
     }
 
+    /// Both buttons are there from the first frame, so none pops in after the page lands.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if model.canCatchUp {
-            ToolbarItem(placement: .primaryAction) { CatchUpButton(model: model) }
-        }
         if let url = model.shareURL {
             ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: url, subject: Text(verbatim: route.name), preview: SharePreview(route.name)) {
                     Label("Share", systemImage: ShowDetailViewConstants.Symbol.share)
                 }
+                .tint(Color.primary)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.share)
             }
         }
-        // Dropping is rare and final-sounding, so it waits in the system's overflow menu.
-        if model.tracking.canDrop {
-            AdaptiveOverflowMenu {
-                let dropped = model.tracking.isDropped
-                Button(
-                    dropped ? "Pick Back Up" : "Drop Show",
-                    systemImage: dropped ? ShowDetailViewConstants.Symbol.pickUp : ShowDetailViewConstants.Symbol.drop,
-                    role: dropped ? nil : .destructive
-                ) {
-                    Task { await model.toggleDropped() }
-                }
+        AdaptiveOverflowMenu {
+            ShowMenuItems(model: model) {
+                showingLists = true
+            } onChangeService: {
+                showingProviders = true
+            } onChooseFinishDate: {
+                prompt = .allEpisodes
+            } onRewatch: {
+                prompt = .rewatch
             }
         }
     }
@@ -274,32 +250,16 @@ struct ShowDetailView: View {
     }
 }
 
-extension ShowDetailView {
-    /// Opens on the next episode when the page came from Continue Watching, once, after the zoom in has settled.
-    private func focusNextUp(_ proxy: ScrollViewProxy) async {
-        guard route.focusesNextUp, !focused, model.phase == .loaded, model.nextUp != nil else { return }
-        focused = true
-        guard let key = await model.goToNextUp() else { return }
-        try? await Task.sleep(for: ShowDetailViewConstants.focusDelay)
-        jumpedTo = key
-        withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
-    }
+/// An episode opened over the page, and the still its sheet zooms out of.
+private struct OpenedEpisode: Identifiable {
+    let episode: TmdbEpisode
+    let source: AnyHashable
 
-    /// Opens a season from its progress card and brings its episodes up to the top of the screen.
-    private func showSeason(_ number: Int, _ proxy: ScrollViewProxy) {
-        Task {
-            if model.selectedSeason != number { await model.selectSeason(number) }
-            withAnimation(.snappy) { proxy.scrollTo(ShowDetailViewConstants.episodesAnchor, anchor: .top) }
-        }
-    }
+    var id: AnyHashable { source }
 
-    /// Opens the season in progress and scrolls its next episode into the middle of the screen.
-    private func jumpToNextUp(_ proxy: ScrollViewProxy) {
-        Task {
-            guard let key = await model.goToNextUp() else { return }
-            jumpedTo = key
-            withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) }
-        }
+    init(episode: TmdbEpisode, source: some Hashable) {
+        self.episode = episode
+        self.source = AnyHashable(source)
     }
 }
 

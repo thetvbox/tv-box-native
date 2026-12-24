@@ -18,8 +18,10 @@ final class LongNamesUITests: XCTestCase {
         try assertNothingCutOff(app)
 
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        try assertNothingCutOff(app)
         let next = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
-        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        app.scroll(to: next, limit: UITimeout.longPageSwipes)
         try assertNothingCutOff(app)
         next.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episodeMark].appears())
@@ -33,9 +35,8 @@ final class LongNamesUITests: XCTestCase {
         app.waitForHomeTile(ShowID.bear)
         try assertNothingCutOff(app)
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        let next = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
-        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
-        next.tap()
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        app.showLead.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episodeMark].appears())
         try assertNothingCutOff(app)
     }
