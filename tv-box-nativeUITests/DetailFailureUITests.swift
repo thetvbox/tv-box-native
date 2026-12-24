@@ -46,7 +46,8 @@ final class DetailFailureUITests: XCTestCase {
 
     @MainActor
     func testSearchRetriesTrendingResultsAndBrowsing() {
-        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse)
+        // Twice, since slow typing can search for half the word first.
+        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse, times: 2)
         app.waitForHome()
 
         app.openTab("Search")
