@@ -36,11 +36,11 @@ struct RemoteImage<Placeholder: View>: View {
             .task(id: Request(url: url, pixelSize: pixelSize)) { await load() }
     }
 
-    /// The loaded image, or one already in memory so a row scrolling back in never flashes its placeholder.
+    /// The loaded image, or one already in memory at this size or another, so artwork seen before never flashes its placeholder.
     private var shown: CGImage? {
         if let loaded, loaded.url == url { return loaded.image }
-        guard let url, pixelSize > 0 else { return nil }
-        return pipeline?.cachedImage(for: url, pixelSize: pixelSize)
+        guard let url, let pipeline else { return nil }
+        return pipeline.cachedImage(for: url, pixelSize: pixelSize) ?? pipeline.latestCachedImage(for: url)
     }
 
     private func load() async {

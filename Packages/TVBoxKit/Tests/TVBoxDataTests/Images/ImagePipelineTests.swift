@@ -33,6 +33,18 @@ struct ImagePipelineTests {
         #expect(pipeline.cachedImage(for: url, pixelSize: 128) != nil)
     }
 
+    @Test func anImageMadeAtOneSizeStandsInForAnother() async throws {
+        let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight))
+        let pipeline = ImagePipeline(loader: loader)
+        #expect(pipeline.latestCachedImage(for: url) == nil)
+
+        _ = await pipeline.image(for: url, pixelSize: 128)
+        #expect(pipeline.latestCachedImage(for: url)?.height == 128)
+
+        _ = await pipeline.image(for: url, pixelSize: 256)
+        #expect(pipeline.latestCachedImage(for: url)?.height == 256)
+    }
+
     @Test func viewsAskingAtOnceShareOneDownload() async {
         let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight), delay: .milliseconds(50))
         let pipeline = ImagePipeline(loader: loader)
