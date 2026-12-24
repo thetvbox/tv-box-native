@@ -148,8 +148,19 @@ nonisolated struct WordsFinder: Sendable {
         return asked.filter { fits[$0.id] == true }
     }
 
-    /// TMDB's shows for a query; with several themes, each is asked for by itself, since TMDB can't take every tag for more than one.
+    /// Shows plenty of people have rated first, since a list by popularity alone leads with daily soaps; the rest only when those are few.
     private func discover(_ asked: ShowQuery) async throws -> [TmdbShowSummary] {
+        guard asked.fewestVotes == ShowQuery.usualVotes else { return try await everyShow(for: asked) }
+        var query = asked
+        query.fewestVotes = WordsConstants.votesWhenKnown
+        let known = try await everyShow(for: query)
+        guard known.count < WordsConstants.enoughSimilar else { return known }
+        let ids = Set(known.map(\.id))
+        return known + (try await everyShow(for: asked)).filter { !ids.contains($0.id) }
+    }
+
+    /// TMDB's shows for a query; with several themes, each is asked for by itself, since TMDB can't take every tag for more than one.
+    private func everyShow(for asked: ShowQuery) async throws -> [TmdbShowSummary] {
         var query = asked
         // Nightly talk and news top every popular list, and hardly anyone means them without saying so.
         let talk = PeopleConstants.talkGenres
@@ -269,6 +280,7 @@ nonisolated extension ShowQuery {
 nonisolated enum WordsConstants {
     /// Enough recommendations to fill a phone's screen without topping them up.
     static let enoughSimilar = 9
+    static let votesWhenKnown = 200
     static let sharedGenres = 2
     static let mostKeywords = 20
     static let plural = "s"

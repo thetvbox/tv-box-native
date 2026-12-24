@@ -210,4 +210,32 @@ struct SmarterSearchTests {
         #expect(understood.guesses.map(\.name) == ["Peaky Blinders"])
         #expect(understood.shows.isEmpty && understood.terms.isEmpty)
     }
+
+    @Test func aCorrectedNameStillAFewLettersOffFindsThePerson() async {
+        let bryan = TmdbFixtures.person(3, "Bryan Cranston")
+        tmdb.configure { answers in
+            answers.people = [bryan]
+            answers.credits = [3: TmdbFixtures.credits(cast: [TmdbFixtures.credit(5, "Breaking Bad", character: "Walter White")])]
+        }
+        let model = await search("shows with brian cranstn", SearchGuess(), person: "Brian Cranston")
+        #expect(model.understood?.people == [bryan])
+    }
+
+    @Test func guessedGenresCountOnlyWhenTheWordsGaveNoneThemselves() async {
+        tmdb.configure { answers in
+            answers.search = { _ in [] }
+            answers.discovered = [show(1, "Found")]
+        }
+        #expect(await search("shows to unwind with", SearchGuess(terms: [.genre(comedy)])).understood?.terms == [.genre(comedy)])
+        #expect(await search("crime shows to unwind with", SearchGuess(terms: [.genre(comedy)])).understood?.terms == [.genre(crime)])
+        #expect(await search("90s crime").understood?.terms == [.genre(crime), .years(from: 1_990, to: 1_999)])
+    }
+
+    @Test func showsPlentyHaveRatedComeBeforeTheRest() async {
+        let (known, daily) = (show(1, "Known"), show(2, "Daily"))
+        tmdb.configure { answers in
+            answers.discover = { $0.fewestVotes > ShowQuery.usualVotes ? [known] : [daily, known] }
+        }
+        #expect(await search("crime shows").pool.map(\.name) == ["Known", "Daily"])
+    }
 }
