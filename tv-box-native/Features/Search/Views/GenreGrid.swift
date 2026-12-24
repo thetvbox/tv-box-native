@@ -13,7 +13,8 @@ struct GenreGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             SectionHeader(Text("Browse by Genre"))
-            LazyVGrid(columns: columns, spacing: Metrics.spacingSmall) {
+            // Not a lazy grid: on iOS 26 one inside Search's lazy page can lay itself out forever and freeze the app.
+            TileGrid(minimumWidth: SearchViewConstants.genreTileHeight, spacing: Metrics.spacingSmall, columns: columns) {
                 ForEach(model.genres, id: \.id) { genre in
                     Button { onPick(genre) } label: {
                         GenreTile(genre: genre, artworkPath: model.genreArtwork[genre.id])
@@ -28,11 +29,9 @@ struct GenreGrid: View {
         .task(id: model.facetsRead) { await model.loadGenreArtwork() }
     }
 
-    private var columns: [GridItem] {
-        let count = if typeSize.isAccessibilitySize { 1 } else {
-            sizeClass == .regular ? SearchViewConstants.wideGenreColumns : SearchViewConstants.genreColumns
-        }
-        return Array(repeating: GridItem(.flexible(), spacing: Metrics.spacingSmall), count: count)
+    private var columns: Int {
+        guard !typeSize.isAccessibilitySize else { return 1 }
+        return sizeClass == .regular ? SearchViewConstants.wideGenreColumns : SearchViewConstants.genreColumns
     }
 }
 
@@ -47,7 +46,9 @@ private struct GenreTile: View {
             .labelStyle(GenreTileLabelStyle())
             .foregroundStyle(artworkPath == nil ? Color.primary : .white)
             .padding(Metrics.spacingSmall)
-            .frame(maxWidth: .infinity, minHeight: SearchViewConstants.genreTileHeight, alignment: .bottomLeading)
+            .frame(
+                maxWidth: .infinity, minHeight: SearchViewConstants.genreTileHeight, maxHeight: .infinity, alignment: .bottomLeading
+            )
             .background {
                 if let artworkPath {
                     RemoteImage(url: TmdbImage.backdrop(artworkPath, size: .w500)) { Palette.quietFill }

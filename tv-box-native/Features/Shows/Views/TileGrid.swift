@@ -7,6 +7,8 @@ struct TileGrid: Layout {
     let spacing: CGFloat
     /// The space between rows, where it differs from the space between columns.
     var rowSpacing: CGFloat?
+    /// How many columns to use, where it's settled rather than whatever fits.
+    var columns: Int?
 
     /// Row heights by the width they were measured for, so placing the tiles doesn't measure them all again.
     func makeCache(subviews: Subviews) -> [CGFloat: [CGFloat]] {
@@ -38,7 +40,7 @@ struct TileGrid: Layout {
     }
 
     private func columnCount(in width: CGFloat) -> Int {
-        GridColumns.count(fitting: width, minimum: minimumWidth, spacing: spacing)
+        columns ?? GridColumns.count(fitting: width, minimum: minimumWidth, spacing: spacing)
     }
 
     private func columnWidth(in width: CGFloat, columns: Int) -> CGFloat {

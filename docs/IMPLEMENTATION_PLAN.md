@@ -486,6 +486,7 @@ The owner prefers 1.0's pages (commit `f323483`, the App Store screenshots of De
   - **Fewer, earlier requests.** Home read each show's episodes on its own, often twice at launch; now one request reads up to 60 shows' (`WatchedStore.load(showIDs:)`), and Home's reads run one after another (`HomeModel.enrich`). A show's page reads the show and the member's progress together. Two screens asking TMDB the same thing at once share one request (`SharedLoads`)
   - **Less work on the main thread.** `HomeContent` is worked out once per change (1.4 ms to 0.02 ms a redraw with 40 shows, measured on the Mac in a release build); the kept library is decoded ahead at launch while signing in is checked; the diary and Watch Time ask the calendar once per day or year (`CalendarPeriods`, 12 ms to 4 ms for 10,000 episodes); saved answers are raw bytes read side by side instead of JSON through one actor (11 ms to 3 ms per hundred)
   - **Fewer redraws.** `totalsRevision` changes only when a show adds up differently, and the widgets, Spotlight, and rating prompt follow Home from their own modifier, so the tab view no longer redraws with it
+  - **A freeze fixed.** On iOS 26, scrolling Search to Browse by Genre could freeze the app for good (in earlier versions too): a `LazyVGrid` inside the page's `LazyVStack` never settled on a height. The tiles use `TileGrid` with set columns; never nest a lazy grid in a lazy stack
   - **No flashes.** Artwork already in memory at any size shows at once, and coming back to an answered search leaves it as it was
 
 ## Every phase includes
