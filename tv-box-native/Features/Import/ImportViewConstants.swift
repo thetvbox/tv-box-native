@@ -80,6 +80,12 @@ enum ImportViewConstants {
         static let smallestPoster: Float = 0.25
         static let posterConfidence: Float = 0.3
         static let posterPixels = 342
+        /// How much of the picture a poster in its middle may fill, besides all of it.
+        static let middleShares = [nearlyAll, most, justOverHalf]
+        static let half: CGFloat = 0.5
+        private static let nearlyAll: CGFloat = 0.85
+        private static let most: CGFloat = 0.7
+        private static let justOverHalf: CGFloat = 0.55
         /// The picture handed to Apple Intelligence, on its longest side, and how much of its text.
         static let lookPixels = 1_024
         static let mostWords = 1_500

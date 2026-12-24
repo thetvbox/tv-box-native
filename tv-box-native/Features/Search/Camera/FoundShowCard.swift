@@ -22,16 +22,9 @@ struct FoundShowCard: View {
                             .accessibilityAddTraits(.isHeader)
                         GlassActionButton(title: "Open", style: .prominent) { onOpen(show) }
                             .accessibilityIdentifier(AccessibilityID.Search.openFound)
-                        Button(action: onKeepLooking) {
-                            Text("Not This One")
-                                .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
-                        }
-                        .secondaryActionStyle()
-                        .tint(.white)
-                        .accessibilityIdentifier(AccessibilityID.Search.keepLooking)
+                        GlassActionButton(title: "Not This One", action: onKeepLooking)
+                            .accessibilityIdentifier(AccessibilityID.Search.keepLooking)
                     }
-                    .controlSize(.large)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -74,7 +67,6 @@ struct NothingFoundCard: View {
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
             GlassActionButton(title: "Try Again", style: .prominent, action: onKeepLooking)
-                .controlSize(.large)
                 .accessibilityIdentifier(AccessibilityID.Search.keepLooking)
         }
     }

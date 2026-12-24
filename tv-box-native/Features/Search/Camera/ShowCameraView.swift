@@ -33,6 +33,7 @@ struct ShowCameraView: View {
             }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
+        .tint(.white)
         .preferredColorScheme(.dark)
         .motionSensitiveAnimation(SearchViewConstants.Camera.settle, value: model.phase)
         .sensoryFeedback(.success, trigger: isFound) { _, found in found }

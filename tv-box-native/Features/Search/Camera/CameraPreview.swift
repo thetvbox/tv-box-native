@@ -15,6 +15,7 @@ struct CameraPreview: UIViewRepresentable {
     func updateUIView(_ view: PreviewView, context: Context) {}
 
     final class PreviewView: UIView {
+        // periphery:ignore - held so it goes on telling which way up the picture is
         private var rotation: AVCaptureDevice.RotationCoordinator?
         private var watching: NSKeyValueObservation?
 

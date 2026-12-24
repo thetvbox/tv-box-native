@@ -89,6 +89,16 @@ struct ShowCameraTests {
         #expect(model.phase == .looking)
     }
 
+    @Test func aGlanceDoesntBringBackTheWrongOneEither() async {
+        let model = model(poster, distances: ["/s.jpg": 0.5])
+        await model.capture(Feed())
+        model.lookAgain()
+
+        await model.watch(Feed())
+
+        #expect(model.phase == .looking)
+    }
+
     @Test func severalShowsInOnePictureAreAllOffered() async {
         let model = model([], interpreter: Looker(titles: ["Dark", "Silo", "Not A Show"]))
         await model.read(Data([3]))
