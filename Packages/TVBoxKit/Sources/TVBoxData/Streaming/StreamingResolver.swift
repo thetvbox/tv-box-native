@@ -1,7 +1,7 @@
 import Foundation
 
 /// The provider shown as a show's streaming badge.
-public nonisolated struct ResolvedProvider: Equatable, Sendable {
+public nonisolated struct ResolvedProvider: Hashable, Sendable {
     public let name: String
     public let logoPath: String?
 }

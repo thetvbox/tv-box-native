@@ -67,7 +67,8 @@ public enum TmdbFixtures {
         imdbID: String? = "tt0000001",
         episodes: Int = 10,
         genres: [(id: Int, name: String)] = [],
-        overview: String = ""
+        overview: String = "",
+        status: String = "Returning Series"
     ) -> TmdbShowDetail {
         let seasonRows: [[String: Any]] = seasons.map { season in
             [
@@ -79,7 +80,7 @@ public enum TmdbFixtures {
             "id": id, "name": name, "overview": overview, "poster_path": "/poster.jpg", "backdrop_path": NSNull(),
             "first_air_date": "2020-01-01", "genres": genres.map { ["id": $0.id, "name": $0.name] as [String: Any] },
             "number_of_seasons": seasons.count, "number_of_episodes": episodes,
-            "status": "Returning Series", "origin_country": ["US"], "original_language": "en", "seasons": seasonRows,
+            "status": status, "origin_country": ["US"], "original_language": "en", "seasons": seasonRows,
             "external_ids": ["imdb_id": imdbID as Any? ?? NSNull()]
         ])
     }

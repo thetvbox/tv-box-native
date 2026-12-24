@@ -8,6 +8,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var genres: [TmdbGenre] = []
         public var details: [Int: TmdbShowDetail] = [:]
         public var seasons: [Int: [Int: TmdbSeasonDetail]] = [:]
+        public var logos: [Int: TmdbLogo] = [:]
         public var providers: [Int: TmdbWatchProviders] = [:]
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
@@ -89,6 +90,11 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func tvCredits(personID: Int) async throws -> TmdbTVCredits {
         try answer { $0.credits[personID] }
+    }
+
+    public func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        let logos = try answer { $0.logos }
+        return logos[showID]
     }
 
     public func showFacts(id: Int) async throws -> TmdbShowFacts {

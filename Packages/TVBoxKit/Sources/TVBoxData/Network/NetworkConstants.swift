@@ -31,6 +31,8 @@ nonisolated enum NetworkConstants {
         static let showFacts = day
         static let providerList = week
         static let tvmazeShowID = month
+        static let logo = month
+        static let rottenTomatoesPage = month
     }
 }
 
@@ -55,6 +57,10 @@ nonisolated enum TmdbAPI {
     static let notAdult = "false"
     static let firstPage = "1"
     static let externalIDs = "external_ids"
+    static let logoSuffix = ".png"
+    static let logoLanguage = "en"
+    /// Artwork in the app's language or with no words in it.
+    static let logoLanguages = "en,null"
     /// A show's themes and where it streams, asked for along with its details.
     static let factParts = "keywords,watch/providers"
     static let byPopularity = "popularity.desc"
@@ -69,6 +75,7 @@ nonisolated enum TmdbAPI {
         static let includeAdult = "include_adult"
         static let page = "page"
         static let appendToResponse = "append_to_response"
+        static let imageLanguages = "include_image_language"
         static let watchRegion = "watch_region"
         static let sortBy = "sort_by"
         static let withWatchProviders = "with_watch_providers"
@@ -128,6 +135,7 @@ nonisolated enum TmdbAPI {
         static func show(_ id: Int) -> String { "/tv/\(id)" }
         static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }
         static func watchProviders(_ id: Int) -> String { "/tv/\(id)/watch/providers" }
+        static func images(_ id: Int) -> String { "/tv/\(id)/images" }
         static func recommendations(_ id: Int) -> String { "/tv/\(id)/recommendations" }
         static func credits(_ personID: Int) -> String { "/person/\(personID)/tv_credits" }
         static func find(_ externalID: Int) -> String { "/find/\(externalID)" }
@@ -154,6 +162,26 @@ nonisolated enum TvmazeAPI {
     static let imdbParam = "imdb"
 
     static func episodesPath(_ showID: Int) -> String { "/shows/\(showID)/episodes" }
+}
+
+/// Wikidata's record of where each show lives on other sites; free to use, and asked politely by name.
+nonisolated enum WikidataAPI {
+    static let baseURL = makeURL("https://www.wikidata.org/w/api.php")
+    static let cachePrefix = "wikidata"
+    static let rottenTomatoesProperty = "P1258"
+    static let rottenTomatoesBase = makeURL("https://www.rottentomatoes.com")
+    /// What a show's page starts with, as opposed to a movie's.
+    static let showPath = "tv/"
+
+    nonisolated enum Param {
+        static let action = "action"
+        static let entity = "entity"
+        static let property = "property"
+        static let format = "format"
+    }
+
+    static let claimsAction = "wbgetclaims"
+    static let json = "json"
 }
 
 /// A service's address; a mistyped one turns into an address every request fails on, rather than a crash.

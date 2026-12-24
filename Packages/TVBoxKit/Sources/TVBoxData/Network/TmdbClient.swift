@@ -49,6 +49,15 @@ public nonisolated final class TmdbClient: TmdbService {
         try await fetch(TmdbAPI.Path.season(show: showID, number: seasonNumber), timeToLive: NetworkConstants.TimeToLive.season)
     }
 
+    public func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        let images: TmdbShowImages = try await fetch(
+            TmdbAPI.Path.images(showID),
+            params: [TmdbAPI.Param.imageLanguages: TmdbAPI.logoLanguages],
+            timeToLive: NetworkConstants.TimeToLive.logo
+        )
+        return images.best
+    }
+
     public func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
         try await fetch(TmdbAPI.Path.watchProviders(showID), timeToLive: NetworkConstants.TimeToLive.providers)
     }

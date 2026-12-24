@@ -18,6 +18,7 @@ enum LegalConstants {
     static let tmdbURL = URL(string: "https://www.themoviedb.org/")
     static let tvmazeURL = URL(string: "https://www.tvmaze.com/")
     static let omdbURL = URL(string: "https://www.omdbapi.com/")
+    static let wikidataURL = URL(string: "https://www.wikidata.org/")
     static let justWatchURL = URL(string: "https://www.justwatch.com/")
     static let movieOfTheNightURL = URL(string: "https://www.movieofthenight.com/about/api")
     static let tvmazeLicense = "CC BY-SA 4.0"

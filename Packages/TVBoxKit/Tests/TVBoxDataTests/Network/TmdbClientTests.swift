@@ -37,6 +37,20 @@ struct TmdbClientTests {
         #expect(request.query.contains("include_adult=false"))
     }
 
+    @Test func aShowsTitleArtIsTheBestLikedInTheAppsLanguage() async throws {
+        let logo = { (path: String, language: String, votes: Double) in
+            #"{"file_path":"\#(path)","aspect_ratio":2.5,"iso_639_1":\#(language),"vote_average":\#(votes)}"#
+        }
+        let english = [logo("/a.png", #""en""#, 1), logo("/b.png", #""en""#, 5), logo("/c.svg", #""en""#, 9), logo("/d.png", "null", 9)]
+        let few = #"{"logos":[\#(logo("/d.png", "null", 9))]}"#
+        let many = #"{"logos":[\#(english.joined(separator: ","))]}"#
+        let (client, server) = makeClient({ request in .json(request.path.contains("/1/") ? many : few) })
+
+        #expect(try await client.titleLogo(showID: 1)?.filePath == "/b.png")
+        #expect(try await client.titleLogo(showID: 2)?.filePath == "/d.png")
+        #expect(server.requests.first?.query.contains("include_image_language=en,null") == true)
+    }
+
     @Test func aBlankSearchMakesNoRequest() async throws {
         let (client, server) = makeClient { _ in .json(#"{"results":[]}"#) }
         #expect(try await client.searchShows(query: "   ").isEmpty)

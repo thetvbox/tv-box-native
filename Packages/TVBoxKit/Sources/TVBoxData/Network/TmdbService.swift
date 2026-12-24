@@ -7,6 +7,8 @@ public nonisolated protocol TmdbService: Sendable {
     func tvGenres() async throws -> [TmdbGenre]
     func showDetail(id: Int) async throws -> TmdbShowDetail
     func seasonDetail(showID: Int, seasonNumber: Int) async throws -> TmdbSeasonDetail
+    /// The show's name as its title art draws it, or nil when TMDB has none.
+    func titleLogo(showID: Int) async throws -> TmdbLogo?
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders
     /// Every streaming service in the region, most popular there first.
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem]
