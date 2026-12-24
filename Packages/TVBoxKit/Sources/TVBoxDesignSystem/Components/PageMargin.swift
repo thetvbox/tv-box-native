@@ -67,14 +67,12 @@ private struct SystemMarginReader: UIViewControllerRepresentable {
 
 /// Keeps what doesn't scroll sideways within the page's margins.
 private struct PageMargins: ViewModifier {
-    /// 1 keeps the content inside the margins, and -1 takes them back.
-    let direction: CGFloat
     @Environment(\.pageMargin) private var margin
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, direction * margin.leading)
-            .padding(.trailing, direction * margin.trailing)
+            .padding(.leading, margin.leading)
+            .padding(.trailing, margin.trailing)
     }
 }
 
@@ -97,12 +95,7 @@ public extension View {
 
     /// Lines content up with the page's title and search field.
     func pageMargins() -> some View {
-        modifier(PageMargins(direction: 1))
-    }
-
-    /// Lets a sideways row reach the screen's edges from inside content that keeps the page's margins.
-    func reachesPastPageMargins() -> some View {
-        modifier(PageMargins(direction: -1))
+        modifier(PageMargins())
     }
 
     /// Lines a sideways row's first and last items up with the page's title and search field.
