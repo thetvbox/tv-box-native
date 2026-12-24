@@ -76,10 +76,7 @@ struct MainTabView: View {
         )
         .task { whatsNew.appeared() }
         .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
-        .onChange(of: home.finishedShows) { old, new in
-            guard let old, let new, !new.subtracting(old).isEmpty else { return }
-            environment.rating.finishedShow()
-        }
+        .modifier(HomeFollowers(home: home, environment: environment))
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await environment.notifications.refreshCount(userID: user.id)
@@ -87,9 +84,6 @@ struct MainTabView: View {
             await refreshActivity(activity)
         }
         .task { await activity.followChanges() }
-        // Nil until Home loads, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
-        .task(id: home.phase == .loaded ? home.episodesWaiting : nil) { await environment.glance.sync(home) }
-        .task(id: home.phase == .loaded ? home.trackedShows : nil) { await environment.glance.sync(home) }
         .onChange(of: routes.selectedTab) { _, tab in
             if tab == .activity { activity.beginVisit() }
         }
@@ -109,6 +103,23 @@ struct MainTabView: View {
 
     private var bell: NotificationsBellButton {
         NotificationsBellButton(notifications: environment.notifications, routes: environment.routes)
+    }
+}
+
+/// The widgets, Spotlight, Siri, and the rating prompt following Home, read apart from the tabs so they don't all redraw with it.
+private struct HomeFollowers: ViewModifier {
+    let home: HomeModel
+    let environment: AppEnvironment
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: home.finishedShows) { old, new in
+                guard let old, let new, !new.subtracting(old).isEmpty else { return }
+                environment.rating.finishedShow()
+            }
+            // Nil until Home loads, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
+            .task(id: home.phase == .loaded ? home.episodesWaiting : nil) { await environment.glance.sync(home) }
+            .task(id: home.phase == .loaded ? home.trackedShows : nil) { await environment.glance.sync(home) }
     }
 }
 

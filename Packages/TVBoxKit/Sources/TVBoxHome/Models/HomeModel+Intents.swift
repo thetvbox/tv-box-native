@@ -13,20 +13,12 @@ extension HomeModel {
 
     /// The episodes out and waiting as Home stands now, for the widgets.
     public var episodesWaiting: [WaitingEpisode] {
-        cards.compactMap(WaitingEpisode.init(card:))
+        content.waiting
     }
 
     /// The shows watched to their last episode, or nil until Home has read the library.
     public var finishedShows: Set<Int>? {
-        hasEnriched ? Set(activity.shows.filter(\.finished).map(\.showID)) : nil
-    }
-
-    /// Every show the member has watched, rated, started, set aside, or saved, each once.
-    public var trackedShows: [ShowEntity] {
-        let known = activity.shows.map { ShowEntity(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
-        let saved = library.watchlist.rows.map { ShowEntity(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
-        var seen = Set<Int>()
-        return (known + saved).filter { seen.insert($0.id).inserted }
+        hasEnriched ? activity.finished : nil
     }
 
     /// Marks a show's waiting episode watched for Siri or a widget, saying what comes next, or why it couldn't.
@@ -92,7 +84,7 @@ extension HomeModel {
 
 extension WaitingEpisode {
     /// The card's waiting episode, once its seasons have loaded; nil while nothing is out.
-    init?(card: UpNextCard) {
+    nonisolated init?(card: UpNextCard) {
         guard let episode = card.readyEpisode else { return nil }
         self.init(
             showID: card.id,

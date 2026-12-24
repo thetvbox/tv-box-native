@@ -49,4 +49,44 @@ struct HomeRestoreTests {
 
         #expect(model.phase == .failed)
     }
+
+    @Test func everyShowsEpisodesAreReadInOneRequest() async {
+        _ = await harness.loadedModel()
+
+        #expect(harness.watched.batches.map(Set.init) == [[HomeHarness.severance, HomeHarness.bear, HomeHarness.shogun]])
+    }
+
+    @Test func readsAskedForAtOnceNeverAskTheServicesTwice() async {
+        let model = await harness.loadedModel()
+        let (batches, seasons) = (harness.watched.batches.count, harness.tmdb.seasonCalls.count)
+
+        async let first: Void = model.enrich()
+        async let second: Void = model.enrich()
+        _ = await (first, second)
+
+        #expect(harness.watched.batches.count == batches)
+        #expect(harness.tmdb.seasonCalls.count == seasons)
+    }
+
+    @Test func aRefreshReadsTheEpisodesOfShowsAlreadyThereAgain() async {
+        let model = await harness.loadedModel()
+        harness.watch(HomeHarness.bear, "The Bear", season: 1, episode: 2, at: "2026-06-01T09:00:00Z")
+        harness.summarize()
+
+        await model.refresh()
+
+        #expect(harness.watched.batches.count == 2)
+        #expect(model.cards.first { $0.id == HomeHarness.bear }?.readyEpisode?.seasonNumber == 2)
+    }
+
+    @Test func homeIsWorkedOutAgainWhenTheDayChanges() async {
+        let model = await harness.loadedModel()
+        #expect(!model.sections.upcoming.isEmpty)
+
+        harness.clock.advance(by: Self.month)
+
+        #expect(model.sections.upcoming.isEmpty, "the episode has aired by then")
+    }
+
+    private static let month: TimeInterval = 2_592_000
 }

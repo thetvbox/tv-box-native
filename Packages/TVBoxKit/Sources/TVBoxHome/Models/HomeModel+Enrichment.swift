@@ -3,22 +3,41 @@ import os
 import TVBoxData
 
 extension HomeModel {
-    /// Fetches what the cards still need: shows, the member's episodes, air dates, and streaming, then each current season.
-    public func enrich(rereadingSeasons: Bool = false) async {
-        let ids = nowWatching.map(\.showID)
-        await loadShows(ids.filter { details[$0] == nil && !failedShows.contains($0) })
-        let unloaded = ids.filter { !library.watched.isLoaded(showID: $0) && !failedShows.contains($0) }
-        // A refresh reads the corrections again in place, so cards keep their dates until the new ones arrive.
-        let uncorrected = ids.compactMap { id in rereadingSeasons || corrections[id] == nil ? details[id] : nil }
-        let unresolved = ids.filter { !resolvedProviders.contains($0) }
-        await withDiscardingTaskGroup { group in
-            for id in unloaded { group.addTask { await self.library.watched.load(showID: id) } }
-            for show in uncorrected { group.addTask { await self.loadCorrections(of: show) } }
-            if !unresolved.isEmpty { group.addTask { await self.loadProviders(unresolved) } }
+    /// Fetches what the cards still need, one read after another, so two asked for at once never ask the services twice.
+    public func enrich() async {
+        await enrich(rereading: .nothing)
+    }
+
+    /// Fetches what the cards still need, and reads again what `known` holds.
+    func enrich(rereading known: HomeReread) async {
+        let previous = enriching
+        let task = Task {
+            await previous?.value
+            await readWhatCardsNeed(rereading: known)
         }
-        guard !Task.isCancelled else { return }
-        failedShows.formUnion(unloaded.filter { library.watched.phase(forShow: $0) == .failed })
-        await loadSeasons(neededSeasons.filter { rereadingSeasons || seasons[$0] == nil })
+        enriching = task
+        await task.value
+    }
+
+    /// Shows, the member's episodes, and streaming are read together, then the corrected dates and each current season.
+    private func readWhatCardsNeed(rereading known: HomeReread) async {
+        let ids = nowWatching.map(\.showID)
+        let readable = ids.filter { !readings.failedShows.contains($0) }
+        let unread = readable.filter { known.episodes.contains($0) || !library.watched.isLoaded(showID: $0) }
+        let unresolved = ids.filter { !readings.resolvedProviders.contains($0) }
+        async let episodes: Void = library.watched.load(showIDs: unread)
+        async let streaming: Void = loadProviders(unresolved)
+        await loadShows(readable.filter { readings.details[$0] == nil })
+        // A refresh reads the corrections again in place, so cards keep their dates until the new ones arrive.
+        let uncorrected = ids.filter { known.corrections.contains($0) || readings.corrections[$0] == nil }
+        let correctable = uncorrected.compactMap { readings.details[$0] }
+        async let corrected = correctedDates(of: correctable)
+        await episodes
+        let unreadable = unread.filter { library.watched.phase(forShow: $0) == .failed }
+        if !unreadable.isEmpty { readings.failedShows.formUnion(unreadable) }
+        let fresh = await currentSeasons(content.neededSeasons.filter { known.seasons.contains($0) || readings.seasons[$0] == nil })
+        await place(seasons: fresh, corrections: corrected)
+        await streaming
         // A read before any show has arrived places nothing, so it doesn't count.
         if !ids.isEmpty { hasEnriched = true }
     }
@@ -26,35 +45,49 @@ extension HomeModel {
     private func loadShows(_ ids: [Int]) async {
         guard !ids.isEmpty else { return }
         let loaded = await services.catalog.showDetails(ids: ids)
-        details.merge(loaded) { _, new in new }
-        guard !Task.isCancelled else { return }
-        failedShows.formUnion(ids.filter { loaded[$0] == nil })
+        var updated = readings
+        updated.details.merge(loaded) { _, new in new }
+        updated.failedShows.formUnion(ids.filter { loaded[$0] == nil })
+        readings = updated
     }
 
-    private func loadCorrections(of show: TmdbShowDetail) async {
-        corrections[show.id] = await services.tvmaze.correctedAirDates(imdbID: show.externalIDs?.imdbID)
+    private func correctedDates(of shows: [TmdbShowDetail]) async -> [Int: [EpisodeKey: String]] {
+        let imdbIDs = Dictionary(shows.map { ($0.id, $0.externalIDs?.imdbID) }) { first, _ in first }
+        let tvmaze = services.tvmaze
+        return await boundedResults(for: Array(imdbIDs.keys)) { await tvmaze.correctedAirDates(imdbID: imdbIDs[$0] ?? nil) }
     }
 
     private func loadProviders(_ ids: [Int]) async {
+        guard !ids.isEmpty else { return }
         let found = await services.streaming.platforms(for: ids, region: services.region)
-        providers.merge(found) { _, new in new }
-        guard !Task.isCancelled else { return }
-        resolvedProviders.formUnion(ids)
+        var updated = readings
+        updated.providers.merge(found) { _, new in new }
+        updated.resolvedProviders.formUnion(ids)
+        readings = updated
     }
 
-    private func loadSeasons(_ keys: Set<SeasonKey>) async {
-        await withDiscardingTaskGroup { group in
-            for key in keys { group.addTask { await self.loadSeason(key) } }
+    /// The seasons that could be read; a show whose season never arrived says so on its card.
+    private func currentSeasons(_ keys: Set<SeasonKey>) async -> [SeasonKey: TmdbSeasonDetail] {
+        let (catalog, logger) = (services.catalog, logger)
+        let loaded = await boundedResults(for: Array(keys)) { key in
+            do {
+                return try await catalog.seasonDetail(showID: key.showID, seasonNumber: key.season)
+            } catch {
+                logger.error("A season failed to load: \(error.localizedDescription, privacy: .public)")
+                return nil
+            }
         }
+        let missing = keys.filter { loaded[$0] == nil && readings.seasons[$0] == nil }
+        if !missing.isEmpty { readings.failedShows.formUnion(missing.map(\.showID)) }
+        return loaded
     }
 
-    private func loadSeason(_ key: SeasonKey) async {
-        do {
-            seasons[key] = try await services.catalog.seasonDetail(showID: key.showID, seasonNumber: key.season)
-        } catch {
-            guard seasons[key] == nil, !DataError.isCancellation(error), !Task.isCancelled else { return }
-            failedShows.insert(key.showID)
-            logger.error("A season failed to load: \(error.localizedDescription, privacy: .public)")
-        }
+    /// Puts seasons and corrected dates in place together, so an episode never shows one date and then another.
+    private func place(seasons: [SeasonKey: TmdbSeasonDetail], corrections: [Int: [EpisodeKey: String]]) {
+        guard !seasons.isEmpty || !corrections.isEmpty else { return }
+        var updated = readings
+        updated.seasons.merge(seasons) { _, new in new }
+        updated.corrections.merge(corrections) { _, new in new }
+        readings = updated
     }
 }

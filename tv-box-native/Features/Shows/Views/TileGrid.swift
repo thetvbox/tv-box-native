@@ -8,20 +8,25 @@ struct TileGrid: Layout {
     /// The space between rows, where it differs from the space between columns.
     var rowSpacing: CGFloat?
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    /// Row heights by the width they were measured for, so placing the tiles doesn't measure them all again.
+    func makeCache(subviews: Subviews) -> [CGFloat: [CGFloat]] {
+        [:]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat: [CGFloat]]) -> CGSize {
         // Asked with no limit, as a side-by-side layout first asks, it sizes for one column rather than an endless row.
         let proposed = proposal.width ?? minimumWidth
         let width = proposed.isFinite ? proposed : minimumWidth
-        let heights = rowHeights(subviews, width: width)
+        let heights = rowHeights(subviews, width: width, cache: &cache)
         let total = heights.reduce(0, +) + (rowSpacing ?? spacing) * CGFloat(max(heights.count - 1, 0))
         return CGSize(width: width, height: total)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat: [CGFloat]]) {
         let columns = columnCount(in: bounds.width)
         let tileWidth = columnWidth(in: bounds.width, columns: columns)
         var top = bounds.minY
-        for (row, height) in rowHeights(subviews, width: bounds.width).enumerated() {
+        for (row, height) in rowHeights(subviews, width: bounds.width, cache: &cache).enumerated() {
             for column in 0..<columns {
                 let index = row * columns + column
                 guard index < subviews.count else { break }
@@ -40,13 +45,16 @@ struct TileGrid: Layout {
         (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
     }
 
-    private func rowHeights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+    private func rowHeights(_ subviews: Subviews, width: CGFloat, cache: inout [CGFloat: [CGFloat]]) -> [CGFloat] {
+        if let measured = cache[width] { return measured }
         let columns = columnCount(in: width)
         let tileWidth = columnWidth(in: width, columns: columns)
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: tileWidth, height: nil)).height }
-        return stride(from: 0, to: heights.count, by: columns).map { start in
+        let rows = stride(from: 0, to: heights.count, by: columns).map { start in
             heights[start..<min(start + columns, heights.count)].max() ?? 0
         }
+        cache[width] = rows
+        return rows
     }
 }
 

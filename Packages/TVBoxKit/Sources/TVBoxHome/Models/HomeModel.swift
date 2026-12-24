@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import os
 import TVBoxData
+import TVBoxIntents
 
 /// Home: the shows the member is partway through with each one's next episode, what airs soon, and their watchlist.
 @MainActor
@@ -12,12 +13,11 @@ public final class HomeModel {
     public internal(set) var saveError: String?
     /// Counts the episodes marked from Home, so each one gets a confirming haptic.
     public internal(set) var markedCount = 0
-    var details: [Int: TmdbShowDetail] = [:]
-    var seasons: [SeasonKey: TmdbSeasonDetail] = [:]
-    var corrections: [Int: [EpisodeKey: String]] = [:]
-    var providers: [Int: ResolvedProvider] = [:]
-    var resolvedProviders: Set<Int> = []
-    var failedShows: Set<Int> = []
+    /// What the services said about the shows in progress.
+    var readings = HomeReadings() {
+        didSet { readingsRevision &+= 1 }
+    }
+    private var readingsRevision = 0
     /// True once Home has read everything its cards need at least once.
     public internal(set) var hasEnriched = false
 
@@ -27,8 +27,13 @@ public final class HomeModel {
     /// Shows with a mark still saving, so a quick second tap doesn't mark the episode after it too.
     @ObservationIgnored var marking: Set<Int> = []
     @ObservationIgnored let logger = Logger(subsystem: HomeConstants.subsystem, category: HomeConstants.logCategory)
+    /// The read of what the cards need that is running, so the next one waits for it instead of asking for the same things.
+    @ObservationIgnored var enriching: Task<Void, Never>?
     /// The library's shows as last worked out, kept until its rows change.
     @ObservationIgnored private var activityCache: LibraryActivity?
+    /// Everything Home shows as last worked out, kept until something it came from changes.
+    @ObservationIgnored private var contentCache: HomeContent?
+    @ObservationIgnored private var trackedCache: TrackedShows?
 
     public init(library: UserLibrary, services: HomeServices) {
         self.library = library
@@ -48,7 +53,7 @@ public final class HomeModel {
     /// Every show the library knows something about, summarized.
     var activity: LibraryActivity {
         let revisions = [
-            library.ratings.revision, library.watched.revision, library.started.revision,
+            library.ratings.revision, library.watched.totalsRevision, library.started.revision,
             library.dismissed.revision, library.dropped.revision
         ]
         if let cached = activityCache, cached.revisions == revisions { return cached }
@@ -59,7 +64,7 @@ public final class HomeModel {
             dismissed: library.dismissed.rows,
             dropped: library.dropped.rows
         )
-        let activity = LibraryActivity(revisions: revisions, shows: shows, nowWatching: ShowActivityFilters.nowWatching(shows))
+        let activity = LibraryActivity(revisions: revisions, shows: shows)
         activityCache = activity
         return activity
     }
@@ -76,16 +81,28 @@ public final class HomeModel {
 
     /// Every list Home shows, worked out from the library once, so a screen reading several doesn't summarize it again for each.
     public var sections: HomeSections {
-        let watching = nowWatching
-        let cards = watching.map(card(for:))
-        let upcoming = watching.compactMap(upcomingEpisode(for:)).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
-        let dated = Set(upcoming.map(\.showID))
-        return HomeSections(
-            cards: cards,
-            continueWatching: cards.filter(\.isUpNext),
-            upcoming: upcoming,
-            waiting: cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
-        )
+        content.sections
+    }
+
+    /// Everything Home shows, worked out again only when the library, the readings, or the day changes.
+    var content: HomeContent {
+        let activity = activity
+        let revisions = activity.revisions + [library.watched.revision, readingsRevision]
+        let today = services.calendar.startOfDay(for: services.now())
+        if let cached = contentCache, cached.revisions == revisions, cached.today == today { return cached }
+        let content = HomeContent(revisions: revisions, today: today, shows: activity.nowWatching.map(placed))
+        contentCache = content
+        return content
+    }
+
+    /// Every show the member has watched, rated, started, set aside, or saved, each once.
+    public var trackedShows: [ShowEntity] {
+        let activity = activity
+        let revisions = activity.revisions + [library.watchlist.revision]
+        if let cached = trackedCache, cached.revisions == revisions { return cached.shows }
+        let tracked = TrackedShows(revisions: revisions, activity: activity.shows, watchlist: library.watchlist.rows)
+        trackedCache = tracked
+        return tracked.shows
     }
 
     /// The member's own lists, newest first, for the shelf under the watchlist.
@@ -99,28 +116,24 @@ public final class HomeModel {
 
     /// Changes whenever Home has something new to read: another show in progress, or a season it hasn't read yet.
     public var enrichmentKey: [String] {
-        nowWatching.map { String($0.showID) } + neededSeasons.map { "\($0.showID)x\($0.season)" }.sorted()
+        content.enrichmentKey
     }
 
-    /// The season each loaded show is in, by the member's progress.
-    var neededSeasons: Set<SeasonKey> {
-        Set(nowWatching.compactMap { activity in
-            details[activity.showID].flatMap(progress(of:)).map { SeasonKey(showID: activity.showID, season: $0.currentSeasonNumber) }
-        })
-    }
-
-    func card(for activity: ShowActivity) -> UpNextCard {
+    /// A show in progress with its card, its next airing, and the season the member is in.
+    private func placed(_ activity: ShowActivity) -> PlacedShow {
         let id = activity.showID
-        let show = details[id]
+        let show = readings.details[id]
         let progress = show.flatMap(progress(of:))
-        return UpNextCard(
+        let card = UpNextCard(
             activity: activity,
             show: show,
             progress: progress,
             status: status(of: id, show: show, progress: progress),
-            provider: providers[id],
-            failedToLoad: failedShows.contains(id)
+            provider: readings.providers[id],
+            failedToLoad: readings.failedShows.contains(id)
         )
+        let season = progress.map { SeasonKey(showID: id, season: $0.currentSeasonNumber) }
+        return PlacedShow(card: card, season: season, upcoming: upcomingEpisode(of: show, in: season))
     }
 
     /// How far through each season the member is, once their episodes of the show have loaded.
@@ -133,26 +146,22 @@ public final class HomeModel {
     private func status(of showID: Int, show: TmdbShowDetail?, progress: SeasonProgress?) -> UpNextStatus? {
         guard let show, library.watched.isLoaded(showID: showID) else { return nil }
         guard let progress else { return show.trackedSeasons.isEmpty ? .caughtUp : nil }
-        return seasons[SeasonKey(showID: showID, season: progress.currentSeasonNumber)].map { season in
+        return readings.seasons[SeasonKey(showID: showID, season: progress.currentSeasonNumber)].map { season in
             UpNext.status(
                 in: season,
                 watched: library.watched.watchedKeys(forShow: showID),
-                corrected: corrections[showID] ?? [:],
+                corrected: readings.corrections[showID] ?? [:],
                 now: services.now(),
                 calendar: services.calendar
             )
         }
     }
 
-    private func upcomingEpisode(for activity: ShowActivity) -> UpcomingEpisode? {
-        let id = activity.showID
-        guard let show = details[id], let progress = progress(of: show),
-              let season = seasons[SeasonKey(showID: id, season: progress.currentSeasonNumber)]
-        else { return nil }
-        let corrected = corrections[id] ?? [:]
-        let now = services.now()
-        guard let airing = UpNext.nextAiring(in: season, corrected: corrected, now: now, calendar: services.calendar) else { return nil }
-        return UpcomingEpisode(showID: id, showName: show.name, episode: airing.episode, day: airing.day)
+    private func upcomingEpisode(of show: TmdbShowDetail?, in key: SeasonKey?) -> UpcomingEpisode? {
+        guard let show, let key, let season = readings.seasons[key] else { return nil }
+        let corrected = readings.corrections[show.id] ?? [:]
+        let airing = UpNext.nextAiring(in: season, corrected: corrected, now: services.now(), calendar: services.calendar)
+        return airing.map { UpcomingEpisode(showID: show.id, showName: show.name, episode: $0.episode, day: $0.day) }
     }
 
     /// Loads Home the first time or after a failure; rows kept from last launch show at once and update in place.
@@ -171,7 +180,11 @@ public final class HomeModel {
     /// Reads the member's statuses and watch totals again, then everything the cards need; pull to refresh lands here.
     public func refresh() async {
         loadError = nil
-        let alreadyShown = Set(nowWatching.map(\.showID))
+        let known = HomeReread(
+            episodes: Set(nowWatching.map(\.showID).filter(library.watched.isLoaded)),
+            corrections: Set(readings.corrections.keys),
+            seasons: Set(readings.seasons.keys)
+        )
         await withDiscardingTaskGroup { group in
             group.addTask { await self.library.reloadStatuses() }
             group.addTask { await self.library.watched.loadSummaries() }
@@ -184,10 +197,9 @@ public final class HomeModel {
         }
         phase = .loaded
         refreshedAt = services.now()
-        failedShows = []
-        resolvedProviders = []
-        await reloadEpisodes(of: alreadyShown)
-        await enrich(rereadingSeasons: true)
+        readings.failedShows = []
+        readings.resolvedProviders = []
+        await enrich(rereading: known)
     }
 
     private var baseLoadError: String? {
@@ -202,27 +214,7 @@ public final class HomeModel {
         return messages.compactMap { $0 }.first ?? DataError.unknownFailure
     }
 
-    private func reloadEpisodes(of showIDs: Set<Int>) async {
-        let ids = nowWatching.map(\.showID).filter(showIDs.contains)
-        await withDiscardingTaskGroup { group in
-            for id in ids { group.addTask { await self.library.watched.load(showID: id) } }
-        }
-    }
-
     public func dismissSaveError() {
         saveError = nil
     }
-}
-
-/// The library's shows summed up, with those in progress picked out, as of its rows at one moment.
-nonisolated struct LibraryActivity {
-    let revisions: [Int]
-    let shows: [ShowActivity]
-    let nowWatching: [ShowActivity]
-}
-
-/// One season of one show.
-nonisolated struct SeasonKey: Hashable, Sendable {
-    let showID: Int
-    let season: Int
 }
