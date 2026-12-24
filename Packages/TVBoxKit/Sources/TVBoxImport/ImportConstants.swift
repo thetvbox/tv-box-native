@@ -73,6 +73,9 @@ nonisolated enum ImportConstants {
         /// How many times taller than the middle line a title stands.
         static let standout = 1.5
         static let middle = 2
+        /// How many of the biggest phrases a glance through the camera looks up, and how many other shows are offered beside the best.
+        static let glancePhrases = 2
+        static let others = 6
     }
 
     nonisolated enum TVTimeColumn {

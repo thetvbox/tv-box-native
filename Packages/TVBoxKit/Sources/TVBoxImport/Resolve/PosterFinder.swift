@@ -22,7 +22,7 @@ nonisolated struct PosterFinder: Sendable {
     }
 
     /// The shows TMDB finds for each phrase, the first phrase's first.
-    private func candidates(for phrases: [String]) async -> [TmdbShowSummary] {
+    func candidates(for phrases: [String]) async -> [TmdbShowSummary] {
         let results = await boundedResults(for: phrases) { phrase in try? await matcher.tmdb.searchShows(query: phrase) }
         var shows: [TmdbShowSummary] = []
         for show in phrases.flatMap({ (results[$0] ?? []).prefix(ImportConstants.Poster.resultsPerSearch) })
@@ -33,7 +33,7 @@ nonisolated struct PosterFinder: Sendable {
     }
 
     /// The show whose poster, or one of its seasons' posters, looks the same as the picture.
-    private func recognized(in data: Data, among shows: [TmdbShowSummary]) async -> PicturedShow? {
+    func recognized(in data: Data, among shows: [TmdbShowSummary]) async -> PicturedShow? {
         guard !shows.isEmpty else { return nil }
         let distances = await vision.distances(from: data, to: shows.compactMap(\.posterPath))
         let own = { (show: TmdbShowSummary) in show.posterPath.flatMap { distances[$0] } ?? .infinity }
