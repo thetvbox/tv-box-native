@@ -64,7 +64,8 @@ final class DetailFailureUITests: XCTestCase {
 
     @MainActor
     func testAShowAndItsSeasonRetryAfterAFailedLoad() {
-        let app = UILaunch.failing(Fault.andor, Fault.andorSeason, times: 2)
+        // Search's charts and picks read the show too, so it fails more times than its page alone would ask.
+        let app = UILaunch.failing(Fault.andor, Fault.andorSeason, times: UITimeout.retries)
         app.waitForHome()
         app.openSearch()
 

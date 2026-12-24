@@ -109,8 +109,9 @@ nonisolated struct OfflineCatalog: TmdbService {
         return facts
     }
 
+    /// A genre's shows, which the genre tiles ask for on their own, fail apart from a service's.
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        try await faults.failIfAsked()
+        try await faults.failIfAsked(genreIDs.isEmpty ? "" : OfflineConstants.genreFault)
         return fixture.trending
     }
 }

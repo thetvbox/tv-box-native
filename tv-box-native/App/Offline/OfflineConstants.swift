@@ -8,6 +8,8 @@ nonisolated enum OfflineConstants {
     static let imdbRating = 8.7
     static let rottenTomatoesScore = 97
     static let region = "US"
+    /// What a UI test adds to the name of a browse to make a genre's fail, rather than a service's.
+    static let genreFault = "genre"
     static let secondsPerHour: TimeInterval = 3_600
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
