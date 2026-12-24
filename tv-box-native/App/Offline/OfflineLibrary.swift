@@ -58,6 +58,12 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
         return rows.withLock { $0.filter { $0.userID == userID && $0.showID == showID } }
     }
 
+    func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched] {
+        try await faults.failIfAsked()
+        let wanted = Set(showIDs)
+        return rows.withLock { $0.filter { $0.userID == userID && wanted.contains($0.showID) } }
+    }
+
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
         try await faults.failIfAsked()
         return rows.withLock { $0.filter { $0.userID == userID && (!datedOnly || !$0.watchedAtUnknown) } }

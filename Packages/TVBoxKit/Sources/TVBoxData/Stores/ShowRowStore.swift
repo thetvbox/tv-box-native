@@ -6,8 +6,13 @@ import Observation
 @Observable
 public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
     public private(set) var rows: [Row] = [] {
-        didSet { revision &+= 1 }
+        didSet {
+            revision &+= 1
+            byShow = Dictionary(rows.map { ($0.showID, $0) }) { first, _ in first }
+        }
     }
+    /// The rows by show, so asking about one never reads through them all.
+    private var byShow: [Int: Row] = [:]
     /// Goes up whenever the rows change, so a screen can reuse what it worked out until then.
     public private(set) var revision = 0
     public internal(set) var phase: LoadPhase = .idle
@@ -27,7 +32,7 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
     }
 
     public func row(forShow showID: Int) -> Row? {
-        rows.first { $0.showID == showID }
+        byShow[showID]
     }
 
     public func contains(showID: Int) -> Bool {

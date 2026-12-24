@@ -9,6 +9,8 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     public var failingEpisodes: Set<EpisodeKey> = []
     public var yieldsBeforeSaving = false
 
+    /// The shows asked about together, one entry per read.
+    public private(set) var batches: [[Int]] = []
     public private(set) var upserted: [[EpisodeWatched]] = []
     public private(set) var deleted: [[EpisodeKey]] = []
     public private(set) var imported: [[EpisodeWatched]] = []
@@ -20,6 +22,13 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
     public func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] {
         if let failure { throw failure }
         return episodes.filter { $0.userID == userID && $0.showID == showID }
+    }
+
+    public func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched] {
+        batches.append(showIDs)
+        if let failure { throw failure }
+        let wanted = Set(showIDs)
+        return episodes.filter { $0.userID == userID && wanted.contains($0.showID) }
     }
 
     public func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {

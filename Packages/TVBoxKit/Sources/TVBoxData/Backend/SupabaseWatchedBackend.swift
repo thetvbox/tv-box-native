@@ -22,6 +22,20 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         }
     }
 
+    func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.episodeWatched)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
+                .eq(DataSchema.Column.userID, value: userID)
+                .in(DataSchema.Column.showID, values: showIDs)
+                .order(DataSchema.Column.watchedAt, ascending: false)
+                .order(DataSchema.Column.seasonNumber, ascending: false)
+                .order(DataSchema.Column.episodeNumber, ascending: false)
+                .order(DataSchema.Column.showID)
+                .range(from: from, to: to)
+        }
+    }
+
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             var query = client.from(DataSchema.Table.episodeWatched)
