@@ -28,10 +28,15 @@ nonisolated enum OfflineConstants {
     /// Turns on a stand-in for Apple Intelligence in Search: every search the app can't place reads as dramas.
     static let intelligenceArgument = "-uitest-intelligence"
     static let askedGenre = "Drama"
+    /// The key of `-uitest-camera`, followed by the bundled picture Search's camera sees.
+    static let cameraKey = "uitest-camera"
     /// A search with this word can't be understood.
     static let unclearWord = "zzz"
     /// A search with this word asks for every genre at once, which no show is.
     static let everyGenreWord = "everything"
+    /// A search with this word describes these shows.
+    static let describedWord = "elevator"
+    static let describedShows = ["Severance", "A Show Nobody Made"]
     /// How long the stand-in takes to read a search, so its progress shows.
     static let askSeconds = 1.5
     static let askDelay = Duration.seconds(askSeconds)

@@ -9,6 +9,8 @@ struct ShowPosterCard: View {
     var provider: ResolvedProvider?
     /// On a shelf every card keeps room for the same lines, so shows landing never move it; in a grid a name wraps freely.
     var onShelf = false
+    /// What someone a search named did on it, such as "as Laura Cameron".
+    var role: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -43,6 +45,13 @@ struct ShowPosterCard: View {
                 Text(verbatim: year)
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
+            }
+            if let role {
+                Text(role)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

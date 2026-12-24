@@ -92,6 +92,22 @@ nonisolated struct OfflineCatalog: TmdbService {
         return fixture.keywords.filter { $0.name.localizedStandardContains(words) }
     }
 
+    func people(named name: String) async throws -> [TmdbPerson] {
+        try await faults.failIfAsked()
+        return fixture.people.filter { $0.name.localizedStandardContains(name) }
+    }
+
+    func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try await faults.failIfAsked()
+        guard let credits = fixture.credits[String(personID)] else { throw DataError.notFound }
+        return credits
+    }
+
+    func showFacts(id: Int) async throws -> TmdbShowFacts {
+        guard let facts = fixture.facts[String(id)] else { throw DataError.notFound }
+        return facts
+    }
+
     func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked()
         return fixture.trending
@@ -105,6 +121,9 @@ private nonisolated struct Fixture: Decodable, Sendable {
     var fresh: [TmdbShowSummary] = []
     var keywords: [TmdbKeyword] = []
     var keywordShows: [String: [Int]] = [:]
+    var people: [TmdbPerson] = []
+    var credits: [String: TmdbTVCredits] = [:]
+    var facts: [String: TmdbShowFacts] = [:]
     var genres: [TmdbGenre] = []
     var shows: [String: TmdbShowDetail] = [:]
     var seasons: [String: [String: TmdbSeasonDetail]] = [:]

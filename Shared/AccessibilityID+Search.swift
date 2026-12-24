@@ -23,6 +23,22 @@ extension AccessibilityID {
         static let allGenres = "search.all-genres"
         static let titles = "search.titles"
         static let thinking = "search.thinking"
+        static let people = "search.people"
+        static let personHeader = "search.person-header"
+        static let guesses = "search.guesses"
+        static let corrected = "search.corrected"
+        /// The camera inside the search field, and what's on its page.
+        static let camera = "search.camera"
+        static let shutter = "search.camera.shutter"
+        static let cameraPhotos = "search.camera.photos"
+        static let cameraLight = "search.camera.light"
+        static let openFound = "search.camera.open"
+        static let keepLooking = "search.camera.keep-looking"
+
+        /// Someone on the shelf of faces, by their TMDB id.
+        static func person(_ id: Int) -> String { "search.person.\(id)" }
+        /// Another show the picture could be, by its TMDB id.
+        static func otherFound(_ id: Int) -> String { "search.camera.other.\(id)" }
 
         /// One example search suggested in the empty field, by its place.
         static func example(_ index: Int) -> String {

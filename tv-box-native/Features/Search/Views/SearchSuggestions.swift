@@ -45,7 +45,8 @@ struct SearchSuggestions: View {
 
     /// Searches that show the field takes more than titles; each is one the app understands on every device.
     private static let examples = [
-        String(localized: "New horror shows"), String(localized: "Short British mysteries"), String(localized: "Something like The Bear")
+        String(localized: "New horror shows"), String(localized: "Short British mysteries"), String(localized: "Something like The Bear"),
+        String(localized: "Shows with Pedro Pascal")
     ]
 
     @ViewBuilder private func facets(_ title: LocalizedStringKey, _ facets: [SearchFacet]) -> some View {

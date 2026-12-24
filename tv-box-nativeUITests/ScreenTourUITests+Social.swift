@@ -34,11 +34,46 @@ extension ScreenTourUITests {
         field.tapAndType("horror")
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.titles).appears())
         capture(app, "47e-search-understood")
-        field.clearAndTypeText("something to cry over")
+        field.clearAndTypeText("something to unwind with")
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.thinking).appears())
         capture(app, "47f-search-thinking")
         XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
         capture(app, "47g-search-intelligence")
+        capturePeople(app)
+    }
+
+    /// A face while a name is typed, the person's shows, and shows a description could mean.
+    @MainActor
+    private func capturePeople(_ app: XCUIApplication) {
+        let field = app.searchFields.firstMatch
+        field.clearAndTypeText("nora")
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.person(ShowID.noraVale)].appears(timeout: UITimeout.element))
+        capture(app, "47h-search-people")
+        field.clearAndTypeText("nora vale shows")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.personHeader).appears(timeout: UITimeout.element))
+        capture(app, "47i-search-person")
+        field.clearAndTypeText("the one with the office elevator")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.guesses).appears(timeout: UITimeout.element))
+        capture(app, "47j-search-described")
+    }
+
+    /// Search's camera: looking, the show it found, and nothing found.
+    @MainActor
+    func testSearchCamera() {
+        let app = launch(UILaunch.Scenario.watching, ["-uitest-camera", "OfflineImportPoster.png"])
+        app.waitForHome()
+        app.openSearch()
+        app.buttons[AccessibilityID.Search.camera].tapWhenReady()
+        let shutter = app.buttons[AccessibilityID.Search.shutter]
+        XCTAssertTrue(shutter.appears(timeout: UITimeout.element))
+        capture(app, "49a-camera")
+        shutter.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.openFound].appears(timeout: UITimeout.element))
+        capture(app, "49b-camera-found")
+        app.buttons[AccessibilityID.Search.keepLooking].tap()
+        shutter.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "No Show Found").appears(timeout: UITimeout.element))
+        capture(app, "49c-camera-nothing")
     }
 
     /// Watch Time with several years: this year picked as it opens, then an earlier one from its bar.

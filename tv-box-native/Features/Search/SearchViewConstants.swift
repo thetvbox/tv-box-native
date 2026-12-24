@@ -7,6 +7,7 @@ enum SearchViewConstants {
     static let picksSection = "picks"
     static let gridSection = "grid"
     static let titlesSection = "titles"
+    static let guessesSection = "guesses"
     static let shelfLimit = 10
     /// Picks are wide cards like the TV app's, one and a peek of the next on a phone.
     static let pickWidth: CGFloat = 272
@@ -59,8 +60,54 @@ enum SearchViewConstants {
         "search.\(section).\(id)"
     }
 
+    /// People's faces: on their shelf, and larger over their shows, where two people's overlap a little.
+    static let portraitSize: CGFloat = 84
+    static let headerPortraitSize: CGFloat = 72
+    static let portraitSymbolShare: CGFloat = 0.45
+    static let portraitOverlap: CGFloat = 0.25
+    /// The camera button inside the search field.
+    static let fieldButtonSize = CGSize(width: Metrics.minimumTapTarget, height: Metrics.minimumTapTarget)
+
+    /// The camera's page: a frame the shape of a poster, the shutter, and how the shows it finds are laid out.
+    nonisolated enum Camera {
+        static let frameShare = 0.62
+        static let widestFrame: CGFloat = 320
+        static let cornerLength = 0.16
+        static let cornerRadius: CGFloat = 28
+        static let cornerWidth: CGFloat = 4
+        static let restingScale = 0.97
+        static let breathSeconds = 1.6
+        static let shutterSize: CGFloat = 72
+        static let shutterInset: CGFloat = 6
+        static let shutterRing: CGFloat = 4
+        static let sideButtonSize: CGFloat = 52
+        static let foundPosterWidth: CGFloat = 96
+        static let otherPosterWidth: CGFloat = 72
+        static let cardCornerRadius: CGFloat = 32
+        static let dimmed = 0.6
+        static let shading: [Gradient.Stop] = [
+            .init(color: .black.opacity(topShade), location: 0), .init(color: .clear, location: topShadeEnd),
+            .init(color: .clear, location: bottomShadeStart), .init(color: .black.opacity(bottomShade), location: 1)
+        ]
+        private static let topShade = 0.5
+        private static let topShadeEnd = 0.2
+        private static let bottomShadeStart = 0.5
+        private static let bottomShade = 0.7
+        static let hintShade = 0.6
+        static let settle: Animation = .spring(duration: settleSeconds, bounce: settleBounce)
+        private static let settleSeconds = 0.5
+        private static let settleBounce = 0.2
+        static let pictureQuality = 0.8
+        static let queueLabel = "com.thetvbox.ios.camera"
+    }
+
     enum Symbol {
-        static let fromPicture = "camera.viewfinder"
+        static let camera = "camera.viewfinder"
+        static let person = "person.fill"
+        static let photos = "photo.on.rectangle"
+        static let lightOn = "flashlight.on.fill"
+        static let lightOff = "flashlight.off.fill"
+        static let noCamera = "camera.fill"
         static let platform = "play.tv"
         static let intelligence = "apple.intelligence"
         static let example = "sparkle.magnifyingglass"

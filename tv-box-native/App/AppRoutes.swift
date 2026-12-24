@@ -18,7 +18,7 @@ final class AppRoutes {
     var showingNotifications = false
     var notificationsPath: [PeopleRoute] = []
     var showingSettings = false
-    /// Import, when it's open over the app: from Search, or with files another app handed over.
+    /// Import, when it's open over the app: with files another app handed over.
     var importing: ImportRequest?
     @ObservationIgnored private var arriving: [URL] = []
     @ObservationIgnored private var gathering: Task<Void, Never>?

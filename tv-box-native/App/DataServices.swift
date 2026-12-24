@@ -335,15 +335,26 @@ final class MemberCache {
     func importer(for userID: UUID, artwork: ImagePipeline) -> ImportModel {
         let profile = profile(for: userID)
         let home = home(for: userID)
-        let interpreter = services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
-        let reading = ImportReading(vision: AppDocumentVision(artwork: artwork), interpreter: interpreter)
         let library = ImportLibrary(watched: backends.watched) { show in
             _ = try await home.addToWatchlist(ShowEntity(id: show.id, name: show.name, posterPath: show.posterPath))
         } refresh: {
             await profile.refresh()
             await home.refresh()
         }
-        return ImportModel(userID: userID, tmdb: services.tmdb, library: library, reading: reading)
+        return ImportModel(userID: userID, tmdb: services.tmdb, library: library, reading: reading(artwork: artwork))
+    }
+
+    /// Search's camera, which names the show in a picture the way Import does.
+    func camera(artwork: ImagePipeline) -> ShowCameraModel {
+        ShowCameraModel(spotter: ShowSpotter(tmdb: services.tmdb, reading: reading(artwork: artwork)))
+    }
+
+    /// How pictures are read: Vision, and Apple Intelligence where the device has it.
+    private func reading(artwork: ImagePipeline) -> ImportReading {
+        ImportReading(
+            vision: AppDocumentVision(artwork: artwork),
+            interpreter: services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
+        )
     }
 
     /// One member's history with one show, as the viewer sees it.

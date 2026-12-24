@@ -7,12 +7,17 @@ struct SearchNotes: View {
     let understood: UnderstoodSearch
 
     var body: some View {
-        if understood.asksForFilms || !understood.unplaced.isEmpty || understood.usedIntelligence {
+        if understood.asksForFilms || !understood.unplaced.isEmpty || understood.usedIntelligence || isClose {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                if understood.isNearest {
+                    Text("Nothing fits all of that, so these come closest.")
+                } else if !understood.letGo.isEmpty {
+                    Text("Nothing fits all of that, so these come closest without “\(names(understood.letGo))”.")
+                }
                 if understood.asksForFilms {
                     Text("TV Box is all TV, so these are shows rather than movies.")
                 }
-                if !understood.unplaced.isEmpty {
+                if !understood.unplaced.isEmpty, !understood.isNearest {
                     Text("Left out “\(understood.unplaced.formatted(.list(type: .and)))”, which didn't match anything.")
                 }
                 if understood.usedIntelligence {
@@ -22,6 +27,12 @@ struct SearchNotes: View {
             .textRole(.meta)
             .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var isClose: Bool { understood.isNearest || !understood.letGo.isEmpty }
+
+    private func names(_ terms: [SearchTerm]) -> String {
+        terms.map(\.title).formatted(.list(type: .and))
     }
 }
 

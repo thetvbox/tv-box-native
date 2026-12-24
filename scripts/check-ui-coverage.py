@@ -27,6 +27,10 @@ DEVICE_ONLY_FILES = (
     "Features/Import/Reading/IntelligenceInterpreter.swift",
     "Features/Import/Reading/PhotosImportTile.swift",
     "Features/Search/Intelligence/SearchIntelligence+OnDevice.swift",
+    # The camera itself, its light, and a picked photo; UI tests get a still picture instead.
+    "Features/Search/Camera/CameraControls.swift",
+    "Features/Search/Camera/CameraPreview.swift",
+    "Features/Search/Camera/LiveCamera.swift",
     "Features/Home/Views/CalendarEventEditor.swift",
     "Features/Notifications/NotificationCenterBadge.swift",
     "Features/Notifications/PushEnvironment+Build.swift",
@@ -54,6 +58,9 @@ DEVICE_ONLY_FUNCTIONS = (
     "UIWindow.motionEnded(",
     "View.onShake(",
     "ShakeToReport.",
+    "SearchCamera.start(",
+    "SearchCamera.stop(",
+    "SearchCamera.toggleLight(",
     # Compares a photo with TMDB's posters, which UI tests don't download; the live poster tour runs it.
     "PosterLikeness.distances(",
 )

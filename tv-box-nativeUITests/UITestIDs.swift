@@ -9,6 +9,8 @@ enum ShowID {
     static let saltMarsh = 990_102
     static let andor = 83_867
     static let slowHorsesOrigins = 990_103
+    /// A made-up actor in Severance and The Bear.
+    static let noraVale = 701
 }
 
 /// The system's own controls, found by the words iOS gives them.

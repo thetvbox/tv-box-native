@@ -6,13 +6,10 @@ final class ImportReviewUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A pasted list of names, opened from Search.
+    /// A list of names, as a file.
     @MainActor
     private func openNames() -> XCUIApplication {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: ["-uitest-import-file", "OfflineImportNames.txt"])
-        app.waitForHome()
-        app.openSearch()
-        app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
+        let app = XCUIApplication.openImport(file: "OfflineImportNames.txt")
         app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
         let summary = app.anyElement(AccessibilityID.ImportHistory.summary)
         XCTAssertTrue(summary.appears(timeout: UITimeout.element))

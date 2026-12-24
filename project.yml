@@ -104,7 +104,7 @@ targets:
         ENABLE_PREVIEWS: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSCameraUsageDescription: "TV Box uses the camera to read a show's poster or a list of shows you want to import."
+        INFOPLIST_KEY_NSCameraUsageDescription: "TV Box uses the camera to find a show from its poster and to read lists you want to import."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "TV Box uses Face ID to keep your watch history private when you open the app."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "TV Box adds your Year in Review card to your photos when you save it."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -113,7 +113,7 @@ targets:
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.3"
         # Apple's age range and on-device model arrived in iOS 26, so they're linked as optional and iOS 18 launches without them.
         OTHER_LDFLAGS: "$(inherited) -weak_framework DeclaredAgeRange -weak_framework FoundationModels"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
@@ -146,7 +146,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: TVBoxWidgets/TVBoxWidgets.entitlements
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.widgets
         SKIP_INSTALL: YES
 
@@ -172,7 +172,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.notification-service
         SKIP_INSTALL: YES
 
@@ -189,7 +189,7 @@ targets:
       base:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.tv-box-nativeUITests
         TEST_TARGET_NAME: tv-box-native
 

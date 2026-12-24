@@ -33,8 +33,10 @@ extension ScreenTourUITests {
         let slow = Array(repeating: [UILaunch.slowArgument, Fault.searchShows], count: 2).flatMap(\.self)
         let app = launch(UILaunch.Scenario.ready, ["-uitest-import-file", "OfflineImportPoster.png"] + slow)
         app.waitForHome()
-        app.openSearch()
-        app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
+        app.openSettings()
+        let open = app.buttons[AccessibilityID.ImportHistory.open]
+        app.scroll(to: open)
+        open.tap()
         XCTAssertTrue(app.staticTexts["Add What You've Watched"].appears())
         let choose = app.buttons[AccessibilityID.ImportHistory.chooseFile]
         app.scroll(toExisting: choose)

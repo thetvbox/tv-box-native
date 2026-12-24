@@ -1406,5 +1406,90 @@
   "2": [
    990302
   ]
- }
+ },
+  "people": [
+    {
+      "id": 701,
+      "name": "Nora Vale",
+      "profile_path": "/offline-nora.jpg",
+      "known_for_department": "Acting",
+      "known_for": [
+        {
+          "id": 1,
+          "vote_count": 5000
+        }
+      ]
+    },
+    {
+      "id": 702,
+      "name": "Theo Marsh",
+      "profile_path": "/offline-theo.jpg",
+      "known_for_department": "Writing",
+      "known_for": [
+        {
+          "id": 1,
+          "vote_count": 5000
+        }
+      ]
+    }
+  ],
+  "credits": {
+    "701": {
+      "cast": [
+        {
+          "id": 95396,
+          "name": "Severance",
+          "poster_path": null,
+          "first_air_date": "2022-02-18",
+          "vote_average": 8.5,
+          "genre_ids": [
+            18,
+            10765
+          ],
+          "vote_count": 900,
+          "episode_count": 10,
+          "character": "Helly"
+        },
+        {
+          "id": 136315,
+          "name": "The Bear",
+          "poster_path": null,
+          "first_air_date": "2022-06-23",
+          "vote_average": 8.5,
+          "genre_ids": [
+            18,
+            35
+          ],
+          "vote_count": 900,
+          "episode_count": 8,
+          "character": "Sydney"
+        }
+      ],
+      "crew": []
+    },
+    "702": {
+      "cast": [],
+      "crew": [
+        {
+          "id": 136315,
+          "name": "The Bear",
+          "poster_path": null,
+          "first_air_date": "2022-06-23",
+          "vote_average": 8.5,
+          "genre_ids": [
+            18,
+            35
+          ],
+          "vote_count": 900,
+          "episode_count": 10,
+          "job": "Creator"
+        }
+      ]
+    }
+  },
+  "facts": {
+    "95396": {
+      "overview": "Office workers take the elevator to a floor where they forget their lives outside."
+    }
+  }
 }

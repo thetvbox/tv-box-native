@@ -11,53 +11,76 @@ extension SearchIntelligence {
     }
 }
 
-/// Turns plain words into search terms with guided generation; genres come only from TMDB's own list.
+/// Works out plain words with guided generation: what kind of show, the people named, or the one show described, all checked on TMDB after.
 @available(iOS 26, *)
 private struct OnDeviceSearchInterpreter: SearchInterpreter {
-    func terms(for words: String, genres: [TmdbGenre]) async -> [SearchTerm] {
+    private static let options = GenerationOptions(samplingMode: .greedy)
+
+    func person(misspelledAs name: String) async -> String? {
+        let session = LanguageModelSession(instructions: Instructions("""
+            Someone typed a famous actor's name into a search with spelling mistakes. Answer with the famous actor they mean, \
+            or nothing if it isn't a person's name.
+            """))
+        return try? await session.respond(to: name, generating: MeantPerson.self, options: Self.options).content.name
+    }
+
+    func guess(at words: String, genres: [TmdbGenre]) async -> SearchGuess {
+        let isDescription = words.split(whereSeparator: \.isWhitespace).count > SearchIntelligence.longestWish
+        let shows = isDescription ? await shows(describedBy: words) : []
         let names = genres.map(\.name).joined(separator: ", ")
         let session = LanguageModelSession(instructions: Instructions("""
-            You turn a request for TV shows into search filters. Use only these genres, spelled exactly: \(names). \
-            Put moods, settings, and subjects that aren't genres in themes, as one or two plain words each, such as "horror", \
-            "small town", or "revenge". Leave out anything the request doesn't ask for; most fields should stay empty.
+            You read what someone typed into a TV app's search. Use only these genres, spelled exactly: \(names). \
+            Only fill in what the search says; leave everything else empty.
             """))
-        guard let read = try? await session.respond(to: words, generating: ReadFilters.self).content else { return [] }
-        return read.terms(genres: genres)
+        let read = try? await session.respond(to: words, generating: ReadSearch.self, options: Self.options).content
+        return SearchGuess(terms: read?.terms(genres: genres) ?? [], people: read?.people ?? [], shows: shows)
+    }
+
+    /// Asked by itself, since the model remembers shows better with nothing else to fill in.
+    private func shows(describedBy words: String) async -> [String] {
+        let session = LanguageModelSession(instructions: Instructions("""
+            You know every well-known TV series and what happens in it. Someone describes one they can't name. \
+            Answer with the real TV series whose plot fits best.
+            """))
+        return (try? await session.respond(to: words, generating: RememberedShows.self, options: Self.options).content.titles) ?? []
     }
 }
 
-/// The filters the model reads from a request; empty text and 0 stand for what the request doesn't say.
+/// What the model reads from a search; empty when the search doesn't say.
 @available(iOS 26, *)
 @Generable
-private struct ReadFilters {
-    @Guide(description: "Genres from the list that the request asks for")
+private struct ReadSearch {
+    @Guide(description: "Full names of the actors or creators it names, with their spelling corrected",
+           .maximumCount(SearchIntelligence.mostPeople))
+    var people: [String]
+    @Guide(description: "Genres from the list that fit what it asks for", .maximumCount(SearchIntelligence.mostThemes))
     var genres: [String]
-    @Guide(description: "What it should be about, one or two words each, in English", .maximumCount(SearchIntelligence.mostThemes))
+    @Guide(description: "What it wants the shows to be about, in one or two of its own words each",
+           .maximumCount(SearchIntelligence.mostThemes))
     var themes: [String]
-    @Guide(description: "ISO country code where the show is made, only if the request names a country, like GB for British, or empty")
-    var country: String
-    @Guide(description: "ISO language code, only if the request names a language, like ko for Korean, or empty")
-    var language: String
-    @Guide(description: "Earliest year the show began, or 0")
-    var fromYear: Int
-    @Guide(description: "Latest year the show began, or 0")
-    var toYear: Int
-    @Guide(description: "Longest episode length in minutes when the request wants short episodes, like 30, or 0")
-    var longestEpisodeMinutes: Int
-    @Guide(description: "True only when the request wants shows that have finished their run")
-    var finishedOnly: Bool
-    @Guide(description: "A TV show the request says it wants something like, exactly as written, or empty")
+    @Guide(description: "The TV show it wants something like, or empty")
     var likeShow: String
 
     func terms(genres known: [TmdbGenre]) -> [SearchTerm] {
         var terms: [SearchTerm] = likeShow.isEmpty ? [] : [.like(likeShow)]
         terms += known.filter { genre in genres.contains { $0.caseInsensitiveCompare(genre.name) == .orderedSame } }.map(SearchTerm.genre)
         terms += themes.filter { !$0.isEmpty }.map { .theme($0.lowercased()) }
-        if !country.isEmpty { terms.append(.country(country.uppercased())) }
-        if !language.isEmpty { terms.append(.language(language.lowercased())) }
-        if fromYear > 0 || toYear > 0 { terms.append(.years(from: fromYear > 0 ? fromYear : nil, to: toYear > 0 ? toYear : nil)) }
-        if longestEpisodeMinutes > 0 { terms.append(.episodesUnder(longestEpisodeMinutes)) }
-        if finishedOnly { terms.append(.ended) }
         return terms
     }
+}
+
+/// Who a misspelled name stands for.
+@available(iOS 26, *)
+@Generable
+private struct MeantPerson {
+    @Guide(description: "The actor's full name, spelled correctly, or empty")
+    var name: String
+}
+
+/// The shows a description could mean.
+@available(iOS 26, *)
+@Generable
+private struct RememberedShows {
+    @Guide(description: "Titles of real TV series, the best fit first", .maximumCount(SearchIntelligence.mostShows))
+    var titles: [String]
 }

@@ -24,6 +24,7 @@ enum PreviewSamples {
         return PicksModel(services: data.search, library: data.members.library(for: user.id))
     }
     static var importer: ImportModel { members.importer(for: user.id, artwork: ImagePipeline()) }
+    static var camera: ShowCameraModel { members.camera(artwork: ImagePipeline()) }
     static var home: HomeModel { members.home(for: user.id) }
     static var profile: ProfileModel { members.profile(for: user.id) }
     static var activity: ActivityModel { members.activity(for: user.id) }

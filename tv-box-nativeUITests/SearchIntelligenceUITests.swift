@@ -142,7 +142,7 @@ final class SearchIntelligenceUITests: XCTestCase {
         let app = openSearch(UILaunch.Scenario.ready, [UILaunch.intelligenceArgument])
 
         let search = app.searchFields.firstMatch
-        search.tapAndType("something to cry over")
+        search.tapAndType("something to unwind with")
         XCTAssertTrue(app.element(containing: "Working out what you mean").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Read with Apple Intelligence").exists)
@@ -157,7 +157,7 @@ final class SearchIntelligenceUITests: XCTestCase {
     @MainActor
     func testWithoutAppleIntelligenceAPartlyUnderstoodSearchSaysWhatItLeftOut() {
         let app = openSearch(UILaunch.Scenario.ready)
-        app.searchFields.firstMatch.tapAndType("dramas to cry over")
+        app.searchFields.firstMatch.tapAndType("dramas to unwind with")
 
         XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Left out").exists)

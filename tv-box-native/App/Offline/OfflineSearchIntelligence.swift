@@ -9,12 +9,15 @@ extension SearchIntelligence {
     }
 }
 
-/// Reads every request as dramas, after a moment as the model takes, except one it can't make out or one asking for every genre.
+/// Reads every request as dramas, after a moment as the model takes, except the few whose words ask for something else.
 private struct OfflineSearchInterpreter: SearchInterpreter {
-    func terms(for words: String, genres: [TmdbGenre]) async -> [SearchTerm] {
+    func person(misspelledAs name: String) async -> String? { nil }
+
+    func guess(at words: String, genres: [TmdbGenre]) async -> SearchGuess {
         try? await Task.sleep(for: OfflineConstants.askDelay)
-        if words.localizedStandardContains(OfflineConstants.everyGenreWord) { return genres.map(SearchTerm.genre) }
-        guard !words.localizedStandardContains(OfflineConstants.unclearWord) else { return [] }
-        return genres.filter { $0.name == OfflineConstants.askedGenre }.map(SearchTerm.genre)
+        if words.localizedStandardContains(OfflineConstants.everyGenreWord) { return SearchGuess(terms: genres.map(SearchTerm.genre)) }
+        if words.localizedStandardContains(OfflineConstants.describedWord) { return SearchGuess(shows: OfflineConstants.describedShows) }
+        guard !words.localizedStandardContains(OfflineConstants.unclearWord) else { return SearchGuess() }
+        return SearchGuess(terms: genres.filter { $0.name == OfflineConstants.askedGenre }.map(SearchTerm.genre))
     }
 }

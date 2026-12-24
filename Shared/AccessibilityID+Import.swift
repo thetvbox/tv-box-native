@@ -27,8 +27,6 @@ extension AccessibilityID {
         static let addEvery = "import.add-every"
         static let addMore = "import.add-more"
         static let searchAgain = "import.search-again"
-        /// Import from Search's bar.
-        static let openFromSearch = "import.open-from-search"
         /// A show the file brings, by its TMDB id.
         static func show(_ id: Int) -> String {
             "import.show.\(id)"

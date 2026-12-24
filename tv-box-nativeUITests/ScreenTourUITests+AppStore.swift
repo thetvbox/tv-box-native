@@ -60,16 +60,17 @@ extension ScreenTourUITests {
         captureForStore(app, "2c-plain-words")
     }
 
-    /// Smart Import opened from Search: one show found from its name, with some of its seasons picked.
+    /// Smart Import: one show found from its name, with some of its seasons picked.
     @MainActor
     private func storeImport() {
         let app = launch(
             UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument, "-uitest-import-file", "OfflineImportName.txt"]
         )
         app.waitForHome()
-        app.openSearch()
-        XCTAssertTrue(app.element(containing: "Because you watched").appears(timeout: UITimeout.navigation))
-        app.buttons[AccessibilityID.ImportHistory.openFromSearch].tapWhenReady()
+        app.openSettings()
+        let open = app.buttons[AccessibilityID.ImportHistory.open]
+        app.scroll(to: open)
+        open.tap()
         app.buttons[AccessibilityID.ImportHistory.chooseFile].tapWhenReady()
         XCTAssertTrue(app.staticTexts[AccessibilityID.ImportHistory.showcaseTitle].appears())
         for season in AppStoreShot.seasonsSeen { app.buttons[AccessibilityID.ImportHistory.season(season)].tapWhenReady() }

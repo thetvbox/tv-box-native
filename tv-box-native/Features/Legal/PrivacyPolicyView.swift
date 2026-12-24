@@ -86,8 +86,8 @@ struct PrivacyPolicyView: View {
             advertising, or tracking software in it.
             """)
             Text("""
-            When you import your history, the pictures and files you choose are read on your device and never uploaded. \
-            TV Box looks up the show names it finds, and saves only the shows and episodes you confirm.
+            When you import your history or find a show with the camera, the pictures and files are read on your device and \
+            never uploaded. TV Box looks up the show names it finds, and saves only the shows and episodes you confirm.
             """)
         }
     }

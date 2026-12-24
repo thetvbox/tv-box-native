@@ -345,8 +345,15 @@ extension XCUIElement {
     @MainActor
     func clearAndTypeText(_ text: String) {
         guard let current = value as? String else { return }
-        tap()
-        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        let clear = buttons["Clear text"]
+        if clear.exists {
+            clear.tap()
+            // iPad lets go of the field once it's cleared.
+            tap()
+        } else {
+            tap()
+            typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
         typeText(text)
     }
 }
