@@ -157,6 +157,12 @@ nonisolated enum OfflineConstants {
     /// What `-uitest-heavy` adds to `watching`: Ada with 200 finished shows of 50 episodes, mostly undated and rated.
     enum Heavy {
         static let argument = "-uitest-heavy"
+        /// Gives the signed-in member the big library too, with forty more shows partway through, for timing every page.
+        static let mineArgument = "-uitest-heavy-mine"
+        static let inProgressShows = 40
+        static let firstInProgressID = 990_900
+        static let watchedOfEach = 3
+        static let modelShow = "95396"
         static let shows = 200
         static let episodesPerShow = 50
         static let ratedShows = 170

@@ -53,6 +53,8 @@ enum UILaunch {
     static let recapArgument = "-uitest-recap"
     /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.
     static let heavyArgument = "-uitest-heavy"
+    /// Gives the signed-in member as many too, and forty shows partway through.
+    static let heavyMineArgument = "-uitest-heavy-mine"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
     /// Turns on a stand-in for Apple Intelligence in Search.
     static let intelligenceArgument = "-uitest-intelligence"

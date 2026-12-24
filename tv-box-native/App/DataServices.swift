@@ -87,7 +87,9 @@ struct DataServices {
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
         let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
+        let mine = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.mineArgument)
         let groupRatings = OfflineGroupSeeds.ratings(now: now) + (heavy ? OfflineHeavySeeds.ratings(now: now) : [])
+            + (mine ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
         let ratings = OfflineShowRowBackend<ShowRating>(
             rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings : [],
             usernames: usernames,
@@ -152,11 +154,13 @@ struct DataServices {
         let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
         let airing = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Airing.argument)
         let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
+        let mine = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.mineArgument)
         let years = ProcessInfo.processInfo.arguments.contains(OfflineConstants.WatchYears.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
             + (airing ? OfflineAiringSeeds.watched(userID: userID, now: now) : [])
             + (heavy ? OfflineHeavySeeds.watched(now: now) : [])
+            + (mine ? OfflineHeavySeeds.watched(userID, now: now) + OfflineHeavySeeds.inProgress(userID, now: now) : [])
             + (years ? OfflineWatchYearsSeeds.watched(userID: userID, now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)

@@ -349,7 +349,7 @@ perf() {
     rm -rf "$bundle"
     TEST_RUNNER_TVBOX_PERF=1 caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$id" \
         -derivedDataPath "$BUILD_DIR/perf" -resultBundlePath "$bundle" -parallel-testing-enabled NO \
-        -only-testing:tv-box-nativeUITests/PerformanceUITests 2>&1 | quiet | pretty
+        -only-testing:tv-box-nativeUITests/PerformanceUITests -only-testing:tv-box-nativeUITests/PagePerformanceUITests 2>&1 | quiet | pretty
     xcrun xcresulttool get test-results metrics --path "$bundle" --compact | python3 scripts/print-metrics.py
 }
 
