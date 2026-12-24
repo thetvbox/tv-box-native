@@ -23,6 +23,8 @@ public nonisolated struct RatingBucket: Identifiable, Equatable, Sendable {
 /// How a member's ratings spread across the half-star steps.
 public nonisolated struct RatingDistribution: Equatable, Sendable {
     public let buckets: [RatingBucket]
+    /// The steps that hold at least one show.
+    public let filled: [RatingBucket]
     public let average: Double?
 
     /// Every step from half a star to five, each with its shows, newest rating first.
@@ -33,6 +35,7 @@ public nonisolated struct RatingDistribution: Equatable, Sendable {
             let rating = Double(step) * DataLimits.ratingStep
             return RatingBucket(rating: rating, shows: (byRating[rating] ?? []).sorted { $0.ratedAt > $1.ratedAt })
         }
+        filled = buckets.filter { !$0.shows.isEmpty }
         average = ratings.isEmpty ? nil : ratings.reduce(0) { $0 + $1.rating } / Double(ratings.count)
     }
 

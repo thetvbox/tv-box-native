@@ -134,7 +134,7 @@ struct ActivityView: View {
             await reread
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
+        .motionSensitiveAnimation(.snappy, value: model.itemIDs)
     }
 
     /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.

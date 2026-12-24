@@ -105,6 +105,8 @@ public final class ActivityModel {
         settling?.cancel()
     }
 
+    /// Reads the group's rows and builds the feed from them away from the main thread.
+    @concurrent
     private nonisolated static func read(_ services: ActivityServices) async -> Result<ActivitySnapshot, any Error> {
         do {
             return .success(try await ActivitySnapshot.load(from: services))
@@ -118,7 +120,7 @@ public final class ActivityModel {
         let ids = Set(snapshot.watching.map(\.activity.showID)).filter { genresByShow[$0] == nil }
         guard !ids.isEmpty else { return }
         let details = await services.catalog.showDetails(ids: ids.sorted())
-        for (id, detail) in details { genresByShow[id] = detail.genres }
+        genresByShow.merge(details.mapValues(\.genres)) { _, new in new }
         prune()
     }
 
@@ -177,6 +179,9 @@ public final class ActivityModel {
 
     /// The feed in scope and for the picked people, grouped by day.
     public var days: [ActivityDay] { feed.days }
+
+    /// Everything in the feed in order, for animating it as things arrive and go.
+    public var itemIDs: [ActivityFeedItem.ID] { feed.itemIDs }
 
     /// What the picked friends are watching, in the picked genres.
     public var watching: [FriendWatchingEntry] { feed.watching }

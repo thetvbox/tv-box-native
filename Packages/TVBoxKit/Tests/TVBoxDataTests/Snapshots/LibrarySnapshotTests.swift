@@ -118,4 +118,30 @@ struct LibrarySnapshotTests {
         #expect(!library.follows.isFollowing(other))
         #expect(library.rewatches.rewatches.isEmpty)
     }
+
+    @Test func aSnapshotReadAheadIsHandedOverOnceAndNeverKeptAfterwards() async {
+        let store = LibrarySnapshotStore(directory: directory)
+        defer { store.removeAll() }
+        store.write(kept, userID: DataFixtures.userID)
+
+        await store.readAhead(userID: DataFixtures.userID)
+        var newer = kept
+        newer.ratings = []
+        store.write(newer, userID: DataFixtures.userID)
+
+        #expect(store.read(userID: DataFixtures.userID) == kept, "the one read ahead")
+        await store.readAhead(userID: DataFixtures.userID)
+        #expect(store.read(userID: DataFixtures.userID) == newer)
+        #expect(await store.readAside(userID: DataFixtures.userID) == newer)
+    }
+
+    @Test func aSnapshotReadAheadForSomeoneElseIsNeverHandedOver() async {
+        let store = LibrarySnapshotStore(directory: directory)
+        defer { store.removeAll() }
+        store.write(kept, userID: DataFixtures.userID)
+
+        await store.readAhead(userID: DataFixtures.userID)
+
+        #expect(store.read(userID: other) == nil)
+    }
 }

@@ -1,9 +1,12 @@
 import Foundation
 import os
+import Synchronization
 
 /// One small file per member in the caches directory, which the system may clear; only ever a head start, never the truth.
 public nonisolated final class LibrarySnapshotStore: Sendable {
     private let directory: URL?
+    /// The snapshot read ahead at launch, until a snapshot is first asked for.
+    private let ahead = Mutex(ReadAhead())
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.cacheCategory)
 
     /// A store in `directory`, or one that keeps nothing when it's nil, as UI tests need so no run sees another's rows.
@@ -18,6 +21,29 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
 
     /// The member's last snapshot, or nil when there's none or it can't be read, such as after the rows changed shape.
     public func read(userID: UUID) -> LibrarySnapshot? {
+        let early = ahead.withLock { ahead in
+            defer { ahead = ReadAhead(isOver: true) }
+            return ahead.userID == userID ? ahead.snapshot : nil
+        }
+        return early ?? decoded(userID: userID)
+    }
+
+    /// Reads a member's snapshot away from the caller's thread.
+    @concurrent
+    public func readAside(userID: UUID) async -> LibrarySnapshot? {
+        decoded(userID: userID)
+    }
+
+    /// Reads a member's snapshot before it's needed; whoever asks meanwhile waits only for what's left of it.
+    @concurrent
+    public func readAhead(userID: UUID) async {
+        ahead.withLock { ahead in
+            guard !ahead.isOver else { return }
+            ahead = ReadAhead(userID: userID, snapshot: decoded(userID: userID))
+        }
+    }
+
+    private func decoded(userID: UUID) -> LibrarySnapshot? {
         guard let url = fileURL(for: userID), let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(LibrarySnapshot.self, from: data)
     }
@@ -34,6 +60,7 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
 
     /// Forgets every member's snapshot, as signing out does.
     public func removeAll() {
+        ahead.withLock { $0 = ReadAhead(isOver: true) }
         guard let directory else { return }
         try? FileManager.default.removeItem(at: directory)
     }
@@ -41,6 +68,14 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
     private func fileURL(for userID: UUID) -> URL? {
         directory?.appending(path: userID.uuidString + SnapshotConstants.fileExtension)
     }
+}
+
+/// One member's snapshot, read before anyone asked.
+private nonisolated struct ReadAhead: Sendable {
+    var userID: UUID?
+    var snapshot: LibrarySnapshot?
+    /// True once a snapshot was asked for, after which reading ahead would only keep an old one around.
+    var isOver = false
 }
 
 /// Where snapshots are kept.

@@ -170,9 +170,7 @@ struct RatingChart: View {
     }
 
     /// The ratings that hold at least one show.
-    private var filled: [RatingBucket] {
-        distribution.buckets.filter { !$0.shows.isEmpty }
-    }
+    private var filled: [RatingBucket] { distribution.filled }
 
     private var domain: ClosedRange<Double> {
         let padding = ProfileViewConstants.chartDomainPadding

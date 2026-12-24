@@ -86,12 +86,8 @@ struct DataServices {
         let seeded = scenario == .watching
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
-        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
-        let mine = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.mineArgument)
-        let groupRatings = OfflineGroupSeeds.ratings(now: now) + (heavy ? OfflineHeavySeeds.ratings(now: now) : [])
-            + (mine ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
         let ratings = OfflineShowRowBackend<ShowRating>(
-            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings : [],
+            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings(now: now) : [],
             usernames: usernames,
             faults: faults
         )
@@ -142,6 +138,14 @@ struct DataServices {
             preferences: preferences,
             interpreter: SearchIntelligence.offline
         )
+    }
+
+    /// The group's ratings, with the long histories the performance tests ask for.
+    private static func groupRatings(now: Date) -> [ShowRating] {
+        let asked = ProcessInfo.processInfo.arguments
+        return OfflineGroupSeeds.ratings(now: now)
+            + (asked.contains(OfflineConstants.Heavy.argument) ? OfflineHeavySeeds.ratings(now: now) : [])
+            + (asked.contains(OfflineConstants.Heavy.mineArgument) ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
     }
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
@@ -211,6 +215,9 @@ struct MemberServices {
 /// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
 @MainActor
 final class MemberCache {
+    /// Whose library to read ahead at the next launch, while signing in is still being checked.
+    private static let lastMemberKey = "last-member"
+
     private let backends: LibraryBackends
     private let services: MemberServices
     private let preferences: UserDefaults
@@ -232,6 +239,8 @@ final class MemberCache {
         self.services = services
         self.preferences = preferences
         self.snapshots = snapshots
+        guard let last = preferences.string(forKey: Self.lastMemberKey).flatMap(UUID.init(uuidString:)) else { return }
+        Task(priority: .userInitiated) { await snapshots.readAhead(userID: last) }
     }
 
     /// Keeps the signed-in member's library and every profile opened this session for the next launch, off the main thread.
@@ -246,12 +255,14 @@ final class MemberCache {
 
     /// Forgets every kept library, as signing out does.
     func forgetSnapshots() {
+        preferences.removeObject(forKey: Self.lastMemberKey)
         snapshots.removeAll()
     }
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
         let library = UserLibrary(userID: userID, backends: backends)
+        preferences.set(userID.uuidString, forKey: Self.lastMemberKey)
         keptSnapshot = snapshots.read(userID: userID)
         if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library
@@ -326,8 +337,9 @@ final class MemberCache {
     /// Another member's profile, kept for the session so its pages share it; the profile reads it fresh each time it opens.
     func publicProfile(of memberID: UUID) -> ProfileModel {
         if let profile = publicProfiles[memberID] { return profile }
-        let profile = ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
-        if let kept = snapshots.read(userID: memberID) { profile.restore(kept) }
+        let snapshots = snapshots
+        let library = UserLibrary(userID: memberID, backends: backends)
+        let profile = ProfileModel(library: library, services: services.profile) { await snapshots.readAside(userID: memberID) }
         publicProfiles[memberID] = profile
         return profile
     }

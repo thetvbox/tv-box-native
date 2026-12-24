@@ -41,6 +41,8 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
     public let years: [WatchTimeTotal]
     /// Episodes logged without a date, when there are any.
     public let dateUnknown: WatchTimeTotal?
+    /// The years and Date Unknown, oldest year first, as the chart's bars read left to right.
+    public let bars: [WatchTimeTotal]
 
     /// Totals each year from the dated episodes, and leaves what the dated ones don't account for to Date Unknown.
     public init(
@@ -54,23 +56,23 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
         let allEpisodes = summaries.reduce(0) { $0 + $1.watchedCount }
         let allMinutes = summaries.reduce(0) { $0 + $1.runtimeMinutesSum }
         allTime = WatchTimeTotal(scope: .allTime, episodes: allEpisodes, minutes: allMinutes)
-        let byYear = Dictionary(grouping: dated) { calendar.component(.year, from: $0.watchedAt) }
+        var starts = CalendarPeriods(of: .year, calendar: calendar)
+        let byStart = Dictionary(grouping: dated) { starts.start(for: $0.watchedAt) }
+        let byYear = Dictionary(uniqueKeysWithValues: byStart.map { (calendar.component(.year, from: $0.key), $0.value) })
         let shownYears = Set(byYear.keys).union([currentYear]).sorted(by: >)
-        years = shownYears.map { year in
+        let years = shownYears.map { year in
             let episodes = byYear[year] ?? []
             let minutes = episodes.reduce(0) { $0 + ($1.runtimeMinutes ?? 0) }
             return WatchTimeTotal(scope: .year(year), episodes: episodes.count, minutes: minutes)
         }
+        self.years = years
         let undatedEpisodes = undated.reduce(0) { $0 + $1.episodeCount }
         let datedMinutes = years.reduce(0) { $0 + $1.minutes }
-        dateUnknown = undatedEpisodes > 0
+        let dateUnknown = undatedEpisodes > 0
             ? WatchTimeTotal(scope: .dateUnknown, episodes: undatedEpisodes, minutes: max(allMinutes - datedMinutes, 0))
             : nil
-    }
-
-    /// The years and Date Unknown, oldest year first, as the chart's bars read left to right.
-    public var bars: [WatchTimeTotal] {
-        years.reversed() + (dateUnknown.map { [$0] } ?? [])
+        self.dateUnknown = dateUnknown
+        bars = years.reversed() + (dateUnknown.map { [$0] } ?? [])
     }
 
     /// The earliest year with anything logged; nil when every episode is undated.
