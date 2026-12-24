@@ -55,6 +55,20 @@ struct SearchModelTests {
         #expect(model.resultsPhase == .idle)
     }
 
+    @Test func comingBackToAnAnsweredSearchLeavesItAsItIs() async {
+        tmdb.configure { $0.shows = shows }
+        let model = makeModel()
+        await model.search("sev")
+        tmdb.configure { $0.shows = [] }
+
+        await model.search("sev")
+        #expect(model.results.count == 2, "the answer on screen still stands")
+
+        await model.search("bear")
+        await model.search("sev")
+        #expect(model.results.isEmpty, "another search in between asks again")
+    }
+
     @Test func aFailedSearchSaysWhy() async {
         tmdb.configure { $0.failure = .notFound }
         let model = makeModel()

@@ -228,6 +228,7 @@ struct WordsSearchTests {
         #expect(model.pool.count == 10, "enough by themselves")
 
         tmdb.configure { $0.shows = [] }
+        await model.search("")
         await model.search("shows like shogun")
         #expect(model.understood?.shows.isEmpty == true)
     }

@@ -150,10 +150,12 @@ public final class ShowDetailModel {
         errorMessage = nil
     }
 
-    /// Loads the show, then the member's progress, the opening season, and the rest at once; a cancelled load starts over next time.
+    /// Loads the show with the member's progress, then the opening season and the rest at once; a cancelled load starts over next time.
     public func load() async {
         phase = .loading
         loadError = nil
+        partError = nil
+        async let progressRead: Void = loadProgress()
         do {
             show = try await services.catalog.showDetail(id: showID)
         } catch where DataError.isCancellation(error) {
@@ -164,8 +166,7 @@ public final class ShowDetailModel {
             phase = .failed
             return
         }
-        partError = nil
-        await loadProgress()
+        await progressRead
         phase = .loaded
         let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
         selectedSeason = opening

@@ -60,6 +60,8 @@ public final class SearchModel {
     @ObservationIgnored private(set) var providers: [TmdbProviderListItem] = []
     @ObservationIgnored var searches = 0
     @ObservationIgnored private var inFlight: Task<SearchFindings, Never>?
+    /// The search fully answered and still on screen, so coming back to the tab doesn't look it all up again.
+    @ObservationIgnored private var answered: String?
     @ObservationIgnored private var latestBrowse: [String] = []
 
     public init(
@@ -260,6 +262,8 @@ public final class SearchModel {
     /// Searches once typing pauses; only the newest search's answer lands, even if the view's task is cancelled while TMDB answers.
     public func search(_ text: String) async {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query != answered else { return }
+        answered = nil
         searches += 1
         let search = searches
         inFlight?.cancel()
@@ -292,6 +296,7 @@ public final class SearchModel {
             titleMatches = understood == nil ? [] : Array(Self.titles(in: shows, holding: query).prefix(WordsConstants.titleShelf))
             resultsPhase = .loaded
             await thinkFurther(about: query, after: found, search: search)
+            if search == searches, !Task.isCancelled { answered = query }
         case .failure(let error) where DataError.isCancellation(error):
             resultsPhase = .idle
         case .failure(let error):
