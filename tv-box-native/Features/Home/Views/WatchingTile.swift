@@ -99,9 +99,8 @@ struct WatchingTile: View {
                 .contentTransition(.numericText())
             if let progress = card.progress {
                 let season = episode?.seasonNumber ?? progress.currentSeasonNumber
-                TileCaption(progress: progress, season: season)
-                    .padding(.top, Metrics.spacingXSmall)
                 TileProgress(progress: progress, season: season)
+                    .padding(.top, Metrics.spacingXSmall)
             }
         }
         .foregroundStyle(.white)

@@ -2,90 +2,113 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Progress on a show's tile: a dot per earlier season, then a tick per episode of this one, white on the artwork.
+/// Progress on a show's tile: how many episodes of the season are watched and which seasons are done, over a tick per episode.
 struct TileProgress: View {
     let progress: SeasonProgress
     /// The season the next episode belongs to.
     let season: Int
 
     var body: some View {
-        HStack(spacing: Metrics.spacingXSmall) {
-            if !earlier.isEmpty {
-                EarlierSeasons(segments: earlier)
-            }
-            if let current {
+        if let current {
+            VStack(alignment: .leading, spacing: Metrics.spacingBullet) {
+                caption(current)
                 EpisodeTicks(segment: current)
             }
+            .foregroundStyle(.white)
+            .motionSensitiveAnimation(.snappy, value: progress)
+            .accessibilityHidden(true)
         }
-        .foregroundStyle(.white)
-        .motionSensitiveAnimation(.snappy, value: progress)
-        .accessibilityHidden(true)
+    }
+
+    /// Both at either end of one line, or the seasons under the count when the text is too large for that.
+    private func caption(_ current: SeasonSegment) -> some View {
+        let finished = Self.finished(progress, before: season)
+        return FittingRow(spacing: Metrics.spacingTiny) {
+            Text("\(current.watched) of \(current.total) watched")
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.numericText())
+            if !finished.isEmpty {
+                FinishedSeasons(segments: finished)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .font(TextRole.eyebrow.font.monospacedDigit())
     }
 
     private var current: SeasonSegment? {
         progress.segments.first { $0.seasonNumber == season }
     }
 
-    private var earlier: [SeasonSegment] {
-        progress.segments.filter { $0.seasonNumber < season }
+    /// The seasons before one, once they're all watched, as they are before the season Home has the member on.
+    private static func finished(_ progress: SeasonProgress, before season: Int) -> [SeasonSegment] {
+        let earlier = progress.segments.filter { $0.seasonNumber < season }
+        return earlier.allSatisfy(\.isComplete) ? earlier : []
     }
 
     /// "Season 3, 4 of 10 watched, earlier seasons all watched" for VoiceOver.
     static func spoken(_ progress: SeasonProgress, season: Int) -> Text {
         guard let current = progress.segments.first(where: { $0.seasonNumber == season }) else { return Text(verbatim: "") }
-        let earlier = progress.segments.filter { $0.seasonNumber < season }
-        let done = earlier.count(where: \.isComplete)
         let thisSeason = Text("Season \(season), \(current.watched) of \(current.total) watched")
-        if earlier.isEmpty { return thisSeason }
-        let before = done == earlier.count ? Text("earlier seasons all watched") : Text("\(done) of \(earlier.count) earlier seasons done")
-        return Text("\(thisSeason), \(before)")
+        return finished(progress, before: season).isEmpty ? thisSeason : Text("\(thisSeason), earlier seasons all watched")
     }
 }
 
-/// "8 of 12 watched", short enough for one line of a tile; the line above it already names the season.
-struct TileCaption: View {
-    let progress: SeasonProgress
-    let season: Int
-
-    var body: some View {
-        if let current = progress.segments.first(where: { $0.seasonNumber == season }) {
-            Text("\(current.watched) of \(current.total) watched")
-                .font(TextRole.eyebrow.font.monospacedDigit())
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// A dot per earlier season, solid once it's all watched and hollow while some is left; a long-running show keeps the latest few.
-private struct EarlierSeasons: View {
+/// The seasons watched before this one as one small tag, "✓ S1–5".
+private struct FinishedSeasons: View {
     let segments: [SeasonSegment]
 
     var body: some View {
-        HStack(spacing: HomeViewConstants.tickSpacing) {
-            ForEach(segments.suffix(HomeViewConstants.maxSeasonDots), id: \.seasonNumber) { segment in
-                Circle()
-                    .strokeBorder(.white, lineWidth: HomeViewConstants.dotStroke)
-                    .background { Circle().fill(segment.isComplete ? .white : .clear) }
-                    .frame(width: HomeViewConstants.dotSize, height: HomeViewConstants.dotSize)
-            }
+        HStack(spacing: HomeViewConstants.finishedTagSpacing) {
+            Image(systemName: HomeViewConstants.Symbol.done)
+                .fontWeight(.heavy)
+                .imageScale(.small)
+                .symbolEffect(.bounce, value: segments.count)
+            Text(verbatim: range)
+                .contentTransition(.numericText())
         }
+        .padding(.horizontal, HomeViewConstants.finishedTagPadding)
+        .padding(.vertical, HomeViewConstants.finishedTagInset)
+        .background(.white.opacity(HomeViewConstants.finishedTagOpacity), in: .capsule)
+        .fixedSize()
+    }
+
+    /// "S1", or "S1–5".
+    private var range: String {
+        let numbers = segments.map(\.seasonNumber)
+        let first = numbers.min() ?? 1
+        return numbers.count == 1 ? "S\(first)" : "S\(first)–\(numbers.max() ?? first)"
     }
 }
 
-/// A tick per episode of the season, filled for each one watched; a long season's ticks close up into one smooth bar.
+/// A tick per episode of the season, filling one after another as the tile appears; a long season's ticks close up into one bar.
 private struct EpisodeTicks: View {
     let segment: SeasonSegment
+    @State private var isShown = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         HStack(spacing: closesUp ? 0 : HomeViewConstants.tickSpacing) {
             ForEach(0..<pieces, id: \.self) { index in
-                (closesUp ? AnyShape(.rect) : AnyShape(.capsule))
-                    .fill(index < filled ? AnyShapeStyle(.white) : AnyShapeStyle(track))
+                let shape = closesUp ? AnyShape(.rect) : AnyShape(.capsule)
+                shape
+                    .fill(track)
+                    .overlay {
+                        shape
+                            .fill(.white)
+                            .scaleEffect(x: index < filled && (isShown || reducesMotion) ? 1 : 0, anchor: .leading)
+                            .motionSensitiveAnimation(.snappy.delay(delay(index)), value: isShown)
+                    }
             }
         }
+        .onAppear { isShown = true }
         .frame(height: HomeViewConstants.tileProgressHeight)
         .frame(maxWidth: .infinity)
         .clipShape(.capsule)
+    }
+
+    /// Each filled tick follows the one before, the whole run taking the same moment however long the season is.
+    private func delay(_ index: Int) -> Double {
+        HomeViewConstants.tickCascadeSeconds * Double(index) / Double(max(filled, 1))
     }
 
     private var closesUp: Bool {

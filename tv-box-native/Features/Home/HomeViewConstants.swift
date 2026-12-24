@@ -37,15 +37,17 @@ enum HomeViewConstants {
     static let tileLogoSize: CGFloat = 24
     static let logoShadowOpacity = 0.3
     static let logoShadowRadius: CGFloat = 3
-    /// Earlier seasons shown as dots, the latest ones when there are more.
-    static let maxSeasonDots = 4
+    static let finishedTagSpacing: CGFloat = 2
+    static let finishedTagPadding: CGFloat = 5
+    static let finishedTagInset: CGFloat = 2
+    static let finishedTagOpacity = 0.24
+    /// How long a season's watched ticks take to fill, one after another.
+    static let tickCascadeSeconds = 0.35
     /// Episodes in a season drawn as separate ticks; a longer season's ticks close up into one bar.
     static let maxEpisodeTicks = 13
     /// The most pieces a closed-up bar is drawn in, so a daily show's long season stays light to draw.
     static let maxBarSegments = 100
     static let tickSpacing: CGFloat = 2
-    static let dotSize: CGFloat = 7
-    static let dotStroke: CGFloat = 1.5
     static let tileProgressHeight: CGFloat = 4
     static let progressTrackOpacity = 0.45
     /// Two tiles across on a phone, more on an iPad.
@@ -63,6 +65,7 @@ enum HomeViewConstants {
 
     enum Symbol {
         static let play = "play.fill"
+        static let done = "checkmark"
         static let addToCalendar = "calendar.badge.plus"
         static let openShow = "tv"
         static let hide = "eye.slash"
