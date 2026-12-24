@@ -54,9 +54,34 @@ struct PushChoiceTests {
         #expect(failing.errorMessage == nil)
     }
 
+    @Test func aFlipWhileTheChoiceIsStillBeingReadStays() async {
+        let backend = SlowPushChoiceBackend()
+        let model = PushChoiceModel(backend: backend)
+
+        async let read: Void = model.load(userID: userID)
+        await backend.gate.arrival()
+        await model.set(false, userID: userID)
+        await backend.gate.open()
+        await read
+
+        #expect(!model.isOn, "what was read is older than the flip")
+    }
+
     @Test func theDigestAndReactionPushesOpenActivity() {
         #expect(NotificationPayload(userInfo: NotificationPayload.weeklyDigestUserInfo).opensActivity)
         #expect(NotificationPayload(userInfo: ["type": "reaction"]).opensActivity)
         #expect(!NotificationPayload(userInfo: ["type": "show_rated"]).opensActivity)
     }
+}
+
+/// Answers that the push is on, but only once the gate opens.
+private struct SlowPushChoiceBackend: PushChoiceBackend {
+    let gate = AsyncGate()
+
+    func isOn(userID: UUID) async throws -> Bool {
+        await gate.wait()
+        return true
+    }
+
+    func set(on: Bool, userID: UUID) async throws {}
 }

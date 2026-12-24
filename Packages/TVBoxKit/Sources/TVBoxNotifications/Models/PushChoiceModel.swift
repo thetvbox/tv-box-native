@@ -9,6 +9,8 @@ public final class PushChoiceModel {
     public private(set) var isOn = true
     public private(set) var errorMessage: String?
     private let backend: any PushChoiceBackend
+    /// Counts flips made here, so a read that overlapped one doesn't flip the switch back.
+    @ObservationIgnored private var flips = 0
 
     public init(backend: any PushChoiceBackend) {
         self.backend = backend
@@ -16,11 +18,14 @@ public final class PushChoiceModel {
 
     /// Reads the member's choice; a failed read leaves the switch as it was.
     public func load(userID: UUID) async {
-        if let read = try? await backend.isOn(userID: userID) { isOn = read }
+        let before = flips
+        guard let read = try? await backend.isOn(userID: userID), flips == before else { return }
+        isOn = read
     }
 
     public func set(_ on: Bool, userID: UUID) async {
         let previous = isOn
+        flips += 1
         isOn = on
         errorMessage = nil
         do {
