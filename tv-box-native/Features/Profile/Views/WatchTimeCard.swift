@@ -98,7 +98,7 @@ struct WatchTimeCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
                 Text(shownHours, format: .number)
-                    .font(.system(size: heroSize, weight: .heavy, design: .rounded).monospacedDigit())
+                    .font(.system(size: heroSize, weight: .heavy, design: .rounded))
                     .contentTransition(.numericText(value: Double(shownHours)))
                     .shadow(
                         color: .white.opacity(ProfileViewConstants.WatchTime.heroGlowOpacity),

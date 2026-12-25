@@ -29,7 +29,10 @@ extension ScreenTourUITests {
         storeShow()
 
         captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-activity")
-        captureForStore(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live), "6-profile")
+        // The Year in Review's seeds too, so Watch Time has more than one month to draw.
+        let profile = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live + ["-uitest-recap"])
+        profile.scroll(to: profile.buttons[AccessibilityID.Profile.library("ratings")])
+        captureForStore(profile, "6-profile")
         let recap = UILaunch.recap(extraArguments: live)
         for page in 0..<AppStoreShot.recapPages {
             captureForStore(recap, "7-recap-\(page)")
