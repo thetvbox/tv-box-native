@@ -21,6 +21,11 @@ enum WhatsNewNotes {
             symbol: "play.tv.fill"
         ),
         WhatsNewFeature(
+            title: "A New Watch Time",
+            detail: "See your busiest months, and what else you could've done with the hours.",
+            symbol: "sparkles.tv.fill"
+        ),
+        WhatsNewFeature(
             title: "Search by Actor",
             detail: "Type a name to see everything they're in, and who they played.",
             symbol: "person.crop.rectangle.stack.fill"

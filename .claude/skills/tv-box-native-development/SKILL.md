@@ -146,7 +146,7 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 ### Cross-cutting
 
 - ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with iOS's own permission popup once the account is ready (asked once more of anyone left on quiet delivery), threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet; a notification service extension that adds the show's poster, and Follow Back and Add to Watchlist buttons that work without opening the app.
-- ✅ TMDB, OMDb, TVmaze, and Wikidata clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
+- ✅ TMDB, Trakt, OMDb, TVmaze, and Wikidata clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
 - ✅ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
 - ✅ Shared Liquid Glass design system (buttons, palette, metrics, symbols, adaptive stacks, drifting meshes) — `TVBoxDesignSystem`.
 - ✅ Hostless test support (fakes, fixtures) — `TVBoxTestSupport`; ✅ offline `-uitest` launch mode.

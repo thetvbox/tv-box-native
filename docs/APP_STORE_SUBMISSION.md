@@ -293,9 +293,16 @@ The same steps as 1.1, with these changes:
 The same steps as 1.2, with these changes:
 
 1. **Make the version** as `1.3`.
-2. **Screenshots.** Replace all three sets with the 1.3 zip: the show page, Home, and Search look different.
+2. **Screenshots.** Replace all three sets with the 1.3 zip: the show page, Home, Profile, and Search look different.
 3. **Build.** Choose the newest 1.3 build in TestFlight.
-4. **App Privacy.** Leave the answers as they are. The camera in Search reads what it sees on the device and never uploads it.
+4. **Description.** Replace its last paragraph with this one, since Trakt asks for its notice there:
+
+   ```
+   Show data and images from TMDB. TV Box uses the TMDB API but is not endorsed or certified by TMDB. TV Box uses Trakt but is not endorsed or certified by Trakt.
+   ```
+
+5. **App Privacy.** Leave the answers as they are. The camera in Search reads what it sees on the device and never uploads it.
+6. **Once it's out,** ask Trakt for Production access from the app's page at `trakt.tv/oauth/applications` (read-only, with the App Store link, the privacy policy, and Settings › Credits as where its notice shows). Until then its scores keep working on the Development key; Trakt deletes an app key nobody uses for 30 days.
 
 ## If Apple rejects it
 
