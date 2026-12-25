@@ -1,10 +1,9 @@
-import Charts
 import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// How the member's ratings spread across half stars, like a histogram in Health; tap a bar to pick it, then see its shows.
+/// How the member's ratings spread across half stars, as bars like Watch Time's; tap one to pick it, then see its shows.
 struct RatingChart: View {
     let distribution: RatingDistribution
     let owner: ProfileOwner
@@ -13,43 +12,18 @@ struct RatingChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             header
-            // Every half star gets a faint slot so the spread reads at a glance; ratings in use fill theirs.
-            Chart {
-                ForEach(steps, id: \.self) { rating in
-                    slot(rating)
+            // The line under the bars keeps a button's height, so the card doesn't grow when one appears there.
+            VStack(alignment: .leading, spacing: 0) {
+                ProfileBars(bars: bars, picked: selected.map(AccessibilityID.Profile.ratingBar), hint: Text("Picks this rating.")) { id in
+                    let rating = steps.first { AccessibilityID.Profile.ratingBar($0) == id }
+                    selected = rating == selected ? nil : rating
                 }
-                ForEach(filled) { bucket in
-                    bar(bucket)
-                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Ratings"))
+                .accessibilityIdentifier(AccessibilityID.Profile.ratings)
+                selection
             }
-            .chartXScale(domain: domain)
-            .chartXAxis {
-                AxisMarks(values: ProfileViewConstants.chartAxisStars) { value in
-                    AxisValueLabel(collisionResolution: .greedy) {
-                        if let stars = value.as(Double.self) {
-                            Text(stars, format: .number)
-                        }
-                    }
-                }
-            }
-            .chartYAxis(.hidden)
-            .chartOverlay { proxy in
-                GeometryReader { geometry in
-                    if let plotFrame = proxy.plotFrame {
-                        let plot = geometry[plotFrame]
-                        ForEach(filled) { bucket in
-                            link(bucket, proxy: proxy, plot: plot)
-                        }
-                    }
-                }
-            }
-            .frame(height: ProfileViewConstants.chartHeight)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Ratings"))
-            .accessibilityIdentifier(AccessibilityID.Profile.ratings)
-            selection
         }
-        .sensoryFeedback(.selection, trigger: selected)
         .motionSensitiveAnimation(.snappy, value: selected)
     }
 
@@ -111,52 +85,18 @@ struct RatingChart: View {
         }
     }
 
-    /// A rating's empty slot, as tall as the tallest bar, behind where its bar would be.
-    private func slot(_ rating: Double) -> some ChartContent {
-        RectangleMark(
-            xStart: .value("Rating", rating - ProfileViewConstants.chartBarHalfWidth),
-            xEnd: .value("Rating", rating + ProfileViewConstants.chartBarHalfWidth),
-            yStart: .value("Shows", 0),
-            yEnd: .value("Shows", tallest)
-        )
-        .cornerRadius(ProfileViewConstants.chartCornerRadius)
-        .foregroundStyle(Palette.quietFill)
-        .accessibilityHidden(true)
-    }
-
-    /// One rating's bar, spanning part of its half-star step; a width ratio only works on a category axis, and stars are numbers here.
-    private func bar(_ bucket: RatingBucket) -> some ChartContent {
-        RectangleMark(
-            xStart: .value("Rating", bucket.rating - ProfileViewConstants.chartBarHalfWidth),
-            xEnd: .value("Rating", bucket.rating + ProfileViewConstants.chartBarHalfWidth),
-            yStart: .value("Shows", 0),
-            yEnd: .value("Shows", bucket.shows.count)
-        )
-        .cornerRadius(ProfileViewConstants.chartCornerRadius)
-        .foregroundStyle(Palette.accent.gradient)
-        .opacity(selected == nil || selected == bucket.rating ? 1 : ProfileViewConstants.unselectedBarOpacity)
-        .accessibilityHidden(true)
-    }
-
-    /// A tappable column over a bar and its slot, so the whole height of a rating picks it, not just the filled part.
-    private func link(_ bucket: RatingBucket, proxy: ChartProxy, plot: CGRect) -> some View {
-        let start = proxy.position(forX: bucket.rating - ProfileViewConstants.chartBarHalfWidth) ?? 0
-        let end = proxy.position(forX: bucket.rating + ProfileViewConstants.chartBarHalfWidth) ?? 0
-        let center = proxy.position(forX: bucket.rating) ?? 0
-        let isSelected = selected == bucket.rating
-        return Button {
-            selected = isSelected ? nil : bucket.rating
-        } label: {
-            Color.clear
+    /// A bar for every half star, named under the whole ones.
+    private var bars: [ProfileBar] {
+        distribution.buckets.map { bucket in
+            let isWhole = bucket.rating.truncatingRemainder(dividingBy: 1) == 0
+            return ProfileBar(
+                id: AccessibilityID.Profile.ratingBar(bucket.rating),
+                label: isWhole ? bucket.rating.formatted(.number) : "",
+                value: bucket.shows.count,
+                spokenName: Text("\(bucket.rating, format: .number) stars"),
+                spokenValue: Text("^[\(bucket.shows.count) show](inflect: true)")
+            )
         }
-        .buttonStyle(BarPressStyle())
-        .frame(width: max(end - start, 0), height: plot.height)
-        .position(x: plot.minX + center, y: plot.midY)
-        .accessibilityLabel(Text("\(bucket.rating, format: .number) stars"))
-        .accessibilityValue(Text("^[\(bucket.shows.count) show](inflect: true)"))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint(Text("Picks this rating."))
-        .accessibilityIdentifier(AccessibilityID.Profile.ratingBar(bucket.rating))
     }
 
     /// Every half star from the lowest rating to five.
@@ -164,18 +104,8 @@ struct RatingChart: View {
         Array(stride(from: DataLimits.ratingStep, through: DataLimits.maximumRating, by: DataLimits.ratingStep))
     }
 
-    /// The most shows at any one rating, the height of every slot.
-    private var tallest: Int {
-        filled.map(\.shows.count).max() ?? 1
-    }
-
     /// The ratings that hold at least one show.
     private var filled: [RatingBucket] { distribution.filled }
-
-    private var domain: ClosedRange<Double> {
-        let padding = ProfileViewConstants.chartDomainPadding
-        return (DataLimits.ratingStep - padding)...(DataLimits.maximumRating + padding)
-    }
 }
 
 #Preview {

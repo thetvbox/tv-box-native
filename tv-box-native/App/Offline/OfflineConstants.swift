@@ -138,6 +138,14 @@ nonisolated enum OfflineConstants {
         static let undatedRuntimeMinutes = 50
     }
 
+    /// What `-uitest-full-year` adds for the App Store's screenshots: real shows, finished one after another through the year.
+    enum FullYear {
+        static let argument = "-uitest-full-year"
+        /// Each line a show's TMDB ID, name, episodes, minutes an episode, and how many days ago it was finished.
+        static let file = "OfflineFullYear"
+        static let fileExtension = "csv"
+    }
+
     /// What the Files picker hands Import in UI tests, which can't answer the system's sheet.
     enum ImportFile {
         /// Followed by a bundled file's name, such as `-uitest-import-file OfflineImportHistory.csv`.

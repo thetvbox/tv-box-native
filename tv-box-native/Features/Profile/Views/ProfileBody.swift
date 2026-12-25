@@ -14,7 +14,7 @@ struct ProfileBody<Header: View>: View {
     var body: some View {
         ScrollView {
             WideColumns(spacing: Metrics.spacingExtraLarge) {
-                VStack(spacing: Metrics.spacingLarge) {
+                VStack(spacing: Metrics.spacingSmall) {
                     VStack(spacing: Metrics.spacingMedium) {
                         header
                         if let message = model.loadError {

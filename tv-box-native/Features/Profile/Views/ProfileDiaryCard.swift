@@ -111,7 +111,7 @@ struct CardPlaceholder: View {
 extension View {
     /// The rounded card every part of the profile sits on, over the grouped background.
     func profileCard() -> some View {
-        background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+        background(Palette.card, in: .rect(cornerRadius: ProfileViewConstants.cardCornerRadius, style: .continuous))
     }
 }
 

@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// How long the member has watched, lit like a TV in a dark room: the hours, the months behind them, what else takes that long.
+/// How long the member has watched: the hours, the months behind them, what else takes that long, and the show most of it went to.
 struct WatchTimeCard: View {
     let breakdown: WatchTimeBreakdown
     let owner: ProfileOwner
@@ -11,39 +11,35 @@ struct WatchTimeCard: View {
     var openYearInReview: ((Int) -> Void)?
     /// The period picked, or nil until one is, which reads as this year.
     @State private var picked: WatchTimeScope?
+    /// The month whose hours show under the bars, by its bar; nil for the busiest.
+    @State private var pickedMonth: String?
     /// The hours on screen, which roll up from none as the card first appears.
     @State private var shownHours = 0
-    /// How many times the light behind the card has moved: once on arrival, and again with each period or comparison.
-    @State private var glow = 0
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = ProfileViewConstants.WatchTime.heroSize
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = ProfileViewConstants.heroSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
+        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 figures
             }
-            skyline
-            VStack(spacing: Metrics.spacingXSmall) {
-                WatchTimeComparisonRow(minutes: total.minutes) { glow += 1 }
-                    .id(scope)
-                if let top = breakdown.mostWatched(in: scope) {
-                    MostWatchedRow(top: top, owner: owner)
-                }
+            chart
+            WatchTimeComparisonRow(minutes: total.minutes)
+                .id(scope)
+            if let top = breakdown.mostWatched(in: scope) {
+                MostWatchedRow(top: top, owner: owner)
             }
             reviewLink
         }
         .padding(Metrics.spacingMedium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.white)
-        .background { FlowingMesh(colors: MeshPalette.night, step: glow) }
-        .clipShape(.rect(cornerRadius: ProfileViewConstants.WatchTime.cornerRadius, style: .continuous))
+        .profileCard()
         .sensoryFeedback(.selection, trigger: scope)
         .motionSensitiveAnimation(.snappy, value: scope)
-        .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.WatchTime.rollSeconds), value: shownHours)
+        .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.heroRollSeconds), value: shownHours)
         .onChange(of: total, initial: true) { _, total in
             shownHours = total.hours
-            glow += 1
+            pickedMonth = nil
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTime)
@@ -67,7 +63,7 @@ struct WatchTimeCard: View {
             regular: HStackLayout(), accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)
         ) {
             Text("Watch Time")
-                .font(TextRole.sectionTitle.font)
+                .textRole(.sectionTitle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             periodMenu
@@ -88,29 +84,27 @@ struct WatchTimeCard: View {
             }
         }
         .pickerStyle(.menu)
-        .tint(.white)
         .fixedSize()
+        // The system pads a menu's label, which would stop it short of the edge the bars reach.
+        .padding(.trailing, -Metrics.spacingXSmall)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTimePeriod)
     }
 
-    /// The hours as large as the card allows, over the episodes and the average day.
+    /// The hours, the card's one large number, over the episodes and the average day.
     private var figures: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingBullet) {
                 Text(shownHours, format: .number)
-                    .font(.system(size: heroSize, weight: .heavy, design: .rounded))
+                    .font(.system(size: heroSize, weight: .bold, design: .rounded))
                     .contentTransition(.numericText(value: Double(shownHours)))
-                    .shadow(
-                        color: .white.opacity(ProfileViewConstants.WatchTime.heroGlowOpacity),
-                        radius: ProfileViewConstants.WatchTime.heroGlowRadius
-                    )
                 Text(total.hours == 1 ? "hour" : "hours")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(Palette.secondaryText)
             }
             .lineLimit(1)
-            .minimumScaleFactor(ProfileViewConstants.WatchTime.heroSmallestScale)
+            .minimumScaleFactor(ProfileViewConstants.smallestLabelScale)
             footnote
-                .font(.subheadline.weight(.medium))
+                .textRole(.rowDetail)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.numericText())
         }
@@ -141,51 +135,79 @@ struct WatchTimeCard: View {
         return Text("\(Text(name(of: scope))): \(hours), \(footnote)")
     }
 
-    /// A year's twelve months, or every year side by side, each one a bar to tap for its own.
-    @ViewBuilder private var skyline: some View {
+    /// A year's twelve months, or every year side by side, each year opening its months; a line under them says what's picked.
+    @ViewBuilder private var chart: some View {
         let months = monthBars
         if !months.isEmpty {
-            WatchSkyline(bars: months)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(busiestMonth)
-                .transition(.blurReplace)
+            ProfileBars(bars: months, picked: pickedMonth, hint: Text("Shows this month's hours.")) { id in
+                pickedMonth = pickedMonth == id ? nil : id
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Watch Time by Month"))
+            monthNote
         } else if breakdown.bars.count > 1 {
-            WatchSkyline(bars: yearBars) { scope in picked = scope }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text("Watch Time by Year"))
-                .transition(.blurReplace)
+            let shown = scope == .allTime ? nil : AccessibilityID.Profile.watchTimeBar(identifier(of: scope))
+            ProfileBars(bars: yearBars, picked: shown, hint: Text("Shows this period's watch time.")) { id in
+                let bar = breakdown.bars.first { AccessibilityID.Profile.watchTimeBar(identifier(of: $0.scope)) == id }
+                picked = bar?.scope == scope ? .allTime : bar?.scope
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Watch Time by Year"))
+            Text("Tap a year to see its months.")
+                .textRole(.meta)
         }
     }
 
-    private var monthBars: [SkylineBar] {
+    private var minutesByMonth: [Int] {
         guard case let .year(year) = scope else { return [] }
-        let minutes = breakdown.minutesByMonth(in: year)
-        guard let most = minutes.max(), most > 0 else { return [] }
-        let peak = minutes.firstIndex(of: most)
-        return minutes.enumerated().map { index, minutes in
-            SkylineBar(id: String(index), label: Self.monthInitials[index], minutes: minutes, isLit: index == peak)
-        }
+        return breakdown.minutesByMonth(in: year)
     }
 
-    private var yearBars: [SkylineBar] {
-        breakdown.bars.map { bar in
-            SkylineBar(
-                id: identifier(of: bar.scope),
-                label: bar.scope == .dateUnknown ? String(localized: "Unknown") : identifier(of: bar.scope),
-                minutes: bar.minutes,
-                isLit: scope == .allTime || scope == bar.scope,
-                scope: bar.scope
+    private var monthBars: [ProfileBar] {
+        guard let most = minutesByMonth.max(), most > 0 else { return [] }
+        return minutesByMonth.enumerated().map { index, minutes in
+            ProfileBar(
+                id: AccessibilityID.Profile.watchTimeMonth(index + 1),
+                label: Self.calendar.veryShortStandaloneMonthSymbols[index],
+                value: minutes,
+                spokenName: Text(Self.calendar.standaloneMonthSymbols[index]),
+                spokenValue: Text("^[\(hours(of: minutes)) hour](inflect: true)")
             )
         }
     }
 
-    private static let monthInitials = Calendar.localGregorian.veryShortStandaloneMonthSymbols
+    /// The picked month and its hours, or the busiest one until a bar is tapped.
+    @ViewBuilder private var monthNote: some View {
+        let minutes = minutesByMonth
+        let picked = minutes.indices.first { AccessibilityID.Profile.watchTimeMonth($0 + 1) == pickedMonth }
+        if let index = picked ?? minutes.indices.max(by: { minutes[$0] < minutes[$1] }) {
+            let name = Self.calendar.standaloneMonthSymbols[index]
+            let time = Text("^[\(hours(of: minutes[index])) hour](inflect: true)")
+            Group {
+                if picked == nil { Text("Busiest in \(name) · \(time)") } else { Text("\(name) · \(time)") }
+            }
+            .textRole(.meta)
+            .contentTransition(.numericText())
+            .motionSensitiveAnimation(.snappy, value: pickedMonth)
+        }
+    }
 
-    private var busiestMonth: Text {
-        guard case let .year(year) = scope, let most = breakdown.minutesByMonth(in: year).enumerated().max(by: { $0.element < $1.element })
-        else { return Text(verbatim: "") }
-        let hours = WatchTimeTotal(scope: scope, episodes: 0, minutes: most.element).hours
-        return Text("Busiest in \(Calendar.localGregorian.standaloneMonthSymbols[most.offset]), ^[\(hours) hour](inflect: true)")
+    private var yearBars: [ProfileBar] {
+        breakdown.bars.map { bar in
+            ProfileBar(
+                id: AccessibilityID.Profile.watchTimeBar(identifier(of: bar.scope)),
+                label: bar.scope == .dateUnknown ? String(localized: "Unknown") : identifier(of: bar.scope),
+                value: bar.minutes,
+                spokenName: Text(name(of: bar.scope)),
+                spokenValue: Text("^[\(bar.hours) hour](inflect: true)")
+            )
+        }
+    }
+
+    private static let calendar = Calendar.localGregorian
+
+    private func hours(of minutes: Int) -> Int {
+        WatchTimeTotal(scope: scope, episodes: 0, minutes: minutes).hours
     }
 
     /// Offers an earlier year's Year in Review on your own profile; this year's already has its own card above.
@@ -195,12 +217,8 @@ struct WatchTimeCard: View {
                 openYearInReview(year)
             } label: {
                 Label("See \(String(year)) in Review", systemImage: ProfileViewConstants.Symbol.yearInReview)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget)
-                    .foregroundStyle(Palette.night)
-                    .background(.white, in: .capsule)
             }
-            .buttonStyle(.pressable)
+            .buttonStyle(ChipButtonStyle(isSelected: true))
             .accessibilityIdentifier(AccessibilityID.Profile.watchTimeReview)
             .transition(.opacity)
         }

@@ -36,6 +36,7 @@ extension AccessibilityID {
         /// A bar of the rating chart, which picks that rating, such as "profile.rating-bar.4.5".
         static func ratingBar(_ rating: Double) -> String { "profile.rating-bar.\(rating)" }
         /// A bar of the Watch Time chart, by year or date-unknown, such as "profile.watch-time-bar.2026".
+        static func watchTimeMonth(_ number: Int) -> String { "profile.watch-time-month.\(number)" }
         static func watchTimeBar(_ period: String) -> String { "profile.watch-time-bar.\(period)" }
         /// A link on the profile to one of its pages, by the page's name in lowercase, such as "finished" or "ratings".
         static func library(_ section: String) -> String { "profile.library.\(section)" }

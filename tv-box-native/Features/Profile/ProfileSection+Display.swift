@@ -24,7 +24,7 @@ extension ProfileSection {
         }
     }
 
-    /// The SF Symbol on the section's row, like a setting's icon.
+    /// The SF Symbol on the section's row.
     var symbol: String {
         switch self {
         case .diary: ProfileViewConstants.Symbol.diary
@@ -32,17 +32,6 @@ extension ProfileSection {
         case .watchlist: ProfileViewConstants.Symbol.watchlist
         case .dropped: ProfileViewConstants.Symbol.dropped
         case .lists: ProfileViewConstants.Symbol.lists
-        }
-    }
-
-    /// The colour behind the section's symbol, so each row is known at a glance as in Settings.
-    var tint: Color {
-        switch self {
-        case .diary: .orange
-        case .history: .green
-        case .watchlist: .blue
-        case .dropped: .red
-        case .lists: .indigo
         }
     }
 }

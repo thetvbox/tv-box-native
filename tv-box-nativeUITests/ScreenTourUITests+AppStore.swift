@@ -29,15 +29,27 @@ extension ScreenTourUITests {
         storeShow()
 
         captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-activity")
-        // The Year in Review's seeds too, so Watch Time has more than one month to draw.
-        let profile = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: live + ["-uitest-recap"])
-        profile.scroll(to: profile.buttons[AccessibilityID.Profile.library("ratings")])
-        captureForStore(profile, "6-profile")
         let recap = UILaunch.recap(extraArguments: live)
         for page in 0..<AppStoreShot.recapPages {
             captureForStore(recap, "7-recap-\(page)")
             turnPage(recap)
         }
+    }
+
+    /// Watch Time with a year behind it, brought just under the bar.
+    @MainActor
+    func testAppStoreProfile() {
+        let year = [UILaunch.liveCatalogArgument, "-uitest-full-year"] + style
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: year)
+        XCTAssertTrue(app.anyElement(AccessibilityID.Profile.watchTimeTotals).appears(timeout: UITimeout.navigation))
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+            .press(
+                forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)),
+                withVelocity: .slow, thenHoldForDuration: 0.5
+            )
+        app.waitForStillness()
+        captureForStore(app, "6-profile")
     }
 
     /// Browse by Genre's tiles filling the screen, then back up to the picks.

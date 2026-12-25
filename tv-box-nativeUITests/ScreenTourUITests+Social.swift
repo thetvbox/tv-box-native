@@ -76,6 +76,28 @@ extension ScreenTourUITests {
         capture(app, "49c-camera-nothing")
     }
 
+    /// What the shrunk tab bar shows on each tab and on pages opened from it, since its labels are gone by then.
+    @MainActor
+    func testShrunkTabBar() {
+        let app = launch(UILaunch.Scenario.watching)
+        app.waitForHome()
+        for (index, tab) in ["Home", "Activity", "Profile"].enumerated() {
+            app.openTab(tab)
+            app.waitForStillness()
+            app.swipeUp(velocity: .slow)
+            capture(app, "70\(index)-shrunk-\(tab.lowercased())")
+            app.swipeDown(velocity: .fast)
+        }
+        app.openSearch()
+        app.waitForStillness()
+        app.swipeUp(velocity: .slow)
+        capture(app, "703-shrunk-search-after-profile")
+        app.swipeDown(velocity: .fast)
+        app.openShow()
+        app.swipeUp(velocity: .slow)
+        capture(app, "704-shrunk-show-from-search")
+    }
+
     /// Watch Time with several years: this year as it opens, then all of them, and the ratings page with what is left to rate.
     @MainActor
     func testWatchTimeYears() {

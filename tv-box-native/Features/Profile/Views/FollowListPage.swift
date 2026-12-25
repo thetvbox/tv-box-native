@@ -35,7 +35,7 @@ struct FollowListPage: View {
         } else if listed.isEmpty {
             ContentUnavailableView(
                 list == .followers ? "No Followers Yet" : "Not Following Anyone",
-                systemImage: PeopleViewConstants.Symbol.members,
+                systemImage: PeopleViewConstants.Symbol.noFollows,
                 description: list == .followers
                     ? Text("When someone follows, they'll show up here.")
                     : Text("Follow people from Members to see what they watch.")

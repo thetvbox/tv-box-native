@@ -13,10 +13,6 @@ struct ProfileHeader: View {
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
             Monogram(name: name, size: PeopleViewConstants.headerMonogramSize)
-                .shadow(
-                    color: PersonTint.color(for: username).opacity(ProfileViewConstants.avatarGlowOpacity),
-                    radius: ProfileViewConstants.avatarGlowRadius
-                )
             VStack(spacing: Metrics.spacingTiny) {
                 Text(name.full)
                     .font(.title.weight(.bold))

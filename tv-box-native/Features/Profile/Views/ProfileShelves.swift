@@ -145,7 +145,7 @@ struct ProfileListsShelf: View {
     }
 }
 
-/// Shows that were stopped partway, as one Settings-style row at the foot of the profile.
+/// Shows that were stopped partway, as one quiet row at the foot of the profile.
 struct ProfileDroppedRow: View {
     let model: ProfileModel
     let owner: ProfileOwner
@@ -153,7 +153,10 @@ struct ProfileDroppedRow: View {
     var body: some View {
         NavigationLink(value: PeopleRoute.library(owner.member, .dropped, .recent)) {
             HStack(spacing: Metrics.spacingSmall) {
-                IconTile(symbol: ProfileSection.dropped.symbol, tint: ProfileSection.dropped.tint)
+                Image(systemName: ProfileSection.dropped.symbol)
+                    .font(.title3)
+                    .foregroundStyle(Palette.secondaryText)
+                    .frame(minWidth: ProfileViewConstants.rowPosterWidth)
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(ProfileSection.dropped.title)
                         .font(.body)

@@ -6,35 +6,35 @@ import TVBoxProfile
 /// What else takes as long as the hours watched, a different thing with each tap.
 struct WatchTimeComparisonRow: View {
     let minutes: Int
-    let onShuffle: () -> Void
     @State private var index = 0
 
     var body: some View {
         let comparisons = WatchTimeComparison.fitting(minutes)
         if !comparisons.isEmpty {
             let comparison = comparisons[index % comparisons.count]
-            Button {
-                index += 1
-                onShuffle()
-            } label: {
+            Divider()
+            Button { index += 1 } label: {
                 AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
                     Image(systemName: comparison.kind.symbol)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3)
+                        .foregroundStyle(Palette.secondaryText)
                         .contentTransition(.symbolEffect(.replace))
-                        .frame(minWidth: ProfileViewConstants.WatchTime.rowArtWidth)
+                        .frame(minWidth: ProfileViewConstants.rowPosterWidth)
                     comparison.text
-                        .font(.subheadline.weight(.semibold))
+                        .textRole(.rowDetail)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentTransition(.opacity)
                     if comparisons.count > 1 {
                         Image(systemName: ProfileViewConstants.Symbol.shuffle)
-                            .font(.footnote.weight(.bold))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.secondaryText)
                             .symbolEffect(.bounce, value: index)
                     }
                 }
-                .watchTimeRow()
+                .frame(minHeight: Metrics.minimumTapTarget)
+                .contentShape(.rect)
             }
             .buttonStyle(.pressable)
             .sensoryFeedback(.selection, trigger: index)
@@ -48,32 +48,33 @@ struct WatchTimeComparisonRow: View {
     }
 }
 
-/// The show most of the time went to, opening its page.
+/// The show most of the time went to, laid out like a line of the diary and opening the show's page.
 struct MostWatchedRow: View {
     let top: MostWatchedShow
     let owner: ProfileOwner
 
     var body: some View {
+        Divider()
         NavigationLink(value: owner.route(for: ShowRoute(id: top.show.id, name: top.show.name, posterPath: top.show.posterPath))) {
-            AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
+            HStack(spacing: Metrics.spacingSmall) {
                 PosterImage(path: top.show.posterPath, size: .w154, compact: true)
-                    .frame(width: ProfileViewConstants.WatchTime.rowArtWidth)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Most Watched")
-                        .font(TextRole.eyebrow.font)
-                        .textCase(.uppercase)
+                    .frame(width: ProfileViewConstants.rowPosterWidth)
+                VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(verbatim: top.show.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.primary)
                         .multilineTextAlignment(.leading)
-                    Text("^[\(top.hours) hour](inflect: true)")
-                        .font(.footnote)
+                    Text("Most watched · ^[\(top.hours) hour](inflect: true)")
+                        .textRole(.rowDetail)
+                        .multilineTextAlignment(.leading)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                    .font(.caption.weight(.bold))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
             }
-            .watchTimeRow()
+            .contentShape(.rect)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -83,28 +84,13 @@ struct MostWatchedRow: View {
     }
 }
 
-private extension View {
-    /// A darker pane on the card, so white text keeps its contrast wherever the light behind it moves.
-    func watchTimeRow() -> some View {
-        padding(Metrics.spacingSmall)
-            .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget, alignment: .leading)
-            .background(
-                .black.opacity(ProfileViewConstants.WatchTime.rowShade),
-                in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous)
-            )
-            .contentShape(.rect)
-    }
-}
-
 #Preview {
     let show = ShowRef(id: 1, name: "Severance", posterPath: nil)
     NavigationStack {
         VStack {
-            WatchTimeComparisonRow(minutes: 7_920) {}
+            WatchTimeComparisonRow(minutes: 7_920)
             MostWatchedRow(top: MostWatchedShow(show: show, minutes: 900), owner: PreviewSamples.owner)
         }
-        .foregroundStyle(.white)
         .padding()
-        .background(.indigo)
     }
 }

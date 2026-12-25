@@ -10,7 +10,7 @@ struct ProfileStatsView: View {
 
     /// Only the layout changes with the text size, never the views, so each card keeps its identity as text grows.
     var body: some View {
-        AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
+        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall), accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
             NavigationLink(value: PeopleRoute.ratings(owner.member, nil)) {
                 StatCard(
                     title: "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, value: model.stats.showsRated, shows: rated,
@@ -78,7 +78,7 @@ private struct StatCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Metrics.spacingSmall)
+        .padding(Metrics.spacingMedium)
         .profileCard()
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)

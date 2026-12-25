@@ -3,17 +3,22 @@ import TVBoxData
 
 /// Sizes and SF Symbols of Profile.
 enum ProfileViewConstants {
-    static let chartHeight: CGFloat = 120
-    /// Half a bar's width in stars, so each bar fills 72% of its half-star step.
-    static let chartBarHalfWidth = 0.18
-    static let chartCornerRadius: CGFloat = 4
-    static let chartDomainPadding = 0.25
-    static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
+    static let cardCornerRadius: CGFloat = 24
+    /// The hours in Watch Time, the page's one large number, and how long they take to roll to a new one.
+    static let heroSize: CGFloat = 52
+    static let heroRollSeconds = 0.9
+    static let chartHeight: CGFloat = 104
+    static let chartCornerRadius: CGFloat = 5
+    static let barSpacing: CGFloat = 6
+    static let widestBar: CGFloat = 34
+    static let shortestBar: CGFloat = 4
+    /// The beat between one bar rising and the next.
+    static let barStagger = 0.025
+    /// How far a bar's name shrinks to stay under it at the largest text sizes.
+    static let smallestLabelScale = 0.4
     /// How many posters fan out beside a count.
     static let statPosters = 3
     static let libraryRowHeight: CGFloat = 50
-    static let avatarGlowOpacity = 0.35
-    static let avatarGlowRadius: CGFloat = 18
     static let rowPosterWidth: CGFloat = 44
     static let collageWidth: CGFloat = 56
     static let shelfPosterWidth: CGFloat = 112
@@ -33,35 +38,6 @@ enum ProfileViewConstants {
     static let newListDashGap: CGFloat = 4
     static let lowestMinimumRating = 3.0
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
-
-    /// Sizes, light, and motion of Watch Time's card.
-    enum WatchTime {
-        static let cornerRadius: CGFloat = 24
-        static let heroSize: CGFloat = 76
-        static let heroSmallestScale = 0.4
-        static let heroGlowOpacity = 0.45
-        static let heroGlowRadius: CGFloat = 16
-        /// How long the hours take to roll to a new number.
-        static let rollSeconds = 0.9
-        static let skylineHeight: CGFloat = 96
-        /// Room over the tallest bar for its hours.
-        static let barLabelRoom: CGFloat = 22
-        static let barSpacing: CGFloat = 6
-        static let widestBar: CGFloat = 26
-        static let barCorner: CGFloat = 8
-        static let shortestBar: CGFloat = 4
-        static let barGlowRadius: CGFloat = 6
-        static let barStagger = 0.035
-        static let dimBarOpacity = 0.6
-        static let quietTextOpacity = 0.85
-        /// How far a year's name shrinks to stay under its own bar at the largest text sizes.
-        static let smallestLabelScale = 0.4
-        /// The most bars that keep every name at the largest text sizes; with more, one in a few is named.
-        static let mostLargeLabels = 4
-        static let largeLabelStep = 3
-        static let rowArtWidth: CGFloat = 36
-        static let rowShade = 0.25
-    }
 
     enum Symbol {
         static let disclosure = "chevron.forward"

@@ -23,8 +23,8 @@ struct RecapEntryCard: View {
             .foregroundStyle(.primary)
             .padding(Metrics.spacingMedium)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card, in: .rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
-            .contentShape(.rect(cornerRadius: RecapViewConstants.entryCornerRadius, style: .continuous))
+            .profileCard()
+            .contentShape(.rect(cornerRadius: ProfileViewConstants.cardCornerRadius, style: .continuous))
         }
         .buttonStyle(.pressable)
         .matchedTransitionSource(id: RecapViewConstants.transitionID, in: zoom)
