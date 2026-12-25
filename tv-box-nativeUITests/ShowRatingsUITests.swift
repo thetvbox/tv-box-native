@@ -80,6 +80,44 @@ final class ShowRatingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testFinishingAShowAsksForItsStarsOnce() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHomeTile(ShowID.bear)
+        app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
+        let season = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.seasonMenu).firstMatch
+        app.tapMenu(season)
+
+        let question = app.staticTexts["How was The Bear?"]
+        app.scroll(to: question, up: false, limit: UITimeout.longPageSwipes)
+        let stars = app.descendants(matching: .any)[AccessibilityID.ShowDetail.rating]
+        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
+
+        XCTAssertTrue(question.disappears(timeout: UITimeout.element))
+        app.scroll(to: stars)
+        XCTAssertTrue(stars.waitForValue("4 of 5 stars"))
+    }
+
+    @MainActor
+    func testAFinishedShowIsRatedFromTheProfile() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"])
+        let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
+        app.scroll(to: rated)
+        XCTAssertTrue(rated.label.hasSuffix("to rate"))
+        let before = rated.label
+        rated.tap()
+
+        let stars = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Rate '")).firstMatch
+        XCTAssertTrue(stars.appears(timeout: UITimeout.navigation))
+        let name = stars.label
+        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+            .disappears(timeout: UITimeout.element))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(UIWait.until(UITimeout.element) { rated.label != before })
+    }
+
+    @MainActor
     func testAGenreOpensSearchFilteredToIt() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

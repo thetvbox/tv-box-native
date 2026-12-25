@@ -119,8 +119,11 @@ struct ShowDetailView: View {
             GenreChips(model: model)
         }
         .detailRow()
-        MyRatingRow(model: model)
-            .detailRow()
+        // While the card above asks for the show's stars, they're there instead.
+        if model.ratingAsk != .show {
+            MyRatingRow(model: model)
+                .detailRow()
+        }
         if !model.rewatches.isEmpty {
             SectionTitle("Rewatches")
                 .font(.headline)

@@ -21,14 +21,24 @@ struct SupabaseSeasonRatingBackendTests {
         ])
     }
 
-    @Test func fetchingForAShowJoinsUsernames() async throws {
-        let (backend, server) = makeBackend { _ in .json("[\(self.ratingJSON())]") }
-        let rows = try await backend.fetchForShow(showID: 1)
+    @Test func fetchingAMembersOwnReadsNewestFirst() async throws {
+        let (backend, server) = makeBackend { _ in .page([self.ratingJSON()], total: 1) }
+        let rows = try await backend.fetch(userID: userID)
+
+        #expect(rows.count == 1)
+        let query = try #require(server.requests.first?.decodedQuery)
+        #expect(query.contains("user_id=eq."))
+        #expect(query.contains("order=rated_at.desc.nullslast,id.asc.nullslast"))
+    }
+
+    @Test func fetchingForShowsJoinsUsernames() async throws {
+        let (backend, server) = makeBackend { _ in .page([self.ratingJSON()], total: 1) }
+        let rows = try await backend.fetchForShows(showIDs: [1, 2])
 
         #expect(rows.count == 1)
         let request = try #require(server.requests.first)
         #expect(request.path == "/rest/v1/season_ratings")
-        #expect(request.query.contains("show_id=eq.1"))
+        #expect(request.decodedQuery.contains("show_id=in.(1,2)"))
     }
 
     @Test func fetchingRecentForEveryonePagesNewestFirst() async throws {

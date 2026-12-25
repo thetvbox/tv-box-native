@@ -10,6 +10,7 @@ struct ProfileModelTests {
     private let tmdb = FakeTmdbService()
     private let watched = FakeWatchedBackend()
     private let ratings = FakeShowRowBackend<ShowRating>()
+    private let seasonRatings = FakeSeasonRatingBackend()
     private let watchlist = FakeShowRowBackend<WatchlistItem>()
     private let dropped = FakeShowRowBackend<ShowDropped>()
     private let lists = FakeListsBackend()
@@ -20,7 +21,7 @@ struct ProfileModelTests {
         let library = UserLibrary(userID: userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
             dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: dropped, rewatches: FakeRewatchBackend(),
-            lists: lists, follows: follows
+            lists: lists, follows: follows, seasonRatings: seasonRatings
         ))
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ProfileServices(
@@ -90,6 +91,41 @@ struct ProfileModelTests {
         #expect(Array(model.serviceLogos.keys) == ["Apple TV"])
         #expect(model.latestActiveYear == 2026)
         #expect(model.yearInReview().recap?.episodesWatched == 1)
+    }
+
+    @Test func ratedSeasonsCountForTheirShowUntilItIsRated() async {
+        seed()
+        watched.summaries.append(DataFixtures.showSummary(show: 3, name: "Andor", watched: 12, total: 24))
+        seasonRatings.ratings = [
+            DataFixtures.seasonRating(show: 3, name: "Andor", season: 1, rating: 4.5),
+            DataFixtures.seasonRating(show: 4, name: "Untracked", season: 1, rating: 2)
+        ]
+        let model = makeModel()
+        await model.load()
+
+        #expect(model.stats.showsRated == 4)
+        #expect(model.rated.seasonCounts == [3: 1, 4: 1])
+        #expect(model.history.map(\.showID).sorted() == [1, 2], "a rated season doesn't finish a show")
+    }
+
+    @Test func finishedShowsWithoutStarsWaitToBeRatedFromTheProfile() async throws {
+        seed()
+        watched.summaries.append(DataFixtures.showSummary(show: 3, name: "Andor", watched: 24, total: 24))
+        let model = makeModel()
+        await model.load()
+        let show = try #require(model.unrated.first)
+        #expect(model.unrated.map(\.showID) == [3])
+
+        ratings.failure = TestError()
+        await model.rate(show, rating: 4)
+        #expect(model.unrated.count == 1)
+        #expect(model.saveError != nil)
+
+        ratings.failure = nil
+        await model.rate(show, rating: 4)
+        #expect(model.unrated.isEmpty)
+        #expect(model.stats.showsRated == 3)
+        #expect(model.undo.current != nil)
     }
 
     @Test func watchTimeTotalsTheDiaryByYearAndOpensAYearsReview() async {

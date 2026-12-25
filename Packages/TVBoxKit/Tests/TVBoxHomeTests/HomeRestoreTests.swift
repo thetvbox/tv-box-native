@@ -96,4 +96,18 @@ struct HomeRestoreTests {
 
         #expect(await harness.loadedModel().readTitleLogos() == [logo])
     }
+
+    @Test func scoresAndRatingsAreReadAheadForShowsInProgressAndSavedOnes() async {
+        harness.watchlist.rows = [DataFixtures.watchlistItem(show: 70, name: "Slow Horses")]
+        harness.tmdb.configure { $0.details[70] = TmdbFixtures.showDetail(id: 70, name: "Slow Horses") }
+        harness.ratings.rows = [DataFixtures.showRating(show: HomeHarness.bear)]
+
+        await harness.loadedModel().readScoresAhead()
+
+        for show in [HomeHarness.severance, HomeHarness.bear, 70] {
+            #expect(harness.scores.known(showID: show)?.imdbRating == 8)
+            #expect(harness.groupRatings.known(showID: show) != nil)
+        }
+        #expect(harness.groupRatings.known(showID: HomeHarness.bear)?.shows.count == 1)
+    }
 }

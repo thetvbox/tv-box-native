@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// The member's own stars for the show on one line, or an estimate from their seasons until they rate it.
+/// The member's own stars for the show on one line, or the average of their seasons until they rate it.
 struct MyRatingRow: View {
     let model: ShowDetailModel
 
@@ -18,9 +18,7 @@ struct MyRatingRow: View {
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.rating)
             }
             if let estimate = model.estimatedRating {
-                Text("Estimated from ^[\(estimate.seasonCount) season rating](inflect: true)")
-                    .textRole(.meta)
-                    .accessibilityIdentifier(AccessibilityID.ShowDetail.estimatedRating)
+                EstimateNote(estimate: estimate)
             }
         }
     }

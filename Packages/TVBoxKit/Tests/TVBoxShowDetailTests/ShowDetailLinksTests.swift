@@ -19,20 +19,26 @@ struct ShowDetailLinksTests {
         #expect(model.rottenTomatoesURL == page)
     }
 
-    @Test func aScoreWithNoKnownPageLinksToASearchForTheShow() async {
-        let model = await ShowDetailHarness(scores: ExternalRatings(imdbRating: nil, rottenTomatoesScore: 97)).loadedModel()
-
-        #expect(model.rottenTomatoesURL?.absoluteString == "https://www.rottentomatoes.com/search?search=Severance")
-    }
-
-    @Test func aShowKnownToNeitherSiteLinksToNeither() async {
+    @Test func aShowWithNoKnownPageLinksToASearchForItOnEachSite() async {
         let harness = ShowDetailHarness()
         harness.tmdb.configure { answers in
             answers.details[ShowDetailHarness.showID] = TmdbFixtures.showDetail(id: ShowDetailHarness.showID, name: "Pluribus", imdbID: nil)
         }
         let model = await harness.loadedModel()
 
-        #expect(model.imdbURL == nil)
-        #expect(model.rottenTomatoesURL == nil)
+        #expect(model.imdbURL?.absoluteString == "https://www.imdb.com/find?q=Pluribus")
+        #expect(model.rottenTomatoesURL?.absoluteString == "https://www.rottentomatoes.com/search?search=Pluribus")
+        #expect(model.scoresRead)
+    }
+
+    @Test func aPageOpenedAgainStartsWithTheScoresTheFirstRead() async {
+        let harness = ShowDetailHarness(scores: ExternalRatings(imdbRating: 8.7), tomatoes: page)
+        let first = harness.model()
+        #expect(!first.scoresRead)
+        await first.load()
+
+        let second = harness.model()
+        #expect(second.scoresRead)
+        #expect(second.externalRatings == ExternalRatings(imdbRating: 8.7, rottenTomatoesPage: page))
     }
 }

@@ -155,6 +155,29 @@ nonisolated enum OmdbAPI {
     }
 }
 
+/// Trakt's ratings, asked for with the app's own client ID; reading them needs no Trakt account.
+nonisolated enum TraktAPI {
+    static let baseURL = makeURL("https://api.trakt.tv")
+    static let cachePrefix = "trakt"
+    static let extended = "extended"
+    static let everySource = "all"
+    static let json = "application/json"
+    static let appName = "TV Box for iOS"
+    static let version = "2"
+    static let unrated = "unrated"
+    static let secureScheme = "https"
+    static let rottenTomatoesHost = "rottentomatoes.com"
+
+    static func ratingsPath(_ imdbID: String) -> String { "/shows/\(imdbID)/ratings" }
+
+    nonisolated enum Header {
+        static let contentType = "Content-Type"
+        static let userAgent = "User-Agent"
+        static let version = "trakt-api-version"
+        static let key = "trakt-api-key"
+    }
+}
+
 nonisolated enum TvmazeAPI {
     static let baseURL = makeURL("https://api.tvmaze.com")
     static let cachePrefix = "tvmaze"

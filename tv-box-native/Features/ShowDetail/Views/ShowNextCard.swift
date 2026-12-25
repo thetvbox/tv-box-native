@@ -23,10 +23,15 @@ struct ShowNextCard: View {
                 if model.isUnderWay { action(step) } else { WatchlistButton(model: model) }
             }
             .controlSize(.large)
+            if let ask = model.ratingAsk {
+                RatingAskRow(model: model, ask: ask)
+                    .transition(.blurReplace)
+            }
         }
         .padding(Metrics.spacingSmall)
         .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
         .motionSensitiveAnimation(.snappy, value: step)
+        .motionSensitiveAnimation(.snappy, value: model.ratingAsk)
     }
 
     @ViewBuilder private func summary(_ step: WatchStep) -> some View {

@@ -16,22 +16,10 @@ struct ScoreStrip: View {
     var body: some View {
         // A stack rather than a group, which a list row takes apart, dropping the pages and sheets the chips open.
         VStack(spacing: 0) {
-            if !model.scoresSettled {
-                // Holds the scores' place while they load, so nothing below jumps when they land.
-                ChipRow {
-                    ForEach(0..<ShowDetailViewConstants.placeholderScores, id: \.self) { _ in
-                        Button {} label: { Text(verbatim: ShowDetailViewConstants.placeholderScore) }
-                            .buttonStyle(.chip)
-                    }
-                }
-                .redacted(reason: .placeholder)
-                .placeholderBreathing()
-                .accessibilityHidden(true)
-            } else if hasScores {
-                ChipRow { scores }
-            }
+            ChipRow { scores }
         }
-        .motionSensitiveAnimation(.snappy, value: model.scoresSettled)
+        .motionSensitiveAnimation(.snappy, value: model.externalRatings)
+        .motionSensitiveAnimation(.snappy, value: model.groupRating)
         .onChange(of: sites, initial: true) { _, sites in
             guard !sites.isEmpty else { return }
             warmth = SFSafariViewController.prewarmConnections(to: sites)
@@ -43,32 +31,37 @@ struct ScoreStrip: View {
         }
     }
 
-    private var hasScores: Bool {
-        model.groupRating != nil || !sites.isEmpty
-    }
-
     private var sites: [URL] {
-        [model.externalRatings?.imdbRating == nil ? nil : model.imdbURL, model.rottenTomatoesURL].compactMap { $0 }
+        [model.imdbURL, model.rottenTomatoesURL].compactMap { $0 }
     }
 
+    /// Both sites are there from the first frame, their numbers filling in as they arrive; the group's joins at the end.
     @ViewBuilder private var scores: some View {
-        if let imdb = model.externalRatings?.imdbRating, let url = model.imdbURL {
-            let value = imdb.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
+        if let url = model.imdbURL {
+            let value = model.externalRatings?.imdbRating
+                .map { $0.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits))) }
+            let name = Text("IMDb").foregroundStyle(Palette.secondaryText)
             site(url, id: AccessibilityID.ShowDetail.imdb) {
-                Text("\(Text("IMDb").foregroundStyle(Palette.secondaryText)) \(value)")
-            }
-            .accessibilityLabel(Text("IMDb rating, \(value) out of 10"))
-        }
-        if let url = model.rottenTomatoesURL {
-            let score = model.externalRatings?.rottenTomatoesScore
-            site(url, id: AccessibilityID.ShowDetail.rottenTomatoes) {
-                if let score {
-                    Text("\(Text(verbatim: ShowDetailViewConstants.tomato)) \(score)%")
+                if let value {
+                    Text("\(name) \(value)")
                 } else {
-                    Text("\(Text(verbatim: ShowDetailViewConstants.tomato)) Reviews")
+                    unscored(name, placeholder: ShowDetailViewConstants.placeholderRating)
                 }
             }
-            .accessibilityLabel(score.map { Text("Rotten Tomatoes, \($0) percent") } ?? Text("Rotten Tomatoes reviews"))
+            .accessibilityLabel(value.map { Text("IMDb rating, \($0) out of 10") } ?? Text("IMDb"))
+        }
+        if let url = model.rottenTomatoesURL {
+            let critics = model.externalRatings?.rottenTomatoesScore
+            let audience = critics == nil ? model.externalRatings?.audienceScore : nil
+            let emoji = Text(verbatim: audience == nil ? ShowDetailViewConstants.tomato : ShowDetailViewConstants.popcorn)
+            site(url, id: AccessibilityID.ShowDetail.rottenTomatoes) {
+                if let percent = critics ?? audience {
+                    Text("\(emoji) \(percent)%")
+                } else {
+                    unscored(model.scoresRead ? Text("\(emoji) Reviews") : emoji, placeholder: ShowDetailViewConstants.placeholderPercent)
+                }
+            }
+            .accessibilityLabel(spoken(critics: critics, audience: audience))
         }
         if let group = model.groupRating {
             let average = group.average.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
@@ -85,6 +78,24 @@ struct ScoreStrip: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(AccessibilityID.ShowDetail.groupScore)
         }
+    }
+
+    /// The site's name with a breathing stand-in for its number while that's read, and alone once no service has one.
+    private func unscored(_ name: Text, placeholder: String) -> some View {
+        HStack(spacing: Metrics.spacingTiny) {
+            name
+            if !model.scoresRead {
+                Text(verbatim: placeholder)
+                    .redacted(reason: .placeholder)
+                    .placeholderBreathing()
+            }
+        }
+    }
+
+    private func spoken(critics: Int?, audience: Int?) -> Text {
+        if let critics { return Text("Rotten Tomatoes, \(critics) percent") }
+        if let audience { return Text("Rotten Tomatoes audience, \(audience) percent") }
+        return Text("Rotten Tomatoes reviews")
     }
 
     /// A chip that grows into its site.

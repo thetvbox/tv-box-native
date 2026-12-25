@@ -161,9 +161,9 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
         return rows.withLock { $0.first { $0.userID == userID && $0.showID == showID } }
     }
 
-    func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
+    func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {
         try await faults.failIfAsked("\(Row.self)")
-        return rows.withLock { $0.filter { $0.showID == showID }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
+        return rows.withLock { $0.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
@@ -230,9 +230,14 @@ nonisolated final class OfflineSeasonRatingBackend: SeasonRatingBackend {
         self.usernames = usernames
     }
 
-    func fetchForShow(showID: Int) async throws -> [WithUser<SeasonRating>] {
+    func fetch(userID: UUID, limit: Int) async throws -> [SeasonRating] {
         try await faults.failIfAsked()
-        return rows.withLock { $0.filter { $0.showID == showID }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
+        return rows.withLock { $0.filter { $0.userID == userID }.sorted { $0.ratedAt > $1.ratedAt } }
+    }
+
+    func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
+        try await faults.failIfAsked()
+        return rows.withLock { $0.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {

@@ -103,7 +103,8 @@ final class ProfileUITests: XCTestCase {
         app.scroll(to: row(app, startingWith: "Severance"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].appears(timeout: UITimeout.navigation))
+        app.scroll(to: app.buttons[AccessibilityID.Profile.followers], up: false)
+        app.swipeDown()
         app.pullToRefresh()
         XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].exists)

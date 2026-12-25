@@ -12,7 +12,10 @@ struct ProfileStatsView: View {
     var body: some View {
         AdaptiveStack(accessible: VStackLayout(spacing: Metrics.spacingSmall)) {
             NavigationLink(value: PeopleRoute.ratings(owner.member, nil)) {
-                StatCard(title: "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, value: model.stats.showsRated, shows: rated)
+                StatCard(
+                    title: "Shows Rated", symbol: ProfileViewConstants.Symbol.shows, value: model.stats.showsRated, shows: rated,
+                    note: owner.isYou && !model.unrated.isEmpty ? Text("\(model.unrated.count) to rate") : nil
+                )
             }
             .accessibilityIdentifier(AccessibilityID.Profile.library("ratings"))
             NavigationLink(value: PeopleRoute.library(owner.member, .history, .finished)) {
@@ -45,6 +48,8 @@ private struct StatCard: View {
     let symbol: String
     let value: Int
     let shows: [ShowRef]
+    /// What's waiting on the page behind the count.
+    var note: Text?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -65,13 +70,19 @@ private struct StatCard: View {
                 Spacer(minLength: 0)
                 PosterFan(shows: shows)
             }
+            if let note {
+                note
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.accent)
+                    .contentTransition(.numericText())
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Metrics.spacingSmall)
         .profileCard()
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(Text(title)), \(value)"))
+        .accessibilityLabel(note.map { Text("\(Text(title)), \(value), \($0)") } ?? Text("\(Text(title)), \(value)"))
         .accessibilityAddTraits(.isButton)
     }
 }

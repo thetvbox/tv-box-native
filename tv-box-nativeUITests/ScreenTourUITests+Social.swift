@@ -76,17 +76,19 @@ extension ScreenTourUITests {
         capture(app, "49c-camera-nothing")
     }
 
-    /// Watch Time with several years: this year picked as it opens, then an earlier one from its bar.
+    /// Watch Time with several years: this year as it opens, then all of them, and the ratings page with what is left to rate.
     @MainActor
     func testWatchTimeYears() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"] + style)
-        let now = Calendar.current.component(.year, from: .now)
-        let bar = app.buttons[AccessibilityID.Profile.watchTimeBar(String(now))]
-        app.scroll(to: bar)
-        app.swipeUp(velocity: .slow)
+        let topShow = app.buttons[AccessibilityID.Profile.watchTimeTopShow]
+        app.scroll(to: topShow)
         capture(app, "48a-watch-time")
-        app.buttons[AccessibilityID.Profile.watchTimeBar(String(now - 1))].tapWhenReady()
-        capture(app, "48b-watch-time-earlier")
+        app.buttons[AccessibilityID.Profile.watchTimePeriod].tapWhenReady()
+        app.buttons["All Time"].tapWhenReady()
+        capture(app, "48b-watch-time-all")
+        app.buttons[AccessibilityID.Profile.library("ratings")].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Profile.ratingsPage).appears())
+        capture(app, "48c-ratings-to-rate")
     }
 
     /// Reactions under friends' entries and the palette in a row's menu.

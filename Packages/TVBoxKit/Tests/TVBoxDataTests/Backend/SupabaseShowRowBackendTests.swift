@@ -53,17 +53,17 @@ struct SupabaseShowRowBackendTests {
         #expect(row == nil)
     }
 
-    @Test func fetchingForAShowJoinsTheUsername() async throws {
+    @Test func fetchingForShowsJoinsTheUsername() async throws {
         let (backend, server) = makeBackend { _ in
-            .json(#"[{"users":{"username":"grace"},"#.appending(String(self.itemJSON(show: 3).dropFirst())) + "]")
+            .page([#"{"users":{"username":"grace"},"#.appending(String(self.itemJSON(show: 3).dropFirst()))], total: 1)
         }
-        let rows = try await backend.fetchForShow(showID: 3)
+        let rows = try await backend.fetchForShows(showIDs: [3, 4])
 
         #expect(rows.first?.username == "grace")
         #expect(rows.first?.row.showID == 3)
         let query = try #require(server.requests.first?.decodedQuery)
         #expect(query.contains("select=*,users(username)"))
-        #expect(query.contains("show_id=eq.3"))
+        #expect(query.contains("show_id=in.(3,4)"))
     }
 
     @Test func fetchingEveryUsersRowsPagesThroughTheGroup() async throws {

@@ -21,7 +21,7 @@ struct LibrarySnapshotTests {
             dropped: FakeShowRowBackend<ShowDropped>(),
             rewatches: FakeRewatchBackend(),
             lists: FakeListsBackend(),
-            follows: follows
+            follows: follows, seasonRatings: FakeSeasonRatingBackend()
         ))
     }
 

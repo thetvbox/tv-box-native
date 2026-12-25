@@ -10,6 +10,8 @@ public nonisolated enum ShowDetailConstants {
     /// How many services the picker leads with: two rows on a phone.
     static let popularChoices = 8
     static let imdbTitleURL = URL(string: "https://www.imdb.com/title/")
+    static let imdbSearchURL = URL(string: "https://www.imdb.com/find")
+    static let imdbQuery = "q"
     static let rottenTomatoesSearchURL = URL(string: "https://www.rottentomatoes.com/search")
     static let rottenTomatoesQuery = "search"
     static let subsystem = "com.thetvbox.ios"

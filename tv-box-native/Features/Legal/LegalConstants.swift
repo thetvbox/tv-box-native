@@ -4,8 +4,8 @@ import Foundation
 enum LegalConstants {
     static let bulletGlyph = "•"
     static let nonBreakingSpace = "\u{00A0}"
-    static let privacyPolicyLastUpdated = "December 24, 2026"
-    static let termsLastUpdated = "December 24, 2026"
+    static let privacyPolicyLastUpdated = "December 25, 2026"
+    static let termsLastUpdated = "December 25, 2026"
     static let contactEmail = "ravipatitarunkumar@gmail.com"
     static let website = "https://thetvbox.github.io/"
     static let contactURL = URL(string: "mailto:\(contactEmail)")
@@ -17,6 +17,7 @@ enum LegalConstants {
     static let tmdbLogoHeight: CGFloat = 56
     static let tmdbURL = URL(string: "https://www.themoviedb.org/")
     static let tvmazeURL = URL(string: "https://www.tvmaze.com/")
+    static let traktURL = URL(string: "https://trakt.tv/")
     static let omdbURL = URL(string: "https://www.omdbapi.com/")
     static let wikidataURL = URL(string: "https://www.wikidata.org/")
     static let justWatchURL = URL(string: "https://www.justwatch.com/")

@@ -72,9 +72,10 @@ struct HomeView: View {
         .undoToast(model.undo)
     }
 
-    /// Puts each show's title art and next still in memory once Home itself has settled, so the page a tile opens is complete at once.
+    /// Reads each show's scores, title art, and next still once Home itself has settled, so the page a tile opens is complete.
     private func readShowPages() async {
         let still = ImagePipeline.pixelSize(forPoints: ShowDetailViewConstants.nextStillWidth, scale: displayScale)
+        await model.readScoresAhead()
         for card in model.cards {
             guard !Task.isCancelled else { return }
             guard let url = TmdbImage.still(card.readyEpisode?.stillPath, size: .w300) else { continue }

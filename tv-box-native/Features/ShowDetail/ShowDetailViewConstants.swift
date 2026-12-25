@@ -31,6 +31,7 @@ nonisolated enum ShowDetailViewConstants {
     static let placeholderNumberMinimumScale = 0.8
     static let listCoverWidth: CGFloat = 40
     static let tomato = "🍅"
+    static let popcorn = "🍿"
     static let groupMonogramSize: CGFloat = 36
     static let logoSize: CGFloat = 44
     static let logoCornerRadius: CGFloat = 10
@@ -41,9 +42,9 @@ nonisolated enum ShowDetailViewConstants {
     static let friendFaceOverlap: CGFloat = 0.3
     static let friendFaceRing: CGFloat = 1.5
     static let friendFaces = 3
-    /// Stands in for a score while scores load; only its shape shows.
-    static let placeholderScore = "IMDb 0.0"
-    static let placeholderScores = 2
+    /// Stand in for the sites' numbers while they load; only their shapes show.
+    static let placeholderRating = "0.0"
+    static let placeholderPercent = "00%"
     static let nextStillWidth: CGFloat = 112
     /// The next episode's still on the card, apart from the same one in the list, for the sheet to zoom out of.
     static let nextStillSource = "show-detail.next-still"

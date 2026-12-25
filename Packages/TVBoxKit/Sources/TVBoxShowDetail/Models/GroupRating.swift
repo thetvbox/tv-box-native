@@ -6,13 +6,15 @@ public nonisolated struct GroupRating: Equatable, Sendable {
     public let average: Double
     public let count: Int
 
-    /// Averages everyone's rating, with the member's own as it is now in place of what was loaded.
-    static func combining<Row>(
-        _ ratings: [WithUser<Row>], mine: Double?, userID: UUID, rating: (Row) -> Double, owner: (Row) -> UUID
-    ) -> GroupRating? {
-        let values = ratings.map(\.row).filter { owner($0) != userID }.map(rating) + [mine].compactMap { $0 }
-        guard !values.isEmpty else { return nil }
-        return GroupRating(average: values.reduce(0, +) / Double(values.count), count: values.count)
+    public init(average: Double, count: Int) {
+        self.average = average
+        self.count = count
+    }
+
+    /// Everyone's rating as one; nil when nobody has rated.
+    init?(_ ratings: [MemberRating]) {
+        guard let average = RatedShows.average(of: ratings.map(\.rating)) else { return nil }
+        self.init(average: average, count: ratings.count)
     }
 }
 
@@ -22,6 +24,8 @@ public nonisolated struct MemberRating: Identifiable, Equatable, Sendable {
     public let username: String?
     public let rating: Double
     public let isYou: Bool
+    /// How many season ratings it's the average of, when they rated seasons but not the show itself.
+    public var seasonCount: Int?
 }
 
 /// The show's rating worked out from the member's season ratings, until they rate the show itself.

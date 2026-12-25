@@ -12,9 +12,14 @@ public final class FakeSeasonRatingBackend: SeasonRatingBackend, @unchecked Send
         self.ratings = ratings
     }
 
-    public func fetchForShow(showID: Int) async throws -> [WithUser<SeasonRating>] {
+    public func fetch(userID: UUID, limit: Int) async throws -> [SeasonRating] {
         if let failure { throw failure }
-        return ratings.filter { $0.showID == showID }.map { WithUser(row: $0, username: "ada") }
+        return ratings.filter { $0.userID == userID }
+    }
+
+    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
+        if let failure { throw failure }
+        return ratings.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: "ada") }
     }
 
     public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {

@@ -23,6 +23,47 @@ struct ShowDetailGroupRatingTests {
         #expect(model.estimatedRating == nil)
     }
 
+    @Test func whoeverRatedOnlySeasonsCountsForTheShowWithTheirAverage() async {
+        let harness = ShowDetailHarness()
+        harness.ratings.rows = [DataFixtures.showRating(user: UUID(), show: show, rating: 5)]
+        harness.seasonRatings.ratings = [
+            DataFixtures.seasonRating(user: harness.user.id, show: show, season: 1, rating: 4),
+            DataFixtures.seasonRating(user: DataFixtures.otherUserID, show: show, season: 1, rating: 1),
+            DataFixtures.seasonRating(user: DataFixtures.otherUserID, show: show, season: 2, rating: 2)
+        ]
+        let model = await harness.loadedModel()
+
+        #expect(model.memberRatings().map(\.rating) == [5, 4, 1.5])
+        #expect(model.memberRatings().map(\.seasonCount) == [nil, 1, 2])
+        #expect(model.groupRating == GroupRating(average: 3.5, count: 3))
+    }
+
+    @Test func thePageAsksAboutTheSeasonJustFinishedUntilTheNextIsStartedOrItIsRated() async {
+        let harness = ShowDetailHarness()
+        for episode in 1...3 { harness.watch(season: 1, episode: episode) }
+        let model = await harness.loadedModel()
+
+        #expect(model.ratingAsk == .season(1))
+        await model.rateSeason(1, rating: 4)
+        #expect(model.ratingAsk == nil)
+        await model.rateSeason(1, rating: nil)
+        harness.watch(season: 2, episode: 1)
+        await harness.library.watched.load(showID: show)
+        #expect(model.ratingAsk == nil)
+    }
+
+    @Test func thePageAsksAboutTheShowOnceItIsAllWatchedAndOnlyUntilItIsRated() async {
+        let harness = ShowDetailHarness()
+        #expect(harness.model().ratingAsk == nil)
+        for episode in 1...3 { harness.watch(season: 1, episode: episode) }
+        for episode in 1...2 { harness.watch(season: 2, episode: episode) }
+        let model = await harness.loadedModel()
+
+        #expect(model.ratingAsk == .show)
+        await model.rate(4)
+        #expect(model.ratingAsk == nil)
+    }
+
     @Test func nothingIsEstimatedWithoutARatedSeason() async {
         let model = await ShowDetailHarness().loadedModel()
         #expect(model.estimatedRating == nil)
@@ -60,8 +101,7 @@ struct ShowDetailGroupRatingTests {
         let harness = ShowDetailHarness()
         harness.ratings.rows = [DataFixtures.showRating(user: DataFixtures.otherUserID, show: show, rating: 3)]
         let model = await harness.loadedModel()
-        #expect(model.scoresSettled)
-        #expect(harness.model().scoresSettled == false)
+        #expect(harness.model().groupRating?.average == 3, "known from the first frame of a page opened again")
         await model.rate(5)
 
         #expect(model.friendRatings.map(\.username) == ["ada"])

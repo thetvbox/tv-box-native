@@ -1,6 +1,5 @@
 import Foundation
 import os
-import TVBoxCore
 import TVBoxData
 
 /// Reading everything the page shows.
@@ -13,7 +12,7 @@ extension ShowDetailModel {
         if Task.isCancelled { hasLoaded = false }
     }
 
-    /// Loads the show with the member's progress, then the opening season and the rest at once; a cancelled load starts over next time.
+    /// Loads the show, each part on its own so no slow one holds up another; a cancelled load starts over next time.
     public func load() async {
         // A page that opened finished stays on screen while it's read again.
         let isFresh = phase != .loaded
@@ -21,6 +20,7 @@ extension ShowDetailModel {
         loadError = nil
         partError = nil
         async let progressRead: Void = loadProgress()
+        async let ratingsRead: Void = loadRatings()
         do {
             show = try await services.catalog.showDetail(id: showID)
         } catch where DataError.isCancellation(error) {
@@ -32,6 +32,8 @@ extension ShowDetailModel {
             if !isFresh { notePartFailure(loadError) }
             return
         }
+        async let scoresRead: Void = loadScores()
+        async let datesRead: Void = loadAirDates()
         await progressRead
         openSeason()
         phase = .loaded
@@ -40,12 +42,11 @@ extension ShowDetailModel {
             if let opening { group.addTask { await self.loadSeason(opening) } }
             group.addTask { await self.loadLogo() }
             group.addTask { await self.loadStatuses() }
-            group.addTask { await self.loadScores() }
             group.addTask { await self.loadStreaming() }
-            group.addTask { await self.loadRatings() }
             group.addTask { await self.loadLists() }
             group.addTask { await self.syncSeasonSplits() }
         }
+        _ = await (scoresRead, datesRead, ratingsRead)
         if Task.isCancelled, isFresh { phase = .idle }
     }
 
@@ -105,6 +106,7 @@ extension ShowDetailModel {
             show = try await services.catalog.showDetail(id: showID)
             seasonDetails = [:]
             await library.watched.load(showID: showID)
+            await library.seasonRatings.load()
             let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
             selectedSeason = opening
             if let opening { await loadSeason(opening) }
@@ -122,33 +124,24 @@ extension ShowDetailModel {
     }
 
     private func loadScores() async {
-        let ids = show?.externalIDs
-        let imdbID = ids?.imdbID
-        let wikidataID = ids?.wikidataID
-        async let tomatoes = services.tomatoes.page(wikidataID: wikidataID)
-        async let ratings = services.omdb.externalRatings(imdbID: imdbID)
-        async let corrected = services.tvmaze.correctedAirDates(imdbID: imdbID)
-        externalRatings = await ratings
-        rottenTomatoesPage = await tomatoes
-        correctedAirDates = await corrected
-        criticsRead = true
-        scoresSettled = ratingsRead
+        guard let show else { return }
+        for await scores in services.scores.readings(of: show) { externalRatings = scores }
+        if !Task.isCancelled { scoresRead = true }
+    }
+
+    private func loadAirDates() async {
+        let corrected = await services.tvmaze.correctedAirDates(imdbID: show?.externalIDs?.imdbID)
+        if !Task.isCancelled { correctedAirDates = corrected }
     }
 
     private func loadRatings() async {
         do {
-            async let group = services.showRatings.fetchForShow(showID: showID)
-            async let seasons = services.seasonRatings.fetchForShow(showID: showID)
-            groupRatings = try await group
-            let everyone = try await seasons
-            let mine = everyone.map(\.row).filter { $0.userID == user.id }
-            seasonRatings = Dictionary(mine.map { ($0.seasonNumber, $0) }) { first, _ in first }
-            groupSeasonRatings = everyone.filter { $0.row.userID != user.id }
+            groupRatings = try await services.groupRatings.read(showID: showID)
+        } catch where DataError.isCancellation(error) {
+            return
         } catch {
             logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
             notePartFailure(DataError.message(for: error))
         }
-        ratingsRead = true
-        scoresSettled = criticsRead
     }
 }

@@ -44,12 +44,15 @@ struct CreditsView: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             Section {
+                credit("Trakt", url: LegalConstants.traktURL)
                 credit("The OMDb API", url: LegalConstants.omdbURL)
                 credit("Wikidata", url: LegalConstants.wikidataURL)
             } header: {
                 SectionTitle("IMDb and Rotten Tomatoes Scores")
             } footer: {
                 Text("""
+                    TV Box uses Trakt but is not endorsed or certified by Trakt.
+
                     Show names, artwork, and the names and logos of streaming services, IMDb, and Rotten Tomatoes belong \
                     to their owners and appear only to identify them. TV Box isn't affiliated with or endorsed by any of them.
                     """)

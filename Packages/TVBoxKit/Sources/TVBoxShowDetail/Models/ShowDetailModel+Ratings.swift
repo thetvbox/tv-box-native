@@ -5,36 +5,48 @@ import TVBoxData
 extension ShowDetailModel {
     /// The average of the member's season ratings while the show itself is unrated.
     public var estimatedRating: EstimatedRating? {
-        guard myRating == nil, !seasonRatings.isEmpty else { return nil }
+        guard myRating == nil else { return nil }
         let values = seasonRatings.values.map(\.rating)
-        return EstimatedRating(average: values.reduce(0, +) / Double(values.count), seasonCount: values.count)
+        return RatedShows.average(of: values).map { EstimatedRating(average: $0, seasonCount: values.count) }
     }
 
     /// The group's average for one season, with the member's own rating as it is now.
     public func seasonGroupRating(_ number: Int) -> GroupRating? {
-        GroupRating.combining(
-            groupSeasonRatings.filter { $0.row.seasonNumber == number },
-            mine: seasonRatings[number]?.rating,
-            userID: user.id,
-            rating: \.rating,
-            owner: \.userID
-        )
+        GroupRating(memberRatings(season: number))
     }
 
     /// Everyone's rating of the show, or of one season, highest first, with the member's own marked.
     public func memberRatings(season: Int? = nil) -> [MemberRating] {
-        let others: [MemberRating]
-        let mine: Double?
-        if let season {
-            others = groupSeasonRatings.filter { $0.row.seasonNumber == season }.map { rating($0.row.userID, $0.username, $0.row.rating) }
-            mine = seasonRatings[season]?.rating
-        } else {
-            others = groupRatings.map { rating($0.row.userID, $0.username, $0.row.rating) }
-            mine = myRating
-        }
-        let you = mine.map { MemberRating(id: user.id, username: user.username, rating: $0, isYou: true) }
-        return (others.filter { $0.id != user.id } + [you].compactMap { $0 })
+        (friends(season: season) + [mine(season: season)].compactMap { $0 })
             .sorted { $0.rating == $1.rating ? ($0.username ?? "") < ($1.username ?? "") : $0.rating > $1.rating }
+    }
+
+    /// The member's own rating, or for a show they only rated season by season, the average of those.
+    private func mine(season: Int?) -> MemberRating? {
+        if let season {
+            return seasonRatings[season].map { MemberRating(id: user.id, username: user.username, rating: $0.rating, isYou: true) }
+        }
+        let estimate = estimatedRating
+        return (myRating ?? estimate?.average).map {
+            MemberRating(id: user.id, username: user.username, rating: $0, isYou: true, seasonCount: estimate?.seasonCount)
+        }
+    }
+
+    /// The rest of the group's ratings; whoever only rated seasons counts for the show with their average.
+    private func friends(season: Int?) -> [MemberRating] {
+        let seasons = groupRatings.seasons.filter { $0.row.userID != user.id }
+        if let season {
+            return seasons.filter { $0.row.seasonNumber == season }.map { rating($0.row.userID, $0.username, $0.row.rating) }
+        }
+        let shows = groupRatings.shows.filter { $0.row.userID != user.id }
+        let rated = Set(shows.map(\.row.userID))
+        let bySeason = Dictionary(grouping: seasons.filter { !rated.contains($0.row.userID) }, by: \.row.userID)
+        let averages = bySeason.compactMap { userID, ratings in
+            RatedShows.average(of: ratings.map(\.row.rating)).map { average in
+                MemberRating(id: userID, username: ratings.first?.username, rating: average, isYou: false, seasonCount: ratings.count)
+            }
+        }
+        return shows.map { rating($0.row.userID, $0.username, $0.row.rating) } + averages
     }
 
     /// Friends who rated the show, highest first, without the member.
@@ -58,23 +70,32 @@ extension ShowDetailModel {
         }
     }
 
-    /// Rates a season, or clears its rating, putting the old rating back if saving fails.
+    /// Rates a season, or clears its rating.
     public func rateSeason(_ number: Int, rating: Double?) async {
         guard let show else { return }
-        let previous = seasonRatings[number]
-        let name = realSeasons.first { $0.seasonNumber == number }?.name
-        let season = SeasonRef(number: number, name: name)
-        let draft = rating.map { SeasonRating.draft(userID: user.id, show: show.ref, season: season, rating: $0, at: services.now()) }
-        seasonRatings[number] = draft
-        do {
-            if let draft {
-                seasonRatings[number] = try await services.seasonRatings.upsert(draft)
-            } else {
-                try await services.seasonRatings.delete(userID: user.id, showID: showID, seasonNumber: number)
-            }
-        } catch {
-            seasonRatings[number] = previous
-            errorMessage = DataError.message(for: error)
+        guard let rating else {
+            report(await library.seasonRatings.remove(showID: showID, season: number), library.seasonRatings.errorMessage)
+            return
         }
+        let season = SeasonRef(number: number, name: realSeasons.first { $0.seasonNumber == number }?.name)
+        let row = SeasonRating.draft(userID: user.id, show: show.ref, season: season, rating: rating, at: services.now())
+        report(await library.seasonRatings.save(row), library.seasonRatings.errorMessage)
     }
+
+    /// What the page asks the member to rate, right when they've just finished it: the show once it's all watched, or its last season.
+    public var ratingAsk: RatingAsk? {
+        guard phase == .loaded, let progress, myRating == nil else { return nil }
+        if tracking.isFinished { return .show }
+        let current = progress.segments.first { $0.seasonNumber == progress.currentSeasonNumber }
+        guard let current, current.watched == 0,
+              let last = progress.segments.last(where: { $0.seasonNumber < current.seasonNumber }), last.isComplete,
+              seasonRatings[last.seasonNumber] == nil else { return nil }
+        return .season(last.seasonNumber)
+    }
+}
+
+/// What a show's page asks its member to rate.
+public nonisolated enum RatingAsk: Hashable, Sendable {
+    case show
+    case season(Int)
 }

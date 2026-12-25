@@ -31,7 +31,8 @@ struct PicksHarness {
         UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
             dismissed: dismissed, dropped: dropped,
-            rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend()
+            rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend(),
+            seasonRatings: FakeSeasonRatingBackend()
         ))
     }
 

@@ -5,13 +5,11 @@ import TVBoxData
 public nonisolated struct ShowDetailServices: Sendable {
     let catalog: ShowCatalog
     let tmdb: any TmdbService
-    let omdb: any OmdbService
-    let tomatoes: any RottenTomatoesPages
+    let scores: ScoreBook
     let tvmaze: any TvmazeService
     let streaming: StreamingResolver
     let overrides: any StreamingOverrideBackend
-    let showRatings: any ShowRowBackend<ShowRating>
-    let seasonRatings: any SeasonRatingBackend
+    let groupRatings: GroupRatingsBook
     let groupWatched: any WatchedBackend
     let guide: any StreamingGuideBackend
     let region: String
@@ -21,13 +19,11 @@ public nonisolated struct ShowDetailServices: Sendable {
     public init(
         catalog: ShowCatalog,
         tmdb: any TmdbService,
-        omdb: any OmdbService,
-        tomatoes: any RottenTomatoesPages,
+        scores: ScoreBook,
         tvmaze: any TvmazeService,
         streaming: StreamingResolver,
         overrides: any StreamingOverrideBackend,
-        showRatings: any ShowRowBackend<ShowRating>,
-        seasonRatings: any SeasonRatingBackend,
+        groupRatings: GroupRatingsBook,
         groupWatched: any WatchedBackend,
         guide: any StreamingGuideBackend,
         region: String,
@@ -36,13 +32,11 @@ public nonisolated struct ShowDetailServices: Sendable {
     ) {
         self.catalog = catalog
         self.tmdb = tmdb
-        self.omdb = omdb
-        self.tomatoes = tomatoes
+        self.scores = scores
         self.tvmaze = tvmaze
         self.streaming = streaming
         self.overrides = overrides
-        self.showRatings = showRatings
-        self.seasonRatings = seasonRatings
+        self.groupRatings = groupRatings
         self.groupWatched = groupWatched
         self.guide = guide
         self.region = region

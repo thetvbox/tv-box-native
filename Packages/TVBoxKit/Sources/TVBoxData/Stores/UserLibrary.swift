@@ -12,6 +12,7 @@ public nonisolated struct LibraryBackends: Sendable {
     public let rewatches: any RewatchBackend
     public let lists: any ListsBackend
     public let follows: any FollowsBackend
+    public let seasonRatings: any SeasonRatingBackend
 
     public init(
         watched: any WatchedBackend,
@@ -22,7 +23,8 @@ public nonisolated struct LibraryBackends: Sendable {
         dropped: any ShowRowBackend<ShowDropped>,
         rewatches: any RewatchBackend,
         lists: any ListsBackend,
-        follows: any FollowsBackend
+        follows: any FollowsBackend,
+        seasonRatings: any SeasonRatingBackend
     ) {
         self.watched = watched
         self.ratings = ratings
@@ -33,6 +35,7 @@ public nonisolated struct LibraryBackends: Sendable {
         self.rewatches = rewatches
         self.lists = lists
         self.follows = follows
+        self.seasonRatings = seasonRatings
     }
 }
 
@@ -50,6 +53,7 @@ public final class UserLibrary {
     public let rewatches: RewatchStore
     public let lists: ListsStore
     public let follows: FollowStore
+    public let seasonRatings: SeasonRatingStore
 
     public init(userID: UUID, backends: LibraryBackends, undo: UndoSlot = UndoSlot()) {
         self.userID = userID
@@ -63,6 +67,7 @@ public final class UserLibrary {
         rewatches = RewatchStore(backend: backends.rewatches, userID: userID, undo: undo)
         lists = ListsStore(backend: backends.lists, userID: userID, undo: undo)
         follows = FollowStore(backend: backends.follows, userID: userID, undo: undo)
+        seasonRatings = SeasonRatingStore(backend: backends.seasonRatings, userID: userID)
     }
 
     /// True once rows kept from a past launch fill the library, so screens can draw before the server answers.
@@ -81,6 +86,7 @@ public final class UserLibrary {
         kept.lists = lists.lists
         kept.following = follows.following
         kept.followers = follows.followers
+        kept.seasonRatings = seasonRatings.phase == .loaded ? seasonRatings.rows : nil
         return kept
     }
 
@@ -95,6 +101,7 @@ public final class UserLibrary {
         watched.restoreSummaries(kept.summaries)
         lists.restore(kept.lists)
         follows.restore(following: kept.following, followers: kept.followers)
+        if let seasons = kept.seasonRatings { seasonRatings.restore(seasons) }
         isRestored = true
     }
 
@@ -139,6 +146,7 @@ public final class UserLibrary {
         if includingLoaded || dismissed.phase.needsLoad { loads.append { [dismissed] in await dismissed.load() } }
         if includingLoaded || dropped.phase.needsLoad { loads.append { [dropped] in await dropped.load() } }
         if includingLoaded || rewatches.phase.needsLoad { loads.append { [rewatches] in await rewatches.load() } }
+        if includingLoaded || seasonRatings.phase.needsLoad { loads.append { [seasonRatings] in await seasonRatings.load() } }
         return loads
     }
 }
@@ -155,7 +163,8 @@ public extension LibraryBackends {
             dropped: SupabaseShowRowBackend<ShowDropped>(client: client),
             rewatches: SupabaseRewatchBackend(client: client),
             lists: SupabaseListsBackend(client: client),
-            follows: SupabaseFollowsBackend(client: client)
+            follows: SupabaseFollowsBackend(client: client),
+            seasonRatings: SupabaseSeasonRatingBackend(client: client)
         )
     }
 }

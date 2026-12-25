@@ -12,6 +12,8 @@ public nonisolated struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var lists: [ShowListSummary] = []
     public var following: [Follow] = []
     public var followers: [Follow] = []
+    /// Nil in a snapshot an older version of the app kept.
+    public var seasonRatings: [SeasonRating]?
     /// The diary's dated episodes and its undated shows, which Profile reads beside the library.
     public var dated: [EpisodeWatched] = []
     public var undated: [UndatedShowWatchSummary] = []

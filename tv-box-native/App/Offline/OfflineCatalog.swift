@@ -140,7 +140,7 @@ private nonisolated struct Fixture: Decodable, Sendable {
 }
 
 /// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
-nonisolated final class OfflineScores: TvmazeService, OmdbService, RottenTomatoesPages, SeasonSplitBackend {
+nonisolated final class OfflineScores: TvmazeService, TraktService, OmdbService, RottenTomatoesPages, SeasonSplitBackend {
     private let faults: OfflineFaults
     private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
 
@@ -161,6 +161,11 @@ nonisolated final class OfflineScores: TvmazeService, OmdbService, RottenTomatoe
         guard imdbID != nil else { return nil }
         let score = imdbID == OfflineConstants.unscoredIMDbID ? nil : OfflineConstants.rottenTomatoesScore
         return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: score)
+    }
+
+    /// Nothing from Trakt, so UI tests cover what the other services answer.
+    func scores(imdbID: String?) async -> ExternalRatings? {
+        nil
     }
 
     func page(wikidataID: String?) async -> URL? {

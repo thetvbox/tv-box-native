@@ -9,10 +9,25 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
         self.client = client
     }
 
-    public func fetchForShow(showID: Int) async throws -> [WithUser<SeasonRating>] {
-        try await SupabaseRows.rows(
-            client.from(DataSchema.Table.seasonRatings).select(DataSchema.Select.withUsername).eq(DataSchema.Column.showID, value: showID)
-        )
+    public func fetch(userID: UUID, limit: Int) async throws -> [SeasonRating] {
+        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
+            client.from(DataSchema.Table.seasonRatings)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
+                .eq(DataSchema.Column.userID, value: userID)
+                .order(DataSchema.Column.ratedAt, ascending: false)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
+    }
+
+    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
+            client.from(DataSchema.Table.seasonRatings)
+                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
+                .in(DataSchema.Column.showID, values: showIDs)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
     }
 
     public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {

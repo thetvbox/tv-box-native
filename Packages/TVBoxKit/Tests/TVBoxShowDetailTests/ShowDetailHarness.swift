@@ -12,6 +12,7 @@ final class ShowDetailHarness {
 
     let tmdb = FakeTmdbService()
     let tvmaze: FakeTvmazeService
+    let trakt = FakeTraktService()
     let omdb: FakeOmdbService
     let tomatoes: FakeRottenTomatoesPages
     let watched = FakeWatchedBackend()
@@ -39,7 +40,8 @@ final class ShowDetailHarness {
     let user = AppUser.sample()
     lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists, follows: FakeFollowsBackend()
+        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists, follows: FakeFollowsBackend(),
+        seasonRatings: seasonRatings
     ))
 
     init(
@@ -59,19 +61,21 @@ final class ShowDetailHarness {
     /// Kept between models, as the app keeps one, so a second page knows what the first read.
     lazy var catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
 
+    /// Kept between models too, so a second page opens with the scores and ratings the first read.
+    lazy var scoreBook = ScoreBook(trakt: trakt, omdb: omdb, tomatoes: tomatoes)
+    lazy var groupRatings = GroupRatingsBook(shows: ratings, seasons: seasonRatings)
+
     func model(
         now: Date = ShowDetailHarness.today, catchUp: any CatchUpWriter = NoCatchUpWriter(), provider: ResolvedProvider? = nil
     ) -> ShowDetailModel {
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
-            omdb: omdb,
-            tomatoes: tomatoes,
+            scores: scoreBook,
             tvmaze: tvmaze,
             streaming: StreamingResolver(tmdb: tmdb, overrides: overrides),
             overrides: overrides,
-            showRatings: ratings,
-            seasonRatings: seasonRatings,
+            groupRatings: groupRatings,
             groupWatched: watched,
             guide: guide,
             region: Self.region,

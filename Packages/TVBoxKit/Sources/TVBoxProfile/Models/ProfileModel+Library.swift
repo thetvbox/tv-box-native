@@ -42,6 +42,14 @@ extension ProfileModel {
         if !(await library.dropped.remove(showID: showID, undoMessage: message)) { report(library.dropped.errorMessage) }
     }
 
+    /// Rates a finished show from the profile, with an undo, since it leaves the list of shows to rate at once.
+    public func rate(_ show: ShowActivity, rating: Double) async {
+        let ref = ShowRef(id: show.showID, name: show.showName, posterPath: show.showPosterPath)
+        let row = ShowRating.draft(userID: library.userID, show: ref, rating: rating, at: .now)
+        let message = String(localized: "Rated \(show.showName)", bundle: .module)
+        if !(await library.ratings.save(row, undoMessage: message)) { report(library.ratings.errorMessage) }
+    }
+
     /// Starts a new, empty list.
     @discardableResult
     public func createList(named name: String) async -> Bool {

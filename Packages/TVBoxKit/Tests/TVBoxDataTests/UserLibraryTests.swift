@@ -18,7 +18,7 @@ struct UserLibraryTests {
             dropped: FakeShowRowBackend<ShowDropped>(),
             rewatches: FakeRewatchBackend(),
             lists: FakeListsBackend(),
-            follows: FakeFollowsBackend()
+            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         ))
     }
 
@@ -73,7 +73,7 @@ struct UserLibraryTests {
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: started,
             dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
-            follows: FakeFollowsBackend()
+            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         ))
         await library.loadStatuses()
 
@@ -92,7 +92,7 @@ struct UserLibraryTests {
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
             dismissed: FakeShowRowBackend(), dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
-            follows: FakeFollowsBackend()
+            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         ))
         await library.loadStatuses()
         var markUndone = false
@@ -113,7 +113,7 @@ struct UserLibraryTests {
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
             dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         ))
         await library.loadStatuses()
         library.undo.offer("Something else") { nil }

@@ -57,7 +57,7 @@ struct ActivityModelTests {
         let library = LibraryBackends(
             watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: started,
             dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: followsBackend
+            lists: FakeListsBackend(), follows: followsBackend, seasonRatings: FakeSeasonRatingBackend()
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(

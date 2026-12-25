@@ -28,9 +28,9 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
         return rows.first { $0.userID == userID && $0.showID == showID }
     }
 
-    public func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
+    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {
         if let failure { throw failure }
-        return rows.filter { $0.showID == showID }.map { WithUser(row: $0, username: "ada") }
+        return rows.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: "ada") }
     }
 
     public func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {

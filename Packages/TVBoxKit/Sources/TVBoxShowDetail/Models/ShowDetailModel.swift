@@ -15,9 +15,10 @@ public final class ShowDetailModel {
     public internal(set) var selectedSeason: Int?
     public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:]
     public internal(set) var seasonError: String?
+    /// What the critics' sites make of it, filling in as each service answers.
     public internal(set) var externalRatings: ExternalRatings?
-    /// The show's own page on Rotten Tomatoes, when it has one.
-    public internal(set) var rottenTomatoesPage: URL?
+    /// Whether every service has answered once, or the scores were known already, so a missing score means there is none.
+    public internal(set) var scoresRead = false
     /// The show's name as its title art draws it.
     public internal(set) var logo: TmdbLogo?
     public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
@@ -32,14 +33,8 @@ public final class ShowDetailModel {
     public internal(set) var providerChoices: [ProviderChoice]?
     /// The few of them most people have, to pick from first.
     public internal(set) var popularChoices: [ProviderChoice] = []
-    public internal(set) var groupRatings: [WithUser<ShowRating>] = []
-    /// Whether the group's and the critics' scores have both come back once, so the page can hold their place until then.
-    public internal(set) var scoresSettled = false
-    var ratingsRead = false
-    var criticsRead = false
-    public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
-    /// The rest of the group's season ratings, for each season's average and who rated what.
-    public internal(set) var groupSeasonRatings: [WithUser<SeasonRating>] = []
+    /// Everyone's ratings of the show and its seasons, as last read; the member's own come from their library.
+    public internal(set) var groupRatings: GroupRatings
     public internal(set) var errorMessage: String?
     /// Counts saved episode marks, so a haptic confirms the member's own marks and not the page loading.
     public internal(set) var savedMarks = 0
@@ -72,6 +67,10 @@ public final class ShowDetailModel {
         providerRead = provider != nil
         show = services.catalog.knownShow(id: showID)
         logo = services.catalog.knownLogo(showID: showID)
+        let scores = services.scores.known(showID: showID)
+        externalRatings = scores
+        scoresRead = scores != nil
+        groupRatings = services.groupRatings.known(showID: showID) ?? GroupRatings()
         guard show != nil, library.watched.isLoaded(showID: showID) else { return }
         openSeason()
         phase = .loaded
@@ -130,8 +129,14 @@ public final class ShowDetailModel {
         library.ratings.row(forShow: showID)?.rating
     }
 
+    /// The seasons the member has rated, by number.
+    public var seasonRatings: [Int: SeasonRating] {
+        library.seasonRatings.seasons(ofShow: showID)
+    }
+
+    /// The average of everyone who rated the show, or any of its seasons.
     public var groupRating: GroupRating? {
-        GroupRating.combining(groupRatings, mine: myRating, userID: user.id, rating: \.rating, owner: \.userID)
+        GroupRating(memberRatings())
     }
 
     public var isOnWatchlist: Bool {

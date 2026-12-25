@@ -14,13 +14,11 @@ struct ShowDetailServicesTests {
         let services = ShowDetailServices(
             catalog: ShowCatalog(tmdb: harness.tmdb, tvmaze: harness.tvmaze, splits: harness.splits),
             tmdb: harness.tmdb,
-            omdb: harness.omdb,
-            tomatoes: harness.tomatoes,
+            scores: harness.scoreBook,
             tvmaze: harness.tvmaze,
             streaming: StreamingResolver(tmdb: harness.tmdb, overrides: harness.overrides),
             overrides: harness.overrides,
-            showRatings: harness.ratings,
-            seasonRatings: harness.seasonRatings,
+            groupRatings: harness.groupRatings,
             groupWatched: harness.watched,
             guide: harness.guide,
             region: ShowDetailHarness.region

@@ -22,6 +22,8 @@ public final class ProfileModel {
     @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
     @ObservationIgnored private var refreshedAt: Date?
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
+    /// Every rated show as last worked out, kept until a show's or a season's rating changes.
+    @ObservationIgnored private var ratedCache: (revisions: [Int], shows: RatedShows)?
     /// The stats and rating chart as last worked out, kept until ratings or watches change.
     @ObservationIgnored private var statsCache: (revisions: [Int], summary: ProfileSummary)?
     /// Watch Time as last worked out, kept until watches, the diary's rows, or the year change.
@@ -52,13 +54,29 @@ public final class ProfileModel {
         summary.ratings
     }
 
+    /// Every show with stars, counting one whose seasons are rated until the show itself is.
+    public var rated: RatedShows {
+        let revisions = [library.ratings.revision, library.seasonRatings.revision]
+        if let cached = ratedCache, cached.revisions == revisions { return cached.shows }
+        let shows = RatedShows(ratings: library.ratings.rows, seasons: library.seasonRatings.rows)
+        ratedCache = (revisions, shows)
+        return shows
+    }
+
+    /// Finished shows still without a rating, latest first, for Profile to ask about.
+    public var unrated: [ShowActivity] {
+        let known = Set(rated.rows.map(\.showID))
+        return ShowActivityFilters.sortHistory(history.filter { !known.contains($0.showID) }, by: .finished)
+    }
+
     /// The counts and the rating chart, worked out again only after a rating or a watch changes.
     private var summary: ProfileSummary {
-        let revisions = [library.ratings.revision, library.watched.totalsRevision]
+        let revisions = [library.ratings.revision, library.seasonRatings.revision, library.watched.totalsRevision]
         if let cached = statsCache, cached.revisions == revisions { return cached.summary }
+        let rated = rated.rows
         let summary = ProfileSummary(
-            stats: ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries),
-            ratings: RatingDistribution(ratings: library.ratings.rows)
+            stats: ProfileStats(ratings: rated, summaries: library.watched.summaries),
+            ratings: RatingDistribution(ratings: rated)
         )
         statsCache = (revisions, summary)
         return summary
@@ -83,10 +101,15 @@ public final class ProfileModel {
 
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
     public var history: [ShowActivity] {
-        let revisions = [library.ratings.revision, library.watched.totalsRevision, library.started.revision]
+        let revisions = [
+            library.ratings.revision, library.seasonRatings.revision, library.watched.totalsRevision, library.started.revision
+        ]
         if let cached = historyCache, cached.revisions == revisions { return cached.shows }
+        // Rating a season says nothing about being done with the show, so those stars only join shows with episodes watched.
+        let tracked = Set(library.watched.summaries.map(\.showID))
+        let rated = rated
         let shows = ShowActivityFilters.watchHistory(ShowActivitySummary.summarize(
-            ratings: library.ratings.rows,
+            ratings: rated.rows.filter { rated.seasonCounts[$0.showID] == nil || tracked.contains($0.showID) },
             summaries: library.watched.summaries,
             started: library.started.rows
         ))

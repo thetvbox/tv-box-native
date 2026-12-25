@@ -15,6 +15,17 @@ extension HomeModel {
         return Array(logos.values)
     }
 
+    /// Reads the scores and ratings of the shows in progress and the latest saved ones, so their pages open with them.
+    public func readScoresAhead() async {
+        let saved = library.watchlist.rows.prefix(HomeConstants.savedShowsReadAhead).map(\.showID)
+        let ids = nowWatching.map(\.showID) + saved
+        async let ratings: Void = services.groupRatings.readAhead(showIDs: ids)
+        let details = readings.details
+        await services.scores.readAhead(nowWatching.compactMap { details[$0.showID] })
+        await services.scores.readAhead(Array(await services.catalog.showDetails(ids: saved).values))
+        await ratings
+    }
+
     /// Fetches what the cards still need, and reads again what `known` holds.
     func enrich(rereading known: HomeReread) async {
         let previous = enriching

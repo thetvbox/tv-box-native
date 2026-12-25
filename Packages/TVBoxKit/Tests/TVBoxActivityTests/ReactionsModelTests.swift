@@ -15,7 +15,7 @@ struct ReactionsModelTests {
         let library = LibraryBackends(
             watched: FakeWatchedBackend(), ratings: FakeShowRowBackend(), watchlist: FakeShowRowBackend(), started: FakeShowRowBackend(),
             dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         )
         let catalog = ShowCatalog(tmdb: FakeTmdbService(), tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(

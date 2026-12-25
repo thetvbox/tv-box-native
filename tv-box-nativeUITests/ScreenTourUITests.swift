@@ -128,7 +128,7 @@ final class ScreenTourUITests: XCTestCase {
         app.scroll(to: details, limit: UITimeout.longPageSwipes)
         capture(app, "22-show-episodes")
         app.waitForStillness()
-        details.tap()
+        details.tapWhenReady()
         XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
         capture(app, "22a-episode-sheet")
         app.buttons["Close"].tap()

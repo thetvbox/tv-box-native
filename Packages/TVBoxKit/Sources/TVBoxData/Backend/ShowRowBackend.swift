@@ -6,7 +6,8 @@ public nonisolated protocol ShowRowBackend<Row>: Sendable {
 
     func fetch(userID: UUID, limit: Int) async throws -> [Row]
     func fetchOne(userID: UUID, showID: Int) async throws -> Row?
-    func fetchForShow(showID: Int) async throws -> [WithUser<Row>]
+    /// Everyone's rows for the shows.
+    func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>]
     func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>]
     func upsert(_ row: Row) async throws -> Row
     func delete(userID: UUID, showID: Int) async throws

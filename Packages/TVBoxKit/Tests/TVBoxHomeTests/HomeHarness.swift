@@ -24,7 +24,8 @@ final class HomeHarness {
     let userID = DataFixtures.userID
     lazy var library = UserLibrary(userID: userID, backends: LibraryBackends(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: lists, follows: FakeFollowsBackend()
+        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: lists, follows: FakeFollowsBackend(),
+        seasonRatings: FakeSeasonRatingBackend()
     ))
 
     init() {
@@ -43,6 +44,11 @@ final class HomeHarness {
         summarize()
     }
 
+    let scores = ScoreBook(
+        trakt: FakeTraktService(), omdb: FakeOmdbService(ratings: ExternalRatings(imdbRating: 8)), tomatoes: FakeRottenTomatoesPages()
+    )
+    lazy var groupRatings = GroupRatingsBook(shows: ratings, seasons: FakeSeasonRatingBackend())
+
     func model() -> HomeModel {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let clock = clock
@@ -50,6 +56,8 @@ final class HomeHarness {
             catalog: catalog,
             tvmaze: FakeTvmazeService(),
             streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()),
+            scores: scores,
+            groupRatings: groupRatings,
             region: Self.region,
             now: { clock.now },
             calendar: Self.calendar

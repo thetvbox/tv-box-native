@@ -30,10 +30,14 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
             .value
     }
 
-    public func fetchForShow(showID: Int) async throws -> [WithUser<Row>] {
-        try await SupabaseRows.rows(
-            client.from(Row.tableName).select(DataSchema.Select.withUsername).eq(DataSchema.Column.showID, value: showID)
-        )
+    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
+            client.from(Row.tableName)
+                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
+                .in(DataSchema.Column.showID, values: showIDs)
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
     }
 
     public func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {

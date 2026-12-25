@@ -14,7 +14,7 @@ struct ProfileRestoreTests {
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: FakeShowRowBackend<WatchlistItem>(), started: FakeShowRowBackend<ShowStarted>(),
             dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: FakeShowRowBackend<ShowDropped>(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         ))
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ProfileServices(

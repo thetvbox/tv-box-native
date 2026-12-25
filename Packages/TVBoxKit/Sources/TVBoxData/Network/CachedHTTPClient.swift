@@ -48,9 +48,9 @@ public nonisolated final class CachedHTTPClient: Sendable {
         let cacheable = request.timeToLive != nil
         if cacheable, let cached = cache.value(forKey: request.cacheKey) { return Answer(data: cached, isFresh: false) }
         do {
-            guard cacheable else { return Answer(data: try await Self.download(request.url, with: session), isFresh: true) }
+            guard cacheable else { return Answer(data: try await Self.download(request, with: session), isFresh: true) }
             let session = session
-            let data = try await loads.value(for: request.cacheKey) { try await Self.download(request.url, with: session) }
+            let data = try await loads.value(for: request.cacheKey) { try await Self.download(request, with: session) }
             return Answer(data: data, isFresh: true)
         } catch where cacheable && Self.isOutage(error) {
             guard let stale = cache.staleValue(forKey: request.cacheKey) else { throw error }
@@ -58,8 +58,10 @@ public nonisolated final class CachedHTTPClient: Sendable {
         }
     }
 
-    private static func download(_ url: URL, with session: URLSession) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
+    private static func download(_ request: APIRequest, with session: URLSession) async throws -> Data {
+        var asked = URLRequest(url: request.url)
+        for (name, value) in request.headers { asked.setValue(value, forHTTPHeaderField: name) }
+        let (data, response) = try await session.data(for: asked)
         guard let http = response as? HTTPURLResponse else { throw DataError.invalidResponse }
         guard NetworkConstants.successStatuses.contains(http.statusCode) else {
             let status = http.statusCode

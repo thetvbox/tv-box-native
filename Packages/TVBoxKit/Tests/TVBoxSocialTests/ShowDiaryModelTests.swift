@@ -15,7 +15,7 @@ struct ShowDiaryModelTests {
         let library = LibraryBackends(
             watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: FakeShowRowBackend(),
             dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: rewatches,
-            lists: FakeListsBackend(), follows: FakeFollowsBackend()
+            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
         )
         return ShowDiaryModel(memberID: ada, showID: 7, viewerID: viewer, backends: ShowDiaryBackends(library: library))
     }
