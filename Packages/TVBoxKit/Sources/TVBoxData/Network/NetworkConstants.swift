@@ -32,7 +32,6 @@ nonisolated enum NetworkConstants {
         static let providerList = week
         static let tvmazeShowID = month
         static let logo = month
-        static let rottenTomatoesPage = month
     }
 }
 
@@ -142,19 +141,6 @@ nonisolated enum TmdbAPI {
     }
 }
 
-nonisolated enum OmdbAPI {
-    static let baseURL = makeURL("https://www.omdbapi.com/")
-    static let cachePrefix = "omdb"
-    static let responseTrue = "True"
-    static let notAvailable = "N/A"
-    static let rottenTomatoesSource = "Rotten Tomatoes"
-
-    nonisolated enum Param {
-        static let apiKey = "apikey"
-        static let imdbID = "i"
-    }
-}
-
 /// Trakt's ratings, asked for with the app's own client ID; reading them needs no Trakt account.
 nonisolated enum TraktAPI {
     static let baseURL = makeURL("https://api.trakt.tv")
@@ -185,26 +171,6 @@ nonisolated enum TvmazeAPI {
     static let imdbParam = "imdb"
 
     static func episodesPath(_ showID: Int) -> String { "/shows/\(showID)/episodes" }
-}
-
-/// Wikidata's record of where each show lives on other sites; free to use, and asked politely by name.
-nonisolated enum WikidataAPI {
-    static let baseURL = makeURL("https://www.wikidata.org/w/api.php")
-    static let cachePrefix = "wikidata"
-    static let rottenTomatoesProperty = "P1258"
-    static let rottenTomatoesBase = makeURL("https://www.rottentomatoes.com")
-    /// What a show's page starts with, as opposed to a movie's.
-    static let showPath = "tv/"
-
-    nonisolated enum Param {
-        static let action = "action"
-        static let entity = "entity"
-        static let property = "property"
-        static let format = "format"
-    }
-
-    static let claimsAction = "wbgetclaims"
-    static let json = "json"
 }
 
 /// A service's address; a mistyped one turns into an address every request fails on, rather than a crash.

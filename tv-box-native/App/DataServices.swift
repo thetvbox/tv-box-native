@@ -27,7 +27,7 @@ struct DataServices {
     /// Apple Intelligence reading the searches the app can't place by itself; nil where the device doesn't have it.
     let interpreter: (any SearchInterpreter)?
 
-    /// TMDB, OMDb, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
+    /// TMDB, Trakt, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
     static func live(library: LibraryBackends, shared: SharedBackends) -> DataServices {
         let http = CachedHTTPClient(cache: .standard())
         let tmdb = TmdbClient(http: http, apiKey: Secrets.tmdbAPIKey)
@@ -35,11 +35,7 @@ struct DataServices {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: shared.splits)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: shared.overrides)
         let region = RegionResolver.current()
-        let scores = ScoreBook(
-            trakt: TraktClient(http: http, clientID: Secrets.traktClientID),
-            omdb: OmdbClient(http: http, apiKey: Secrets.omdbAPIKey),
-            tomatoes: WikidataClient(http: http)
-        )
+        let scores = ScoreBook(trakt: TraktClient(http: http, clientID: Secrets.traktClientID))
         let groupRatings = GroupRatingsBook(shows: shared.showRatings, seasons: shared.seasonRatings)
         let services = ShowDetailServices(
             catalog: catalog,
@@ -85,11 +81,7 @@ struct DataServices {
     /// The scores those real shows have, so the screenshots only show what the app does.
     static var tourScores: ScoreBook {
         let http = CachedHTTPClient(cache: .standard())
-        return ScoreBook(
-            trakt: TraktClient(http: http, clientID: Secrets.traktClientID),
-            omdb: OmdbClient(http: http, apiKey: Secrets.omdbAPIKey),
-            tomatoes: WikidataClient(http: http)
-        )
+        return ScoreBook(trakt: TraktClient(http: http, clientID: Secrets.traktClientID))
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
@@ -105,7 +97,7 @@ struct DataServices {
         let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
         let library = offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults)
         let guide = OfflineStreamingGuide(faults: faults)
-        let scoreBook = OfflineConstants.usesLiveCatalog ? tourScores : ScoreBook(trakt: scores, omdb: scores, tomatoes: scores)
+        let scoreBook = OfflineConstants.usesLiveCatalog ? tourScores : ScoreBook(trakt: scores)
         let groupRatings = GroupRatingsBook(shows: ratings.shows, seasons: ratings.seasons)
         let services = ShowDetailServices(
             catalog: catalog,

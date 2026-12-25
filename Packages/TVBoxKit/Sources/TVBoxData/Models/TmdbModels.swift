@@ -86,13 +86,10 @@ public nonisolated struct TmdbSeasonSummary: Decodable, Identifiable, Equatable,
 public nonisolated struct TmdbExternalIDs: Decodable, Equatable, Sendable {
     public let imdbID: String?
     public let tvdbID: Int?
-    /// The show on Wikidata, which knows its page on sites TMDB doesn't.
-    public let wikidataID: String?
 
     enum CodingKeys: String, CodingKey {
         case imdbID = "imdb_id"
         case tvdbID = "tvdb_id"
-        case wikidataID = "wikidata_id"
     }
 }
 

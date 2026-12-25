@@ -128,7 +128,7 @@ struct PrivacyPolicyView: View {
                 """
             )
             LegalBullet(
-                "TMDB, Trakt, OMDb, TVmaze, Wikidata, and Movie of the Night",
+                "TMDB, Trakt, TVmaze, and Movie of the Night",
                 """
                 supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs, \
                 the show names you search for or import, and your country, never your account.

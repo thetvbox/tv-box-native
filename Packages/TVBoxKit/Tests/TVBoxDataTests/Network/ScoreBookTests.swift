@@ -5,45 +5,40 @@ import TVBoxTestSupport
 
 struct ScoreBookTests {
     private let show = TmdbFixtures.showDetail(id: 7, name: "Severance", imdbID: "tt1")
-    private let page = URL(string: "https://www.rottentomatoes.com/tv/severance")
-    private let traktPage = URL(string: "https://www.rottentomatoes.com/tv/severance_2022")
+    private let scores = ExternalRatings(imdbRating: 8.7, rottenTomatoesScore: 97)
 
-    private func read(_ book: ScoreBook) async -> ExternalRatings? {
-        var latest: ExternalRatings?
-        for await scores in book.readings(of: show) { latest = scores }
-        return latest
-    }
+    @Test func aShowsScoresAreKeptOnceRead() async {
+        let book = ScoreBook(trakt: FakeTraktService(scores: scores))
+        #expect(book.known(showID: 7) == nil)
 
-    @Test func theBestSourceWinsAndTheOthersFillWhatItLacks() async {
-        let book = ScoreBook(
-            trakt: FakeTraktService(scores: ExternalRatings(imdbRating: 8.7, rottenTomatoesPage: traktPage)),
-            omdb: FakeOmdbService(ratings: ExternalRatings(imdbRating: 8.1, rottenTomatoesScore: 97)),
-            tomatoes: FakeRottenTomatoesPages(page: page)
-        )
-
-        let scores = await read(book)
-
-        #expect(scores == ExternalRatings(imdbRating: 8.7, rottenTomatoesScore: 97, rottenTomatoesPage: traktPage))
+        #expect(await book.read(show) == scores)
         #expect(book.known(showID: 7) == scores)
     }
 
-    @Test func aShowNoServiceKnowsHasNoScores() async {
-        let book = ScoreBook(trakt: FakeTraktService(), omdb: FakeOmdbService(), tomatoes: FakeRottenTomatoesPages())
+    @Test func aFailedReadKeepsWhatWasKnown() async {
+        let trakt = FakeTraktService(scores: scores)
+        let book = ScoreBook(trakt: trakt)
+        _ = await book.read(show)
+        trakt.answer(nil)
 
-        #expect(await read(book) == nil)
+        #expect(await book.read(show) == scores)
+    }
+
+    @Test func aShowThatCannotBeReadHasNoScores() async {
+        let book = ScoreBook(trakt: FakeTraktService())
+
+        #expect(await book.read(show) == nil)
         #expect(book.known(showID: 7) == nil)
     }
 
-    @Test func readingAheadKeepsEachShowsScores() async {
-        let book = ScoreBook(
-            trakt: FakeTraktService(scores: ExternalRatings(audienceScore: 80)),
-            omdb: FakeOmdbService(),
-            tomatoes: FakeRottenTomatoesPages()
-        )
+    @Test func readingAheadReadsEachShowOnce() async {
+        let trakt = FakeTraktService(scores: scores)
+        let book = ScoreBook(trakt: trakt)
 
         await book.readAhead([show, show])
         await book.readAhead([show])
 
-        #expect(book.known(showID: 7) == ExternalRatings(audienceScore: 80))
+        #expect(book.known(showID: 7) == scores)
+        #expect(trakt.reads == 1)
     }
 }

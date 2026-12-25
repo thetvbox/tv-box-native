@@ -12,9 +12,7 @@ final class ShowDetailHarness {
 
     let tmdb = FakeTmdbService()
     let tvmaze: FakeTvmazeService
-    let trakt = FakeTraktService()
-    let omdb: FakeOmdbService
-    let tomatoes: FakeRottenTomatoesPages
+    let trakt: FakeTraktService
     let watched = FakeWatchedBackend()
     let ratings = FakeShowRowBackend<ShowRating>()
     let watchlist = FakeShowRowBackend<WatchlistItem>()
@@ -45,11 +43,10 @@ final class ShowDetailHarness {
     ))
 
     init(
-        corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, tomatoes: URL? = nil, streamerSeasonSizes: [Int]? = nil
+        corrections: [EpisodeKey: String] = [:], scores: ExternalRatings? = nil, streamerSeasonSizes: [Int]? = nil
     ) {
         tvmaze = FakeTvmazeService(corrections: corrections, seasonSizes: streamerSeasonSizes)
-        omdb = FakeOmdbService(ratings: scores)
-        self.tomatoes = FakeRottenTomatoesPages(page: tomatoes)
+        trakt = FakeTraktService(scores: scores)
         tmdb.configure { answers in
             answers.details[Self.showID] = Self.show
             answers.seasons[Self.showID] = [1: Self.seasonOne, 2: Self.seasonTwo]
@@ -62,7 +59,7 @@ final class ShowDetailHarness {
     lazy var catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: splits)
 
     /// Kept between models too, so a second page opens with the scores and ratings the first read.
-    lazy var scoreBook = ScoreBook(trakt: trakt, omdb: omdb, tomatoes: tomatoes)
+    lazy var scoreBook = ScoreBook(trakt: trakt)
     lazy var groupRatings = GroupRatingsBook(shows: ratings, seasons: seasonRatings)
 
     func model(

@@ -6,7 +6,7 @@ public nonisolated protocol TraktService: Sendable {
     func scores(imdbID: String?) async -> ExternalRatings?
 }
 
-/// Trakt over HTTP, which knows new and foreign shows OMDb doesn't yet; any failure means its scores are simply unavailable.
+/// Trakt over HTTP, which knows new and foreign shows too; any failure means its scores are simply unavailable.
 public nonisolated final class TraktClient: TraktService {
     private let http: CachedHTTPClient
     private let clientID: String

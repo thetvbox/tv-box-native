@@ -44,9 +44,7 @@ final class HomeHarness {
         summarize()
     }
 
-    let scores = ScoreBook(
-        trakt: FakeTraktService(), omdb: FakeOmdbService(ratings: ExternalRatings(imdbRating: 8)), tomatoes: FakeRottenTomatoesPages()
-    )
+    let scores = ScoreBook(trakt: FakeTraktService(scores: ExternalRatings(imdbRating: 8)))
     lazy var groupRatings = GroupRatingsBook(shows: ratings, seasons: FakeSeasonRatingBackend())
 
     func model() -> HomeModel {

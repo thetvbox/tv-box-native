@@ -53,7 +53,7 @@ Always work as a highly skilled senior iOS developer, QA engineer, UI/UX designe
 - SRP, DRY, and clean-code practices always: small functions, intention-revealing names, shallow nesting, no convoluted types.
 - No dead code and no duplication anywhere; extract and reuse components instead of copy-pasting; delete code the moment it stops being used.
 - Organize by feature (`Features/<Feature>/…`), share only through `Core/` and the design-system module; `Core` never imports a feature.
-- Depend on protocols at boundaries (network, auth, persistence, TMDB/OMDb/TVmaze) and inject them through initializers or the environment; no singletons.
+- Depend on protocols at boundaries (network, auth, persistence, TMDB/Trakt/TVmaze) and inject them through initializers or the environment; no singletons.
 - Value types, `@Observable` models, structured concurrency; no Combine, no `Task.detached`, no manual `DispatchQueue` where `async/await` does the job.
 - Respect `@MainActor` isolation (the project default); Swift 6 strict-concurrency warnings stay at zero.
 - No force unwraps, `try!`, or `fatalError` in production paths.
@@ -106,7 +106,7 @@ Run a code review only when the user explicitly asks for one; never start one on
 
 - **Error handling:** surface errors at UI boundaries with actionable copy; never swallow an error silently; a thrown error must always reach the view.
 - **Optimistic UI + undo:** mutations update local state immediately, roll back on failure with an error, and offer a timed Undo for removals (watchlist, dropped, list items, unfollow, rewatch delete).
-- **Networking:** typed endpoints and `Codable` models, one configured `URLSession`, cancellation honored, an on-disk cache with expiry for TMDB/OMDb/TVmaze, pagination past PostgREST's 1000-row cap.
+- **Networking:** typed endpoints and `Codable` models, one configured `URLSession`, cancellation honored, an on-disk cache with expiry for TMDB/Trakt/TVmaze, pagination past PostgREST's 1000-row cap.
 - **Secrets:** never commit real keys; `Core/Secrets.swift` is gitignored and `Secrets.example.swift.txt` is the committed template.
 - **Privacy and security:** tokens in Keychain only, no PII in logs (use `os.Logger`), privacy policy reachable without sign-in, `PrivacyInfo.xcprivacy` kept accurate, minimal permissions each with a usage string.
 - **Backend:** changes to the shared Supabase project are additive-only (the web and React Native apps must keep working); every migration ships with a database test and every Edge Function with a test.
@@ -146,7 +146,7 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 ### Cross-cutting
 
 - ✅ Notifications the iOS way — `TVBoxNotifications` and the `send-apns` Edge Function: APNs pushes with iOS's own permission popup once the account is ready (asked once more of anyone left on quiet delivery), threads per show, and a server-set badge; a toolbar bell with a system badge; a day-grouped list sheet; a notification service extension that adds the show's poster, and Follow Back and Add to Watchlist buttons that work without opening the app.
-- ✅ TMDB, Trakt, OMDb, TVmaze, and Wikidata clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
+- ✅ TMDB, Trakt, and TVmaze clients behind protocols with an on-disk cache; pagination helper; streaming-provider resolution with group overrides; season splits through `ShowCatalog`, which every screen uses for shows and seasons — `TVBoxData`.
 - ✅ Repositories for ratings, watched, watchlist, lists, dropped, started, and rewatches with optimistic updates and undo — `TVBoxData`.
 - ✅ Shared Liquid Glass design system (buttons, palette, metrics, symbols, adaptive stacks, drifting meshes) — `TVBoxDesignSystem`.
 - ✅ Hostless test support (fakes, fixtures) — `TVBoxTestSupport`; ✅ offline `-uitest` launch mode.

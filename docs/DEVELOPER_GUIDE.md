@@ -16,7 +16,7 @@ How TV Box Native is put together and how to change it safely. Set up first with
 | A screen's layout | `tv-box-native/Features/<Feature>/Views/` |
 | A screen's logic, model, or data loading | `Packages/TVBoxKit/Sources/TVBox<Feature>/` (`Models/`, `Backend/`, `Views/`) |
 | Shared colors, type, spacing, glass, icons | `Packages/TVBoxKit/Sources/TVBoxDesignSystem/` |
-| Supabase, TMDB, OMDb, TVmaze calls and caching | `Packages/TVBoxKit/Sources/TVBoxData/` |
+| Supabase, TMDB, Trakt, TVmaze calls and caching | `Packages/TVBoxKit/Sources/TVBoxData/` |
 | Numbers, symbols, IDs, URLs | `<Module>Constants.swift` in that module, or `<Feature>ViewConstants.swift` in the app |
 | Accessibility identifiers for UI tests | `Shared/AccessibilityID*.swift` |
 | How the app starts (live or sample data) | `tv-box-native/App/AppEnvironment.swift`, `TVBoxCore/LaunchMode.swift` |

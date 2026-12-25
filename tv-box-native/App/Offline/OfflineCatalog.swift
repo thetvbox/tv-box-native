@@ -140,7 +140,7 @@ private nonisolated struct Fixture: Decodable, Sendable {
 }
 
 /// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
-nonisolated final class OfflineScores: TvmazeService, TraktService, OmdbService, RottenTomatoesPages, SeasonSplitBackend {
+nonisolated final class OfflineScores: TvmazeService, TraktService, SeasonSplitBackend {
     private let faults: OfflineFaults
     private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
 
@@ -156,20 +156,13 @@ nonisolated final class OfflineScores: TvmazeService, TraktService, OmdbService,
         imdbID.flatMap { OfflineConstants.streamerSeasonSizes[$0] }
     }
 
-    /// Like OMDb, which looks scores up by IMDb ID, a show without one has none.
-    func externalRatings(imdbID: String?) async -> ExternalRatings? {
-        guard imdbID != nil else { return nil }
-        let score = imdbID == OfflineConstants.unscoredIMDbID ? nil : OfflineConstants.rottenTomatoesScore
-        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: score)
-    }
-
-    /// Nothing from Trakt, so UI tests cover what the other services answer.
+    /// Like Trakt, which looks scores up by IMDb ID, a show without one has none; one show has a page but no Tomatometer.
     func scores(imdbID: String?) async -> ExternalRatings? {
-        nil
-    }
-
-    func page(wikidataID: String?) async -> URL? {
-        wikidataID.flatMap { _ in OfflineConstants.rottenTomatoesPage }
+        guard let imdbID else { return nil }
+        if imdbID == OfflineConstants.unscoredIMDbID {
+            return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesPage: OfflineConstants.rottenTomatoesPage)
+        }
+        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: OfflineConstants.rottenTomatoesScore)
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {

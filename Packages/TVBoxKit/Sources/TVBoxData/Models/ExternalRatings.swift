@@ -1,6 +1,6 @@
 import Foundation
 
-/// A show's scores on IMDb and Rotten Tomatoes, and its page on the latter, from whichever service knows them.
+/// A show's scores on IMDb and Rotten Tomatoes, and its page on the latter.
 public nonisolated struct ExternalRatings: Equatable, Sendable {
     public let imdbRating: Double?
     /// The share of critics who liked it.
@@ -14,16 +14,5 @@ public nonisolated struct ExternalRatings: Equatable, Sendable {
         self.rottenTomatoesScore = rottenTomatoesScore
         self.audienceScore = audienceScore
         self.rottenTomatoesPage = rottenTomatoesPage
-    }
-
-    /// These scores, with whatever they lack taken from others.
-    func filled(from other: ExternalRatings?) -> ExternalRatings {
-        guard let other else { return self }
-        return ExternalRatings(
-            imdbRating: imdbRating ?? other.imdbRating,
-            rottenTomatoesScore: rottenTomatoesScore ?? other.rottenTomatoesScore,
-            audienceScore: audienceScore ?? other.audienceScore,
-            rottenTomatoesPage: rottenTomatoesPage ?? other.rottenTomatoesPage
-        )
     }
 }

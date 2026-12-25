@@ -15,7 +15,7 @@ struct HomeServicesTests {
             catalog: ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend()),
             tvmaze: FakeTvmazeService(),
             streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()),
-            scores: ScoreBook(trakt: FakeTraktService(), omdb: FakeOmdbService(), tomatoes: FakeRottenTomatoesPages()),
+            scores: ScoreBook(trakt: FakeTraktService()),
             groupRatings: GroupRatingsBook(shows: FakeShowRowBackend<ShowRating>(), seasons: FakeSeasonRatingBackend()),
             region: HomeHarness.region
         )

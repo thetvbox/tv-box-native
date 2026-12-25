@@ -73,8 +73,8 @@ struct TermsOfUseView: View {
     private var thirdParties: some View {
         LegalSection("Other services and trademarks") {
             Text("""
-            Show details and artwork come from TMDB, and other details from Trakt, OMDb, TVmaze, Wikidata, JustWatch, and Movie \
-            of the Night. TV Box isn't endorsed or certified by any of them. Show names, artwork, and the names and logos of \
+            Show details and artwork come from TMDB, and other details from Trakt, TVmaze, JustWatch, and Movie of the \
+            Night. TV Box isn't endorsed or certified by any of them. Show names, artwork, and the names and logos of \
             streaming services, IMDb, and Rotten Tomatoes belong to their owners and appear only to identify them. \
             Links that open another service are governed by that service's own terms.
             """)

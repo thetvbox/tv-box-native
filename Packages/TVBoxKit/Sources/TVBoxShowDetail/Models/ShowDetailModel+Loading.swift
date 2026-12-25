@@ -125,8 +125,10 @@ extension ShowDetailModel {
 
     private func loadScores() async {
         guard let show else { return }
-        for await scores in services.scores.readings(of: show) { externalRatings = scores }
-        if !Task.isCancelled { scoresRead = true }
+        let scores = await services.scores.read(show)
+        guard !Task.isCancelled else { return }
+        externalRatings = scores
+        scoresRead = true
     }
 
     private func loadAirDates() async {

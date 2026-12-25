@@ -17,7 +17,7 @@ public final class ShowDetailModel {
     public internal(set) var seasonError: String?
     /// What the critics' sites make of it, filling in as each service answers.
     public internal(set) var externalRatings: ExternalRatings?
-    /// Whether every service has answered once, or the scores were known already, so a missing score means there is none.
+    /// Whether Trakt has answered once, or the scores were known already, so a missing score means there is none.
     public internal(set) var scoresRead = false
     /// The show's name as its title art draws it.
     public internal(set) var logo: TmdbLogo?

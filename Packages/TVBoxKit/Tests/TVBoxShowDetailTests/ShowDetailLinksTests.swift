@@ -9,7 +9,7 @@ struct ShowDetailLinksTests {
     private let page = URL(string: "https://www.rottentomatoes.com/tv/severance")
 
     @Test func theScoresLinkToTheShowsPagesOnceItLoads() async {
-        let model = ShowDetailHarness(tomatoes: page).model()
+        let model = ShowDetailHarness(scores: ExternalRatings(rottenTomatoesPage: page)).model()
         #expect(model.imdbURL == nil)
         #expect(model.rottenTomatoesURL == nil)
 
@@ -32,7 +32,7 @@ struct ShowDetailLinksTests {
     }
 
     @Test func aPageOpenedAgainStartsWithTheScoresTheFirstRead() async {
-        let harness = ShowDetailHarness(scores: ExternalRatings(imdbRating: 8.7), tomatoes: page)
+        let harness = ShowDetailHarness(scores: ExternalRatings(imdbRating: 8.7, rottenTomatoesPage: page))
         let first = harness.model()
         #expect(!first.scoresRead)
         await first.load()
