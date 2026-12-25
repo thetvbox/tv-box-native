@@ -496,6 +496,46 @@ Deno.test('delete-account removes the account, everything that belongs to it, an
   assertEquals((await admin.from('users').select('id').eq('id', friend.id).maybeSingle()).data?.id, friend.id)
 })
 
+/** A picture in the member's folder, as the app saves one. */
+async function savePicture(userId: string): Promise<void> {
+  const picture = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+  const { error } = await admin.storage.from('avatars').upload(`${userId}/${crypto.randomUUID()}.jpg`, picture)
+  assertEquals(error, null)
+}
+
+async function pictureCount(userId: string): Promise<number> {
+  return (await admin.storage.from('avatars').list(userId)).data?.length ?? 0
+}
+
+Deno.test("delete-account deletes the member's pictures, and nobody else's", async () => {
+  const { user } = await createAccount('delpicture', { withAuthIdentity: true })
+  const { user: friend } = await createAccount('keeppicture', { withAuthIdentity: true })
+  await savePicture(user.id)
+  await savePicture(friend.id)
+  const { token } = await sessionToken(user.email)
+
+  assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 200)
+
+  assertEquals(await pictureCount(user.id), 0)
+  assertEquals(await pictureCount(friend.id), 1)
+  await admin.storage.from('avatars').remove((await admin.storage.from('avatars').list(friend.id)).data!.map((file) => `${friend.id}/${file.name}`))
+})
+
+Deno.test('delete-account still succeeds when the pictures cannot be read or deleted', async () => {
+  for (const [name, answer] of [
+    ['delunlisted', failing('POST', '/storage/v1/object/list')],
+    ['delstuck', failing('DELETE', '/storage/v1/object')],
+  ] as [string, Answer][]) {
+    const { user } = await createAccount(name, { withAuthIdentity: true })
+    await savePicture(user.id)
+    const { token } = await sessionToken(user.email)
+    await withFetch(answer, async () => {
+      assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 200, name)
+    })
+    assertEquals((await admin.from('users').select('id').eq('id', user.id).maybeSingle()).data, null)
+  }
+})
+
 Deno.test('every passkey and account function refuses anything but POST', async () => {
   const passkeys = ['passkey-login-options', 'passkey-login-verify', 'passkey-register-options', 'passkey-register-verify']
   for (const name of [...passkeys, 'link-account', 'delete-account']) {
