@@ -1,8 +1,12 @@
 import SwiftUI
+import TVBoxSocial
 
 extension EnvironmentValues {
     /// The namespace a people stack's posters zoom from into Show Detail, when the stack has one.
     @Entry var peopleZoom: Namespace.ID?
+
+    /// Everyone's pictures; previews leave it unset and show initials.
+    @Entry var memberPictures: MemberPictures?
 
     /// The people stack a view sits in, for menus and buttons that push where a link inside a row can't.
     @Entry var peopleStack: PeopleStack?

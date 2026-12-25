@@ -56,6 +56,13 @@ struct PrivacyPolicyView: View {
                 """
             )
             LegalBullet(
+                "Profile picture",
+                """
+                the photo, Memoji, or other image you choose, if you add one. Only the finished picture is saved, \
+                without where or when the photo was taken, and it's deleted when you change it.
+                """
+            )
+            LegalBullet(
                 "Reports",
                 """
                 when you report a member: who, why, and anything you add. When you report a problem: what you wrote, \
@@ -82,7 +89,7 @@ struct PrivacyPolicyView: View {
     private var notCollected: some View {
         LegalSection("What TV Box doesn't collect") {
             Text("""
-            Your location, contacts, photos, browsing, or advertising identifier. TV Box has no analytics, \
+            Your location, contacts, photo library, browsing, or advertising identifier. TV Box has no analytics, \
             advertising, or tracking software in it.
             """)
             Text("""
@@ -105,9 +112,10 @@ struct PrivacyPolicyView: View {
     private var whoSeesIt: some View {
         LegalSection("Who sees your activity") {
             Text("""
-            Other members can see your name, username, what you've watched, your ratings, reactions, lists, and follows, \
-            in the app and on the website. Your email address and date of birth are never shown. \
-            Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs.
+            Other members can see your name, username, profile picture, what you've watched, your ratings, reactions, lists, \
+            and follows, in the app and on the website. A picture also opens for anyone who has its web address. \
+            Your email address and date of birth are never shown. Anyone you block, and anyone who blocks you, \
+            no longer sees your activity, and you no longer see theirs.
             """)
         }
     }

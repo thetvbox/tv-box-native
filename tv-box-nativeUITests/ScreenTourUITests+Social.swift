@@ -113,6 +113,39 @@ extension ScreenTourUITests {
         capture(app, "48c-ratings-to-rate")
     }
 
+    /// Choosing a profile picture: as it opens, a photo being fitted, an emoji on its colour, then the new picture on Profile.
+    @MainActor
+    func testProfilePicture() {
+        let app = UILaunch.profile(
+            scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-picture", "-uitest-pictures"] + style
+        )
+        app.buttons[AccessibilityID.Picture.change].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears())
+        capture(app, "49a-picture")
+        app.buttons[AccessibilityID.Picture.photos].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Picture.stage).appears())
+        capture(app, "49b-picture-photo")
+        app.buttons[AccessibilityID.Picture.save].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].disappears())
+        app.waitForStillness()
+        capture(app, "49c-profile-pictured")
+        app.buttons[AccessibilityID.Picture.change].tapWhenReady()
+        app.buttons[AccessibilityID.Picture.memoji].tapWhenReady()
+        app.waitForStillness()
+        capture(app, "49d-picture-keyboard")
+        // The audit puts the keyboard away.
+        app.buttons[AccessibilityID.Picture.memoji].tapWhenReady()
+        XCTAssertTrue(app.keyboards.firstMatch.appears())
+        app.typeText("🍿")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Picture.stage).appears())
+        capture(app, "49e-picture-emoji")
+        app.buttons["Close"].tap()
+        app.openTab("Activity")
+        app.buttons["Everyone"].tapWhenReady()
+        app.waitForStillness()
+        capture(app, "49f-activity-pictures")
+    }
+
     /// Year in Review out of its season: no card on Profile, a row in Watch Time, and a row in Settings.
     @MainActor
     func testYearInReviewOutOfSeason() {

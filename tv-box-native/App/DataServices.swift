@@ -6,6 +6,7 @@ import TVBoxHome
 import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
+import TVBoxSocial
 
 /// The catalog, scores, streaming, and library backends every show screen reads from.
 struct DataServices {
@@ -85,7 +86,9 @@ struct DataServices {
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
-    static func offline(scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults) -> DataServices {
+    static func offline(
+        scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults, pictures: MemberPictures
+    ) -> DataServices {
         let tmdb: any TmdbService = OfflineConstants.usesLiveCatalog ? tourCatalog : OfflineCatalog(faults: faults)
         let scores = OfflineScores(faults: faults)
         let overrides = OfflineStreamingOverrideBackend(faults: faults)
@@ -120,7 +123,8 @@ struct DataServices {
             watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region,
             now: { OfflineConstants.today }
         )
-        let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
+        let everyone = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
+        let directory = PicturedMembers(everyone, pictures: pictures)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
         let changes = OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives)
         let activity = ActivityServices(

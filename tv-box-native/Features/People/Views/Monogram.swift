@@ -2,14 +2,28 @@ import SwiftUI
 import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxSocial
 
-/// A person's initials on a circle of their own colour, like Contacts; the letters fit the circle, which doesn't grow with the text.
+/// A person's picture, or their initials on a circle of their own colour, like Contacts; the circle doesn't grow with the text.
 struct Monogram: View {
     let name: PersonName
     let size: CGFloat
+    /// Off for the initials alone, whatever picture they have.
+    var showsPicture = true
+    @Environment(\.memberPictures) private var pictures
 
     var body: some View {
-        let fill = PersonTint.color(for: name.username)
+        initials
+            .overlay {
+                if showsPicture, let url = pictures?.url(of: name.username, path: name.avatarPath) {
+                    RemoteImage(url: url).clipShape(.circle)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// Also what shows while a picture loads.
+    private var initials: some View {
         Canvas { context, canvas in
             let bounds = CGRect(origin: .zero, size: canvas)
             let natural = size * PeopleViewConstants.monogramFontRatio
@@ -19,13 +33,7 @@ struct Monogram: View {
             context.draw(initials, at: CGPoint(x: bounds.midX, y: bounds.midY))
         }
         .frame(width: size, height: size)
-        .background(
-            LinearGradient(
-                colors: [fill, fill.mix(with: .black, by: PeopleViewConstants.monogramShade)], startPoint: .top, endPoint: .bottom
-            ),
-            in: .circle
-        )
-        .accessibilityHidden(true)
+        .background(PersonTint.gradient(PersonTint.color(for: name.username)), in: .circle)
     }
 
     private func lettering(size: CGFloat) -> Text {
@@ -35,18 +43,21 @@ struct Monogram: View {
     }
 }
 
-/// A person's names, formatted the way the system formats names.
+/// A person's names and picture, the names formatted the way the system formats names.
 struct PersonName: Equatable {
     let firstName: String?
     let lastName: String?
     let displayName: String?
     let username: String
+    /// Where the row this came from says their picture is.
+    var avatarPath: String?
 
     init(_ user: AppUser) {
         firstName = user.firstName
         lastName = user.lastName
         displayName = user.displayName
         username = user.username
+        avatarPath = user.avatarPath
     }
 
     /// Someone known only by username, like the person a notification is from.
@@ -62,6 +73,7 @@ struct PersonName: Equatable {
         lastName = member.lastName
         displayName = member.displayName
         username = member.username
+        avatarPath = member.avatarPath
     }
 
     private var components: PersonNameComponents {

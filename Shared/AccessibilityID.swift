@@ -212,6 +212,18 @@ enum AccessibilityID {
         static let signOut = "account-error.sign-out"
     }
 
+    enum Picture {
+        static let change = "picture.change"
+        static let screen = "picture.screen"
+        static let stage = "picture.stage"
+        static let photos = "picture.photos"
+        static let camera = "picture.camera"
+        static let memoji = "picture.memoji"
+        static let create = "picture.create"
+        static let initials = "picture.initials"
+        static let save = "picture.save"
+    }
+
     enum Settings {
         static let screen = "settings.screen"
         static let yearInReview = "settings.year-in-review"

@@ -189,6 +189,7 @@ Click **Get Started** (or Edit) under Data Collection, answer **Yes, we collect 
 | Contact Info | Name |
 | Contact Info | Email Address |
 | Identifiers | User ID |
+| User Content | Photos or Videos (from 1.3, for profile pictures) |
 | User Content | Customer Support |
 | User Content | Other User Content |
 | Diagnostics | Other Diagnostic Data |
@@ -301,7 +302,7 @@ The same steps as 1.2, with these changes:
    Show data and images from TMDB. TV Box uses the TMDB API but is not endorsed or certified by TMDB. TV Box uses Trakt but is not endorsed or certified by Trakt.
    ```
 
-5. **App Privacy.** Leave the answers as they are. The camera in Search reads what it sees on the device and never uploads it.
+5. **App Privacy.** Members can add a profile picture now, so press Edit under Data Collection, tick **Photos or Videos** under User Content, and answer the same way as the rest: App Functionality only, linked to the user, not used for tracking. The camera in Search still reads what it sees on the device and never uploads it.
 6. **Once it's out,** ask Trakt for Production access from the app's page at `trakt.tv/oauth/applications` (read-only, with the App Store link, the privacy policy, and Settings › Credits as where its notice shows). Until then its scores keep working on the Development key; Trakt deletes an app key nobody uses for 30 days.
 
 ## If Apple rejects it

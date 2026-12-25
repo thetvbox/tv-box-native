@@ -97,7 +97,8 @@ nonisolated enum OfflineSocialSeeds {
     private static func member(_ id: UUID, _ username: String, first: String?, last: String?, now: Date) -> Member? {
         OfflineRows.decode(Member.self, [
             "id": id.uuidString, "username": username, "first_name": first as Any? ?? NSNull(), "last_name": last as Any? ?? NSNull(),
-            "preferred_name": NSNull(), "avatar_path": NSNull(), "created_at": OfflineRows.timestamp(now)
+            "preferred_name": NSNull(), "avatar_path": OfflinePictures.path(of: username) as Any? ?? NSNull(),
+            "created_at": OfflineRows.timestamp(now)
         ])
     }
 }

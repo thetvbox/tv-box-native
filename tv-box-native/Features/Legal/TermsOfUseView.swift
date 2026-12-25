@@ -60,7 +60,7 @@ struct TermsOfUseView: View {
         LegalSection("Community rules") {
             Text("""
             TV Box has zero tolerance for objectionable content and abusive members. In your name, username, \
-            lists, and anything else you add, don't:
+            profile picture, lists, and anything else you add, don't:
             """)
             LegalBullet("Harass", "bully, threaten, or intimidate anyone.")
             LegalBullet("Hate", "attack people for who they are, or use slurs.")

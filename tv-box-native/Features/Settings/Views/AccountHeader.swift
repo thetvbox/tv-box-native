@@ -2,21 +2,21 @@ import SwiftUI
 import TVBoxCore
 import TVBoxDesignSystem
 
-/// The top of Settings, like the Apple Account row in iOS Settings: a monogram, the member's name, and their username.
+/// The top of Settings, like the Apple Account row in iOS Settings: the member's picture to change, their name, and username.
 struct AccountHeader: View {
     let user: AppUser
 
     var body: some View {
         AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingMedium)) {
-            Monogram(name: name, size: SettingsViewConstants.monogramSize)
+            OwnPicture(user: user, size: SettingsViewConstants.monogramSize)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(name.full)
                     .font(.title3.weight(.semibold))
                 Text(verbatim: "@\(user.username)")
                     .foregroundStyle(Palette.secondaryText)
             }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var name: PersonName {

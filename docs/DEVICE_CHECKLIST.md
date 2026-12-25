@@ -89,6 +89,7 @@ The proof pass in `docs/IMPLEMENTATION_PLAN.md` covers what the simulator can't 
 - [ ] Activity updates live when a friend marks an episode on the web
 - [ ] Year in Review plays through, and its share card shows your year; its card is on Profile only in December and January, and Settings and Watch Time open it any day
 - [ ] Search: the camera in the search field asks once, sees upright in portrait and landscape, finds a poster by itself, the light works, a picked photo is read, and turning the camera off in Settings shows how to turn it back on
+- [ ] Profile picture: Memoji or Emoji opens the emoji keyboard, and a Memoji sticker, a sticker of your own, and a plain emoji each land on the colour; Take a Photo uses the front camera and opens framed on your face; Create an Image shows where Apple Intelligence is on; the saved picture is on another member's iPhone after a refresh
 - [ ] Import: Camera reads a poster on a wall; sharing one photo from Photos, a new screenshot, and a file from Files or Mail to TV Box opens it in Import
 - [ ] Spoiler shield: unwatched episodes' stills and synopses are blurred until tapped
 - [ ] Shake to Report opens Report a Problem; closing it with words typed asks first

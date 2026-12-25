@@ -6,6 +6,7 @@ import TVBoxIntents
 import TVBoxNotifications
 import TVBoxOnboarding
 import TVBoxShell
+import TVBoxSocial
 
 /// The app's long-lived services for the launch mode: real Supabase backends, or offline stubs for UI tests.
 struct AppEnvironment {
@@ -29,6 +30,8 @@ struct AppEnvironment {
     let data: DataServices
     let routes: AppRoutes
     let images: ImagePipeline
+    /// Everyone's profile pictures.
+    let pictures: MemberPictures
     let glance: GlanceSync
     /// True in UI tests: sign-in offers no saved passkey, and welcome backgrounds hold still so audits measure a steady screen.
     let isOffline: Bool
@@ -54,6 +57,7 @@ struct AppEnvironment {
         data: DataServices,
         glance: GlanceSync,
         images: ImagePipeline,
+        pictures: MemberPictures,
         isOffline: Bool
     ) {
         self.authModel = authModel
@@ -73,6 +77,7 @@ struct AppEnvironment {
         self.glance = glance
         self.isOffline = isOffline
         self.images = images
+        self.pictures = pictures
         routes = AppRoutes()
     }
 
@@ -92,6 +97,7 @@ struct AppEnvironment {
             defaults.set(ShellConstants.Rating.finishedShows - 1, forKey: ShellConstants.Rating.finishedKey)
         }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
+        let pictures = MemberPictures(backend: OfflinePictureBackend(faults: faults), base: OfflinePictures.base)
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
@@ -119,11 +125,12 @@ struct AppEnvironment {
             weeklyDigest: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             reactionPushes: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             problemReports: OfflineProblemReportBackend(faults: faults),
-            data: .offline(scenario: scenario, preferences: defaults, faults: faults),
+            data: .offline(scenario: scenario, preferences: defaults, faults: faults, pictures: pictures),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
             images: ImagePipeline(
                 loader: OfflineConstants.usesLiveCatalog ? TourArtworkLoader(tmdb: DataServices.tourCatalog) : OfflineArtworkLoader()
             ),
+            pictures: pictures,
             isOffline: true
         )
     }
@@ -136,6 +143,9 @@ struct AppEnvironment {
             signIn: SupabaseSignInBackend(client: client),
             account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient()),
             settings: SupabaseAccountSettingsBackend(client: client)
+        )
+        let pictures = MemberPictures(
+            backend: SupabasePictureBackend(client: client), base: MemberPictures.base(of: Secrets.supabaseURL)
         )
         return AppEnvironment(
             authModel: authModel,
@@ -163,7 +173,7 @@ struct AppEnvironment {
                     overrides: SupabaseStreamingOverrideBackend(client: client),
                     showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
                     seasonRatings: SupabaseSeasonRatingBackend(client: client),
-                    members: SupabaseMembersBackend(client: client),
+                    members: PicturedMembers(SupabaseMembersBackend(client: client), pictures: pictures),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
                     guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),
                     safety: SupabaseMemberSafetyBackend(client: client),
@@ -172,6 +182,7 @@ struct AppEnvironment {
             ),
             glance: GlanceSync(publisher: .live),
             images: ImagePipeline(),
+            pictures: pictures,
             isOffline: false
         )
     }

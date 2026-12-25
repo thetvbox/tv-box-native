@@ -21,6 +21,11 @@ enum WhatsNewNotes {
             symbol: "play.tv.fill"
         ),
         WhatsNewFeature(
+            title: "Your Picture",
+            detail: "Add a photo, a Memoji, or an emoji. Tap your initials on Profile.",
+            symbol: "person.crop.circle.fill"
+        ),
+        WhatsNewFeature(
             title: "A New Watch Time",
             detail: "See your busiest months, and what else you could've done with the hours.",
             symbol: "sparkles.tv.fill"

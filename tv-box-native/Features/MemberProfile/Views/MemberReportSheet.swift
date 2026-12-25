@@ -127,7 +127,7 @@ private extension MemberReportReason {
     var title: LocalizedStringKey {
         switch self {
         case .harassment: "Harassment or bullying"
-        case .inappropriate: "Offensive name, list, or profile"
+        case .inappropriate: "Offensive picture, name, or list"
         case .spam: "Spam or a fake account"
         case .other: "Something else"
         }

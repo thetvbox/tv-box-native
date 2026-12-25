@@ -78,7 +78,8 @@ struct ProfileView: View {
             username: user.username,
             followerCount: model.followerCount,
             followingCount: model.followingCount,
-            member: MemberRoute(id: user.id, username: user.username)
+            member: MemberRoute(id: user.id, username: user.username),
+            owner: user
         )
         if let year = model.featuredYear {
             RecapEntryCard(year: year, zoom: zoom) { openReview(of: year, from: RecapViewConstants.transitionID) }

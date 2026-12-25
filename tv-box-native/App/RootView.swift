@@ -5,6 +5,7 @@ import TVBoxDesignSystem
 import TVBoxNotifications
 import TVBoxOnboarding
 import TVBoxShell
+import TVBoxSocial
 
 /// Switches on `AuthModel.phase`; each branch is a full screen, and the signed-in app sits behind the app lock.
 struct RootView: View {
@@ -68,6 +69,7 @@ struct RootView: View {
         .scrollIndicators(.hidden, axes: .vertical)
         .environment(\.backgroundMotion, !environment.isOffline || OfflineConstants.keepsMotion)
         .environment(\.imagePipeline, environment.images)
+        .environment(\.memberPictures, environment.pictures)
         .environment(\.hidesSpoilers, environment.viewing.hidesSpoilers)
         .preferredColorScheme(environment.appearance.preference.colorScheme)
         .motionSensitiveAnimation(value: authModel.phase)
@@ -109,6 +111,7 @@ struct RootView: View {
             await environment.push.accountReady()
         } else {
             environment.push.accountEnded()
+            environment.pictures.reset()
             environment.routes.showingNotifications = false
             environment.routes.showingSettings = false
             environment.routes.selectedTab = .home
