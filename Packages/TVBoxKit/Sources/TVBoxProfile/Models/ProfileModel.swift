@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import TVBoxData
-import TVBoxRecap
 
 /// The member's own profile: stats, the rating spread, the diary, finished shows, the watchlist, dropped shows, lists, and follows.
 @MainActor
@@ -17,8 +16,10 @@ public final class ProfileModel {
     /// The logos of the services those shows are on, by the name people call each.
     public private(set) var serviceLogos: [String: String] = [:]
     public private(set) var detailsPhase: LoadPhase = .idle
+    /// The day the page is drawn for, which decides Watch Time's year and whether Year in Review has its card.
+    public private(set) var today: Date
     private(set) var details: [Int: TmdbShowDetail] = [:]
-    @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
+    @ObservationIgnored private(set) var datedWatched: [EpisodeWatched] = []
     @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
     @ObservationIgnored private var refreshedAt: Date?
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
@@ -40,6 +41,7 @@ public final class ProfileModel {
     public init(library: UserLibrary, services: ProfileServices, readKept: (@Sendable () async -> LibrarySnapshot?)? = nil) {
         self.library = library
         self.services = services
+        today = services.now()
         self.readKept = readKept
     }
 
@@ -83,9 +85,9 @@ public final class ProfileModel {
     }
 
     /// Episodes and hours all time, year by year, and without a date, worked out again only after the watches change.
-    public func watchTime(now: Date = .now) -> WatchTimeBreakdown {
+    public func watchTime() -> WatchTimeBreakdown {
         let calendar = Calendar.localGregorian
-        let year = calendar.component(.year, from: now)
+        let year = calendar.component(.year, from: today)
         let revisions = [library.watched.totalsRevision, diaryRevision, year]
         if let cached = watchTimeCache, cached.revisions == revisions { return cached.breakdown }
         let breakdown = WatchTimeBreakdown(
@@ -115,25 +117,6 @@ public final class ProfileModel {
         ))
         historyCache = (revisions, shows)
         return shows
-    }
-
-    /// The latest year with dated activity, which Year in Review opens on; nil before anything dated is tracked.
-    public var latestActiveYear: Int? {
-        // The diary is newest first, so its first entry has the latest date.
-        diary.first?.at.map { Calendar.localGregorian.component(.year, from: $0) }
-    }
-
-    /// Year in Review over the rows the profile has already read, so it opens at once, on the latest year or the one given.
-    public func yearInReview(opening year: Int? = nil) -> RecapModel {
-        let source = RecapSource(
-            ratings: library.ratings.rows,
-            summaries: library.watched.summaries,
-            watched: datedWatched,
-            rewatches: library.rewatches.rewatches
-        )
-        let recap = RecapModel(source: source)
-        if let year { recap.select(year) }
-        return recap
     }
 
     public var watchlist: [WatchlistItem] { library.watchlist.rows }
@@ -183,6 +166,11 @@ public final class ProfileModel {
         diaryRevision += 1
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: kept.dated, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(kept.undated)
+    }
+
+    /// Moves the page on to a new day, so December's card and January's new year appear without opening the app again.
+    public func dayChanged() {
+        today = services.now()
     }
 
     /// Reads a profile already on screen again in place when it was last read a while ago, so going back to it is instant and current.

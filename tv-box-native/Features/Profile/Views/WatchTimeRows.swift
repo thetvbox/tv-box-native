@@ -84,12 +84,66 @@ struct MostWatchedRow: View {
     }
 }
 
+/// How Watch Time opens Year in Review on a year.
+struct YearInReviewLink {
+    /// The year whose card is on the page now, in December and January, which needs no second way in.
+    let featured: Int?
+    let zoom: Namespace.ID
+    let open: (Int) -> Void
+}
+
+/// A year's review, laid out like the show above it and zooming open into the full review.
+struct YearInReviewRow: View {
+    let year: Int
+    /// Whether the year is still going, so its review says so rather than reading as finished.
+    let isSoFar: Bool
+    let link: YearInReviewLink
+
+    var body: some View {
+        Divider()
+        Button { link.open(year) } label: {
+            HStack(spacing: Metrics.spacingSmall) {
+                Image(systemName: ProfileViewConstants.Symbol.yearInReview)
+                    .font(.title3)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: ProfileViewConstants.rowPosterWidth)
+                    .accessibilityHidden(true)
+                // One text for both lines, so VoiceOver reads exactly what shows.
+                Text("\(title)\n\(detail)")
+                    .lineSpacing(Metrics.spacingTiny)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: Metrics.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.pressable)
+        .matchedTransitionSource(id: RecapViewConstants.rowTransitionID, in: link.zoom)
+        .accessibilityIdentifier(AccessibilityID.Profile.watchTimeReview)
+    }
+
+    private var title: Text {
+        Text("Your \(year, format: .number.grouping(.never)) in TV").font(.body.weight(.semibold)).foregroundStyle(Color.primary)
+    }
+
+    private var detail: Text {
+        Text(isSoFar ? "Year in Review, so far" : "Year in Review").font(.subheadline).foregroundStyle(Palette.secondaryText)
+    }
+}
+
 #Preview {
+    @Previewable @Namespace var zoom
     let show = ShowRef(id: 1, name: "Severance", posterPath: nil)
     NavigationStack {
         VStack {
             WatchTimeComparisonRow(minutes: 7_920)
             MostWatchedRow(top: MostWatchedShow(show: show, minutes: 900), owner: PreviewSamples.owner)
+            YearInReviewRow(year: 2026, isSoFar: true, link: YearInReviewLink(featured: nil, zoom: zoom) { _ in })
         }
         .padding()
     }

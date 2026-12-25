@@ -30,7 +30,7 @@ final class RecapUITests: XCTestCase {
 
     @MainActor
     func testASingleYearOpensWithItsTitleAndNoYearsToPick() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.december)
         app.buttons[AccessibilityID.Recap.open].tap()
 
         XCTAssertTrue(app.recapPage("opening").appears(timeout: UITimeout.element))
@@ -48,6 +48,36 @@ final class RecapUITests: XCTestCase {
         app.swipeUp()
 
         XCTAssertTrue(app.recapPage("rewatches").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testOutOfItsSeasonTheReviewWaitsInWatchTimeAndSettings() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.june)
+        XCTAssertFalse(app.buttons[AccessibilityID.Recap.open].exists)
+        let row = app.buttons[AccessibilityID.Profile.watchTimeReview]
+        app.scroll(to: row)
+        row.tap()
+        XCTAssertTrue(app.navigationBars[RecapSeed.latestYear].appears(timeout: UITimeout.navigation))
+        app.buttons[AccessibilityID.Recap.close].tap()
+        XCTAssertTrue(app.recapPage("opening").disappears(timeout: UITimeout.navigation))
+
+        app.openSettings()
+        app.waitForStillness()
+        let setting = app.buttons[AccessibilityID.Settings.yearInReview]
+        app.scroll(to: setting)
+        setting.tap()
+        XCTAssertTrue(app.navigationBars[RecapSeed.latestYear].appears(timeout: UITimeout.navigation))
+        app.buttons[AccessibilityID.Recap.close].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testInJanuaryTheCardStaysOnTheYearThatJustEnded() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.januaryAfter)
+
+        let card = app.buttons[AccessibilityID.Recap.open]
+        XCTAssertTrue(card.appears(timeout: UITimeout.element))
+        XCTAssertTrue(card.label.contains(RecapSeed.latestYear))
     }
 
     @MainActor

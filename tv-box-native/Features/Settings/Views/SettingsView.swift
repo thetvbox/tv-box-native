@@ -4,6 +4,8 @@ import TVBoxAuth
 import TVBoxCore
 import TVBoxDesignSystem
 import TVBoxNotifications
+import TVBoxProfile
+import TVBoxRecap
 import TVBoxShell
 import UIKit
 
@@ -17,6 +19,7 @@ struct SettingsView: View {
     @State private var signingOut = false
     @State private var reporting = false
     @State private var importingHistory = false
+    @State private var recap: RecapModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.authorizationController) private var authorizationController
@@ -36,7 +39,11 @@ struct SettingsView: View {
                 passkeySection
                 appearanceSection
                 EpisodeSettingsSection(viewing: environment.viewing)
-                HistorySettingsSection { importingHistory = true }
+                HistorySettingsSection(
+                    reviewYear: profile.reviewYear,
+                    onReview: { recap = profile.yearInReview(opening: profile.reviewYear) },
+                    onImport: { importingHistory = true }
+                )
                 privacySection
                 membersSection
                 notificationsSection
@@ -91,8 +98,18 @@ struct SettingsView: View {
             .sheet(isPresented: $importingHistory) {
                 ImportHistoryView(model: environment.data.members.importer(for: user.id, artwork: environment.images))
             }
+            .fullScreenCover(item: $recap) { recap in
+                RecapView(model: recap)
+                    .privacyCovered(environment.appLock.isObscured)
+            }
+            .task { await profile.load() }
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
         }
+    }
+
+    /// The profile's own rows, already read, so Year in Review opens from here at once too.
+    private var profile: ProfileModel {
+        environment.data.members.profile(for: user.id)
     }
 
     /// A passkey for this device, made by iOS's own sheet and kept in iCloud Keychain, like the passkey row in an Apple Account.

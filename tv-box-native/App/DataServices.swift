@@ -124,7 +124,10 @@ struct DataServices {
             catalog: catalog, tvmaze: scores, streaming: streaming, scores: scoreBook, groupRatings: groupRatings,
             region: OfflineConstants.region
         )
-        let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region)
+        let profile = ProfileServices(
+            watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region,
+            now: { OfflineConstants.today }
+        )
         let directory = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
         let changes = OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives)

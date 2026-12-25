@@ -129,7 +129,7 @@ enum UILaunch {
 
     @MainActor
     static func recap(extraArguments: [String] = []) -> XCUIApplication {
-        let app = profile(scenario: Scenario.watching, extraArguments: [recapArgument] + extraArguments)
+        let app = profile(scenario: Scenario.watching, extraArguments: [recapArgument] + RecapSeed.december + extraArguments)
         app.buttons[AccessibilityID.Recap.open].tapWhenReady()
         XCTAssertTrue(app.recapPage("opening").appears(timeout: UITimeout.element))
         return app
@@ -152,6 +152,13 @@ enum RecapSeed {
 
     static var latestYear: String { year(daysAgo: latestDaysAgo) }
     static var rewatchYear: String { year(daysAgo: rewatchDaysAgo) }
+
+    /// Draws Profile for a day in the review's season, whenever the tests run.
+    static var december: [String] { today("\(latestYear)-12-15") }
+    static var januaryAfter: [String] { today("\((Int(latestYear) ?? 0) + 1)-01-15") }
+    static var june: [String] { today("\(latestYear)-06-15") }
+
+    private static func today(_ day: String) -> [String] { ["-uitest-today", day] }
 
     private static func year(daysAgo: Double) -> String {
         String(Calendar.current.component(.year, from: Date.now.addingTimeInterval(-daysAgo * secondsPerDay)))

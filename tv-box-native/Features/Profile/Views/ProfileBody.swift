@@ -7,8 +7,8 @@ import TVBoxProfile
 struct ProfileBody<Header: View>: View {
     let model: ProfileModel
     let owner: ProfileOwner
-    /// Opens Year in Review on a year, from Watch Time; nil on someone else's profile.
-    var openYearInReview: ((Int) -> Void)?
+    /// How Watch Time opens Year in Review; nil on someone else's profile.
+    var review: YearInReviewLink?
     @ViewBuilder let header: Header
 
     var body: some View {
@@ -24,7 +24,7 @@ struct ProfileBody<Header: View>: View {
                     .padding(.top, Metrics.spacingSmall)
                     // A new member has nothing to total yet, and zeros would read as a scold.
                     if model.stats.episodesWatched > 0 {
-                        WatchTimeCard(breakdown: model.watchTime(), owner: owner, openYearInReview: openYearInReview)
+                        WatchTimeCard(breakdown: model.watchTime(), owner: owner, review: review)
                     }
                     ProfileStatsView(model: model, owner: owner)
                     if case let ratings = model.ratings, !ratings.isEmpty {

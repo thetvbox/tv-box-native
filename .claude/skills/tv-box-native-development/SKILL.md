@@ -140,7 +140,7 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | ✅ Profile: Diary, History, Watchlist, Dropped, Lists, stats, rating histogram, followers | `TVBoxProfile` | Swift Charts with a picked bar, haptic, and See Shows, segmented sections, filter Form sheet, swipe actions, `ShareLink` |
 | ✅ Members directory and follow management | `TVBoxSocial` | `.searchable`, A–Z section index, swipe and context-menu follow |
 | ✅ Public Profile, Show Diary, Compare, List Detail | `TVBoxSocial` | Profile's layout with Follow and Compare, `ShareLink`, a `Gauge` and Swift Charts side by side, Music-style collages and poster grids, confirmation dialog the show entity shares through `Transferable` |
-| ✅ Year in Review | `TVBoxRecap` | Full-screen story pages on drifting `MeshGradient`s, count-up numbers, Swift Charts, haptics, `toolbarTitleMenu` year picker, zoom transition, `ImageRenderer` card through `ShareLink` |
+| ✅ Year in Review | `TVBoxRecap` | On Profile from December 1 through January 31 (`RecapSeason`), and in Settings and Watch Time all year. Full-screen story pages on drifting `MeshGradient`s, count-up numbers, Swift Charts, haptics, `toolbarTitleMenu` year picker, zoom transition, `ImageRenderer` card through `ShareLink` |
 | ✅ Credits, privacy link, What's New | `TVBoxShell` + app | Settings › About; What's New sheet once per update |
 
 ### Cross-cutting

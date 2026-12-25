@@ -5,8 +5,9 @@ import TVBoxDesignSystem
 import TVBoxProfile
 import TVBoxRecap
 import TVBoxSocial
+import UIKit
 
-/// The Profile tab: you and your follows, your year in review, your stats and ratings, then your library, each part on its own page.
+/// The Profile tab: you and your follows, your year in review in its season, your stats and ratings, then your library.
 struct ProfileView: View {
     let user: AppUser
     let model: ProfileModel
@@ -14,6 +15,8 @@ struct ProfileView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var recap: RecapModel?
+    /// What the review zooms open from: the season's card or Watch Time's row.
+    @State private var recapSource = RecapViewConstants.transitionID
     @State private var stack: PeopleStack
     @Namespace private var zoom
 
@@ -43,7 +46,11 @@ struct ProfileView: View {
         }
         .fullScreenCover(item: $recap) { recap in
             RecapView(model: recap)
-                .navigationTransition(.zoom(sourceID: RecapViewConstants.transitionID, in: zoom))
+                .navigationTransition(.zoom(sourceID: recapSource, in: zoom))
+        }
+        // iOS sends this at midnight, and on return when the day changed while the app was away.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.dayChanged()
         }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .background { Color.clear.followSaveErrorAlert(members) }
@@ -58,7 +65,9 @@ struct ProfileView: View {
         ProfileBody(
             model: model,
             owner: ProfileOwner(member: MemberRoute(id: user.id, username: user.username), isYou: true),
-            openYearInReview: { year in recap = model.yearInReview(opening: year) },
+            review: YearInReviewLink(featured: model.featuredYear, zoom: zoom) { year in
+                openReview(of: year, from: RecapViewConstants.rowTransitionID)
+            },
             header: { header }
         )
     }
@@ -71,9 +80,14 @@ struct ProfileView: View {
             followingCount: model.followingCount,
             member: MemberRoute(id: user.id, username: user.username)
         )
-        if let year = model.latestActiveYear {
-            RecapEntryCard(year: year, zoom: zoom) { recap = model.yearInReview() }
+        if let year = model.featuredYear {
+            RecapEntryCard(year: year, zoom: zoom) { openReview(of: year, from: RecapViewConstants.transitionID) }
         }
+    }
+
+    private func openReview(of year: Int, from source: String) {
+        recapSource = source
+        recap = model.yearInReview(opening: year)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

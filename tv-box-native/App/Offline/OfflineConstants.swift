@@ -146,6 +146,14 @@ nonisolated enum OfflineConstants {
         static let fileExtension = "csv"
     }
 
+    /// The day Profile is drawn for, moved by `-uitest-today 2026-06-15` to test Year in Review in and out of its season.
+    static var today: Date {
+        guard let day = UserDefaults.standard.string(forKey: todayKey) else { return .now }
+        return (try? Date(day, strategy: .iso8601.year().month().day())) ?? .now
+    }
+
+    private static let todayKey = "uitest-today"
+
     /// What the Files picker hands Import in UI tests, which can't answer the system's sheet.
     enum ImportFile {
         /// Followed by a bundled file's name, such as `-uitest-import-file OfflineImportHistory.csv`.

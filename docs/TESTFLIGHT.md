@@ -12,7 +12,7 @@ TV Box 1.1 works on iOS 18 and later, not just iOS 27, with bug fixes and polish
 Please try:
 - Home: each show is an artwork tile with its service's logo, the next episode, and a tick per episode of the season. Tap a tile to open the show; long-press it to mark the episode watched.
 - Activity: friends' ratings and finishes as cards with the show's poster. Tap the bookmark to save a show for later. Tap Filter beside the bell to see only certain people or genres; what's on shows as chips at the top, each with an x to take it off.
-- Profile: your watchlist and lists as rows of posters, your stats, and Year in Review.
+- Profile: your watchlist and lists as rows of posters, your stats, and Year in Review (on the page in December and January, and in Settings all year).
 - Search: before typing, browse a service's Top 10, what's coming and leaving, services, and genres.
 - The new graphite app icon, in light, dark, and tinted home screens.
 - On iOS 18: everything above, with iOS 18's own buttons and bars instead of Liquid Glass.

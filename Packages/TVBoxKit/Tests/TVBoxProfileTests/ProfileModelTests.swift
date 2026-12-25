@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 import TVBoxData
 import TVBoxProfile
@@ -17,7 +18,7 @@ struct ProfileModelTests {
     private let follows = FakeFollowsBackend()
     private let userID = DataFixtures.userID
 
-    private func makeModel() -> ProfileModel {
+    private func makeModel(day: TestDay = TestDay("2026-07-01T12:00:00Z")) -> ProfileModel {
         let library = UserLibrary(userID: userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
             dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: dropped, rewatches: FakeRewatchBackend(),
@@ -26,7 +27,7 @@ struct ProfileModelTests {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ProfileServices(
             watched: watched, catalog: catalog,
-            streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()), region: "US"
+            streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()), region: "US", now: { day.date }
         )
         return ProfileModel(library: library, services: services)
     }
@@ -128,19 +129,48 @@ struct ProfileModelTests {
         #expect(model.undo.current != nil)
     }
 
-    @Test func watchTimeTotalsTheDiaryByYearAndOpensAYearsReview() async {
+    @Test func watchTimeTotalsTheDiaryByYearAndMovesOnWithTheDay() async {
         seed()
         watched.episodes.append(DataFixtures.episode(show: 1, name: "Severance", episode: 2, at: "2025-05-01T12:00:00Z"))
-        let model = makeModel()
+        let day = TestDay("2026-07-01T12:00:00Z")
+        let model = makeModel(day: day)
         await model.load()
-        let now = DataFixtures.date("2026-07-01T12:00:00Z")
 
-        let watch = model.watchTime(now: now)
+        let watch = model.watchTime()
         #expect(watch.years.map(\.episodes) == [1, 1])
-        #expect(model.watchTime(now: now) == watch, "worked out once until something changes")
-        #expect(model.yearInReview(opening: 2025).recap?.year == 2025)
+        #expect(model.watchTime() == watch, "worked out once until something changes")
         await model.refresh()
-        #expect(model.watchTime(now: DataFixtures.date("2027-01-01T12:00:00Z")).years.first?.scope == .year(2027))
+        day.move(to: "2027-01-05T12:00:00Z")
+        #expect(model.watchTime().years.first?.scope == .year(2026), "the page holds still until the day changes")
+        model.dayChanged()
+        #expect(model.watchTime().years.first?.scope == .year(2027))
+    }
+
+    @Test func yearInReviewHasItsCardInDecemberAndJanuaryAndIsAlwaysThereToOpen() async {
+        seed()
+        watched.episodes.append(DataFixtures.episode(show: 1, name: "Severance", episode: 2, at: "2025-05-01T12:00:00Z"))
+        let day = TestDay("2026-07-01T12:00:00Z")
+        let model = makeModel(day: day)
+        #expect(model.reviewYear == nil, "nothing to look back on before the first read")
+        await model.load()
+
+        #expect(model.featuredYear == nil)
+        #expect(model.reviewYear == 2026)
+        #expect(model.yearInReview(opening: 2025).recap?.year == 2025)
+        day.move(to: "2026-12-10T12:00:00Z")
+        model.dayChanged()
+        #expect(model.featuredYear == 2026)
+
+        watched.episodes.append(DataFixtures.episode(show: 1, name: "Severance", episode: 3, at: "2027-01-02T12:00:00Z"))
+        await model.refresh()
+        day.move(to: "2027-01-10T12:00:00Z")
+        model.dayChanged()
+        #expect(model.latestActiveYear == 2027)
+        #expect(model.featuredYear == 2026)
+        #expect(model.reviewYear == 2026, "January still opens on the year that just ended")
+        day.move(to: "2028-12-10T12:00:00Z")
+        model.dayChanged()
+        #expect(model.featuredYear == nil, "a year with nothing in it has no card")
     }
 
     @Test func aFailedLoadSaysWhyAndARetryRecovers() async {
@@ -267,6 +297,21 @@ struct ProfileModelTests {
         await model.reloadFollows()
 
         #expect(model.followerIDs == [DataFixtures.otherUserID])
+    }
+}
+
+/// A day the test moves by hand.
+private final class TestDay: Sendable {
+    private let day: Mutex<Date>
+
+    init(_ day: String) {
+        self.day = Mutex(DataFixtures.date(day))
+    }
+
+    var date: Date { day.withLock(\.self) }
+
+    func move(to day: String) {
+        self.day.withLock { $0 = DataFixtures.date(day) }
     }
 }
 

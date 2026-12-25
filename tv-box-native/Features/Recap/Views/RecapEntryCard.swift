@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Profile's way into Year in Review: a card like the stats beside it, marked by a blue sparkle, zooming open into the full review.
+/// Year in Review's card on Profile in December and January, marked by a blue sparkle and zooming open into the full review.
 struct RecapEntryCard: View {
     let year: Int
     let zoom: Namespace.ID

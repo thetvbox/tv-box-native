@@ -59,6 +59,7 @@ enum RecapViewConstants {
     static let rowPosterWidth: CGFloat = 52
     static let topRatedPosterWidth: CGFloat = 120
     static let transitionID = "recap"
+    static let rowTransitionID = "recap.row"
     static let shareCardWidth: CGFloat = 360
     static let shareCardHeight: CGFloat = 640
     static let shareCardYearSize: CGFloat = 96

@@ -113,6 +113,21 @@ extension ScreenTourUITests {
         capture(app, "48c-ratings-to-rate")
     }
 
+    /// Year in Review out of its season: no card on Profile, a row in Watch Time, and a row in Settings.
+    @MainActor
+    func testYearInReviewOutOfSeason() {
+        let app = UILaunch.profile(
+            scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-full-year"] + RecapSeed.june + style
+        )
+        capture(app, "48d-profile-in-june")
+        app.scroll(to: app.buttons[AccessibilityID.Profile.watchTimeReview])
+        capture(app, "48e-watch-time-review")
+        app.openSettings()
+        app.waitForStillness()
+        app.scroll(to: app.buttons[AccessibilityID.Settings.yearInReview])
+        capture(app, "48f-settings-review")
+    }
+
     /// Reactions under friends' entries and the palette in a row's menu.
     @MainActor
     func testReactions() {

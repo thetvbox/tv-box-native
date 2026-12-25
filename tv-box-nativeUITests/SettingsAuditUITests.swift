@@ -7,7 +7,7 @@ final class SettingsAuditUITests: XCTestCase {
 
     @MainActor
     func testSettingsPassesTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openSettings()
         try audit(app, skipping: .dynamicType)
@@ -16,7 +16,7 @@ final class SettingsAuditUITests: XCTestCase {
     @MainActor
     func testSettingsPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
         app.waitForHome()
         app.openSettings()
         try audit(app)

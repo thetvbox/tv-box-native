@@ -27,6 +27,22 @@ final class ProfileAuditUITests: XCTestCase {
         try audit(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments))
     }
 
+    /// Out of season Watch Time takes the review's card's place, with its own way into the review.
+    @MainActor
+    func testWatchTimesWayIntoTheReviewPassesTheAudit() throws {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.june)
+        app.scroll(to: app.buttons[AccessibilityID.Profile.watchTimeReview])
+        try audit(app, skipping: [.dynamicType, .textClipped])
+    }
+
+    @MainActor
+    func testWatchTimesWayIntoTheReviewPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.june + arguments)
+        app.scroll(to: app.buttons[AccessibilityID.Profile.watchTimeReview])
+        try audit(app)
+    }
+
     @MainActor
     func testTheProfileHistoryPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments

@@ -21,12 +21,26 @@ struct EpisodeSettingsSection: View {
     }
 }
 
-/// Import Watch History, which opens its own sheet, as setup flows in the Settings app do.
+/// Year in Review, here all year round, and Import Watch History, which opens its own sheet, as setup flows in the Settings app do.
 struct HistorySettingsSection: View {
+    /// The year Year in Review opens on; nil, and no row, before anything dated is tracked.
+    let reviewYear: Int?
+    let onReview: () -> Void
     let onImport: () -> Void
 
     var body: some View {
         Section {
+            if let reviewYear {
+                Button(action: onReview) {
+                    LabeledContent {
+                        Text(reviewYear, format: .number.grouping(.never))
+                            .foregroundStyle(Palette.secondaryText)
+                    } label: {
+                        SettingsLabel("Year in Review", symbol: SettingsViewConstants.Symbol.yearInReview, tint: .red)
+                    }
+                }
+                .accessibilityIdentifier(AccessibilityID.Settings.yearInReview)
+            }
             Button(action: onImport) {
                 SettingsLabel("Import Watch History", symbol: SettingsViewConstants.Symbol.importHistory, tint: .blue)
             }
@@ -34,7 +48,7 @@ struct HistorySettingsSection: View {
         } header: {
             SectionTitle("History")
         } footer: {
-            Text("From a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt.")
+            Text("Import from a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt.")
                 .foregroundStyle(Palette.secondaryText)
         }
     }
@@ -68,7 +82,7 @@ struct SupportSettingsSection: View {
     let viewing = ViewingPreferences()
     Form {
         EpisodeSettingsSection(viewing: viewing)
-        HistorySettingsSection {}
+        HistorySettingsSection(reviewYear: 2026, onReview: {}, onImport: {})
         SupportSettingsSection(viewing: viewing) {}
     }
 }

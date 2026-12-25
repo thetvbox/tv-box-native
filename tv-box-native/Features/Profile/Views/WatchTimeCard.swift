@@ -7,8 +7,8 @@ import TVBoxProfile
 struct WatchTimeCard: View {
     let breakdown: WatchTimeBreakdown
     let owner: ProfileOwner
-    /// Opens Year in Review on a year; nil on someone else's profile.
-    var openYearInReview: ((Int) -> Void)?
+    /// How the card opens Year in Review; nil on someone else's profile.
+    var review: YearInReviewLink?
     /// The period picked, or nil until one is, which reads as this year.
     @State private var picked: WatchTimeScope?
     /// The month whose hours show under the bars, by its bar; nil for the busiest.
@@ -29,7 +29,7 @@ struct WatchTimeCard: View {
             if let top = breakdown.mostWatched(in: scope) {
                 MostWatchedRow(top: top, owner: owner)
             }
-            reviewLink
+            reviewRow
         }
         .padding(Metrics.spacingMedium)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,17 +211,11 @@ struct WatchTimeCard: View {
         WatchTimeTotal(scope: scope, episodes: 0, minutes: minutes).hours
     }
 
-    /// Offers an earlier year's Year in Review on your own profile; this year's already has its own card above.
-    @ViewBuilder private var reviewLink: some View {
-        if case let .year(year) = scope, year != breakdown.currentYear, total.episodes > 0, let openYearInReview {
-            Button {
-                openYearInReview(year)
-            } label: {
-                Label("See \(String(year)) in Review", systemImage: ProfileViewConstants.Symbol.yearInReview)
-            }
-            .buttonStyle(ChipButtonStyle(isSelected: true))
-            .accessibilityIdentifier(AccessibilityID.Profile.watchTimeReview)
-            .transition(.opacity)
+    /// The picked year's review, all year round, unless the card above is already offering that very year.
+    @ViewBuilder private var reviewRow: some View {
+        if case let .year(year) = scope, total.episodes > 0, let review, year != review.featured {
+            YearInReviewRow(year: year, isSoFar: year == breakdown.currentYear, link: review)
+                .transition(.opacity)
         }
     }
 
@@ -243,7 +237,7 @@ struct WatchTimeCard: View {
     @Previewable @State var model = PreviewSamples.profile
     NavigationStack {
         ScrollView {
-            WatchTimeCard(breakdown: model.watchTime(), owner: PreviewSamples.owner) { _ in }
+            WatchTimeCard(breakdown: model.watchTime(), owner: PreviewSamples.owner)
                 .padding()
         }
         .background(Palette.groupedBackground)

@@ -43,7 +43,7 @@ final class PerformanceUITests: XCTestCase {
 
     @MainActor
     func testScrollingTheProfile() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.recapArgument])
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.recapArgument] + RecapSeed.december)
         measureScrolling(app.descendants(matching: .any)[AccessibilityID.Profile.screen].firstMatch)
     }
 
