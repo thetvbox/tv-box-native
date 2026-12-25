@@ -13,7 +13,8 @@ nonisolated struct OfflineCatalog: TmdbService {
         let url = bundle.url(forResource: OfflineConstants.catalogName, withExtension: OfflineConstants.catalogExtension)
         let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         let resolved = Self.resolvingRecentDates(in: text, now: now)
-        fixture = (try? JSONDecoder().decode(Fixture.self, from: Data(resolved.utf8))) ?? Fixture()
+        let catalog = OfflineHeavySeeds.catalog(SampleNames.catalog(Data(resolved.utf8)))
+        fixture = (try? JSONDecoder().decode(Fixture.self, from: catalog)) ?? Fixture()
     }
 
     /// Turns each `@daysAgo:N` placeholder into the day N days before today, so the catalog can hold episodes that just aired.
@@ -51,6 +52,12 @@ nonisolated struct OfflineCatalog: TmdbService {
         return season
     }
 
+    /// Only Shōgun has title art, so the other shows' names show in words.
+    func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        guard showID == OfflineConstants.Watching.shogun else { return nil }
+        return TmdbLogo(filePath: OfflineConstants.logoPath, aspectRatio: OfflineConstants.logoAspectRatio)
+    }
+
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
         try await faults.failIfAsked(String(showID))
         guard let providers = fixture.providers[String(showID)] else { throw DataError.notFound }
@@ -64,7 +71,7 @@ nonisolated struct OfflineCatalog: TmdbService {
 
     func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked(String(showID))
-        return fixture.catalog.filter { $0.id != showID }
+        return (fixture.catalog + fixture.fresh).filter { $0.id != showID }
     }
 
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
@@ -72,8 +79,45 @@ nonisolated struct OfflineCatalog: TmdbService {
         return faults.isGone() ? [] : fixture.providerList
     }
 
-    func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
+    /// The catalog's shows and its newest ones, narrowed by genre, keyword, and year as TMDB's discover does.
+    func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked()
+        return (fixture.catalog + fixture.fresh).filter { show in
+            let genres = Set(show.genreIDs ?? [])
+            let keywords = query.keywordGroups.allSatisfy { group in
+                group.contains { fixture.keywordShows[String($0)]?.contains(show.id) == true }
+            }
+            let began = show.firstYear ?? 0
+            return keywords && genres.isSuperset(of: query.genreIDs)
+                && (query.anyGenreIDs.isEmpty || !genres.isDisjoint(with: query.anyGenreIDs))
+                && began >= query.firstYear ?? .min && began <= query.lastYear ?? .max
+        }
+    }
+
+    func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        try await faults.failIfAsked()
+        return fixture.keywords.filter { $0.name.localizedStandardContains(words) }
+    }
+
+    func people(named name: String) async throws -> [TmdbPerson] {
+        try await faults.failIfAsked()
+        return fixture.people.filter { $0.name.localizedStandardContains(name) }
+    }
+
+    func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try await faults.failIfAsked()
+        guard let credits = fixture.credits[String(personID)] else { throw DataError.notFound }
+        return credits
+    }
+
+    func showFacts(id: Int) async throws -> TmdbShowFacts {
+        guard let facts = fixture.facts[String(id)] else { throw DataError.notFound }
+        return facts
+    }
+
+    /// A genre's shows, which the genre tiles ask for on their own, fail apart from a service's.
+    func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
+        try await faults.failIfAsked(genreIDs.isEmpty ? "" : OfflineConstants.genreFault)
         return fixture.trending
     }
 }
@@ -81,6 +125,13 @@ nonisolated struct OfflineCatalog: TmdbService {
 private nonisolated struct Fixture: Decodable, Sendable {
     var trending: [TmdbShowSummary] = []
     var catalog: [TmdbShowSummary] = []
+    /// Shows that began in the last year, which only discover and recommendations find.
+    var fresh: [TmdbShowSummary] = []
+    var keywords: [TmdbKeyword] = []
+    var keywordShows: [String: [Int]] = [:]
+    var people: [TmdbPerson] = []
+    var credits: [String: TmdbTVCredits] = [:]
+    var facts: [String: TmdbShowFacts] = [:]
     var genres: [TmdbGenre] = []
     var shows: [String: TmdbShowDetail] = [:]
     var seasons: [String: [String: TmdbSeasonDetail]] = [:]
@@ -89,7 +140,7 @@ private nonisolated struct Fixture: Decodable, Sendable {
 }
 
 /// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
-nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBackend {
+nonisolated final class OfflineScores: TvmazeService, OmdbService, RottenTomatoesPages, SeasonSplitBackend {
     private let faults: OfflineFaults
     private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
 
@@ -108,7 +159,12 @@ nonisolated final class OfflineScores: TvmazeService, OmdbService, SeasonSplitBa
     /// Like OMDb, which looks scores up by IMDb ID, a show without one has none.
     func externalRatings(imdbID: String?) async -> ExternalRatings? {
         guard imdbID != nil else { return nil }
-        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: OfflineConstants.rottenTomatoesScore)
+        let score = imdbID == OfflineConstants.unscoredIMDbID ? nil : OfflineConstants.rottenTomatoesScore
+        return ExternalRatings(imdbRating: OfflineConstants.imdbRating, rottenTomatoesScore: score)
+    }
+
+    func page(wikidataID: String?) async -> URL? {
+        wikidataID.flatMap { _ in OfflineConstants.rottenTomatoesPage }
     }
 
     func fetch(showID: Int) async throws -> [SeasonSplit] {

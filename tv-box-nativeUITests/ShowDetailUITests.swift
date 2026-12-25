@@ -23,29 +23,8 @@ final class ShowDetailUITests: XCTestCase {
     @MainActor
     private func episode(_ app: XCUIApplication, season: Int = 1, _ number: Int) -> XCUIElement {
         let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: season, number: number)]
-        app.scroll(to: episode)
+        app.scroll(clearOfTabBar: episode)
         return episode
-    }
-
-    @MainActor
-    func testUpNextScrollsToTheNextEpisodeToWatch() {
-        let app = launchOnSeverance()
-        episode(app, 1).tap()
-        let nextUp = app.buttons.matching(
-            NSPredicate(
-                format: "identifier == %@ AND label BEGINSWITH %@",
-                AccessibilityID.ShowDetail.nextUp,
-                "Up Next, Season 1, Episode 2"
-            )
-        ).firstMatch
-        app.scroll(to: nextUp, up: false)
-        XCTAssertTrue(nextUp.appears(timeout: UITimeout.element))
-
-        nextUp.tap()
-
-        let second = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)]
-        XCTAssertTrue(second.appears(timeout: UITimeout.element))
-        XCTAssertTrue(second.isHittable)
     }
 
     @MainActor
@@ -55,11 +34,12 @@ final class ShowDetailUITests: XCTestCase {
 
         first.tap()
         XCTAssertTrue(first.waitForValue("Watched"))
-        XCTAssertTrue(progress(app, reads: "1 of 19 watched · 18 to go"))
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.nowWatching].isSelected)
+        XCTAssertTrue(progress(app, reads: "1 of 19 watched"))
+        // Offered only once the show has started.
+        app.chooseFromOverflowMenu("Remove from Continue Watching")
 
         episode(app, 1).tap()
-        XCTAssertTrue(progress(app, reads: "0 of 19 episodes watched"))
+        XCTAssertTrue(progress(app, reads: "0 of 19 watched"))
     }
 
     @MainActor
@@ -73,26 +53,25 @@ final class ShowDetailUITests: XCTestCase {
 
         app.tapUndo()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 2)].waitForValue("Not watched"))
-        XCTAssertTrue(progress(app, reads: "0 of 19 episodes watched"))
+        XCTAssertTrue(progress(app, reads: "0 of 19 watched"))
     }
 
     @MainActor
     func testMarkAllWatchedSkipsTheEpisodeStillToAir() {
         let app = launchOnSeverance()
-        app.tapMenu(app.buttons[AccessibilityID.ShowDetail.markAll])
+        app.chooseFromOverflowMenu("Mark All Watched")
         app.buttons["Today"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 18 episodes watched").appears(timeout: UITimeout.element))
-        XCTAssertTrue(progress(app, reads: "18 of 19 watched · 1 to go"))
+        XCTAssertTrue(progress(app, reads: "18 of 19 watched"))
     }
 
     @MainActor
-    func testTheSeasonPickerShowsTheOtherSeasonsEpisodes() {
+    func testAnotherSeasonShowsItsEpisodes() {
         let app = launchOnSeverance()
 
-        let picker = app.buttons[AccessibilityID.ShowDetail.seasonPicker]
-        app.scroll(to: picker)
-        picker.tap()
-        app.buttons["Season 2"].tapWhenReady()
+        let second = app.buttons[AccessibilityID.ShowDetail.seasonProgress(2)]
+        app.scroll(clearOfTabBar: second)
+        second.tap()
         XCTAssertTrue(episode(app, season: 2, 1).isEnabled)
         let finale = app.buttons[AccessibilityID.ShowDetail.episode(season: 2, number: 10)]
         app.scroll(toExisting: finale)
@@ -131,33 +110,56 @@ final class ShowDetailUITests: XCTestCase {
     @MainActor
     func testPickingWhereItStreamsSetsItForTheGroupUntilTMDBsAnswerIsBack() {
         let app = launchOnSeverance()
-        let change = app.buttons[AccessibilityID.ShowDetail.streaming]
-        app.scroll(to: change)
         let watch = app.buttons[AccessibilityID.ShowDetail.watchOn]
-        XCTAssertTrue(watch.label.contains("Apple TV"), "TMDB's service opens in its app")
+        XCTAssertTrue(watch.waitForLabel(containing: "Apple TV"), "TMDB's service opens in its app")
 
-        change.tap()
-        XCTAssertTrue(app.navigationBars["Where to Watch"].appears(timeout: UITimeout.navigation))
+        app.openShowServices()
         let services = app.searchFields.firstMatch
         services.tapAndType("Fleabag")
         XCTAssertTrue(app.element(containing: "No Results").appears(timeout: UITimeout.element))
         // Searching dismisses the keyboard, whose suggestions can also offer "Netflix".
         services.clearAndTypeText("Net\n")
         app.collectionViews.buttons["Netflix"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Streaming on Netflix").appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Set by your group").exists)
-        change.tap()
+        XCTAssertTrue(app.element(containing: "On Netflix").appears(timeout: UITimeout.element))
+        app.openShowServices()
         app.buttons["Use TMDB's Answer"].tapWhenReady()
 
-        XCTAssertTrue(watch.appears(timeout: UITimeout.element))
+        XCTAssertTrue(watch.waitForLabel(containing: "Apple TV"))
+    }
+
+    @MainActor
+    func testWatchWaitsForALinkStillOnItsWay() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.slowArgument, Fault.watchLinks])
+        app.waitForHome()
+        app.openShow()
+
+        app.buttons[AccessibilityID.ShowDetail.watchOn].tapWhenReady()
+
+        let left = app.wait(for: .runningBackground, timeout: UITimeout.element)
+        XCTAssertTrue(left || app.buttons[AccessibilityID.ShowDetail.watchOn].exists, "The service opens once its link arrives")
+    }
+
+    @MainActor
+    func testAShowThatStreamsNowhereAsksWhereItDoes() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.slowArgument, Fault.whereOriginsStreams])
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tapAndType("Origins")
+        app.otherElements[AccessibilityID.Search.results].buttons.firstMatch.tapWhenReady()
+
+        let service = app.buttons[AccessibilityID.ShowDetail.streaming]
+        XCTAssertTrue(service.waitForLabel(containing: "Set Service"))
+        service.tap()
+
+        XCTAssertTrue(app.navigationBars["Where to Watch"].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor
     func testANewListStartsWithTheShowOnIt() {
         let app = launchOnSeverance()
 
-        app.buttons[AccessibilityID.ShowDetail.lists].tapWhenReady()
-        app.buttons[AccessibilityID.ShowDetail.newList].tapWhenReady()
+        app.openShowLists()
+        app.buttons[AccessibilityID.ShowDetail.newList].tap()
         app.alerts.textFields.firstMatch.tapAndType("Favorites")
         app.buttons["Create"].tap()
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Favorites")).firstMatch
@@ -178,10 +180,9 @@ final class ShowDetailUITests: XCTestCase {
         // TVmaze lists Slow Horses' six-episode first season as two seasons of three.
         results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Slow Horses")).firstMatch.tapWhenReady()
 
-        let picker = app.buttons[AccessibilityID.ShowDetail.seasonPicker]
-        app.scroll(to: picker)
-        picker.tap()
-        app.buttons["Season 2"].tapWhenReady()
+        let second = app.buttons[AccessibilityID.ShowDetail.seasonProgress(2)]
+        app.scroll(clearOfTabBar: second)
+        second.tap()
 
         XCTAssertTrue(episode(app, season: 2, 1).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Visiting Hours").exists)

@@ -75,17 +75,22 @@ struct ProviderRulesTests {
         #expect(ProviderRules.bestFree(in: region()) == nil)
     }
 
-    @Test func streamingNamesCoverEveryDirectProvider() {
+    @Test func servicesCoverEveryDirectProviderAndCountPlansAsOne() {
         let region = region(
-            flatrate: [TmdbFixtures.provider(1, "Netflix"), TmdbFixtures.provider(2, "Max Amazon Channel")],
+            flatrate: [
+                TmdbFixtures.provider(1, "Netflix"), TmdbFixtures.provider(2, "Max Amazon Channel"),
+                TmdbFixtures.provider(5, "Netflix Standard with Ads", priority: 2)
+            ],
             free: [TmdbFixtures.provider(3, "Tubi")],
             ads: [TmdbFixtures.provider(3, "Tubi"), TmdbFixtures.provider(4, "CBS")]
         )
-        #expect(ProviderRules.streamingNames(in: region) == ["Netflix", "Tubi"])
+        let services = ProviderRules.services(in: region)
+        #expect(Set(services.map(\.name)) == ["Netflix", "Tubi"])
+        #expect(services.first { $0.name == "Netflix" }?.logoPath == "/1.jpg")
     }
 
-    @Test func noRegionHasNoStreamingNames() {
-        #expect(ProviderRules.streamingNames(in: nil).isEmpty)
-        #expect(ProviderRules.streamingNames(in: region()).isEmpty)
+    @Test func noRegionHasNoServices() {
+        #expect(ProviderRules.services(in: nil).isEmpty)
+        #expect(ProviderRules.services(in: region()).isEmpty)
     }
 }

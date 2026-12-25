@@ -4,6 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxHome
 import TVBoxImport
+import TVBoxIntents
 import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
@@ -26,6 +27,8 @@ struct DataServices {
     let members: MemberCache
     /// Where small per-device choices, such as recent searches, are kept.
     let preferences: UserDefaults
+    /// Apple Intelligence reading the searches the app can't place by itself; nil where the device doesn't have it.
+    let interpreter: (any SearchInterpreter)?
 
     /// TMDB, OMDb, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
     static func live(library: LibraryBackends, shared: SharedBackends) -> DataServices {
@@ -39,6 +42,7 @@ struct DataServices {
             catalog: catalog,
             tmdb: tmdb,
             omdb: OmdbClient(http: http, apiKey: Secrets.omdbAPIKey),
+            tomatoes: WikidataClient(http: http),
             tvmaze: tvmaze,
             streaming: streaming,
             overrides: shared.overrides,
@@ -52,7 +56,8 @@ struct DataServices {
         let home = HomeServices(catalog: catalog, tvmaze: tvmaze, streaming: streaming, region: region)
         let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
         let activity = ActivityServices(
-            library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog
+            library: library, seasonRatings: shared.seasonRatings, members: shared.members, changes: shared.groupChanges, catalog: catalog,
+            reactions: shared.reactions
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb,
@@ -64,13 +69,19 @@ struct DataServices {
             guide: shared.guide,
             region: region,
             members: MemberCache(backends: library, services: members, preferences: .standard, snapshots: .standard()),
-            preferences: .standard
+            preferences: .standard,
+            interpreter: SearchIntelligence.onDevice
         )
     }
 
     /// TMDB itself, for the App Store screenshots' real shows and artwork.
     static var tourCatalog: TmdbClient {
         TmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.tmdbAPIKey)
+    }
+
+    /// The scores those real shows have, so the screenshots only show what the app does.
+    static var tourCatalogScores: OmdbClient {
+        OmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.omdbAPIKey)
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
@@ -81,10 +92,8 @@ struct DataServices {
         let seeded = scenario == .watching
         let now = Date.now
         let usernames = OfflineSocialSeeds.usernames
-        let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
-        let groupRatings = OfflineGroupSeeds.ratings(now: now) + (heavy ? OfflineHeavySeeds.ratings(now: now) : [])
         let ratings = OfflineShowRowBackend<ShowRating>(
-            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings : [],
+            rows: seeded ? OfflineSeeds.ratings(userID: AppUser.sample().id, now: now) + groupRatings(now: now) : [],
             usernames: usernames,
             faults: faults
         )
@@ -99,7 +108,8 @@ struct DataServices {
         let services = ShowDetailServices(
             catalog: catalog,
             tmdb: tmdb,
-            omdb: scores,
+            omdb: OfflineConstants.usesLiveCatalog ? tourCatalogScores : scores,
+            tomatoes: scores,
             tvmaze: scores,
             streaming: streaming,
             overrides: overrides,
@@ -116,7 +126,8 @@ struct DataServices {
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(OfflineConstants.liveActivityArgument)
         let changes = OfflineGroupChangesBackend(ratings: ratings, arrives: arrives)
         let activity = ActivityServices(
-            library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog
+            library: library, seasonRatings: seasonRatings, members: directory, changes: changes, catalog: catalog,
+            reactions: OfflineReactionsBackend(seeded: seeded, faults: faults)
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: directory,
@@ -131,8 +142,17 @@ struct DataServices {
             members: MemberCache(
                 backends: library, services: members, preferences: preferences, snapshots: LibrarySnapshotStore(directory: nil)
             ),
-            preferences: preferences
+            preferences: preferences,
+            interpreter: SearchIntelligence.offline
         )
+    }
+
+    /// The group's ratings, with the long histories the performance tests ask for.
+    private static func groupRatings(now: Date) -> [ShowRating] {
+        let asked = ProcessInfo.processInfo.arguments
+        return OfflineGroupSeeds.ratings(now: now)
+            + (asked.contains(OfflineConstants.Heavy.argument) ? OfflineHeavySeeds.ratings(now: now) : [])
+            + (asked.contains(OfflineConstants.Heavy.mineArgument) ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
     }
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.
@@ -145,11 +165,13 @@ struct DataServices {
         let recap = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Recap.argument)
         let airing = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Airing.argument)
         let heavy = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.argument)
+        let mine = ProcessInfo.processInfo.arguments.contains(OfflineConstants.Heavy.mineArgument)
         let years = ProcessInfo.processInfo.arguments.contains(OfflineConstants.WatchYears.argument)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (recap ? OfflineRecapSeeds.watched(userID: userID, now: now) : [])
             + (airing ? OfflineAiringSeeds.watched(userID: userID, now: now) : [])
             + (heavy ? OfflineHeavySeeds.watched(now: now) : [])
+            + (mine ? OfflineHeavySeeds.watched(userID, now: now) + OfflineHeavySeeds.inProgress(userID, now: now) : [])
             + (years ? OfflineWatchYearsSeeds.watched(userID: userID, now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)
@@ -180,6 +202,7 @@ struct SharedBackends {
     let groupChanges: any GroupChangesBackend
     let guide: any StreamingGuideBackend
     let safety: any MemberSafetyBackend
+    let reactions: any ReactionsBackend
 }
 
 /// What the per-member screens read from besides the member's library.
@@ -199,6 +222,9 @@ struct MemberServices {
 /// Keeps the signed-in member's library and screens alive across the app lock, and starts fresh ones when someone else signs in.
 @MainActor
 final class MemberCache {
+    /// Whose library to read ahead at the next launch, while signing in is still being checked.
+    private static let lastMemberKey = "last-member"
+
     private let backends: LibraryBackends
     private let services: MemberServices
     private let preferences: UserDefaults
@@ -210,6 +236,7 @@ final class MemberCache {
     private var currentProfile: ProfileModel?
     private var currentDirectory: MembersModel?
     private var currentActivity: ActivityModel?
+    private var currentReactions: ReactionsModel?
     private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
@@ -219,6 +246,8 @@ final class MemberCache {
         self.services = services
         self.preferences = preferences
         self.snapshots = snapshots
+        guard let last = preferences.string(forKey: Self.lastMemberKey).flatMap(UUID.init(uuidString:)) else { return }
+        Task(priority: .userInitiated) { await snapshots.readAhead(userID: last) }
     }
 
     /// Keeps the signed-in member's library and every profile opened this session for the next launch, off the main thread.
@@ -233,12 +262,14 @@ final class MemberCache {
 
     /// Forgets every kept library, as signing out does.
     func forgetSnapshots() {
+        preferences.removeObject(forKey: Self.lastMemberKey)
         snapshots.removeAll()
     }
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
         let library = UserLibrary(userID: userID, backends: backends)
+        preferences.set(userID.uuidString, forKey: Self.lastMemberKey)
         keptSnapshot = snapshots.read(userID: userID)
         if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library
@@ -246,6 +277,7 @@ final class MemberCache {
         currentProfile = nil
         currentDirectory = nil
         currentActivity = nil
+        currentReactions = nil
         currentBlocks = nil
         publicProfiles = [:]
         return library
@@ -300,11 +332,21 @@ final class MemberCache {
         return activity
     }
 
+    /// Reactions on the group feed, kept with it.
+    func reactions(for userID: UUID) -> ReactionsModel {
+        _ = library(for: userID)
+        if let currentReactions { return currentReactions }
+        let reactions = ReactionsModel(services: services.activity, userID: userID)
+        currentReactions = reactions
+        return reactions
+    }
+
     /// Another member's profile, kept for the session so its pages share it; the profile reads it fresh each time it opens.
     func publicProfile(of memberID: UUID) -> ProfileModel {
         if let profile = publicProfiles[memberID] { return profile }
-        let profile = ProfileModel(library: UserLibrary(userID: memberID, backends: backends), services: services.profile)
-        if let kept = snapshots.read(userID: memberID) { profile.restore(kept) }
+        let snapshots = snapshots
+        let library = UserLibrary(userID: memberID, backends: backends)
+        let profile = ProfileModel(library: library, services: services.profile) { await snapshots.readAside(userID: memberID) }
         publicProfiles[memberID] = profile
         return profile
     }
@@ -313,15 +355,29 @@ final class MemberCache {
     var tmdb: any TmdbService { services.tmdb }
 
     /// Bringing in history from another tracker; once it's saved, Profile and Home read the member's library again.
-    func importer(for userID: UUID) -> ImportModel {
+    func importer(for userID: UUID, artwork: ImagePipeline) -> ImportModel {
         let profile = profile(for: userID)
         let home = home(for: userID)
-        let interpreter = services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
-        let reading = ImportReading(vision: AppDocumentVision(), interpreter: interpreter)
-        return ImportModel(userID: userID, tmdb: services.tmdb, watched: backends.watched, reading: reading) {
+        let library = ImportLibrary(watched: backends.watched) { show in
+            _ = try await home.addToWatchlist(ShowEntity(id: show.id, name: show.name, posterPath: show.posterPath))
+        } refresh: {
             await profile.refresh()
             await home.refresh()
         }
+        return ImportModel(userID: userID, tmdb: services.tmdb, library: library, reading: reading(artwork: artwork))
+    }
+
+    /// Search's camera, which names the show in a picture the way Import does.
+    func camera(artwork: ImagePipeline) -> ShowCameraModel {
+        ShowCameraModel(spotter: ShowSpotter(tmdb: services.tmdb, reading: reading(artwork: artwork)))
+    }
+
+    /// How pictures are read: Vision, and Apple Intelligence where the device has it.
+    private func reading(artwork: ImagePipeline) -> ImportReading {
+        ImportReading(
+            vision: AppDocumentVision(artwork: artwork),
+            interpreter: services.readsWithIntelligence ? ImportIntelligence.interpreter : nil
+        )
     }
 
     /// One member's history with one show, as the viewer sees it.

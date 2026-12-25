@@ -2,15 +2,22 @@ import CoreImage
 import Foundation
 import PDFKit
 import QuickLookThumbnailing
+import TVBoxData
 import TVBoxImport
 import UniformTypeIdentifiers
 import Vision
 
 /// The import's eyes: Vision reads pictures, PDFKit reads PDFs, and Quick Look draws any other file so Vision can read that too.
 struct AppDocumentVision: DocumentVision {
-    func text(inImage data: Data) async -> String {
-        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return "" }
-        return await Self.lines(in: image)
+    let artwork: ImagePipeline
+
+    func text(inImage data: Data) async -> PictureText {
+        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return PictureText() }
+        return await Self.read(image)
+    }
+
+    func distances(from picture: Data, to posters: [String]) async -> [String: Double] {
+        await PosterLikeness(artwork: artwork).distances(from: picture, to: posters)
     }
 
     func text(inPDF data: Data) async -> String {
@@ -45,21 +52,34 @@ struct AppDocumentVision: DocumentVision {
 
     /// The picture's words line by line, top to bottom; words far apart on a line become tab-separated cells, as in a table.
     private static func lines(in image: CIImage) async -> String {
+        lines(of: await words(in: image)).joined(separator: "\n")
+    }
+
+    private static func read(_ image: CIImage) async -> PictureText {
+        let words = await words(in: image)
+        return PictureText(lines: lines(of: words), words: TextBox.rows(of: words).flatMap(\.self).map {
+            PictureWords(text: $0.text, height: $0.frame.height)
+        })
+    }
+
+    private static func words(in image: CIImage) async -> [TextBox] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
-        guard let observations = try? await request.perform(on: image) else { return "" }
-        let words = observations.compactMap { observation -> TextBox? in
-            guard let text = observation.topCandidates(1).first?.string else { return nil }
-            return TextBox(text: text, frame: observation.boundingBox.cgRect)
+        guard let observations = try? await request.perform(on: image) else { return [] }
+        return observations.compactMap { observation in
+            observation.topCandidates(1).first.map { TextBox(text: $0.string, frame: observation.boundingBox.cgRect) }
         }
-        return TextBox.rows(of: words).map { row in
+    }
+
+    private static func lines(of words: [TextBox]) -> [String] {
+        TextBox.rows(of: words).map { row in
             zip(row, row.dropFirst()).reduce(row.first?.text ?? "") { line, pair in
                 let gap = pair.1.frame.minX - pair.0.frame.maxX
                 return line + (gap > pair.0.frame.height * ImportViewConstants.Reading.cellGap ? "\t" : " ") + pair.1.text
             }
-        }.joined(separator: "\n")
+        }
     }
 }
 

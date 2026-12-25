@@ -59,8 +59,9 @@ final class HomeUITests: XCTestCase {
         card(app, ShowID.bear).tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
-        let next = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
-        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The page never scrolled to the next episode")
+        let next = app.buttons[AccessibilityID.ShowDetail.nextUp]
+        XCTAssertTrue(next.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        XCTAssertTrue(next.waitForLabel(containing: "Up Next, Season 1, Episode 4"))
     }
 
     @MainActor
@@ -106,6 +107,10 @@ final class HomeUITests: XCTestCase {
         app.scroll(toExisting: airingSoon)
         XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
         XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
+
+        airingSoon.buttons.element(boundBy: 1).press(forDuration: UITimeout.longPress)
+        app.buttons["Add to Calendar"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Add to Calendar"].disappears(timeout: UITimeout.element))
     }
 
     @MainActor

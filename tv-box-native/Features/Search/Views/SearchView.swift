@@ -10,9 +10,13 @@ struct SearchView: View {
     let data: DataServices
     let routes: AppRoutes
     @State private var model: SearchModel
+    @State private var picks: PicksModel
     @State private var attempt = 0
+    @State private var showingCamera = false
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
     @State private var scroll = ScrollPosition(edge: .top)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.imagePipeline) private var artwork
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -20,7 +24,9 @@ struct SearchView: View {
         self.data = data
         self.routes = routes
         let recents = RecentSearches(defaults: data.preferences, userID: user.id)
-        _model = State(initialValue: SearchModel(services: data.search, recents: recents))
+        _model = State(initialValue: SearchModel(services: data.search, recents: recents, interpreter: data.interpreter))
+        let library = data.members.library(for: user.id)
+        _picks = State(initialValue: PicksModel(services: data.search, library: library, defaults: data.preferences))
     }
 
     private var filters: [SearchFacet] { routes.searchTokens }
@@ -55,6 +61,12 @@ struct SearchView: View {
             // A new page opens at its top instead of where the last one was scrolled to; one scroll view keeps the filter sheet open.
             .onChange(of: page) { scroll.scrollTo(edge: .top) }
             .navigationTitle("Search")
+            // On iPad the tab bar already names the page, over a search field that never leaves.
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .searchFieldButton(
+                "Find a Show with the Camera", systemImage: SearchViewConstants.Symbol.camera, identifier: AccessibilityID.Search.camera,
+                isShown: suggesting
+            ) { showingCamera = true }
             .accessibilityIdentifier(AccessibilityID.Search.screen)
             .navigationDestination(for: ShowRoute.self) { route in
                 ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
@@ -65,13 +77,12 @@ struct SearchView: View {
             text: $routes.searchQuery,
             tokens: $routes.searchTokens,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text("Shows")
+            prompt: Text("Shows, people, and more")
         ) { token in
             Label(token.name, systemImage: token.symbol)
         }
         .searchSuggestions { SearchSuggestions(model: model, routes: routes) }
-        // Said outright rather than left to the suggestions going empty, which iOS 18 sometimes misses, leaving them over the results.
-        .searchSuggestions(suggesting ? .automatic : .hidden, for: .menu)
+        .dismissesLingeringSuggestions(when: !suggesting, in: sizeClass)
         .onSubmit(of: .search) { model.recents.remember(routes.searchQuery) }
         .onChange(of: routes.searchPath.count) { old, new in
             guard new > old, model.isSearching else { return }
@@ -80,6 +91,10 @@ struct SearchView: View {
         .task { await model.loadTrending() }
         .task { await model.loadFacets() }
         .task { await model.loadCharts() }
+        .task(id: model.pickSources) {
+            guard let sources = model.pickSources else { return }
+            await picks.load(from: sources)
+        }
         .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
@@ -87,134 +102,32 @@ struct SearchView: View {
         }
         .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
         .task { await library.loadStatuses() }
+        .fullScreenCover(isPresented: $showingCamera) {
+            ShowCameraView(model: data.members.camera(artwork: artwork ?? ImagePipeline())) { show in
+                routes.searchPath.append(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
+            }
+        }
         .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
         .undoToast(library.undo)
     }
 
     @ViewBuilder private var content: some View {
         if model.isSearching {
-            results.padding(.horizontal, Metrics.spacingMedium)
+            SearchResults(model: model, routes: routes, library: library, user: user, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
-            SearchHome(model: model, zoom: zoom, library: library, userID: user.id) { facet in
+            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }
             }
         } else {
-            browsing.padding(.horizontal, Metrics.spacingMedium)
+            SearchBrowsing(model: model, routes: routes, library: library, user: user, zoom: zoom) { attempt += 1 }
         }
     }
 
     /// The poster a show's page zooms out of: the one tapped, or its place in the grid.
     private func zoomSource(of route: ShowRoute) -> String {
         route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
-    }
-
-    @ViewBuilder private var results: some View {
-        switch model.resultsPhase {
-        case .failed:
-            failure { attempt += 1 }
-        case .loaded where model.results.isEmpty:
-            ContentUnavailableView.search(text: model.searchedQuery)
-        // The last matches stay while the next ones load, as in the App Store, so the grid changes once instead of blinking.
-        case .loading where !model.results.isEmpty, .loaded:
-            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                header(Text("^[\(model.shows(filteredBy: filters).count) Show](inflect: true)"))
-                filtered(identifier: AccessibilityID.Search.results)
-            }
-        default:
-            loading
-        }
-    }
-
-    @ViewBuilder private var browsing: some View {
-        switch model.browsePhase {
-        case .failed:
-            failure { attempt += 1 }
-        case .loaded:
-            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-                header(browseTitle)
-                filtered(identifier: AccessibilityID.Search.browse)
-            }
-        default:
-            loading
-        }
-    }
-
-    /// The pool narrowed by the filters, or a way out when nothing matches them.
-    @ViewBuilder private func filtered(identifier: String) -> some View {
-        let shows = model.shows(filteredBy: filters)
-        if model.isResolvingPlatforms(for: filters) {
-            loading
-        } else if shows.isEmpty {
-            ContentUnavailableView {
-                Label("No Matching Shows", systemImage: SearchViewConstants.Symbol.filter)
-            } description: {
-                Text("No shows here match those filters.")
-                    .foregroundStyle(Palette.secondaryText)
-            } actions: {
-                Button("Clear Filters") { routes.searchTokens = [] }
-                    .secondaryActionStyle()
-                    .accessibilityIdentifier(AccessibilityID.Search.clearFilters)
-            }
-        } else {
-            grid(shows)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(identifier)
-        }
-    }
-
-    private var browseTitle: Text {
-        let services = filters.compactMap { filter -> String? in
-            if case .platform(let name) = filter { name } else { nil }
-        }
-        guard !services.isEmpty else { return Text("Popular Shows") }
-        return Text("Popular on \(services.formatted(.list(type: .and)))")
-    }
-
-    /// A section's heading over the filters on, with Clear All first and the Filter button that opens the rest.
-    private func header(_ title: Text) -> some View {
-        @Bindable var routes = routes
-        let options = model.options(for: filters)
-        return VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            SectionHeader(title)
-            if !options.isEmpty || !filters.isEmpty {
-                SearchFilterBar(options: options, filters: $routes.searchTokens)
-            }
-        }
-    }
-
-    private func grid(_ shows: [TmdbShowSummary]) -> some View {
-        PosterGrid(rowSpacing: Metrics.spacingMedium) {
-            ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
-                let source = SearchViewConstants.zoom(SearchViewConstants.gridSection, show.id)
-                NavigationLink(value: ShowRoute(show).zooming(from: source)) {
-                    ShowPosterCard(show: show, provider: model.badges[show.id])
-                        .matchedTransitionSource(id: source, in: zoom)
-                }
-                .buttonStyle(.pressable)
-                .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
-                .shelfEntrance(at: index)
-            }
-        }
-        .motionSensitiveAnimation(Motion.entrance, value: shows.map(\.id))
-    }
-
-    /// Placeholder posters in the grid's own layout, so the shows land where they were waited for.
-    private var loading: some View {
-        PosterGrid(rowSpacing: Metrics.spacingMedium) {
-            ForEach(0..<SearchViewConstants.gridPlaceholders, id: \.self) { _ in
-                PosterCardPlaceholder()
-            }
-        }
-        .placeholderBreathing()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Loading"))
-        .accessibilityIdentifier(AccessibilityID.Search.loading)
-    }
-
-    private func failure(retry: @escaping () -> Void) -> some View {
-        LoadFailureView(title: "Couldn't Load Shows", message: model.errorMessage, retryID: AccessibilityID.Search.retry) { retry() }
     }
 }
 

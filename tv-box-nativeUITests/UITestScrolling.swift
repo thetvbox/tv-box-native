@@ -9,9 +9,15 @@ extension XCUIApplication {
         return named.exists ? named : navigationBars.firstMatch.buttons.firstMatch
     }
 
-    /// Scrolls a menu button into view and taps it, judged by where it sits, since iOS 18 calls a menu in a scroll view unhittable.
     @MainActor
     func tapMenu(_ menu: XCUIElement, up: Bool = true) {
+        scroll(toMenu: menu, up: up)
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// Scrolls a menu button into view, judged by where it sits, since iOS 18 calls a menu in a scroll view unhittable.
+    @MainActor
+    func scroll(toMenu menu: XCUIElement, up: Bool = true) {
         var swipes = 0
         while !isOnScreen(menu), swipes < UITimeout.swipes * 2 {
             let ahead = (swipes < UITimeout.swipes) == up && !isAboveTheBar(menu)
@@ -19,7 +25,6 @@ extension XCUIApplication {
             swipes += 1
         }
         XCTAssertTrue(isOnScreen(menu), "\(menu) never scrolled into view")
-        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     @MainActor

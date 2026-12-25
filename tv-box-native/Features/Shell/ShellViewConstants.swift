@@ -3,6 +3,13 @@ import Foundation
 /// SF Symbols and sizes of the app shell.
 enum ShellViewConstants {
     static let lockSymbolSize: CGFloat = 56
+    /// A name too long for the bar takes two lines, shrinking no further than this.
+    static let barTitleLines = 2
+    static let barTitleMinimumScale = 0.8
+    /// How long the member stays put on Home before being asked for a rating.
+    static let ratingPause: Duration = .seconds(ratingPauseSeconds)
+    private static let ratingPauseSeconds = 2
+    static let barTitleHeight: CGFloat = 36
 
     enum Symbol {
         static let home = "house.fill"

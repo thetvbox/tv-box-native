@@ -21,6 +21,23 @@ struct ListItemsStoreTests {
         #expect(store.items.map(\.showID) == [1])
     }
 
+    @Test func reorderingSavesTheNewOrderAndPutsTheOldOneBackIfSavingFails() async {
+        let shows = [1, 2, 3].map { DataFixtures.listItem(list: listID, show: $0) }
+        let (store, backend) = makeStore(items: shows)
+        await store.load()
+
+        #expect(await store.reorder([3, 1, 2]))
+        #expect(store.items.map(\.showID) == [3, 1, 2])
+        #expect(backend.reorders == [[3, 1, 2]])
+        #expect(await store.reorder([3, 1, 2]))
+        #expect(backend.reorders.count == 1)
+
+        backend.failure = TestError()
+        #expect(await store.reorder([2, 3, 1]) == false)
+        #expect(store.items.map(\.showID) == [3, 1, 2])
+        #expect(store.errorMessage == DataError.message(for: TestError()))
+    }
+
     @Test func aFailedLoadReportsTheError() async {
         let (store, backend) = makeStore()
         backend.failure = TestError()

@@ -7,6 +7,8 @@ public nonisolated enum ShowDetailConstants {
     /// How many recent seasons and episodes Catch Me Up reads, to stay within the on-device model's context.
     static let catchUpSeasons = 2
     static let catchUpEpisodes = 12
+    /// How many services the picker leads with: two rows on a phone.
+    static let popularChoices = 8
     static let imdbTitleURL = URL(string: "https://www.imdb.com/title/")
     static let rottenTomatoesSearchURL = URL(string: "https://www.rottentomatoes.com/search")
     static let rottenTomatoesQuery = "search"

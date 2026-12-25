@@ -10,4 +10,6 @@ public nonisolated protocol ListsBackend: Sendable {
     func deleteList(id: UUID) async throws
     func addShow(_ item: ShowListItem) async throws -> ShowListItem
     func removeShow(listID: UUID, showID: Int) async throws
+    /// Puts the list's shows in the order given.
+    func reorderShows(listID: UUID, showIDs: [Int]) async throws
 }

@@ -16,7 +16,8 @@
     "Watched Season %lld, Episodes %lld to %lld" : {},
     "Watched Seasons %lld to %lld" : {},
     "Watched Seasons %lld–%lld" : {},
-    "Watched ^[%lld episode](inflect: true)" : {}
+    "Watched ^[%lld episode](inflect: true)" : {},
+    "Watched ^[%lld episode](inflect: true) of Season %lld" : {}
   },
   "version" : "1.0"
 }

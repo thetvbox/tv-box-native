@@ -57,7 +57,7 @@ private struct UndoToast: ViewModifier {
         .padding(.trailing, action.canUndo ? Metrics.spacingTiny : Metrics.spacingMedium)
         .padding(.vertical, Metrics.spacingTiny)
         .adaptiveGlass(in: .capsule)
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .padding(.bottom, Metrics.spacingXSmall)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Undo.toast)

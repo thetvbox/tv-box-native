@@ -15,6 +15,7 @@ struct ShowDetailServicesTests {
             catalog: ShowCatalog(tmdb: harness.tmdb, tvmaze: harness.tvmaze, splits: harness.splits),
             tmdb: harness.tmdb,
             omdb: harness.omdb,
+            tomatoes: harness.tomatoes,
             tvmaze: harness.tvmaze,
             streaming: StreamingResolver(tmdb: harness.tmdb, overrides: harness.overrides),
             overrides: harness.overrides,

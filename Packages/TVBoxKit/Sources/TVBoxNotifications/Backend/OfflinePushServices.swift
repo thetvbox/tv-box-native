@@ -36,3 +36,18 @@ public struct SilentRemoteRegistrar: RemoteNotificationRegistrar {
 
     public func register() {}
 }
+
+/// A push choice kept in memory, starting on, for UI tests and previews.
+public nonisolated final class OfflinePushChoiceBackend: PushChoiceBackend {
+    private let on = Mutex(true)
+
+    public init() {}
+
+    public func isOn(userID: UUID) async throws -> Bool {
+        on.withLock { $0 }
+    }
+
+    public func set(on newValue: Bool, userID: UUID) async throws {
+        on.withLock { $0 = newValue }
+    }
+}

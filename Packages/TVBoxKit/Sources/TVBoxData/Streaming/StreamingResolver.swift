@@ -1,7 +1,7 @@
 import Foundation
 
 /// The provider shown as a show's streaming badge.
-public nonisolated struct ResolvedProvider: Equatable, Sendable {
+public nonisolated struct ResolvedProvider: Hashable, Sendable {
     public let name: String
     public let logoPath: String?
 }
@@ -9,13 +9,16 @@ public nonisolated struct ResolvedProvider: Equatable, Sendable {
 /// Where each of some shows streams: the badge-worthy provider and every service's name, from one lookup.
 public nonisolated struct StreamingLookup: Equatable, Sendable {
     public let badges: [Int: ResolvedProvider]
+    /// The services each show is on, by the names people call them, a service's plans counted as one.
     public let names: [Int: Set<String>]
+    /// Each of those services' logos, by name.
+    public let logos: [String: String]
 }
 
 /// Everything known about where one show streams in a region.
 nonisolated struct ProviderResolution: Equatable, Sendable {
     let best: ResolvedProvider?
-    let names: Set<String>
+    let services: [ResolvedProvider]
 }
 
 /// Works out where shows stream, letting a manual override win for the badge, and remembers the answers.
@@ -42,7 +45,12 @@ public actor StreamingResolver {
     /// The badge and every provider name for each show, for badges and "is this on Netflix" filtering; unanswered shows are left out.
     public func lookup(_ showIDs: [Int], region: String) async -> StreamingLookup {
         let answers = await resolve(showIDs, region: region)
-        return StreamingLookup(badges: answers.compactMapValues(\.best), names: answers.mapValues(\.names))
+        let logos = answers.values.flatMap(\.services).compactMap { service in service.logoPath.map { (service.name, $0) } }
+        return StreamingLookup(
+            badges: answers.compactMapValues(\.best),
+            names: answers.mapValues { Set($0.services.map(\.name)) },
+            logos: Dictionary(logos.sorted { $0.1 < $1.1 }) { first, _ in first }
+        )
     }
 
     /// Forgets every cached answer for a show, in all regions.
@@ -85,14 +93,14 @@ public actor StreamingResolver {
         if let manual {
             return ProviderResolution(
                 best: ResolvedProvider(name: manual.providerName, logoPath: manual.providerLogoPath),
-                names: [manual.providerName]
+                services: [ResolvedProvider(name: ServiceName.short(manual.providerName), logoPath: manual.providerLogoPath)]
             )
         }
         let regionData = try await tmdb.watchProviders(showID: showID).results[region]
         let best = ProviderRules.bestFree(in: regionData)
         return ProviderResolution(
             best: best.map { ResolvedProvider(name: $0.providerName, logoPath: $0.logoPath) },
-            names: ProviderRules.streamingNames(in: regionData)
+            services: ProviderRules.services(in: regionData)
         )
     }
 }

@@ -37,8 +37,13 @@ struct ActivityView: View {
         .environment(\.peopleStack, stack)
         .task { await model.load() }
         .task { await library.loadStatuses() }
+        .task { await reactions.load() }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .undoToast(model.undo)
+    }
+
+    private var reactions: ReactionsModel {
+        data.members.reactions(for: user.id)
     }
 
     private var library: UserLibrary {
@@ -50,6 +55,7 @@ struct ActivityView: View {
             await model.load()
         }
         return PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { ActivityPlaceholder() }
+            .errorAlert(message: reactions.errorMessage, dismiss: reactions.dismissError)
     }
 
     /// The filters only offer people with something here and genres of what they're watching, so they never hide everything.
@@ -65,6 +71,7 @@ struct ActivityView: View {
         List {
             if model.isFiltering {
                 ActivityFilterChips(model: model)
+                    .usesGroupedRowMargins()
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -78,14 +85,17 @@ struct ActivityView: View {
                 Label("^[\(model.newCount) new update](inflect: true) since you last looked", systemImage: ActivityViewConstants.Symbol.new)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.accent)
+                    .pageMargins()
+                    .usesGroupedRowMargins()
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Metrics.spacingMedium, bottom: 0, trailing: Metrics.spacingMedium))
+                    .listRowInsets(EdgeInsets())
                     .accessibilityIdentifier(AccessibilityID.Activity.newCount)
             }
             if !model.watching.isEmpty {
                 Section {
                     // Only the shelf runs edge to edge; the header keeps the inset the day headings have.
                     WatchingShelf(model: model)
+                        .usesGroupedRowMargins()
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } header: {
@@ -111,7 +121,7 @@ struct ActivityView: View {
             ForEach(model.days) { day in
                 Section {
                     ForEach(day.items) { item in
-                        ActivityRow(item: item, model: model, library: library)
+                        ActivityRow(item: item, model: model, library: library, reactions: reactions)
                     }
                 } header: {
                     SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
@@ -119,10 +129,12 @@ struct ActivityView: View {
             }
         }
         .refreshable {
+            async let reread: Void = reactions.load()
             await model.refresh()
+            await reread
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.days.flatMap(\.items).map(\.id))
+        .motionSensitiveAnimation(.snappy, value: model.itemIDs)
     }
 
     /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.

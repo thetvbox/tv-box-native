@@ -1,5 +1,5 @@
 -- Imports a member's watch history from another tracker in one call: episodes already logged keep their own dates, and
--- finishing a show through an import tells no followers, since a backfill isn't news.
+-- finishing a show through an import tells no followers, since a backfill isn't news. The website's season renumbering stays quiet too.
 create or replace function public.notify_on_show_finished()
 returns trigger
 language plpgsql
@@ -10,6 +10,10 @@ declare
   watched_count integer;
   already_notified boolean;
 begin
+  -- The website renumbers seasons with this set, and that moves episodes rather than finishing shows.
+  if current_setting('app.renumbering_seasons', true) = 'on' then
+    return new;
+  end if;
   if coalesce(current_setting('tvbox.importing', true), '') = 'on' then
     return new;
   end if;

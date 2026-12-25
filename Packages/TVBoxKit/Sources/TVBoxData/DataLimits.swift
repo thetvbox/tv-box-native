@@ -10,6 +10,8 @@ public nonisolated enum DataLimits {
     /// Owners' names that some services carry and others leave off, such as Amazon in "Amazon Prime Video".
     static let serviceNamePrefixes = ["amazon", "hbo"]
     public static let activityFetch = 20_000
+    /// Shows whose episodes are read in one request, few enough to keep its address short.
+    static let showsPerEpisodeRequest = 60
     public static let groupActivityFetch = 500
     /// Episodes per call when importing history, small enough for one request and large enough to be quick.
     static let episodesPerImportRequest = 500
@@ -30,4 +32,9 @@ public nonisolated enum DataLimits {
     public static let ratingStep = 0.5
     public static let maximumRating = 5.0
     public static let minutesPerHour = 60
+    public static let secondsPerMinute = 60
+    /// How many ratings make something well known, so the people in it are too.
+    static let wellKnownVotes = 100
+    /// How many digits of a date like "2026-12-05" are its year.
+    public static let yearDigits = 4
 }

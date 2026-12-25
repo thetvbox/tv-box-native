@@ -86,7 +86,8 @@ struct ProfileModelTests {
         #expect(model.providers[1]?.name == "Apple TV+")
         #expect(model.providers[7]?.name == "Apple TV+")
         #expect(model.providers[8] == nil)
-        #expect(model.platformNames[1] == ["Apple TV+"])
+        #expect(model.platformNames[1] == ["Apple TV"])
+        #expect(Array(model.serviceLogos.keys) == ["Apple TV"])
         #expect(model.latestActiveYear == 2026)
         #expect(model.yearInReview().recap?.episodesWatched == 1)
     }

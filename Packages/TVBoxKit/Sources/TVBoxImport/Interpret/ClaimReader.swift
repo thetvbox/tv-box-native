@@ -1,39 +1,49 @@
 import Foundation
 
+/// The watches read from a document, and how many rows were left out for not being TV.
+nonisolated struct ClaimReading: Equatable, Sendable {
+    var claims: [WatchClaim] = []
+    var leftOut = 0
+}
+
 /// What a table or text says was watched: TV Box's rules settle what they can, and the interpreter reads the rest.
 nonisolated struct ClaimReader: Sendable {
     /// Apple Intelligence where the device has it; nil reads with the rules alone.
     let interpreter: (any HistoryInterpreter)?
 
-    func claims(in document: ImportDocument) async -> [WatchClaim] {
+    func read(_ document: ImportDocument) async -> ClaimReading {
         switch document {
-        case .history: return []
-        case let .table(rows): return await claims(inTable: rows)
-        case let .text(text): return await claims(inText: text)
+        case .history, .picture: return ClaimReading()
+        case let .table(rows): return await read(table: rows)
+        case let .text(text): return ClaimReading(claims: await claims(inText: text))
         }
     }
 
     /// Known column names read every row exactly; else the interpreter names the columns, and failing that rows become lines.
-    private func claims(inTable rows: [[String]]) async -> [WatchClaim] {
-        if let columns = TableReader.columns(of: rows) { return TableReader.claims(in: rows, columns: columns) }
+    private func read(table rows: [[String]]) async -> ClaimReading {
+        if let columns = TableReader.columns(of: rows) { return TableReader.read(rows, columns: columns) }
         let sample = Array(rows.prefix(ImportConstants.sampleRows + 1))
         if let columns = await interpreter?.columns(of: sample), let width = rows.first?.count, columns.fits(width: width) {
-            return TableReader.claims(in: rows, columns: columns)
+            return TableReader.read(rows, columns: columns)
         }
-        return await claims(inText: rows.map { $0.filter { !$0.isEmpty }.joined(separator: " ") }.joined(separator: "\n"))
+        let lines = rows.map { $0.filter { !$0.isEmpty }.joined(separator: " ") }
+        return ClaimReading(claims: await claims(inText: lines.joined(separator: "\n")))
     }
 
-    /// The interpreter reads a chunk at a time, keeping only shows the chunk really names; the rules add any show it missed.
+    /// The rules are exact about any show whose episodes are written out; the interpreter, held to what the text says, reads the others.
     private func claims(inText text: String) async -> [WatchClaim] {
         let rules = EpisodePatterns.claims(in: text)
         guard let interpreter else { return rules }
+        let exact = Set(rules.filter { $0.span != .unspecified }.map { TitleKey($0.title) })
         var read: [WatchClaim] = []
         for chunk in Self.chunks(of: text) {
+            guard let answer = await interpreter.claims(in: chunk) else { return rules }
             let named = TitleKey(chunk)
-            read += await interpreter.claims(in: chunk).filter { named.contains(TitleKey($0.title)) }
+            let others = answer.filter { named.contains(TitleKey($0.title)) && !exact.contains(TitleKey($0.title)) }
+            read += others.map { $0.backed(by: chunk) }
         }
         let covered = Set(read.map { TitleKey($0.title) })
-        return read + rules.filter { !covered.contains(TitleKey($0.title)) }
+        return read + rules.filter { !covered.contains(TitleKey($0.title)) }.map { $0.span == .unspecified ? $0.guessed : $0 }
     }
 
     /// Whole lines, a few thousand characters at a time, so each chunk and its answer fit the on-device model.
@@ -74,11 +84,16 @@ nonisolated struct TitleKey: Hashable, Sendable {
         guard !needle.isEmpty, needle.count <= words.count else { return false }
         return (0 ... words.count - needle.count).contains { Array(words[$0 ..< $0 + needle.count]) == needle }
     }
+
+    /// Whether two names mean the same show, allowing a slip or two in reading them.
+    func isLike(_ other: TitleKey) -> Bool {
+        withoutArticle == other.withoutArticle || similarity(to: other) >= ImportConstants.closeName
+    }
 }
 
 extension ColumnMap {
     /// Whether every column it names is inside a row this wide.
     nonisolated func fits(width: Int) -> Bool {
-        [show, season, episode, code, date].compactMap(\.self).allSatisfy { (0 ..< width).contains($0) }
+        [show, season, episode, code, date, kind].compactMap(\.self).allSatisfy { (0 ..< width).contains($0) }
     }
 }

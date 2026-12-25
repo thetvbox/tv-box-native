@@ -38,14 +38,20 @@ final class WatchTimeUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == ''", period)).firstMatch.tapWhenReady()
     }
 
+    /// The year the card opens on.
+    private var thisYear: String {
+        String(Calendar.current.component(.year, from: .now))
+    }
+
     @MainActor
-    func testWatchTimeStartsAllTimeAndAYearsBarPicksThatYear() {
+    func testWatchTimeStartsOnThisYearAndABarPicksAnother() {
         let app = openProfile()
-        XCTAssertTrue(totals(app, startWith: "All Time"))
-        XCTAssertTrue(totals(app).label.hasSuffix("2 days"))
+        XCTAssertTrue(totals(app, startWith: thisYear))
 
         let bar = app.buttons[AccessibilityID.Profile.watchTimeBar(earlierYear)]
         app.scroll(to: bar)
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.watchTimeBar(thisYear)].isSelected)
+        XCTAssertFalse(bar.isSelected)
         bar.tap()
 
         XCTAssertTrue(totals(app).waits(for: \.label, toBe: "\(earlierYear): 2 episodes, 2 hours", timeout: UITimeout.element))
@@ -54,6 +60,7 @@ final class WatchTimeUITests: XCTestCase {
         XCTAssertTrue(review.appears(timeout: UITimeout.element))
         bar.tap()
         XCTAssertTrue(totals(app, startWith: "All Time"))
+        XCTAssertTrue(totals(app).label.hasSuffix("2 days"))
         XCTAssertTrue(review.disappears(timeout: UITimeout.element))
     }
 

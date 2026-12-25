@@ -6,6 +6,7 @@ public nonisolated struct ShowDetailServices: Sendable {
     let catalog: ShowCatalog
     let tmdb: any TmdbService
     let omdb: any OmdbService
+    let tomatoes: any RottenTomatoesPages
     let tvmaze: any TvmazeService
     let streaming: StreamingResolver
     let overrides: any StreamingOverrideBackend
@@ -21,6 +22,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         catalog: ShowCatalog,
         tmdb: any TmdbService,
         omdb: any OmdbService,
+        tomatoes: any RottenTomatoesPages,
         tvmaze: any TvmazeService,
         streaming: StreamingResolver,
         overrides: any StreamingOverrideBackend,
@@ -35,6 +37,7 @@ public nonisolated struct ShowDetailServices: Sendable {
         self.catalog = catalog
         self.tmdb = tmdb
         self.omdb = omdb
+        self.tomatoes = tomatoes
         self.tvmaze = tvmaze
         self.streaming = streaming
         self.overrides = overrides

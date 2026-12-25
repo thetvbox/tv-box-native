@@ -26,7 +26,7 @@ struct HomeSectionHeader: View {
                 .accessibilityIdentifier(seeAllIdentifier)
             }
         }
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
     }
 }
 

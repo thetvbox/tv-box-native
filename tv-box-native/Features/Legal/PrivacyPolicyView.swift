@@ -52,7 +52,7 @@ struct PrivacyPolicyView: View {
                 "What you add",
                 """
                 the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, \
-                the streaming services and genres you pick, who you follow, and who you block.
+                the streaming services and genres you pick, your reactions, who you follow, and who you block.
                 """
             )
             LegalBullet(
@@ -85,6 +85,10 @@ struct PrivacyPolicyView: View {
             Your location, contacts, photos, browsing, or advertising identifier. TV Box has no analytics, \
             advertising, or tracking software in it.
             """)
+            Text("""
+            When you import your history or find a show with the camera, the pictures and files are read on your device and \
+            never uploaded. TV Box looks up the show names it finds, and saves only the shows and episodes you confirm.
+            """)
         }
     }
 
@@ -101,7 +105,7 @@ struct PrivacyPolicyView: View {
     private var whoSeesIt: some View {
         LegalSection("Who sees your activity") {
             Text("""
-            Other members can see your name, username, what you've watched, your ratings, lists, and follows, \
+            Other members can see your name, username, what you've watched, your ratings, reactions, lists, and follows, \
             in the app and on the website. Your email address and date of birth are never shown. \
             Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs.
             """)
@@ -124,10 +128,10 @@ struct PrivacyPolicyView: View {
                 """
             )
             LegalBullet(
-                "TMDB, OMDb, TVmaze, and Movie of the Night",
+                "TMDB, OMDb, TVmaze, Wikidata, and Movie of the Night",
                 """
-                supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs and \
-                your country, never your account.
+                supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs, \
+                the show names you search for or import, and your country, never your account.
                 """
             )
             Text("""

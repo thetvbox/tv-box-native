@@ -26,7 +26,7 @@ struct ProfileWatchlistShelf: View {
                         : Text("@\(owner.member.username) hasn't saved any shows.")
                 )
                 .profileCard()
-                .padding(.horizontal, Metrics.spacingMedium)
+                .pageMargins()
             } else {
                 Shelf {
                     ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
@@ -76,7 +76,7 @@ struct ProfileListsShelf: View {
             if model.lists.isEmpty, !owner.isYou {
                 CardPlaceholder(title: "No Lists Yet", message: Text("@\(owner.member.username) hasn't made any lists."))
                     .profileCard()
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             } else {
                 Shelf {
                     if owner.isYou {
@@ -153,15 +153,7 @@ struct ProfileDroppedRow: View {
     var body: some View {
         NavigationLink(value: PeopleRoute.library(owner.member, .dropped, .recent)) {
             HStack(spacing: Metrics.spacingSmall) {
-                Image(systemName: ProfileSection.dropped.symbol)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: ProfileViewConstants.librarySymbolSize, height: ProfileViewConstants.librarySymbolSize)
-                    .background(
-                        ProfileSection.dropped.tint.gradient,
-                        in: .rect(cornerRadius: ProfileViewConstants.librarySymbolCorner, style: .continuous)
-                    )
-                    .accessibilityHidden(true)
+                IconTile(symbol: ProfileSection.dropped.symbol, tint: ProfileSection.dropped.tint)
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(ProfileSection.dropped.title)
                         .font(.body)
@@ -171,6 +163,7 @@ struct ProfileDroppedRow: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
                 Spacer(minLength: Metrics.spacingXSmall)
+                PosterFan(shows: model.dropped.map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) })
                 Text(model.dropped.count, format: .number)
                     .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.numericText(value: Double(model.dropped.count)))
@@ -185,7 +178,7 @@ struct ProfileDroppedRow: View {
         }
         .buttonStyle(.plain)
         .profileCard()
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(AccessibilityID.Profile.library(ProfileSection.dropped.name))

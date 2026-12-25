@@ -185,3 +185,9 @@ verify_jwt = false
 
 [functions.alert-member-report]
 verify_jwt = false
+
+[functions.weekly-digest]
+verify_jwt = false
+
+[functions.reaction-push]
+verify_jwt = false

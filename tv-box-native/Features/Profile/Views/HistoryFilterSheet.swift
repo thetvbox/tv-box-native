@@ -2,53 +2,50 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
+import TVBoxSearch
 
-/// The history filters as a form, the way Mail and Photos filter: rating, genre, decade, country, language, service, and status.
+/// The history filters under the posters of what they leave: rating, genre, service, decade, country, language, and status.
 struct HistoryFilterSheet: View {
     let model: ProfileModel
     @Binding var filter: HistoryFilter
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let shows = model.history(filteredBy: filter, order: .recent)
         NavigationStack {
-            Form {
-                ratingSection
-                let facets = model.historyFacets
-                choices("Genre", facets.genres, \.genres) { Text($0) }
-                choices("First Aired", facets.decades, \.decades) { Text("\(String($0))s") }
-                choices("Country", facets.countries, \.countries) { Text(Locale.current.localizedString(forRegionCode: $0) ?? $0) }
-                choices("Language", facets.languages, \.languages) { Text(Locale.current.localizedString(forLanguageCode: $0) ?? $0) }
-                choices("Streaming On", facets.platforms, \.platforms) { Text($0) }
-                choices("Status", facets.statuses, \.statuses) { Text($0) }
-                if model.detailsPhase == .loading {
-                    Section { ProgressView("Reading your shows…") }
-                } else if model.detailsPhase == .failed {
-                    Section {
-                        Label("Some shows didn't load, so these filters may leave them out.", systemImage: AppSymbols.warning)
-                            .foregroundStyle(Palette.secondaryText)
-                        Button("Try Again") { Task { await model.loadDetails() } }
-                            .accessibilityIdentifier(AccessibilityID.Profile.retryDetails)
-                    }
+            PreviewedForm {
+                PosterStrip(shows: shows.prefix(ShowsViewConstants.stripLimit).map(ref)) {
+                    Text("^[\(shows.count) Show](inflect: true)")
+                        .textRole(.meta)
+                        .contentTransition(.numericText(value: Double(shows.count)))
                 }
+            } content: {
+                ratingSection
+                facets
+                detailsStatus
             }
-            .navigationTitle("Filters")
+            .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Clear") { filter = HistoryFilter() }
-                        .disabled(!filter.isActive)
-                        .accessibilityLabel(Text("Clear Filters"))
-                        .accessibilityIdentifier(AccessibilityID.Profile.filterClear)
+                if filter.isActive {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Clear All") { filter = HistoryFilter() }
+                            .accessibilityIdentifier(AccessibilityID.Profile.filterClear)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    ConfirmButton { dismiss() }
+                    ConfirmButton(Text("Done")) { dismiss() }
                         .accessibilityIdentifier(AccessibilityID.Profile.filterDone)
                 }
             }
+            .sensoryFeedback(.selection, trigger: filter)
+            .motionSensitiveAnimation(.snappy, value: filter)
             .task { await model.loadDetails() }
         }
-        // Seven sections of choices need the whole height, and the full sheet keeps the headers clear of what's behind it.
-        .presentationDetents([.large])
+    }
+
+    private func ref(_ show: ShowActivity) -> ShowRef {
+        ShowRef(id: show.showID, name: show.showName, posterPath: show.showPosterPath)
     }
 
     private var ratingSection: some View {
@@ -69,29 +66,67 @@ struct HistoryFilterSheet: View {
         }
     }
 
+    @ViewBuilder private var facets: some View {
+        let facets = model.historyFacets
+        choices("Genres", facets.genres.map(\.name), \.genres, showsOne: true) { name in
+            let symbol = facets.genres.first { $0.name == name }.map { GenreSymbol.name(for: $0) }
+            return Choice(id: name, title: name, symbol: symbol)
+        }
+        if facets.platforms.count > 1 || !filter.platforms.isEmpty {
+            Section {
+                ServiceChoices(
+                    services: facets.platforms.map { ServiceOption(id: $0, name: $0, logoPath: model.serviceLogos[$0]) },
+                    chosen: filter.platforms
+                ) { filter.platforms.formSymmetricDifference([$0.id]) }
+            } header: {
+                SectionTitle("Services")
+            }
+        }
+        choices("First Aired", facets.decades, \.decades) { Choice(id: String($0), title: String(localized: "\(String($0))s")) }
+        choices("Country", facets.countries, \.countries) {
+            Choice(id: $0, title: Locale.current.localizedString(forRegionCode: $0) ?? $0)
+        }
+        choices("Language", facets.languages, \.languages) {
+            Choice(id: $0, title: Locale.current.localizedString(forLanguageCode: $0) ?? $0)
+        }
+        choices("Status", facets.statuses, \.statuses) { Choice(id: $0, title: $0) }
+    }
+
+    @ViewBuilder private var detailsStatus: some View {
+        if model.detailsPhase == .loading {
+            Section { ProgressView("Reading your shows…") }
+        } else if model.detailsPhase == .failed {
+            Section {
+                Label("Some shows didn't load, so these filters may leave them out.", systemImage: AppSymbols.warning)
+                    .foregroundStyle(Palette.secondaryText)
+                Button("Try Again") { Task { await model.loadDetails() } }
+                    .accessibilityIdentifier(AccessibilityID.Profile.retryDetails)
+            }
+        }
+    }
+
+    /// One kind of choice as chips, left out when the shows have nothing to choose between and none of it is on.
     @ViewBuilder
     private func choices<Value: Hashable>(
         _ title: LocalizedStringKey,
         _ values: [Value],
         _ key: WritableKeyPath<HistoryFilter, Set<Value>>,
-        label: @escaping (Value) -> Text
+        showsOne: Bool = false,
+        choice: (Value) -> Choice
     ) -> some View {
-        if !values.isEmpty {
+        if values.count > 1 || (showsOne && !values.isEmpty) || !filter[keyPath: key].isEmpty {
+            let offered = values.map { (value: $0, choice: choice($0)) }
             Section {
-                ForEach(values, id: \.self) { value in
-                    Toggle(isOn: binding(value, key)) { label(value) }
+                ChoiceChips(
+                    choices: offered.map(\.choice),
+                    chosen: Set(offered.filter { filter[keyPath: key].contains($0.value) }.map(\.choice.id))
+                ) { picked in
+                    guard let value = offered.first(where: { $0.choice == picked })?.value else { return }
+                    filter[keyPath: key].formSymmetricDifference([value])
                 }
             } header: {
                 SectionTitle(title)
             }
-        }
-    }
-
-    private func binding<Value: Hashable>(_ value: Value, _ key: WritableKeyPath<HistoryFilter, Set<Value>>) -> Binding<Bool> {
-        Binding {
-            filter[keyPath: key].contains(value)
-        } set: { on in
-            if on { filter[keyPath: key].insert(value) } else { filter[keyPath: key].remove(value) }
         }
     }
 }

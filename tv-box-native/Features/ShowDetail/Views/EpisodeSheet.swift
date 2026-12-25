@@ -40,8 +40,7 @@ struct EpisodeSheet: View {
                 .padding(.horizontal, Metrics.spacingReadingInset)
                 .padding(.bottom, Metrics.spacingLarge)
             }
-            .navigationTitle(Text(verbatim: model.show?.name ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingNavigationTitle(Text(verbatim: model.show?.name ?? ""))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
@@ -75,7 +74,7 @@ struct EpisodeSheet: View {
             if let watch {
                 EpisodeFormat.watchedLine(watch)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.opacity)
             }
         }
@@ -96,7 +95,7 @@ struct EpisodeSheet: View {
     /// Mark Watched, or Unmark, beside a menu for a day picked on the calendar or none at all.
     private func actions(isWatched: Bool) -> some View {
         AdaptiveGlassGroup {
-            AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
+            FittingRow {
                 markButton(isWatched: isWatched)
                     .prominentActionStyle()
                     .tint(isWatched ? Palette.secondaryFill : Palette.prominentFill)
@@ -108,7 +107,6 @@ struct EpisodeSheet: View {
                 } label: {
                     Label(isWatched ? "Change Date" : "Other Day", systemImage: ShowsViewConstants.Symbol.calendar)
                         .fontWeight(.semibold)
-                        .lineLimit(1)
                         .foregroundStyle(Palette.secondaryFillLabel)
                         .frame(maxWidth: .infinity)
                 }
@@ -129,7 +127,6 @@ struct EpisodeSheet: View {
                 systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.watched
             )
             .fontWeight(.semibold)
-            .lineLimit(1)
             .foregroundStyle(isWatched ? Palette.secondaryFillLabel : Palette.prominentFillLabel)
             .frame(maxWidth: .infinity)
         }

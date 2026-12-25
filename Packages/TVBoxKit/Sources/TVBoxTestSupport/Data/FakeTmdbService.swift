@@ -8,11 +8,22 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var genres: [TmdbGenre] = []
         public var details: [Int: TmdbShowDetail] = [:]
         public var seasons: [Int: [Int: TmdbSeasonDetail]] = [:]
+        public var logos: [Int: TmdbLogo] = [:]
         public var providers: [Int: TmdbWatchProviders] = [:]
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
         public var found: [Int: TmdbShowSummary] = [:]
         public var recommended: [Int: [TmdbShowSummary]] = [:]
+        /// TMDB's keywords; a search gets the ones holding its words.
+        public var keywords: [TmdbKeyword] = []
+        /// Everyone TMDB knows; a search gets those whose name holds its words.
+        public var people: [TmdbPerson] = []
+        public var credits: [Int: TmdbTVCredits] = [:]
+        public var facts: [Int: TmdbShowFacts] = [:]
+        /// What a title search finds instead of `shows`, when it answers.
+        public var search: (@Sendable (String) -> [TmdbShowSummary]?)?
+        /// What a query finds instead of `discovered`, when it answers.
+        public var discover: (@Sendable (ShowQuery) -> [TmdbShowSummary]?)?
         public var failure: DataError?
         /// Any other error to throw, such as a cancellation, ahead of `failure`.
         public var thrown: (any Error & Sendable)?
@@ -24,6 +35,8 @@ public final class FakeTmdbService: TmdbService, Sendable {
     private let providerCalls = Mutex<[Int]>([])
     private let discoverRequests = Mutex<[DiscoverRequest]>([])
     private let seasonRequests = Mutex<[Int]>([])
+    private let peopleRequests = Mutex<[String]>([])
+    private let queries = Mutex<[ShowQuery]>([])
 
     public init() {}
 
@@ -37,6 +50,16 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public var discoverCalls: [DiscoverRequest] {
         discoverRequests.withLock { $0 }
+    }
+
+    /// Every plain-words query asked, in order.
+    public var queryCalls: [ShowQuery] {
+        queries.withLock { $0 }
+    }
+
+    /// Every name looked for among people, in order.
+    public var peopleCalls: [String] {
+        peopleRequests.withLock { $0 }
     }
 
     public var seasonCalls: [Int] {
@@ -57,7 +80,25 @@ public final class FakeTmdbService: TmdbService, Sendable {
             return answers.searchGate
         }
         await gate?.wait()
-        return try answer { $0.shows }
+        return try answer { $0.search?(query) ?? $0.shows }
+    }
+
+    public func people(named name: String) async throws -> [TmdbPerson] {
+        peopleRequests.withLock { $0.append(name) }
+        return try answer { answers in answers.people.filter { $0.name.localizedStandardContains(name) } }
+    }
+
+    public func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try answer { $0.credits[personID] }
+    }
+
+    public func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        let logos = try answer { $0.logos }
+        return logos[showID]
+    }
+
+    public func showFacts(id: Int) async throws -> TmdbShowFacts {
+        try answer { $0.facts[id] }
     }
 
     public func trendingShows() async throws -> [TmdbShowSummary] {
@@ -92,6 +133,15 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func recommendations(showID: Int) async throws -> [TmdbShowSummary] {
         try answer { $0.recommended[showID] ?? [] }
+    }
+
+    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        queries.withLock { $0.append(query) }
+        return try answer { $0.discover?(query) ?? $0.discovered }
+    }
+
+    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        try answer { $0.keywords.filter { $0.name.contains(words) } }
     }
 
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {

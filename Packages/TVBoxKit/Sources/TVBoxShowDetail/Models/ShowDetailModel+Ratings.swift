@@ -37,6 +37,11 @@ extension ShowDetailModel {
             .sorted { $0.rating == $1.rating ? ($0.username ?? "") < ($1.username ?? "") : $0.rating > $1.rating }
     }
 
+    /// Friends who rated the show, highest first, without the member.
+    public var friendRatings: [MemberRating] {
+        memberRatings().filter { !$0.isYou }
+    }
+
     private func rating(_ userID: UUID, _ username: String?, _ value: Double) -> MemberRating {
         MemberRating(id: userID, username: username, rating: value, isYou: false)
     }

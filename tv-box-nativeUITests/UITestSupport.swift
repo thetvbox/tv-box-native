@@ -47,12 +47,17 @@ enum UILaunch {
     static let darkModeMarker = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
     static let localPushArgument = "-uitest-local-push"
+    static let localDigestArgument = "-uitest-local-digest"
     static let airingArgument = "-uitest-airing"
     static let liveCatalogArgument = "-uitest-live-catalog"
     static let recapArgument = "-uitest-recap"
     /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.
     static let heavyArgument = "-uitest-heavy"
+    /// Gives the signed-in member as many too, and forty shows partway through.
+    static let heavyMineArgument = "-uitest-heavy-mine"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    /// Turns on a stand-in for Apple Intelligence in Search.
+    static let intelligenceArgument = "-uitest-intelligence"
     static let noPasscodeArgument = "-uitest-no-passcode"
     static let ageCheckArgument = "-uitest-age-check"
     static let minorArgument = "-uitest-minor"
@@ -66,6 +71,10 @@ enum UILaunch {
     static let wrongCode = "000000"
 
     static let darkModeArguments = [darkModeMarker]
+    /// The largest of the ordinary text sizes, one step before the accessibility sizes, where rows are fullest.
+    static let largerTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+    /// Gives every show, episode, list, and person a name as long as real ones get.
+    static let longNamesArgument = "-uitest-long-names"
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     static let updatedArguments = ["-tvbox.whatsNewSeen", "0.9"]
 
@@ -240,15 +249,6 @@ extension XCUIApplication {
     }
 
     @MainActor
-    func openShow(_ name: String = UILaunch.sampleShow) {
-        openSearch()
-        element(containing: name).tapWhenReady()
-        let share = buttons[AccessibilityID.ShowDetail.share]
-        XCTAssertTrue(share.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element), "The zoom into the show never settled")
-        XCTAssertTrue(buttons[AccessibilityID.ShowDetail.lists].appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
     func openHomeList(_ name: String) {
         let lists = descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
         scroll(toExisting: lists)
@@ -272,6 +272,8 @@ extension XCUIApplication {
         scroll(to: row, up: up)
         // A row left under the bar at the top takes the bar's tap, so bring it down clear of it first.
         if row.frame.minY < navigationBars.firstMatch.frame.maxY { swipeDown(velocity: .slow) }
+        // Likewise a row near the bottom, where iOS 27's floating or shrunken tab bar would take the tap.
+        if row.frame.maxY > frame.maxY - XCUIApplication.tabBarClearance { swipeUp(velocity: .slow) }
         row.tap()
         XCTAssertTrue(navigationBars[title].appears(timeout: UITimeout.navigation))
     }
@@ -336,8 +338,15 @@ extension XCUIElement {
     @MainActor
     func clearAndTypeText(_ text: String) {
         guard let current = value as? String else { return }
-        tap()
-        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        let clear = buttons["Clear text"]
+        if clear.exists {
+            clear.tap()
+            // iPad lets go of the field once it's cleared.
+            tap()
+        } else {
+            tap()
+            typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
         typeText(text)
     }
 }

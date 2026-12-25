@@ -5,7 +5,6 @@ enum SettingsViewConstants {
     static let versionKey = "CFBundleShortVersionString"
     static let monogramSize: CGFloat = 60
     static let progressCornerRadius: CGFloat = 20
-    static let passkeySymbol = "person.badge.key"
     static let thumbnailWidth: CGFloat = 64
     static let thumbnailHalfWidth: CGFloat = 32
     static let thumbnailHeight: CGFloat = 112
@@ -20,14 +19,31 @@ enum SettingsViewConstants {
     static let lightLineOpacity = 0.2
     static let featureSymbolWidth: CGFloat = 44
     static let selected = "checkmark.circle.fill"
-    static let reportSymbol = "exclamationmark.bubble"
     static let reportSentSymbol = "checkmark.bubble.fill"
     static let sendSymbol = "paperplane.fill"
-    static let spoilerSymbol = "eye.slash"
-    static let importSymbol = "square.and.arrow.down"
-    static let shakeSymbol = "iphone.gen3.radiowaves.left.and.right"
     static let reportMinimumLines = 4
     static let reportMaximumLines = 12
     static let shakeNotification = "com.thetvbox.ios.deviceDidShake"
     static let unselected = "circle"
+
+    /// Each setting's symbol, filled so it reads in white on its tile.
+    enum Symbol {
+        static let passkey = "person.badge.key.fill"
+        static let spoiler = "eye.slash.fill"
+        static let importHistory = "square.and.arrow.down.fill"
+        static let blocked = "hand.raised.fill"
+        static let notifications = "bell.badge.fill"
+        static let turnOn = "bell.fill"
+        static let system = "gear"
+        static let recap = "newspaper.fill"
+        static let reactions = "heart.fill"
+        static let report = "exclamationmark.bubble.fill"
+        static let shake = "iphone.gen3.radiowaves.left.and.right"
+        static let whatsNew = "sparkles"
+        static let credits = "film.fill"
+        static let terms = "doc.text.fill"
+        static let privacy = "lock.shield.fill"
+        static let contact = "envelope.fill"
+        static let version = "info"
+    }
 }

@@ -20,7 +20,7 @@ final class ImportHistoryUITests: XCTestCase {
         XCTAssertTrue(summary.label.hasPrefix("5 episodes from 2 shows"))
         XCTAssertTrue(summary.label.contains("TV Time"))
         XCTAssertTrue(app.anyElement(AccessibilityID.ImportHistory.show(ShowID.severance)).label.contains("3 episodes, 1 without a date"))
-        XCTAssertTrue(app.staticTexts["Hometown Cha-Cha-Cha"].exists)
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.find("Hometown Cha-Cha-Cha")].exists)
 
         app.saveImport(answering: "Mark as Date Unknown")
         XCTAssertTrue(app.element(containing: "Added 5 new episodes from 2 shows").appears(timeout: UITimeout.navigation))
@@ -30,6 +30,8 @@ final class ImportHistoryUITests: XCTestCase {
 
         let totals = app.anyElement(AccessibilityID.Profile.watchTimeTotals)
         app.scroll(to: totals)
+        app.buttons[AccessibilityID.Profile.watchTimePeriod].tap()
+        app.buttons["All Time"].tapWhenReady()
         XCTAssertEqual(totals.label, "All Time: 5 episodes, 4 hours")
     }
 
@@ -54,7 +56,7 @@ final class ImportHistoryUITests: XCTestCase {
         app.buttons[AccessibilityID.ImportHistory.chooseFile].tap()
 
         let problem = app.anyElement(AccessibilityID.ImportHistory.unreadable)
-        XCTAssertTrue(problem.appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(problem.appears())
         XCTAssertTrue(problem.label.contains("TV Box couldn't"))
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.chooseFile].isHittable)
     }

@@ -10,6 +10,12 @@ nonisolated struct MatchedShow: Equatable, Sendable {
     /// False when the name only came close, or more than one show has it, so the match is worth a look.
     let isExact: Bool
     let seasons: [TmdbSeasonSummary]
+    var year: Int?
+
+    /// Whether it goes by exactly this name, so a near miss isn't taken for it.
+    func isNamed(_ name: String) -> Bool {
+        TitleKey(show.name).withoutArticle == TitleKey(name).withoutArticle
+    }
 }
 
 /// Finds a show on TMDB: by its TMDB id, else its TVDB id, else its name, exactly when it can and closely when it must.
@@ -30,7 +36,8 @@ nonisolated struct ShowMatcher: Sendable {
     func matched(id: Int, alternatives: [ShowRef] = [], isExact: Bool = true) async -> MatchedShow? {
         guard let detail = try? await tmdb.showDetail(id: id) else { return nil }
         return MatchedShow(
-            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: alternatives, isExact: isExact, seasons: detail.seasons
+            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: alternatives, isExact: isExact, seasons: detail.seasons,
+            year: TmdbShowSummary(detail).firstYear
         )
     }
 
@@ -63,27 +70,9 @@ nonisolated struct ShowMatcher: Sendable {
     }
 }
 
-extension TmdbShowSummary {
-    /// The year the show began, from TMDB's first air date.
-    nonisolated var firstYear: Int? {
-        firstAirDate.flatMap { Int($0.prefix(ImportConstants.yearDigits)) }
-    }
-}
-
 nonisolated extension TitleKey {
-    /// How alike two names are, from 0 to 1, by the edits that turn one into the other; forgives typos and OCR slips.
+    /// How alike two names are, from 0 to 1; forgives typos and OCR slips.
     func similarity(to other: TitleKey) -> Double {
-        let left = Array(withoutArticle.joined(separator: " ")), right = Array(other.withoutArticle.joined(separator: " "))
-        let longest = max(left.count, right.count)
-        guard longest > 0 else { return 0 }
-        var previous = Array(0 ... right.count)
-        for (row, character) in left.enumerated() {
-            var current = [row + 1]
-            for (column, other) in right.enumerated() {
-                current.append(min(previous[column + 1] + 1, current[column] + 1, previous[column] + (character == other ? 0 : 1)))
-            }
-            previous = current
-        }
-        return 1 - Double(previous[right.count]) / Double(longest)
+        Likeness.share(of: withoutArticle.joined(separator: " "), and: other.withoutArticle.joined(separator: " "))
     }
 }

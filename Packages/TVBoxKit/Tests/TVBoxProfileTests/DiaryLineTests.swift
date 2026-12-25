@@ -65,6 +65,14 @@ struct DiaryLineTests {
         #expect(line.spoken == line.text)
     }
 
+    @Test func aSummaryOfOneSeasonCountsItsEpisodes() throws {
+        let line = try undated(DataFixtures.undatedSummary(show: 1, count: 3, seasons: [2], soleSeason: nil, soleEpisode: nil))
+
+        #expect(line.text.hasPrefix("Watched 3 episode"))
+        #expect(line.text.hasSuffix("of Season 2"))
+        #expect(line.spoken == line.text)
+    }
+
     @Test func ratingsAndRewatchesSaySoInOneWord() throws {
         #expect(try diaryLine(ratings: [DataFixtures.showRating(show: 1, rating: 4)]).spoken == "Rated")
         #expect(try diaryLine(rewatches: [DataFixtures.rewatch(show: 1)]).text == "Rewatched")

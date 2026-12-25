@@ -52,7 +52,7 @@ struct WatchingSections: View {
             TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 tiles()
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(id)
         }
@@ -73,7 +73,7 @@ private struct WatchingSummary: View {
             }
         }
         .textRole(.rowDetail)
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .accessibilityIdentifier(AccessibilityID.Home.summary)
     }
 }
@@ -101,7 +101,7 @@ private struct CaughtUpGrid: View {
                     .contextMenu { UpNextMenu(card: card, actions: actions) }
                 }
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Home.caughtUp)
         }
@@ -124,7 +124,7 @@ struct HomePlaceholder: View {
             .placeholderBreathing()
         }
         .redacted(reason: .placeholder)
-        .padding(.horizontal, Metrics.spacingMedium)
+        .pageMargins()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading your shows")
     }

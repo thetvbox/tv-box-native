@@ -48,10 +48,10 @@ struct RatingsSideBySideChart: View {
 
     var body: some View {
         Chart {
-            ForEach(comparison.mine.buckets.filter { !$0.shows.isEmpty }) { bucket in
+            ForEach(comparison.mine.filled) { bucket in
                 bar(bucket, total: total(comparison.mine), person: people.you, side: -1)
             }
-            ForEach(comparison.theirs.buckets.filter { !$0.shows.isEmpty }) { bucket in
+            ForEach(comparison.theirs.filled) { bucket in
                 bar(bucket, total: total(comparison.theirs), person: people.them, side: 1)
             }
         }

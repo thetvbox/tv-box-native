@@ -16,7 +16,7 @@ struct SearchFacetsTests {
         SearchFixtures.show(4, "Mystery", genres: nil)
     ]
 
-    private let platforms: [Int: Set<String>] = [1: ["Apple TV+"], 2: ["Hulu"], 3: ["Hulu", "Disney Plus"]]
+    private let platforms: [Int: Set<String>] = [1: ["Apple TV"], 2: ["Hulu"], 3: ["Hulu", "Disney+"]]
 
     @Test func noFiltersKeepsEveryShow() {
         #expect(SearchFacets.filter(shows, by: [], platformNames: platforms).count == 4)
@@ -38,8 +38,8 @@ struct SearchFacetsTests {
             for: shows, filters: [.platform("Hulu")], genres: [drama, comedy, war], platformNames: platforms
         )
 
-        #expect(options.platforms.map(\.facet.name) == ["Apple TV+", "Disney Plus", "Hulu"])
-        #expect(options.platforms.map(\.matches) == [1, 1, 2])
+        #expect(options.platforms.map(\.facet.name) == ["Disney+", "Hulu", "Apple TV"])
+        #expect(options.platforms.map(\.matches) == [1, 2, 1])
         #expect(options.genres.map(\.facet.name) == ["Comedy", "Drama", "War & Politics"])
         #expect(options.genres.map(\.matches) == [1, 2, 1])
         #expect(!options.isEmpty)

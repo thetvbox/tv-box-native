@@ -44,27 +44,41 @@ struct EpisodeRow: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
-                Text("Episode \(episode.episodeNumber)")
-                    .textRole(.eyebrow)
-                if isNextUp {
-                    Badge(Text("Up Next"))
+            if isNextUp {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
+                        number
+                        Badge(Text("Up Next"))
+                    }
+                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                        Badge(Text("Up Next"))
+                        number
+                    }
                 }
+            } else {
+                number
             }
             EpisodeName(name: episode.name, isHidden: hidesSpoilers)
                 .font(TextRole.rowTitle.font)
                 .foregroundStyle(hasAired ? Color.primary : Palette.secondaryText)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : ShowDetailViewConstants.episodeNameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
             if let watch {
                 EpisodeFormat.watchedLine(watch)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if let line = details {
                 line
                     .textRole(.meta)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var number: some View {
+        Text("Episode \(episode.episodeNumber)")
+            .textRole(.eyebrow)
     }
 
     /// "Aired Nov 5, 2026 · 50m", or whichever of the two is known.

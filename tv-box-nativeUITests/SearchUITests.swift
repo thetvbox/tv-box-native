@@ -79,7 +79,6 @@ final class SearchUITests: XCTestCase {
         app.openShow()
 
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].exists)
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.lists].exists)
         let watch = app.buttons[AccessibilityID.ShowDetail.watchOn]
         app.scroll(toExisting: watch)
         XCTAssertEqual(watch.label, "Watch on Apple TV")
@@ -179,7 +178,7 @@ final class SearchUITests: XCTestCase {
             app.buttons[AccessibilityID.Search.filters].tapWhenReady()
             _ = sheet.appears(timeout: UITimeout.element)
         }
-        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        app.buttons[AccessibilityID.Choice.chip(name)].tapWhenReady()
         app.navigationBars["Filter"].buttons["Done"].tap()
     }
 

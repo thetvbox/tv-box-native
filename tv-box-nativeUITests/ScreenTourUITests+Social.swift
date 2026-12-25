@@ -1,0 +1,121 @@
+import XCTest
+
+extension ScreenTourUITests {
+    /// Picks for You and its Tune sheet, then searches in plain words: one the app reads itself and one Apple Intelligence works out.
+    @MainActor
+    func testPicksAndPlainWords() {
+        let app = launch(UILaunch.Scenario.watching, [UILaunch.intelligenceArgument])
+        app.waitForHome()
+        app.openSearch()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears())
+        capture(app, "47a-search-picks")
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Choice.preview).appears())
+        capture(app, "47b-search-tune")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        let less = app.buttons["Less Comedy"]
+        app.scroll(to: less)
+        less.tap()
+        capture(app, "47b2-search-tuned")
+        let genres = app.buttons[AccessibilityID.Search.allGenres]
+        app.scroll(to: genres)
+        genres.tap()
+        capture(app, "47b3-search-tune-genres")
+        let services = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "choice.service.")).firstMatch
+        app.scroll(to: services)
+        services.tap()
+        app.scroll(to: app.buttons[AccessibilityID.Search.picksBasedOn].firstMatch)
+        capture(app, "47c-search-tune-all")
+        app.navigationBars["Tune Picks"].buttons["Done"].tap()
+        let field = app.searchFields.firstMatch
+        field.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.example(0)].appears())
+        capture(app, "47d-search-suggestions")
+        field.tapAndType("horror")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.titles).appears())
+        capture(app, "47e-search-understood")
+        field.clearAndTypeText("something to unwind with")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.thinking).appears())
+        capture(app, "47f-search-thinking")
+        XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
+        capture(app, "47g-search-intelligence")
+        capturePeople(app)
+    }
+
+    /// A face while a name is typed, the person's shows, and shows a description could mean.
+    @MainActor
+    private func capturePeople(_ app: XCUIApplication) {
+        let field = app.searchFields.firstMatch
+        field.clearAndTypeText("nora")
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.person(ShowID.noraVale)].appears(timeout: UITimeout.element))
+        capture(app, "47h-search-people")
+        field.clearAndTypeText("nora vale shows")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.personHeader).appears(timeout: UITimeout.element))
+        capture(app, "47i-search-person")
+        field.clearAndTypeText("the one with the office elevator")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Search.guesses).appears(timeout: UITimeout.element))
+        capture(app, "47j-search-described")
+    }
+
+    /// Search's camera: looking, the show it found, and nothing found.
+    @MainActor
+    func testSearchCamera() {
+        let app = launch(UILaunch.Scenario.watching, ["-uitest-camera", "OfflineImportPoster.png"])
+        app.waitForHome()
+        app.openSearch()
+        app.buttons[AccessibilityID.Search.camera].tapWhenReady()
+        let shutter = app.buttons[AccessibilityID.Search.shutter]
+        XCTAssertTrue(shutter.appears(timeout: UITimeout.element))
+        capture(app, "49a-camera")
+        shutter.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.openFound].appears(timeout: UITimeout.element))
+        capture(app, "49b-camera-found")
+        app.buttons[AccessibilityID.Search.keepLooking].tap()
+        shutter.tapWhenReady()
+        XCTAssertTrue(app.element(containing: "No Show Found").appears(timeout: UITimeout.element))
+        capture(app, "49c-camera-nothing")
+    }
+
+    /// Watch Time with several years: this year picked as it opens, then an earlier one from its bar.
+    @MainActor
+    func testWatchTimeYears() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"] + style)
+        let now = Calendar.current.component(.year, from: .now)
+        let bar = app.buttons[AccessibilityID.Profile.watchTimeBar(String(now))]
+        app.scroll(to: bar)
+        app.swipeUp(velocity: .slow)
+        capture(app, "48a-watch-time")
+        app.buttons[AccessibilityID.Profile.watchTimeBar(String(now - 1))].tapWhenReady()
+        capture(app, "48b-watch-time-earlier")
+    }
+
+    /// Reactions under friends' entries and the palette in a row's menu.
+    @MainActor
+    func testReactions() {
+        let app = launch(UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openTab("Activity")
+        app.buttons["Everyone"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears())
+        capture(app, "48a-activity-reactions")
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        app.scroll(toExisting: row)
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(app.buttons["Love"].appears())
+        capture(app, "48b-activity-react-menu")
+        app.buttons["Love"].tap()
+    }
+
+    /// A list's shows with grab handles, ready to be put in order.
+    @MainActor
+    func testListOrder() {
+        let app = launch(UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openTab("Profile")
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].appears())
+        app.openProfileList("Weekend Binges")
+        app.chooseFromOverflowMenu("Reorder Shows")
+        XCTAssertTrue(app.anyElement(AccessibilityID.ListDetail.reorderSheet).appears())
+        capture(app, "48c-list-reorder")
+    }
+}

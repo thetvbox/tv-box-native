@@ -13,10 +13,16 @@ struct HomeView: View {
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
     @State private var stack: PeopleStack
+    /// How wide the page is, for picking a greeting that fits beside the bell.
+    @State private var width = CGFloat.infinity
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
+    @Environment(\.pageMargin) private var pageMargin
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
         self.user = user
@@ -35,8 +41,9 @@ struct HomeView: View {
                     .padding(.top, Metrics.spacingXSmall)
                     .padding(.bottom, Metrics.spacingLarge)
             }
-            .navigationTitle(typeSize.isAccessibilitySize ? model.greeting.title : model.greeting.title(name: user.nameForDisplay))
-            .adaptiveNavigationSubtitle(subtitle)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .navigationTitle(title)
+            .titleBesideButtons()
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { bell }
@@ -46,7 +53,10 @@ struct HomeView: View {
         }
         .environment(\.peopleStack, stack)
         .task { await model.load() }
-        .task(id: model.enrichmentKey) { await model.enrich() }
+        .task(id: model.enrichmentKey) {
+            await model.enrich()
+            await readShowPages()
+        }
         // Initial too: unlocking the app brings Home back already active, and a stale Home should catch up then.
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -62,21 +72,49 @@ struct HomeView: View {
         .undoToast(model.undo)
     }
 
+    /// Puts each show's title art and next still in memory once Home itself has settled, so the page a tile opens is complete at once.
+    private func readShowPages() async {
+        let still = ImagePipeline.pixelSize(forPoints: ShowDetailViewConstants.nextStillWidth, scale: displayScale)
+        for card in model.cards {
+            guard !Task.isCancelled else { return }
+            guard let url = TmdbImage.still(card.readyEpisode?.stillPath, size: .w300) else { continue }
+            _ = await pipeline?.image(for: url, pixelSize: still)
+        }
+        for logo in await model.readTitleLogos() {
+            guard !Task.isCancelled, let url = TitleArt.url(of: logo) else { return }
+            _ = await pipeline?.image(for: url, pixelSize: TitleArt.pixelSize(at: displayScale))
+        }
+    }
+
+    private var title: String {
+        let greeting = model.greeting
+        return typeSize.isAccessibilitySize ? greeting.title : greeting.title(name: user.nameForDisplay, fitting: titleWidth)
+    }
+
+    /// The room for the greeting inside the page's margins, beside the bell unless the title has a row to itself.
+    private var titleWidth: CGFloat {
+        let room = pageMargin.room(in: width)
+        return sizeClass == .regular ? room : room - Metrics.minimumTapTarget - Metrics.spacingMedium
+    }
+
     private var content: some View {
-        PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { HomePlaceholder() }
+        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+            today
+            PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { placeholder }
+        }
     }
 
     private func loaded(_ sections: HomeSections) -> some View {
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if let message = model.loadError {
                 ErrorText(message: message, alignment: .leading)
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             }
             if sections.cards.isEmpty {
                 empty
             } else if model.isSettling {
                 // Shows kept from last launch wait here until each one's place is known, instead of landing and then moving.
-                HomePlaceholder()
+                placeholder
             } else {
                 WatchingSections(sections: sections, zoom: zoom, actions: actions)
             }
@@ -95,8 +133,17 @@ struct HomeView: View {
     }
 
     /// Today's date under the greeting, as on the lock screen; how many shows are on sits with them below.
-    private var subtitle: Text {
+    private var today: some View {
         Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.secondaryText)
+            .pageMargins()
+    }
+
+    /// Leaves the line for how many shows are on, so the tiles land where their stand-ins were.
+    private var placeholder: some View {
+        HomePlaceholder()
+            .padding(.top, Metrics.spacingLarge)
     }
 
     private var actions: UpNextActions {
@@ -124,6 +171,8 @@ struct HomeView: View {
             }
             .frame(maxWidth: HomeViewConstants.emptyActionWidth)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Metrics.spacingLarge)
     }
 
     private var failure: some View {

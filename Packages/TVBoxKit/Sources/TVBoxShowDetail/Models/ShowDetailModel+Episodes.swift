@@ -24,13 +24,6 @@ extension ShowDetailModel {
         return detail.episodes.first { !watched.contains($0.key) && hasAired($0) }
     }
 
-    /// Shows the season holding the next episode and says which it is, so the page can scroll to it.
-    public func goToNextUp() async -> EpisodeKey? {
-        guard let episode = nextUp else { return nil }
-        if selectedSeason != episode.seasonNumber { await selectSeason(episode.seasonNumber) }
-        return episode.key
-    }
-
     /// Marks every aired, unwatched episode of the episode's season up to and including it.
     public func markWatchedUpTo(_ episode: TmdbEpisode) async {
         await markNew(unwatchedUpTo(episode), on: .now)

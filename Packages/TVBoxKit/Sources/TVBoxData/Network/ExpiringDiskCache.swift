@@ -2,8 +2,8 @@ import Foundation
 import os
 import TVBoxCore
 
-/// A key-value cache on disk whose entries expire after a time to live.
-public actor ExpiringDiskCache {
+/// A key-value cache on disk whose entries expire after a time to live; reads run side by side, since each entry is its own file.
+public nonisolated final class ExpiringDiskCache: Sendable {
     private let directory: URL
     private let now: @Sendable () -> Date
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.cacheCategory)
@@ -32,7 +32,7 @@ public actor ExpiringDiskCache {
     /// The entry for a key, removing it once it is past even the stale grace.
     private func entry(forKey key: String) -> CacheEntry? {
         let url = fileURL(for: key)
-        guard let raw = try? Data(contentsOf: url), let entry = try? JSONDecoder().decode(CacheEntry.self, from: raw) else { return nil }
+        guard let entry = (try? Data(contentsOf: url)).flatMap(CacheEntry.init(file:)) else { return nil }
         guard entry.expiresAt.addingTimeInterval(NetworkConstants.staleGrace) > now() else {
             removeFile(at: url)
             return nil
@@ -44,7 +44,7 @@ public actor ExpiringDiskCache {
         let entry = CacheEntry(expiresAt: now().addingTimeInterval(timeToLive), payload: data)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(entry).write(to: fileURL(for: key), options: .atomic)
+            try entry.file.write(to: fileURL(for: key), options: .atomic)
         } catch {
             logger.error("Could not write a cache entry: \(error.localizedDescription, privacy: .public)")
         }
@@ -67,7 +67,30 @@ public actor ExpiringDiskCache {
     }
 }
 
-private nonisolated struct CacheEntry: Codable {
+/// The bytes as they came, after a short mark and when they expire, so reading an answer costs no more than reading its file.
+private nonisolated struct CacheEntry {
+    private static let mark = Data("TVBOX1".utf8)
+    private static let headerSize = mark.count + MemoryLayout<UInt64>.size
+
     let expiresAt: Date
     let payload: Data
+
+    init(expiresAt: Date, payload: Data) {
+        self.expiresAt = expiresAt
+        self.payload = payload
+    }
+
+    /// Nil for anything this version didn't write.
+    init?(file: Data) {
+        guard file.count >= Self.headerSize, file.starts(with: Self.mark) else { return nil }
+        let stamp = file.dropFirst(Self.mark.count).prefix(MemoryLayout<UInt64>.size)
+        let bits = stamp.reduce(UInt64(0)) { $0 << UInt8.bitWidth | UInt64($1) }
+        expiresAt = Date(timeIntervalSinceReferenceDate: Double(bitPattern: bits))
+        payload = Data(file.dropFirst(Self.headerSize))
+    }
+
+    var file: Data {
+        let bits = expiresAt.timeIntervalSinceReferenceDate.bitPattern.bigEndian
+        return Self.mark + withUnsafeBytes(of: bits) { Data($0) } + payload
+    }
 }

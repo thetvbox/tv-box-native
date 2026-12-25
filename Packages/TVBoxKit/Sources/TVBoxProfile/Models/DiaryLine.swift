@@ -23,6 +23,11 @@ public nonisolated struct DiaryLine: Sendable {
             String(localized: "Watched S\(season), E\(first)–\(last)", bundle: .module)
         case (.watched, .scattered(let season, let episodes)):
             String(localized: "Watched S\(season), E\(Self.listed(episodes))", bundle: .module)
+        case (.watched, .seasons(let first, let last)) where first == last:
+            // Some of a season isn't all of it, so the episodes are counted.
+            String(AttributedString(
+                localized: "Watched ^[\(entry.episodeCount ?? 0) episode](inflect: true) of Season \(first)", bundle: .module
+            ).characters)
         case (.watched, .seasons(let first, let last)):
             String(localized: "Watched Seasons \(first)–\(last)", bundle: .module)
         case (.watched, .none):
@@ -41,7 +46,7 @@ public nonisolated struct DiaryLine: Sendable {
             String(localized: "Watched Season \(season), Episodes \(first) to \(last)", bundle: .module)
         case (.watched, .scattered(let season, let episodes)):
             String(localized: "Watched Season \(season), Episodes \(Self.listed(episodes))", bundle: .module)
-        case (.watched, .seasons(let first, let last)):
+        case (.watched, .seasons(let first, let last)) where first < last:
             String(localized: "Watched Seasons \(first) to \(last)", bundle: .module)
         default:
             text

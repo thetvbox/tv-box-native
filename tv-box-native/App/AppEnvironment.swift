@@ -17,8 +17,14 @@ struct AppEnvironment {
     let ageSignal: any AgeSignal
     let appearance: AppearanceStore
     let viewing: ViewingPreferences
+    /// When to ask for an App Store rating.
+    let rating: RatingPrompt
     let notifications: NotificationsModel
     let push: PushModel
+    /// Whether the Sunday recap of friends' week is on.
+    let weeklyDigest: PushChoiceModel
+    /// Whether a friend's reaction sends a push.
+    let reactionPushes: PushChoiceModel
     let problemReports: any ProblemReportBackend
     let data: DataServices
     let routes: AppRoutes
@@ -39,8 +45,11 @@ struct AppEnvironment {
         ageSignal: any AgeSignal,
         appearance: AppearanceStore,
         viewing: ViewingPreferences,
+        rating: RatingPrompt,
         notifications: NotificationsModel,
         push: PushModel,
+        weeklyDigest: PushChoiceModel,
+        reactionPushes: PushChoiceModel,
         problemReports: any ProblemReportBackend,
         data: DataServices,
         glance: GlanceSync,
@@ -54,8 +63,11 @@ struct AppEnvironment {
         self.ageSignal = ageSignal
         self.appearance = appearance
         self.viewing = viewing
+        self.rating = rating
         self.notifications = notifications
         self.push = push
+        self.weeklyDigest = weeklyDigest
+        self.reactionPushes = reactionPushes
         self.problemReports = problemReports
         self.data = data
         self.glance = glance
@@ -75,6 +87,10 @@ struct AppEnvironment {
         let viewing = ViewingPreferences(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
         if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ImportFile.pasteArgument) { OfflineImportSamples.copyToPasteboard() }
+        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ratingArgument) {
+            defaults.set(Date.distantPast, forKey: ShellConstants.Rating.firstUseKey)
+            defaults.set(ShellConstants.Rating.finishedShows - 1, forKey: ShellConstants.Rating.finishedKey)
+        }
         let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
         return AppEnvironment(
@@ -88,6 +104,7 @@ struct AppEnvironment {
             ageSignal: OfflineAgeSignal(faults: faults),
             appearance: appearance,
             viewing: viewing,
+            rating: RatingPrompt(version: WhatsNewNotes.version, defaults: defaults),
             notifications: NotificationsModel(
                 backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
                 badge: SilentAppBadge()
@@ -99,6 +116,8 @@ struct AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
+            weeklyDigest: PushChoiceModel(backend: OfflinePushChoiceBackend()),
+            reactionPushes: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             problemReports: OfflineProblemReportBackend(faults: faults),
             data: .offline(scenario: scenario, preferences: defaults, faults: faults),
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
@@ -126,6 +145,7 @@ struct AppEnvironment {
             ageSignal: AppleAgeSignal(),
             appearance: AppearanceStore(),
             viewing: ViewingPreferences(),
+            rating: RatingPrompt(version: WhatsNewNotes.version),
             notifications: NotificationsModel(backend: SupabaseNotificationsBackend(client: client), badge: NotificationCenterBadge()),
             push: PushModel(
                 permission: SystemNotificationPermission(),
@@ -133,6 +153,8 @@ struct AppEnvironment {
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
             ),
+            weeklyDigest: PushChoiceModel(backend: SupabasePushChoiceBackend.weeklyDigest(client: client)),
+            reactionPushes: PushChoiceModel(backend: SupabasePushChoiceBackend.reactions(client: client)),
             problemReports: SupabaseProblemReportBackend(client: client),
             data: .live(
                 library: .supabase(client: client),
@@ -144,7 +166,8 @@ struct AppEnvironment {
                     members: SupabaseMembersBackend(client: client),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
                     guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),
-                    safety: SupabaseMemberSafetyBackend(client: client)
+                    safety: SupabaseMemberSafetyBackend(client: client),
+                    reactions: SupabaseReactionsBackend(client: client)
                 )
             ),
             glance: GlanceSync(publisher: .live),

@@ -2,6 +2,7 @@ import SwiftUI
 import TVBoxActivity
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxSearch
 
 /// The feed's filter button, filled while filters are on, opening the filters in a sheet like Mail's.
 struct ActivityFilterButton: View {
@@ -25,7 +26,7 @@ struct ActivityFilterButton: View {
     }
 }
 
-/// People by face and the genres of what friends watch, as switches in a plain list, Clear All at the top.
+/// People by face and the genres of what friends watch, each picked with a tap, Clear All at the top once something is.
 struct ActivityFilterSheet: View {
     let model: ActivityModel
     @Environment(\.dismiss) private var dismiss
@@ -33,24 +34,19 @@ struct ActivityFilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("People") {
-                    ForEach(model.people) { person in
-                        Toggle(isOn: picked(person)) {
-                            Label {
-                                Text(model.displayName(of: person.id, fallback: person.member.username))
-                            } icon: {
-                                ActorMonogram(id: person.id, model: model, size: ActivityViewConstants.bylineMonogramSize)
-                            }
-                        }
-                    }
+                Section {
+                    PeopleGrid(model: model)
+                } header: {
+                    SectionTitle("People")
                 }
                 if !model.genres.isEmpty {
                     Section {
-                        ForEach(model.genres) { genre in
-                            Toggle(genre.genre.name, isOn: picked(genre))
+                        ChoiceChips(choices: model.genres.map(choice), chosen: Set(model.selectedGenres.map(String.init))) { choice in
+                            guard let genre = model.genres.first(where: { String($0.id) == choice.id }) else { return }
+                            model.toggle(genre: genre.id)
                         }
                     } header: {
-                        Text("Genres Being Watched")
+                        SectionTitle("Genres Being Watched")
                     } footer: {
                         Text("Genres narrow Watching Now.")
                     }
@@ -59,26 +55,62 @@ struct ActivityFilterSheet: View {
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear All") { model.clearFilters() }
-                        .disabled(!model.isFiltering)
-                        .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
+                if model.isFiltering {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Clear All") { model.clearFilters() }
+                            .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     ConfirmButton(Text("Done")) { dismiss() }
                 }
             }
             .sensoryFeedback(.selection, trigger: model.selectedPeople.count + model.selectedGenres.count)
+            .motionSensitiveAnimation(.snappy, value: model.isFiltering)
         }
         .presentationDetents([.medium, .large])
     }
 
-    private func picked(_ person: ActivityPerson) -> Binding<Bool> {
-        Binding(get: { model.selectedPeople.contains(person.id) }, set: { _ in model.toggle(person: person.id) })
+    private func choice(_ genre: ActivityGenre) -> Choice {
+        Choice(id: String(genre.id), title: genre.genre.name, symbol: GenreSymbol.name(for: genre.genre))
+    }
+}
+
+/// Everyone with something in the feed, by face and first name; the picked ones get a ring and a check, and the rest step back.
+private struct PeopleGrid: View {
+    let model: ActivityModel
+    @ScaledMetric(relativeTo: .caption) private var width = ShowsViewConstants.serviceTileWidth
+
+    var body: some View {
+        TileGrid(minimumWidth: width, spacing: Metrics.spacingXSmall, rowSpacing: Metrics.spacingMedium) {
+            ForEach(model.people) { person in
+                face(person)
+            }
+        }
+        .padding(.vertical, Metrics.spacingXSmall)
+        .motionSensitiveAnimation(.snappy, value: model.selectedPeople)
     }
 
-    private func picked(_ genre: ActivityGenre) -> Binding<Bool> {
-        Binding(get: { model.selectedGenres.contains(genre.id) }, set: { _ in model.toggle(genre: genre.id) })
+    private func face(_ person: ActivityPerson) -> some View {
+        let isPicked = model.selectedPeople.contains(person.id)
+        let name = model.displayName(of: person.id, fallback: person.member.username)
+        return Button { model.toggle(person: person.id) } label: {
+            VStack(spacing: Metrics.spacingXSmall) {
+                ActorMonogram(id: person.id, model: model, size: ShowsViewConstants.serviceLogoSize)
+                    .opacity(isPicked || model.selectedPeople.isEmpty ? 1 : ShowsViewConstants.unchosenOpacity)
+                    .chosenMark(isPicked, in: .circle)
+                Text(name)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(Text(name))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        .accessibilityIdentifier(AccessibilityID.Choice.person(name))
     }
 }
 
@@ -98,6 +130,7 @@ struct ActivityFilterChips: View {
                 chip(Text(genre.genre.name)) { model.toggle(genre: genre.id) }
             }
         }
+        .pageMargins()
         .motionSensitiveAnimation(.snappy, value: model.selectedPeople.count + model.selectedGenres.count)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Activity.appliedFilters)

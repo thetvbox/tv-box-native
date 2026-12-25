@@ -3,6 +3,8 @@ import Foundation
 /// Reads and writes the episodes a user has watched.
 public nonisolated protocol WatchedBackend: Sendable {
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched]
+    /// The episodes of several shows in one read, each show's in the order `fetch` gives them.
+    func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched]
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched]
     func fetchEpisodeAllUsers(showID: Int, episode: EpisodeKey) async throws -> [WithUser<EpisodeWatched>]
     func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched]
@@ -17,6 +19,10 @@ public nonisolated protocol WatchedBackend: Sendable {
 public extension WatchedBackend {
     func fetch(userID: UUID, showID: Int) async throws -> [EpisodeWatched] {
         try await fetch(userID: userID, showID: showID, limit: DataLimits.activityFetch)
+    }
+
+    func fetch(userID: UUID, showIDs: [Int]) async throws -> [EpisodeWatched] {
+        try await fetch(userID: userID, showIDs: showIDs, limit: DataLimits.activityFetch * showIDs.count)
     }
 
     func fetchRecent(userID: UUID, datedOnly: Bool = false) async throws -> [EpisodeWatched] {

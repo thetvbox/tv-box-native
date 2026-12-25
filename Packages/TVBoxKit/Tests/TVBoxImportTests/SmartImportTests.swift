@@ -7,10 +7,13 @@ import TVBoxTestSupport
 /// An interpreter answering as told, standing in for Apple Intelligence.
 struct FakeInterpreter: HistoryInterpreter {
     var columns: ColumnMap?
-    var claims: [WatchClaim] = []
+    /// What it reads in any text; nil when it can't read.
+    var claims: [WatchClaim]? = []
+    var look: PictureLook?
 
     func columns(of rows: [[String]]) async -> ColumnMap? { columns }
-    func claims(in text: String) async -> [WatchClaim] { claims }
+    func claims(in text: String) async -> [WatchClaim]? { claims }
+    func look(at picture: Data, words: String) async -> PictureLook? { look }
 }
 
 @MainActor
@@ -39,12 +42,16 @@ struct SmartImportTests {
             ]
             answers.details = [
                 95396: TmdbFixtures.showDetail(id: 95396, name: "Severance", seasons: [
-                    TmdbFixtures.seasonSummary(number: 1, episodes: 3), TmdbFixtures.seasonSummary(number: 2, episodes: 3)
+                    TmdbFixtures.seasonSummary(number: 1, episodes: 3, airDate: "2022-02-18"),
+                    TmdbFixtures.seasonSummary(number: 2, episodes: 3, airDate: "2025-01-17")
                 ], episodes: 6),
-                1: TmdbFixtures.showDetail(id: 1, name: "Silo", seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 2)], episodes: 2),
+                1: TmdbFixtures.showDetail(
+                    id: 1, name: "Silo", seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 2, airDate: "2022-04-01")], episodes: 2
+                ),
                 2: TmdbFixtures.showDetail(id: 2, name: "Silo", episodes: 1),
                 3: TmdbFixtures.showDetail(
-                    id: 3, name: "Slow Horses", seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 2)], episodes: 2
+                    id: 3, name: "Slow Horses", seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 2, airDate: "2022-04-01")],
+                    episodes: 2
                 )
             ]
             answers.seasons = [
@@ -55,11 +62,24 @@ struct SmartImportTests {
             ]
         }
         let reading = ImportReading(vision: FakeVision(), interpreter: interpreter, now: { Self.now })
-        return ImportModel(userID: userID, tmdb: tmdb, watched: watched, reading: reading, onImported: {})
+        return ImportModel(
+            userID: userID, tmdb: tmdb, library: ImportLibrary(watched: watched, saveForLater: { _ in }, refresh: {}), reading: reading
+        )
     }
 
     private func review(of model: ImportModel) throws -> ImportReview {
         try #require(model.review)
+    }
+
+    @Test func oneNameAloneIsFoundEvenSpelledALittleWrong() async throws {
+        let model = makeModel()
+
+        await model.read([.text("Slow Horse")])
+        #expect(try review(of: model).only?.id == 3)
+        #expect(try review(of: model).only?.isUncertain == true)
+
+        await model.read([.text("Zyxwv Quest")])
+        #expect(model.phase == .unreadable(.noEpisodes))
     }
 
     @Test func notesBecomeEpisodesTMDBConfirmsWithSeasonsAndWholeShowsSpelledOut() async throws {
@@ -71,10 +91,10 @@ struct SmartImportTests {
         let severance = try #require(review.shows.first { $0.id == 95396 })
         #expect(severance.episodes.map { "S\($0.season)E\($0.episode)" } == ["S1E1", "S1E2", "S1E3", "S2E1", "S2E2", "S3E1"])
         #expect(!severance.isUncertain)
-        #expect(review.mentioned.map(\.id) == [1])
+        #expect(review.undecided.map(\.id) == [1])
         let horses = try #require(review.shows.first { $0.id == 3 })
         #expect(horses.isUncertain)
-        #expect(review.unmatched == ["Zyxwv Quest"])
+        #expect(review.missing.map(\.title) == ["Zyxwv Quest"])
         #expect(review.source == .document)
         #expect(review.undatedCount == 7)
         #expect(model.isIntelligent == false)
@@ -101,12 +121,12 @@ struct SmartImportTests {
     @Test func aShowOnlyNamedGetsEveryAiredEpisodeInOneTap() async throws {
         let model = makeModel()
         await model.read([.text("Severance")])
-        let named = try #require(try review(of: model).mentioned.first)
+        let named = try #require(try review(of: model).undecided.first)
 
-        await model.addAllEpisodes(of: named)
+        await model.addAllEpisodes(of: [named])
 
         let review = try review(of: model)
-        #expect(review.mentioned.isEmpty)
+        #expect(review.undecided.isEmpty)
         #expect(review.shows.first?.episodes.count == 5)
     }
 
@@ -134,6 +154,15 @@ struct SmartImportTests {
         #expect(model.isIntelligent)
         #expect(review.shows.map(\.id).sorted() == [1, 95396])
         #expect(review.shows.first { $0.id == 95396 }?.episodes.count == 2)
+    }
+
+    @Test func episodesWrittenOutAreReadExactlyWhateverTheModelSays() async throws {
+        let wrong = WatchClaim(title: "Severance", span: .episodes(season: 1, first: 1, last: 1))
+        let model = makeModel(interpreter: FakeInterpreter(claims: [wrong]))
+
+        await model.read([.text("Severance - Season 1\nSilo S1E1")])
+
+        #expect(try review(of: model).show(95396)?.episodes.count == 3)
     }
 
     @Test func appleIntelligenceNamesColumnsTheRulesDontKnow() async throws {
@@ -164,7 +193,7 @@ struct SmartImportTests {
     }
 
     @Test func aShowCanBeReviewedByHandForPreviews() {
-        let show = ReviewedShow(show: ShowRef(id: 1, name: "Silo", posterPath: nil), totalEpisodes: 2, episodes: [],
+        let show = ReviewedShow(show: ShowRef(id: 1, name: "Silo", posterPath: nil), seasons: [], episodes: [],
                                 alternatives: [ShowRef(id: 2, name: "Silo", posterPath: nil)])
 
         #expect(show.isUncertain)

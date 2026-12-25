@@ -19,8 +19,12 @@ public enum Metrics {
     public static let spacingScreenTop: CGFloat = 36
     public static let spacingReadingInset: CGFloat = 20
     public static let spacingBullet: CGFloat = 6
+    /// How far iOS 26's grouped lists set their rows and headings in from a section's edge, on every device.
+    static let groupedRowInset: CGFloat = 20
 
     public static let chipHeight: CGFloat = 34
+    /// A chip's corners once its words take more than one line, half of its usual height.
+    public static let chipWrappedCornerRadius: CGFloat = 17
     public static let chipHorizontalPadding: CGFloat = 12
     public static let badgeHorizontalPadding: CGFloat = 7
     public static let badgeVerticalPadding: CGFloat = 3
@@ -45,5 +49,9 @@ public enum Metrics {
     /// A box's two opposite sides, which centered content splits the room left over between.
     public static let sides: CGFloat = 2
 
-    public static let progressCapsuleHeight: CGFloat = 4
+    /// The coloured square behind a row's symbol, the size Settings uses, and how far it grows with the text.
+    public static let iconTileSize: CGFloat = 30
+    public static let iconTileLargest: CGFloat = 56
+    static let iconTileSymbolShare: CGFloat = 0.55
+    static let iconTileCornerShare: CGFloat = 0.26
 }

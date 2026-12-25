@@ -6,9 +6,11 @@ private enum Tour {
     static let textSize = "TVBOX_TOUR_TEXT"
     static let dark = "dark"
     static let largest = "largest"
+    static let larger = "larger"
     static let screenPrefix = "screen-"
     static let treePrefix = "tree-"
     static let auditPrefix = "audit-"
+    static let cutPrefix = "cut-"
     static let searchQuery = "s"
     static let email = "ada@example.com"
     static let birthdayYear = "1990"
@@ -142,16 +144,12 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "23-catch-up")
         app.buttons["Close"].tap()
 
-        // Above the group's score, so a short screen scrolls back up to it.
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.streaming], up: false)
-        app.buttons[AccessibilityID.ShowDetail.streaming].tap()
+        app.openShowServices()
         XCTAssertTrue(app.searchFields.firstMatch.appears())
         capture(app, "24-provider-picker")
         app.buttons["Close"].tap()
 
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.lists], up: false)
-        app.buttons[AccessibilityID.ShowDetail.lists].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears())
+        app.openShowLists()
         capture(app, "25-list-picker")
     }
 
@@ -167,6 +165,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "26b-search-trending")
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
         app.scroll(to: apple, up: false)
+        // Down clear of the search field, which would take the tap from a chip left under it.
+        app.swipeDown(velocity: .slow)
         apple.tapWhenReady()
         XCTAssertTrue(apple.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         capture(app, "26c-search-apple-tv")
@@ -180,6 +180,9 @@ final class ScreenTourUITests: XCTestCase {
         browse.waitForHome()
         browse.openSearch()
         let drama = browse.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Drama")).firstMatch
+        browse.scroll(to: drama)
+        browse.waitForStillness()
+        capture(browse, "26d-search-genres")
         browse.scroll(to: drama)
         drama.tap()
         XCTAssertTrue(browse.otherElements[AccessibilityID.Search.browse].appears(timeout: UITimeout.element))
@@ -237,9 +240,11 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "38-followers")
         back(app)
         app.buttons[AccessibilityID.Profile.members].tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].appears())
+        let ada = app.element(containing: "Ada Lovelace")
+        XCTAssertTrue(ada.appears())
         capture(app, "39-members")
-        app.element(containing: "Ada Lovelace").tapWhenReady()
+        app.scroll(to: ada, up: false)
+        ada.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
         capture(app, "40-member-profile")
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
@@ -266,11 +271,12 @@ final class ScreenTourUITests: XCTestCase {
         let credits = app.buttons[AccessibilityID.Settings.credits]
         app.scroll(to: credits)
         capture(app, "45-settings-about")
+        app.scroll(to: credits)
         credits.tap()
         capture(app, "46-credits")
         back(app)
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
-        app.scroll(to: report, up: false)
+        app.scroll(to: report, up: false, limit: UITimeout.longPageSwipes)
         report.tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Settings.reportTitle].appears())
         capture(app, "46a-report-problem")
@@ -279,7 +285,9 @@ final class ScreenTourUITests: XCTestCase {
         locked.waitForLockScreen()
         capture(locked, "47-lock")
     }
+}
 
+extension ScreenTourUITests {
     @MainActor
     func testYearInReview() {
         let app = UILaunch.recap(extraArguments: style)
@@ -290,19 +298,17 @@ final class ScreenTourUITests: XCTestCase {
             capture(app, "\(page)-recap")
         }
     }
-}
 
-extension ScreenTourUITests {
-    /// Watching Now's filter sheet, then the chips for the person picked in it.
+    /// Watching Now's filter sheet, from the button in reach (Activity's waits under the page), then the chips for the person picked.
     @MainActor
     func captureActivityFilters(_ app: XCUIApplication) {
-        app.navigationBars["Watching Now"].buttons[AccessibilityID.Activity.filters].tapWhenReady()
+        app.buttons.matching(identifier: AccessibilityID.Activity.filters).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
         // The tour's feed is Following, where Grace is the friend watching.
-        let grace = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Grace Hopper")).firstMatch
+        let grace = app.buttons[AccessibilityID.Choice.person("Grace Hopper")]
         XCTAssertTrue(grace.appears())
         capture(app, "31a-activity-filters")
-        grace.flipWhenReady()
-        app.navigationBars["Filter"].buttons["Done"].tapWhenReady()
+        grace.tap()
+        app.buttons["Done"].tapWhenReady()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
         capture(app, "31b-activity-filtered")
     }
@@ -311,6 +317,7 @@ extension ScreenTourUITests {
     var style: [String] {
         (settings[Tour.appearance] == Tour.dark ? UILaunch.darkModeArguments : [])
             + (settings[Tour.textSize] == Tour.largest ? UILaunch.largestTextArguments : [])
+            + (settings[Tour.textSize] == Tour.larger ? UILaunch.largerTextArguments : [])
     }
 
     @MainActor
@@ -322,10 +329,14 @@ extension ScreenTourUITests {
     @MainActor
     func capture(_ app: XCUIApplication, _ name: String) {
         app.waitForStillness()
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let screen = app.screenshot()
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = Tour.screenPrefix + name
         keep(shot)
-        keep(XCTAttachment(string: app.debugDescription), named: Tour.treePrefix + name)
+        let tree = app.debugDescription
+        keep(XCTAttachment(string: tree), named: Tour.treePrefix + name)
+        let cut = (try? CutOffText.lines(in: screen, written: tree)) ?? ["The text couldn't be read"]
+        keep(XCTAttachment(string: cut.map { $0 + "\n" }.joined()), named: Tour.cutPrefix + name)
         let bars = SystemBars(app)
         var findings: [String] = []
         do {
@@ -370,16 +381,13 @@ extension ScreenTourUITests {
         app.backButton.tap()
     }
 
-    /// Home, then a tile opening its show on the next episode.
+    /// Home, then a tile opening its show.
     @MainActor
     private func captureContinueWatching(_ app: XCUIApplication) {
         capture(app, "12-home")
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        let nextEpisode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: 4)]
-        XCTAssertTrue(nextEpisode.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
-        capture(app, "12b-show-on-next-episode")
-        app.scroll(to: app.buttons[AccessibilityID.ShowDetail.nextUp], up: false, limit: UITimeout.longPageSwipes)
-        capture(app, "12c-show-next-episode-card")
+        XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        capture(app, "12b-show-from-home")
         back(app)
     }
 }

@@ -3,66 +3,103 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxImport
 
-/// What the review can do: import, start again, read a show as another, add a named show's episodes, or leave one out.
-struct ImportReviewActions {
-    let save: (UndatedChoice) -> Void
-    let chooseAnother: () -> Void
-    let choose: (ShowRef, ReviewedShow) -> Void
-    let confirm: (ReviewedShow) -> Void
-    let addAll: (ReviewedShow) -> Void
-    let remove: (ReviewedShow) -> Void
-}
-
-/// What will come in, show by show; unclear matches are marked to check, and episodes without dates are asked about once.
+/// What came in, show by show: ready to add, still to be asked about, for later, and names to look for; nothing that isn't a show.
 struct ImportReviewList: View {
+    let model: ImportModel
     let review: ImportReview
     let isImporting: Bool
-    let actions: ImportReviewActions
-    @State private var askingAboutDates = false
-    @State private var choosingDay = false
-    @State private var day = Date.now
+    let onFind: (MissingShow?) -> Void
+    @State private var seasonsOf: ShownSeasons?
 
     var body: some View {
         List {
-            summary
-            Section {
-                ForEach(review.shows) { show in
-                    ImportShowRow(show: show, actions: actions)
+            ImportSummary(review: review)
+            if !review.shows.isEmpty {
+                Section {
+                    ForEach(review.shows) { show in
+                        ImportShowRow(model: model, show: show) { seasonsOf = ShownSeasons(id: show.id) }
+                    }
+                } header: {
+                    SectionTitle("Watched")
                 }
-            } header: {
-                SectionTitle("Shows")
             }
-            if !review.mentioned.isEmpty {
-                ImportMentionedSection(shows: review.mentioned, actions: actions)
+            if !review.undecided.isEmpty {
+                ImportUndecidedSection(model: model, shows: review.undecided) { seasonsOf = ShownSeasons(id: $0.id) }
             }
-            if !review.unmatched.isEmpty {
-                notFound
-            }
-        }
-        .safeAreaInset(edge: .bottom) { importButton }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Start Over", action: actions.chooseAnother)
-                    .disabled(isImporting)
-                    .accessibilityIdentifier(AccessibilityID.ImportHistory.chooseAnother)
+            if !review.forLater.isEmpty { forLater }
+            if !review.missing.isEmpty { missing }
+            Section {
+                Button("Add Another Show", systemImage: ImportViewConstants.Symbol.find) { onFind(nil) }
+                    .accessibilityIdentifier(AccessibilityID.ImportHistory.addAnother)
             }
         }
-        .confirmationDialog(undatedQuestion, isPresented: $askingAboutDates, titleVisibility: .visible) {
-            Button("Mark as Date Unknown") { actions.save(.dateUnknown) }
-            Button("Choose a Date…") { choosingDay = true }
-        } message: {
-            Text("They'll count under Date Unknown in Watch Time, or on the day you choose.")
-        }
-        .sheet(isPresented: $choosingDay) {
-            ImportDayPicker(day: $day, count: review.undatedCount) { actions.save(.day(day)) }
+        .motionSensitiveAnimation(.snappy, value: review)
+        .adaptiveBottomBar { importButton }
+        .sheet(item: $seasonsOf) { SeasonPickerSheet(model: model, showID: $0.id) }
+    }
+
+    private var forLater: some View {
+        Section {
+            ForEach(review.forLater) { show in
+                ImportShowLine(show: show) { Text("Saved for later") }
+                    .swipeActions { LeaveOutButton { model.remove(show) } }
+            }
+        } header: {
+            SectionTitle("Watchlist")
         }
     }
 
-    private var summary: some View {
+    private var missing: some View {
+        Section {
+            ForEach(review.missing) { name in
+                HStack(spacing: Metrics.spacingSmall) {
+                    Text(verbatim: name.title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Find") { onFind(name) }
+                        .buttonStyle(.chip)
+                        .accessibilityLabel(Text("Find \(name.title)"))
+                        .accessibilityIdentifier(AccessibilityID.ImportHistory.find(name.title))
+                }
+            }
+        } header: {
+            SectionTitle("Couldn't Find")
+        } footer: {
+            Text("TMDB has no show by these names. Tap Find to pick the right one, or leave them out.")
+                .foregroundStyle(Palette.secondaryText)
+        }
+    }
+
+    private var importButton: some View {
+        AdaptiveGlassGroup {
+            ImportButton(model: model, title: action, isImporting: isImporting)
+                .disabled(!review.isReady)
+        }
+        .padding(.horizontal, Metrics.spacingLarge)
+        .padding(.vertical, Metrics.spacingSmall)
+        .frame(maxWidth: Metrics.formMaxWidth)
+    }
+
+    private var action: LocalizedStringKey {
+        if review.episodeCount > 0 { return "Import ^[\(review.episodeCount) Episode](inflect: true)" }
+        return review.forLater.isEmpty ? "Import" : "Add ^[\(review.forLater.count) Show](inflect: true) to Watchlist"
+    }
+}
+
+/// The show whose seasons are open on a sheet.
+private struct ShownSeasons: Identifiable {
+    let id: Int
+}
+
+/// How much came in and from where, and what was left out for not being TV.
+private struct ImportSummary: View {
+    let review: ImportReview
+
+    var body: some View {
         Section {
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text("^[\(review.episodeCount) episode](inflect: true) from ^[\(review.shows.count) show](inflect: true)")
+                found
                     .font(.title3.weight(.bold))
+                    .contentTransition(.numericText())
                 if let name = review.source.name {
                     Text("From \(name)")
                         .foregroundStyle(Palette.secondaryText)
@@ -71,172 +108,189 @@ struct ImportReviewList: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(AccessibilityID.ImportHistory.summary)
         } footer: {
-            Text("Every show and episode was checked against TMDB. Episodes you've already logged keep their own dates.")
+            note
                 .foregroundStyle(Palette.secondaryText)
         }
     }
 
-    private var notFound: some View {
-        Section {
-            ForEach(review.unmatched, id: \.self) { title in
-                Label(title, systemImage: ImportViewConstants.Symbol.notFound)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-        } header: {
-            SectionTitle("Not Found")
-        } footer: {
-            Text("TMDB has no show by these names, so they're left out.")
-                .foregroundStyle(Palette.secondaryText)
+    private var found: Text {
+        let named = review.undecided.count + review.forLater.count
+        if review.shows.isEmpty {
+            return named == 0 ? Text("Nothing Matched Yet") : Text("Found ^[\(named) show](inflect: true)")
         }
-        .accessibilityIdentifier(AccessibilityID.ImportHistory.notFound)
+        return Text("^[\(review.episodeCount) episode](inflect: true) from ^[\(review.shows.count) show](inflect: true)")
     }
 
-    private var importButton: some View {
-        AdaptiveGlassGroup {
-            GlassActionButton(
-                title: "Import ^[\(review.episodeCount) Episode](inflect: true)",
-                style: .prominent,
-                isBusy: isImporting,
-                action: startImport
-            )
-            .disabled(review.shows.isEmpty)
-            .accessibilityIdentifier(AccessibilityID.ImportHistory.save)
-        }
-        .padding(.horizontal, Metrics.spacingLarge)
-        .padding(.bottom, Metrics.spacingSmall)
-    }
-
-    /// The dialog's title takes plain text, so the count's grammar is worked out first.
-    private var undatedQuestion: Text {
-        Text(AttributedString(localized: "No watch date for ^[\(review.undatedCount) episode](inflect: true)"))
-    }
-
-    /// Asks about dates only when some episodes have none.
-    private func startImport() {
-        if review.undatedCount > 0 { askingAboutDates = true } else { actions.save(.dateUnknown) }
+    /// Nothing about dates while there's no episode to have one.
+    private var note: Text {
+        let kept = review.shows.isEmpty ? Text(verbatim: "") : Text("Episodes you've already logged keep their own dates.")
+        guard review.leftOut > 0 else { return kept }
+        return Text("Left out ^[\(review.leftOut) title](inflect: true) with no TV episode, such as movies. \(kept)")
     }
 }
 
-/// One show coming in: its poster, name, and episodes; an unclear match offers the other shows the name could mean.
-private struct ImportShowRow: View {
-    let show: ReviewedShow
-    let actions: ImportReviewActions
-    @ScaledMetric(relativeTo: .body) private var posterWidth = ImportViewConstants.rowPosterWidth
-
-    var body: some View {
-        HStack(spacing: Metrics.spacingMedium) {
-            PosterImage(path: show.show.posterPath, size: .w92, compact: true)
-                .frame(width: posterWidth)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(verbatim: show.show.name)
-                    .font(.body.weight(.semibold))
-                detail
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            Spacer(minLength: 0)
-            if show.isUncertain {
-                Menu {
-                    Button("\(show.show.name) Is Right") { actions.confirm(show) }
-                    Section("Did You Mean") {
-                        ForEach(show.alternatives, id: \.id) { other in
-                            Button(other.name) { actions.choose(other, show) }
-                        }
-                    }
-                    Button("Leave Out", role: .destructive) { actions.remove(show) }
-                } label: {
-                    Label("Check", systemImage: ImportViewConstants.Symbol.uncertain)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Palette.accent)
-                }
-                .accessibilityIdentifier(AccessibilityID.ImportHistory.check(show.id))
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityID.ImportHistory.show(show.id))
-        .swipeActions {
-            Button("Leave Out", systemImage: ImportViewConstants.Symbol.remove, role: .destructive) { actions.remove(show) }
-        }
-    }
-
-    private var detail: Text {
-        let undated = show.undatedCount
-        return undated == 0
-            ? Text("^[\(show.episodes.count) episode](inflect: true)")
-            : Text("^[\(show.episodes.count) episode](inflect: true), \(undated) without a date")
-    }
-}
-
-/// Shows named without episodes, such as titles in a screenshot, each with a button to add every episode that has aired.
-private struct ImportMentionedSection: View {
+/// Shows that were only named, each asking how much has been seen, or all of them at once.
+private struct ImportUndecidedSection: View {
+    let model: ImportModel
     let shows: [ReviewedShow]
-    let actions: ImportReviewActions
+    let onChooseSeasons: (ReviewedShow) -> Void
 
     var body: some View {
         Section {
             ForEach(shows) { show in
-                HStack {
-                    Text(verbatim: show.show.name)
-                    Spacer()
-                    Button("Add All Episodes", systemImage: ImportViewConstants.Symbol.addAll) { actions.addAll(show) }
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .accessibilityIdentifier(AccessibilityID.ImportHistory.addAll(show.id))
+                HStack(spacing: Metrics.spacingSmall) {
+                    ImportShowLine(show: show) { facts(of: show) }
+                    Menu("Add") {
+                        choices(for: [show])
+                        Button("Choose Seasons…", systemImage: ImportViewConstants.Symbol.seasons) { onChooseSeasons(show) }
+                        LeaveOutButton { model.remove(show) }
+                    }
+                    .buttonStyle(.chip)
+                    .accessibilityLabel(Text("Add \(show.show.name)"))
+                    .accessibilityIdentifier(AccessibilityID.ImportHistory.add(show.id))
                 }
+                .swipeActions { LeaveOutButton { model.remove(show) } }
             }
         } header: {
-            SectionTitle("Named Without Episodes")
+            HStack {
+                SectionTitle("How Much Have You Seen?")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if shows.count > 1 {
+                    Menu("All") { choices(for: shows) }
+                        // iOS 18 writes a header in capitals, and the menu inside it too.
+                        .textCase(nil)
+                        .accessibilityLabel(Text("Add All of These"))
+                        .accessibilityIdentifier(AccessibilityID.ImportHistory.addEvery)
+                }
+            }
         } footer: {
-            Text("Tap + to add every episode that has aired, or leave them out.")
+            Text("Any you don't answer are left out.")
                 .foregroundStyle(Palette.secondaryText)
+        }
+    }
+
+    @ViewBuilder private func choices(for shows: [ReviewedShow]) -> some View {
+        Button("Every Episode", systemImage: ImportViewConstants.Symbol.everyEpisode) { Task { await model.addAllEpisodes(of: shows) } }
+        Button("Add to Watchlist", systemImage: ImportViewConstants.Symbol.watchlist) { model.saveForLater(shows) }
+    }
+
+    private func facts(of show: ReviewedShow) -> Text {
+        let seasons = Text("^[\(show.seasons.count) season](inflect: true)")
+        return show.year.map { Text("\(String($0)) · \(seasons)") } ?? seasons
+    }
+}
+
+/// One show coming in; tapping it opens its seasons, unless it's an unclear match, which first asks which show it is.
+private struct ImportShowRow: View {
+    let model: ImportModel
+    let show: ReviewedShow
+    let onChooseSeasons: () -> Void
+
+    var body: some View {
+        Group {
+            if show.isUncertain {
+                HStack(spacing: Metrics.spacingSmall) {
+                    line
+                    check
+                }
+            } else {
+                Button(action: onChooseSeasons) {
+                    HStack(spacing: Metrics.spacingSmall) {
+                        line
+                        Image(systemName: ImportViewConstants.Symbol.open)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(AccessibilityID.ImportHistory.show(show.id))
+            }
+        }
+        .swipeActions { LeaveOutButton { model.remove(show) } }
+    }
+
+    private var line: some View {
+        ImportShowLine(show: show) { detail }
+            .accessibilityIdentifier(AccessibilityID.ImportHistory.show(show.id))
+    }
+
+    private var check: some View {
+        Menu {
+            Button("\(show.show.name) Is Right") { model.confirm(show) }
+            Section("Did You Mean") {
+                ForEach(show.alternatives, id: \.id) { other in
+                    Button(other.name) { Task { await model.choose(other, for: show) } }
+                }
+            }
+            LeaveOutButton { model.remove(show) }
+        } label: {
+            Label("Check", systemImage: ImportViewConstants.Symbol.uncertain)
+        }
+        .buttonStyle(.chip)
+        .accessibilityLabel(Text("Check \(show.show.name)"))
+        .accessibilityIdentifier(AccessibilityID.ImportHistory.check(show.id))
+    }
+
+    private var detail: Text {
+        let episodes = Text("^[\(show.episodes.count) episode](inflect: true)")
+        return switch show.undatedCount {
+        case 0: episodes
+        case show.episodes.count: Text("\(episodes), no dates")
+        default: Text("\(episodes), \(show.undatedCount) without a date")
         }
     }
 }
 
-/// The day to give episodes that came without one, on iOS's own calendar.
-private struct ImportDayPicker: View {
-    @Binding var day: Date
-    let count: Int
-    let onChoose: () -> Void
-    @Environment(\.dismiss) private var dismiss
+/// A show's poster and name over a line about it.
+private struct ImportShowLine: View {
+    let show: ReviewedShow
+    @ViewBuilder let detail: Text
+    @ScaledMetric(relativeTo: .body) private var posterWidth = ImportViewConstants.rowPosterWidth
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        NavigationStack {
-            DatePicker("Watched On", selection: $day, in: ...Date.now, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .padding(.horizontal, Metrics.spacingMedium)
-                .navigationTitle("^[\(count) Episode](inflect: true)")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Import") {
-                            dismiss()
-                            onChoose()
-                        }
-                        .accessibilityIdentifier(AccessibilityID.ImportHistory.importOnDay)
-                    }
-                }
+        HStack(spacing: Metrics.spacingMedium) {
+            // The largest text needs the poster's room to keep the name's words whole.
+            if !typeSize.isAccessibilitySize {
+                PosterImage(path: show.show.posterPath, size: .w92, compact: true)
+                    .frame(width: posterWidth)
+            }
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                Text(verbatim: show.show.name)
+                    .textRole(.rowTitle)
+                detail
+                    .textRole(.rowDetail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.medium, .large])
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Takes a show out of the import, from a menu or a swipe.
+private struct LeaveOutButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button("Leave Out", systemImage: ImportViewConstants.Symbol.remove, role: .destructive, action: action)
     }
 }
 
 #Preview {
-    let imported = ImportedShowID(tmdb: nil, tvdb: nil, title: "Severance")
-    let show = ReviewedShow(
+    let watched = ImportedShowID(tmdb: nil, tvdb: nil, title: "Severance")
+    let severance = ReviewedShow(
         show: ShowRef(id: OfflineConstants.Watching.severance, name: "Severance", posterPath: nil),
-        totalEpisodes: nil,
-        episodes: [ImportedEpisode(show: imported, season: 1, episode: 1, watchedAt: nil, runtimeMinutes: nil)],
+        seasons: [ReviewedSeason(number: 1, posterPath: nil, episodeCount: 9)],
+        episodes: [ImportedEpisode(show: watched, season: 1, episode: 1, watchedAt: nil, runtimeMinutes: nil)],
         alternatives: [ShowRef(id: 2, name: "Severance (2006)", posterPath: nil)]
     )
+    let you = ReviewedShow(show: ShowRef(id: 1, name: "You", posterPath: nil), seasons: [], episodes: [])
     ImportReviewList(
-        review: ImportReview(source: .tvTime, shows: [show], unmatched: ["Hometown Cha-Cha-Cha"]),
+        model: PreviewSamples.importer,
+        review: ImportReview(source: .tvTime, shows: [severance, you], missing: [MissingShow(title: "Hometown Cha-Cha-Cha")], leftOut: 12),
         isImporting: false,
-        actions: ImportReviewActions(
-            save: { _ in }, chooseAnother: {}, choose: { _, _ in }, confirm: { _ in }, addAll: { _ in }, remove: { _ in }
-        )
+        onFind: { _ in }
     )
 }

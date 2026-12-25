@@ -8,6 +8,8 @@ public nonisolated final class ShowCatalog: Sendable {
     private let splitBackend: any SeasonSplitBackend
     private let now: @Sendable () -> Date
     private let cachedSplits = OSAllocatedUnfairLock(initialState: [Int: CachedSplits]())
+    /// What was read this session, so a page opened from a screen that already knows the show is complete from its first frame.
+    private let read = OSAllocatedUnfairLock(initialState: CatalogMemory())
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.networkCategory)
 
     public init(
@@ -46,7 +48,9 @@ public nonisolated final class ShowCatalog: Sendable {
     public func showDetail(id: Int) async throws -> TmdbShowDetail {
         async let show = tmdb.showDetail(id: id)
         async let splits = self.splits(showID: id)
-        return try await SeasonSplits.split(show, using: splits)
+        let detail = try await SeasonSplits.split(show, using: splits)
+        read.withLock { $0.shows[id] = detail }
+        return detail
     }
 
     /// Many shows at once; a show that fails to load is left out.
@@ -82,7 +86,32 @@ public nonisolated final class ShowCatalog: Sendable {
         let splits = try await self.splits(showID: showID)
         let location = SeasonSplits.part(forDisplaySeason: seasonNumber, splits: splits)
         let detail = try await tmdb.seasonDetail(showID: showID, seasonNumber: location.tmdbSeason)
-        return SeasonSplits.split(detail, using: splits, displaySeason: seasonNumber)
+        let season = SeasonSplits.split(detail, using: splits, displaySeason: seasonNumber)
+        read.withLock { $0.seasons[showID, default: [:]][seasonNumber] = season }
+        return season
+    }
+
+    /// The show's name as its title art draws it; nil when there's none or it can't be read.
+    public func titleLogo(showID: Int) async -> TmdbLogo? {
+        if let known = knownLogo(showID: showID) { return known }
+        guard let logo = try? await tmdb.titleLogo(showID: showID) else { return nil }
+        read.withLock { $0.logos[showID] = logo }
+        return logo
+    }
+
+    /// The show, if it was read this session.
+    public func knownShow(id: Int) -> TmdbShowDetail? {
+        read.withLock { $0.shows[id] }
+    }
+
+    /// The season's episodes, if they were read this session.
+    public func knownSeason(showID: Int, seasonNumber: Int) -> TmdbSeasonDetail? {
+        read.withLock { $0.seasons[showID]?[seasonNumber] }
+    }
+
+    /// The show's title art, if it was read this session.
+    public func knownLogo(showID: Int) -> TmdbLogo? {
+        read.withLock { $0.logos[showID] }
     }
 
     /// Records splits TVmaze shows that aren't recorded yet, which renumbers everyone's watches; true when something changed.
@@ -118,8 +147,19 @@ public nonisolated final class ShowCatalog: Sendable {
     }
 
     private func forget(_ showID: Int) {
+        read.withLock { memory in
+            memory.shows[showID] = nil
+            memory.seasons[showID] = nil
+        }
         cachedSplits.withLock { $0[showID] = nil }
     }
+}
+
+/// Shows, seasons, and title art read this session, by show.
+private nonisolated struct CatalogMemory: Sendable {
+    var shows: [Int: TmdbShowDetail] = [:]
+    var seasons: [Int: [Int: TmdbSeasonDetail]] = [:]
+    var logos: [Int: TmdbLogo] = [:]
 }
 
 private nonisolated struct CachedSplits: Sendable {

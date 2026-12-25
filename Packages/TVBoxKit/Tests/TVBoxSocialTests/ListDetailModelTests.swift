@@ -100,12 +100,14 @@ struct ListDetailModelTests {
         await model.load()
 
         await model.remove(model.items[0])
+        await model.reorder([1])
         let deleted = await model.delete()
 
         #expect(model.items.count == 1)
         #expect(!deleted)
         #expect(lists.removedShows.isEmpty)
         #expect(lists.deletedLists.isEmpty)
+        #expect(lists.reorders.isEmpty)
     }
 
     @Test func removingAShowOffersAnUndoAndTheProfileListFollows() async {
@@ -121,6 +123,19 @@ struct ListDetailModelTests {
         #expect(store.lists.first?.itemCount == 1)
         await undo.perform()
         #expect(model.items.count == 2)
+    }
+
+    @Test func theOwnerReordersTheShowsAndHearsWhenSavingFails() async {
+        let lists = backend()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+
+        await model.reorder([2, 1])
+        #expect(model.items.map(\.showName) == ["Lost", "Andor"])
+        lists.failure = TestError()
+        await model.reorder([1, 2])
+        #expect(model.saveError != nil)
+        #expect(model.items.map(\.showName) == ["Lost", "Andor"])
     }
 
     @Test func aFailedRemovalSaysWhy() async {

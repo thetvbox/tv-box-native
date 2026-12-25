@@ -149,4 +149,24 @@ struct ShowCatalogTests {
         _ = try await catalog.splits(showID: showID)
         #expect(backend.singleReads.count == 2)
     }
+
+    @Test func whatWasReadIsKnownWithoutAskingAgain() async throws {
+        let tmdb = lupinTmdb()
+        let logo = TmdbLogo(filePath: "/lupin.png", aspectRatio: 2.0)
+        tmdb.configure { $0.logos[showID] = logo }
+        let catalog = catalog(tmdb: tmdb)
+        #expect(catalog.knownShow(id: showID) == nil)
+        #expect(catalog.knownSeason(showID: showID, seasonNumber: 1) == nil)
+        #expect(catalog.knownLogo(showID: showID) == nil)
+
+        _ = try await catalog.showDetail(id: showID)
+        _ = try await catalog.seasonDetail(showID: showID, seasonNumber: 1)
+        #expect(await catalog.titleLogo(showID: showID) == logo)
+        tmdb.configure { $0.failure = .notFound }
+
+        #expect(catalog.knownShow(id: showID)?.id == showID)
+        #expect(catalog.knownSeason(showID: showID, seasonNumber: 1)?.episodes.count == 10)
+        #expect(await catalog.titleLogo(showID: showID) == logo)
+        #expect(await catalog.titleLogo(showID: 1) == nil)
+    }
 }

@@ -14,6 +14,8 @@ public final class ProfileModel {
     public private(set) var undatedDiary: [DiaryEntry] = []
     public private(set) var providers: [Int: ResolvedProvider] = [:]
     public private(set) var platformNames: [Int: Set<String>] = [:]
+    /// The logos of the services those shows are on, by the name people call each.
+    public private(set) var serviceLogos: [String: String] = [:]
     public private(set) var detailsPhase: LoadPhase = .idle
     private(set) var details: [Int: TmdbShowDetail] = [:]
     @ObservationIgnored private var datedWatched: [EpisodeWatched] = []
@@ -30,9 +32,13 @@ public final class ProfileModel {
     @ObservationIgnored let library: UserLibrary
     @ObservationIgnored let services: ProfileServices
 
-    public init(library: UserLibrary, services: ProfileServices) {
+    /// Reads what was kept from last time, away from the main thread; nil when it was restored already or nothing is kept.
+    @ObservationIgnored private var readKept: (@Sendable () async -> LibrarySnapshot?)?
+
+    public init(library: UserLibrary, services: ProfileServices, readKept: (@Sendable () async -> LibrarySnapshot?)? = nil) {
         self.library = library
         self.services = services
+        self.readKept = readKept
     }
 
     /// The undo offer shared with every screen that changes the member's library.
@@ -48,7 +54,7 @@ public final class ProfileModel {
 
     /// The counts and the rating chart, worked out again only after a rating or a watch changes.
     private var summary: ProfileSummary {
-        let revisions = [library.ratings.revision, library.watched.revision]
+        let revisions = [library.ratings.revision, library.watched.totalsRevision]
         if let cached = statsCache, cached.revisions == revisions { return cached.summary }
         let summary = ProfileSummary(
             stats: ProfileStats(ratings: library.ratings.rows, summaries: library.watched.summaries),
@@ -62,7 +68,7 @@ public final class ProfileModel {
     public func watchTime(now: Date = .now) -> WatchTimeBreakdown {
         let calendar = Calendar.localGregorian
         let year = calendar.component(.year, from: now)
-        let revisions = [library.watched.revision, diaryRevision, year]
+        let revisions = [library.watched.totalsRevision, diaryRevision, year]
         if let cached = watchTimeCache, cached.revisions == revisions { return cached.breakdown }
         let breakdown = WatchTimeBreakdown(
             summaries: library.watched.summaries,
@@ -77,7 +83,7 @@ public final class ProfileModel {
 
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
     public var history: [ShowActivity] {
-        let revisions = [library.ratings.revision, library.watched.revision, library.started.revision]
+        let revisions = [library.ratings.revision, library.watched.totalsRevision, library.started.revision]
         if let cached = historyCache, cached.revisions == revisions { return cached.shows }
         let shows = ShowActivityFilters.watchHistory(ShowActivitySummary.summarize(
             ratings: library.ratings.rows,
@@ -90,7 +96,8 @@ public final class ProfileModel {
 
     /// The latest year with dated activity, which Year in Review opens on; nil before anything dated is tracked.
     public var latestActiveYear: Int? {
-        diary.compactMap(\.at).max().map { Calendar.localGregorian.component(.year, from: $0) }
+        // The diary is newest first, so its first entry has the latest date.
+        diary.first?.at.map { Calendar.localGregorian.component(.year, from: $0) }
     }
 
     /// Year in Review over the rows the profile has already read, so it opens at once, on the latest year or the one given.
@@ -122,7 +129,13 @@ public final class ProfileModel {
     /// Loads the profile the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
-        phase = library.isRestored && phase == .idle ? .loaded : .loading
+        let isFirst = phase == .idle
+        if let readKept {
+            phase = .loading
+            self.readKept = nil
+            if let kept = await readKept() { show(kept) }
+        }
+        phase = library.isRestored && isFirst ? .loaded : .loading
         await refresh()
     }
 
@@ -137,6 +150,10 @@ public final class ProfileModel {
     /// Fills the library and the diary from rows kept last time, before anything is read.
     public func restore(_ kept: LibrarySnapshot) {
         guard phase == .idle else { return }
+        show(kept)
+    }
+
+    private func show(_ kept: LibrarySnapshot) {
         library.restore(kept)
         datedWatched = kept.dated
         undatedRows = kept.undated
@@ -212,6 +229,7 @@ public final class ProfileModel {
         let found = await services.streaming.lookup(ids, region: services.region)
         providers.merge(found.badges) { _, new in new }
         platformNames.merge(found.names) { _, new in new }
+        serviceLogos.merge(found.logos) { known, _ in known }
     }
 
     /// Reads TMDB's details of the finished shows once, for the history filters; fails when any couldn't be read.

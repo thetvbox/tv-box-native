@@ -4,11 +4,17 @@ enum AccessibilityAudit {
     private static let keyboardSuggestionCell = "TUIPredictionViewCell"
 
     private static let sectionIndex = "UIIndexBarAccessoryView"
+    /// The search field's own ✕, which iOS draws small.
+    private static let clearText = "Clear text"
 
     private static let auditErrorDomain = "com.apple.xcode.xctest.accessibilityAudit"
     private static let auditTimeoutCode = -56
 
     static let auditedTypes = XCUIAccessibilityAuditType.all.subtracting(.elementDetection)
+
+    /// How many more times a contrast finding is checked, and how long the screen settles before each.
+    static let contrastLooks = 2
+    static let contrastSettle: TimeInterval = 1
 
     static func timedOut(_ error: NSError) -> Bool {
         error.domain == auditErrorDomain && error.code == auditTimeoutCode
@@ -18,7 +24,9 @@ enum AccessibilityAudit {
     static func isExempt(_ issue: XCUIAccessibilityAuditIssue, in bars: SystemBars) -> Bool {
         if issue.detailedDescription.contains(keyboardSuggestionCell) { return true }
         if #unavailable(iOS 26), isOlderSystemStyle(issue, in: bars) { return true }
-        if issue.auditType == .hitRegion, issue.detailedDescription.contains(sectionIndex) { return true }
+        if issue.auditType == .hitRegion, issue.detailedDescription.contains(sectionIndex) || issue.element?.label == clearText {
+            return true
+        }
         if let element = issue.element, element.exists, issue.auditType == .dynamicType {
             if !bars.navigation.isEmpty, element.frame.maxY <= bars.navigation.maxY { return true }
             if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
@@ -26,6 +34,8 @@ enum AccessibilityAudit {
         if issue.auditType == .contrast { return isContrastExempt(issue, in: bars) }
         if issue.auditType == .textClipped, let element = issue.element, element.exists {
             if element.frame.maxY > bars.screen.maxY { return true }
+            // Text running on under the tab bar is cut by the bar, not by its own frame, as with Dynamic Type above.
+            if !bars.tab.isEmpty, element.frame.maxY > bars.tab.minY { return true }
         }
         return issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
@@ -57,7 +67,9 @@ enum AccessibilityAudit {
 
 extension XCTestCase {
     @MainActor
-    func audit(_ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = []) throws {
+    func audit(
+        _ app: XCUIApplication, skipping skipped: XCUIAccessibilityAuditType = [], under floating: XCUIElement? = nil
+    ) throws {
         continueAfterFailure = true
         app.waitForStillness()
         let screen = XCTAttachment(screenshot: app.screenshot())
@@ -74,11 +86,19 @@ extension XCTestCase {
                 self.report(finding, in: app)
             }
         }
-        guard !contrast.isEmpty else { return }
-        app.waitForStillness()
-        var confirmed: Set<String> = []
-        try performAudit(of: app, for: .contrast, bars: bars) { confirmed.insert($0.key) }
-        for finding in contrast where confirmed.contains(finding.key) {
+        // Contrast is read off the screen, so a finding counts only if it holds on two later looks, once anything easing in has settled.
+        var confirmed = Set(contrast.map(\.key))
+        for _ in 0..<AccessibilityAudit.contrastLooks where !confirmed.isEmpty {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: AccessibilityAudit.contrastSettle)
+            app.waitForStillness()
+            var seen: Set<String> = []
+            try performAudit(of: app, for: .contrast, bars: bars) { seen.insert($0.key) }
+            confirmed.formIntersection(seen)
+        }
+        // What scrolls under a floating button is fading out there, as it does under a bar.
+        let fade = floating.map { $0.frame.minY - SystemBars.scrollEdge } ?? .infinity
+        for finding in contrast where confirmed.contains(finding.key) && !MeasuredContrast.passes(finding.element) {
+            if let element = finding.element, element.exists, element.frame.maxY > fade { continue }
             report(finding, in: app)
         }
     }
@@ -128,13 +148,20 @@ struct SystemBars {
     init(_ app: XCUIApplication) {
         screen = app.windows.firstMatch.frame
         tab = Self.frame(of: app.tabBars.firstMatch)
-        navigation = Self.frame(of: app.navigationBars.firstMatch)
+        // The last bar is the front sheet's, when one covers the page.
+        navigation = app.navigationBars.allElementsBoundByIndex.last(where: \.isHittable)?.frame ?? .zero
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
-        let input = app.otherElements[Self.inputView]
-        keyboard = keys.isEmpty || !input.exists ? keys : keys.union(input.frame)
+        // iOS 18 gives the bar of suggested words above the keys a name of its own rather than one around both.
+        let input = [Self.inputView, Self.suggestedWords].map { app.otherElements[$0].firstMatch }.first(where: \.exists)
+        let typing = keys.isEmpty ? keys : keys.union(input?.frame ?? keys)
+        // iOS 26.4 floats the search field just above the keyboard, where it covers the page like the keyboard does.
+        let field = app.searchFields.firstMatch
+        let floating = !typing.isEmpty && field.exists && field.frame.midY > screen.midY
+        keyboard = floating ? typing.union(field.frame) : typing
     }
 
     private static let inputView = "inputView"
+    private static let suggestedWords = "SystemInputAssistantView"
     /// How far a bar's scroll edge effect reaches into the page beside it.
     static let scrollEdge: CGFloat = 44
     /// The strip at the screen's foot that the home indicator's gestures own.

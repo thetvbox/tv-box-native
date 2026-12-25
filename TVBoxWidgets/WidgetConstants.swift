@@ -13,6 +13,9 @@ enum WidgetConstants {
     static let tightSpacing: CGFloat = 2
     static let badgeSpacing: CGFloat = 4
     static let scrimOpacity = 0.75
+    /// A long name takes a second line where there's room, shrinking no further than this.
+    static let nameLines = 2
+    static let minimumTextScale = 0.8
 
     /// The episode the widget gallery shows before the app has written anything.
     enum Sample {

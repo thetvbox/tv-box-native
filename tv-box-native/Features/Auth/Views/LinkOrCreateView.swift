@@ -57,7 +57,7 @@ struct LinkOrCreateView: View {
                     path.append(.linkCode(email: email))
                 }
             }
-            .navigationTitle("Connect Your Account")
+            .fittingNavigationTitle(Text("Connect Your Account"))
         case .linkCode(let address):
             CodeEntryForm(
                 email: address,

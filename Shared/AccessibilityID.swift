@@ -2,6 +2,8 @@ import Foundation
 
 /// Accessibility identifiers shared by the app views and the UI tests.
 enum AccessibilityID {
+    static let browser = "in-app-browser"
+
     enum SignIn {
         static let passkey = "sign-in.passkey"
         static let email = "sign-in.email"
@@ -108,48 +110,21 @@ enum AccessibilityID {
         static let retry = "compare.retry"
     }
 
-    enum ListDetail {
-        static let screen = "list-detail.screen"
-        static let share = "list-detail.share"
-        static let retry = "list-detail.retry"
-
-        /// One show's poster on a list, by TMDB ID.
-        static func show(_ showID: Int) -> String {
-            "list-detail.show.\(showID)"
-        }
-    }
-
-    enum Search {
-        static let screen = "search.screen"
-        static let trending = "search.trending"
-        static let results = "search.results"
-        static let browse = "search.browse"
-        static let retry = "search.retry"
-        static let filters = "search.filters"
-        static let clearFilters = "search.clear-filters"
-        static let clearRecents = "search.clear-recents"
-        static let topChart = "search.top-chart"
-        static let chartPicker = "search.chart-picker"
-        static let leaving = "search.leaving"
-        static let loading = "search.loading"
-    }
-
     enum ShowDetail {
         static let screen = "show-detail.screen"
         static let share = "show-detail.share"
         static let rating = "show-detail.rating"
-        static let nowWatching = "show-detail.now-watching"
         static let watchlist = "show-detail.watchlist"
         static let lists = "show-detail.lists"
         static let episodesPane = "show-detail.episodes-pane"
         static let progress = "show-detail.progress"
         static let markAll = "show-detail.mark-all"
         static let nextUp = "show-detail.next-up"
+        static let standing = "show-detail.standing"
         static let logRewatch = "show-detail.log-rewatch"
         static let streaming = "show-detail.streaming"
         static let watchOn = "show-detail.watch-on"
         static let markNextUp = "show-detail.mark-next-up"
-        static let seasonPicker = "show-detail.season-picker"
         static let seasonMenu = "show-detail.season-menu"
         static let seasonRating = "show-detail.season-rating"
         static let newList = "show-detail.new-list"
@@ -238,6 +213,8 @@ enum AccessibilityID {
 
     enum Settings {
         static let screen = "settings.screen"
+        static let weeklyDigest = "settings.weekly-digest"
+        static let reactionPushes = "settings.reaction-pushes"
         /// One of the appearance choices, such as `settings.appearance.dark`.
         static func appearance(_ choice: String) -> String {
             "settings.appearance.\(choice)"

@@ -17,6 +17,9 @@ nonisolated enum NotificationsConstants {
         static let showName = "show_name"
         static let posterPath = "poster_path"
         static let actor = "actor"
+        static let kind = "type"
+        static let weeklyDigest = "weekly_digest"
+        static let reaction = "reaction"
     }
 
     nonisolated enum Symbol {
@@ -47,6 +50,8 @@ nonisolated enum NotificationsConstants {
         static let devicesTable = "apns_devices"
         static let token = "token"
         static let registerDevice = "register_apns_device"
+        static let digestOptOuts = "weekly_digest_opt_outs"
+        static let reactionOptOuts = "reaction_push_opt_outs"
         static let tokenParam = "p_token"
         static let environmentParam = "p_environment"
     }

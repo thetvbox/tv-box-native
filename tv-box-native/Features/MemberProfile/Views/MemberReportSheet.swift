@@ -24,8 +24,7 @@ struct MemberReportSheet: View {
                     form
                 }
             }
-            .navigationTitle(Text(verbatim: "Report @\(member.username)"))
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingNavigationTitle(Text(verbatim: "Report @\(member.username)"))
             .toolbar { toolbar }
             .errorAlert("Couldn't Send", message: blocks.saveError, dismiss: blocks.dismissSaveError)
         }

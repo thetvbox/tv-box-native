@@ -1,11 +1,15 @@
 import SwiftUI
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// The filters on, as chips under the heading with Clear All first, then the Filter button that opens the rest.
+/// The Filter button, then what the search was understood to ask for and the filters on, each a chip that comes off with a tap.
 struct SearchFilterBar: View {
-    let options: FacetOptions
+    let model: SearchModel
     @Binding var filters: [SearchFacet]
+    /// What a search in plain words was understood to ask for.
+    var terms: [SearchTerm] = []
+    var onRemove: (SearchTerm) -> Void = { _ in }
     @State private var showing = false
 
     var body: some View {
@@ -23,6 +27,16 @@ struct SearchFilterBar: View {
             .accessibilityLabel("Filter")
             .accessibilityValue(filters.isEmpty ? Text("Off") : Text("^[\(filters.count) filter](inflect: true) on"))
             .accessibilityIdentifier(AccessibilityID.Search.filters)
+            ForEach(terms) { term in
+                Button {
+                    onRemove(term)
+                } label: {
+                    Label(term.title, systemImage: SearchViewConstants.Symbol.remove)
+                        .labelStyle(TrailingSymbolLabelStyle())
+                }
+                .buttonStyle(.chip)
+                .accessibilityLabel(Text("Remove \(term.title)"))
+            }
             if !filters.isEmpty {
                 Button("Clear All", systemImage: SearchViewConstants.Symbol.clear) {
                     filters = []
@@ -41,10 +55,10 @@ struct SearchFilterBar: View {
                 }
             }
         }
-        .padding(.horizontal, -Metrics.spacingMedium)
         .motionSensitiveAnimation(.snappy, value: filters)
+        .motionSensitiveAnimation(.snappy, value: terms)
         .sheet(isPresented: $showing) {
-            SearchFilterSheet(options: options, filters: $filters)
+            SearchFilterSheet(model: model, filters: $filters)
         }
     }
 
@@ -54,61 +68,75 @@ struct SearchFilterBar: View {
     }
 }
 
-/// Every service and genre on screen as switches in a readable list, each with how many shows it would leave, Clear All at the top.
+/// Every genre and service among the shows on screen, each with how many it would leave, under the posters of what's left.
 struct SearchFilterSheet: View {
-    let options: FacetOptions
+    let model: SearchModel
     @Binding var filters: [SearchFacet]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let options = model.options(for: filters)
+        let shows = model.shows(filteredBy: filters)
         NavigationStack {
-            Form {
-                section("Streaming On", options.platforms)
-                section("Genre", options.genres)
+            PreviewedForm {
+                PosterStrip(shows: shows.prefix(ShowsViewConstants.stripLimit).map(\.ref)) {
+                    Text("^[\(shows.count) Show](inflect: true)")
+                        .textRole(.meta)
+                        .contentTransition(.numericText(value: Double(shows.count)))
+                }
+            } content: {
+                if !options.genres.isEmpty {
+                    Section {
+                        ChoiceChips(choices: options.genres.map(genreChoice), chosen: chosen) { toggle($0.id, in: options.genres) }
+                    } header: {
+                        SectionTitle("Genres")
+                    }
+                }
+                if !options.platforms.isEmpty {
+                    Section {
+                        ServiceChoices(services: options.platforms.map(service), chosen: chosen) { toggle($0.id, in: options.platforms) }
+                    } header: {
+                        SectionTitle("Services")
+                    }
+                }
             }
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear All") { filters = [] }
-                        .disabled(filters.isEmpty)
+                if !filters.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Clear All") { filters = [] }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     ConfirmButton(Text("Done")) { dismiss() }
                 }
             }
             .sensoryFeedback(.selection, trigger: filters)
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder private func section(_ title: LocalizedStringKey, _ options: [FacetOption]) -> some View {
-        if !options.isEmpty {
-            Section(title) {
-                ForEach(options) { option in
-                    Toggle(isOn: picked(option.facet)) {
-                        Text(option.facet.title)
-                        Text("^[\(option.matches) show](inflect: true)")
-                    }
-                    .disabled(option.matches == 0 && !filters.contains(option.facet))
-                }
-            }
+            .motionSensitiveAnimation(.snappy, value: filters)
         }
     }
 
-    private func picked(_ facet: SearchFacet) -> Binding<Bool> {
-        Binding {
-            filters.contains(facet)
-        } set: { on in
-            if on { filters.append(facet) } else { filters.removeAll { $0 == facet } }
-        }
+    private var chosen: Set<String> { Set(filters.map(\.id)) }
+
+    private func genreChoice(_ option: FacetOption) -> Choice {
+        Choice(id: option.id, title: option.facet.title, symbol: option.facet.symbol, matches: option.matches)
+    }
+
+    private func service(_ option: FacetOption) -> ServiceOption {
+        ServiceOption(id: option.id, name: option.facet.title, logoPath: model.logo(of: option.facet.name), matches: option.matches)
+    }
+
+    private func toggle(_ id: String, in options: [FacetOption]) {
+        guard let facet = options.first(where: { $0.id == id })?.facet else { return }
+        if filters.contains(facet) { filters.removeAll { $0 == facet } } else { filters.append(facet) }
     }
 }
 
 #Preview {
     @Previewable @State var filters: [SearchFacet] = []
     @Previewable @State var model = PreviewSamples.searchModel
-    SearchFilterBar(options: model.options(for: filters), filters: $filters)
+    SearchFilterBar(model: model, filters: $filters)
         .padding()
         .task {
             await model.loadFacets()

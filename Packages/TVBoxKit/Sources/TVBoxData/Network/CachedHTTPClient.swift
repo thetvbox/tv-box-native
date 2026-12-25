@@ -4,6 +4,8 @@ import Foundation
 public nonisolated final class CachedHTTPClient: Sendable {
     private let session: URLSession
     private let cache: ExpiringDiskCache
+    /// Answers on their way, so screens asking for the same thing at once share one request.
+    private let loads = SharedLoads<String, Data>()
 
     /// A session that keeps responses out of the shared URL cache, which would store request URLs containing API keys.
     public static func makeSession() -> URLSession {
@@ -22,7 +24,7 @@ public nonisolated final class CachedHTTPClient: Sendable {
     @concurrent
     public func data(for request: APIRequest) async throws -> Data {
         let answer = try await fetch(request)
-        if answer.isFresh { await remember(answer.data, for: request) }
+        if answer.isFresh { remember(answer.data, for: request) }
         return answer.data
     }
 
@@ -36,7 +38,7 @@ public nonisolated final class CachedHTTPClient: Sendable {
         } catch {
             throw DataError.unreadableResponse
         }
-        if answer.isFresh { await remember(answer.data, for: request) }
+        if answer.isFresh { remember(answer.data, for: request) }
         return value
     }
 
@@ -44,24 +46,31 @@ public nonisolated final class CachedHTTPClient: Sendable {
     @concurrent
     private func fetch(_ request: APIRequest) async throws -> Answer {
         let cacheable = request.timeToLive != nil
-        if cacheable, let cached = await cache.value(forKey: request.cacheKey) { return Answer(data: cached, isFresh: false) }
+        if cacheable, let cached = cache.value(forKey: request.cacheKey) { return Answer(data: cached, isFresh: false) }
         do {
-            let (data, response) = try await session.data(from: request.url)
-            guard let http = response as? HTTPURLResponse else { throw DataError.invalidResponse }
-            guard NetworkConstants.successStatuses.contains(http.statusCode) else {
-                let status = http.statusCode
-                throw status == NetworkConstants.notFoundStatus ? DataError.notFound : DataError.requestFailed(status: status)
-            }
+            guard cacheable else { return Answer(data: try await Self.download(request.url, with: session), isFresh: true) }
+            let session = session
+            let data = try await loads.value(for: request.cacheKey) { try await Self.download(request.url, with: session) }
             return Answer(data: data, isFresh: true)
         } catch where cacheable && Self.isOutage(error) {
-            guard let stale = await cache.staleValue(forKey: request.cacheKey) else { throw error }
+            guard let stale = cache.staleValue(forKey: request.cacheKey) else { throw error }
             return Answer(data: stale, isFresh: false)
         }
     }
 
-    private func remember(_ data: Data, for request: APIRequest) async {
+    private static func download(_ url: URL, with session: URLSession) async throws -> Data {
+        let (data, response) = try await session.data(from: url)
+        guard let http = response as? HTTPURLResponse else { throw DataError.invalidResponse }
+        guard NetworkConstants.successStatuses.contains(http.statusCode) else {
+            let status = http.statusCode
+            throw status == NetworkConstants.notFoundStatus ? DataError.notFound : DataError.requestFailed(status: status)
+        }
+        return data
+    }
+
+    private func remember(_ data: Data, for request: APIRequest) {
         guard let timeToLive = request.timeToLive else { return }
-        await cache.store(data, forKey: request.cacheKey, timeToLive: timeToLive)
+        cache.store(data, forKey: request.cacheKey, timeToLive: timeToLive)
     }
 
     /// A dropped connection or a server error, which an older answer can cover; a missing page or cancelled read can't.

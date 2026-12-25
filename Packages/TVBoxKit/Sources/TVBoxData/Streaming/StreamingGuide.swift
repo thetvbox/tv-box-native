@@ -80,11 +80,13 @@ public nonisolated struct WatchLink: Decodable, Equatable, Sendable {
     /// The link for the named service only, so a page that says where a show streams never opens a different app.
     public static func matching(_ links: [WatchLink], streamingOn provider: String?) -> WatchLink? {
         guard let provider else { return links.first }
-        let wanted = simplified(provider)
-        return links.first { link in
-            let name = simplified(link.name)
-            return name.hasPrefix(wanted) || wanted.hasPrefix(name)
-        }
+        return links.first { isSame($0.name, provider) }
+    }
+
+    /// Whether two names are the same service's, such as "Prime Video" and "Amazon Prime Video".
+    public static func isSame(_ one: String, _ other: String) -> Bool {
+        let first = simplified(one), second = simplified(other)
+        return first.hasPrefix(second) || second.hasPrefix(first)
     }
 
     /// A service's name without spaces, punctuation, or its owner's name, so "Amazon Prime Video" meets "Prime Video".

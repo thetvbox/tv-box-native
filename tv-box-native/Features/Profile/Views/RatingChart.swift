@@ -149,7 +149,7 @@ struct RatingChart: View {
         } label: {
             Color.clear
         }
-        .buttonStyle(BarPressStyle(isSelected: isSelected))
+        .buttonStyle(BarPressStyle())
         .frame(width: max(end - start, 0), height: plot.height)
         .position(x: plot.minX + center, y: plot.midY)
         .accessibilityLabel(Text("\(bucket.rating, format: .number) stars"))
@@ -170,9 +170,7 @@ struct RatingChart: View {
     }
 
     /// The ratings that hold at least one show.
-    private var filled: [RatingBucket] {
-        distribution.buckets.filter { !$0.shows.isEmpty }
-    }
+    private var filled: [RatingBucket] { distribution.filled }
 
     private var domain: ClosedRange<Double> {
         let padding = ProfileViewConstants.chartDomainPadding

@@ -69,7 +69,7 @@ struct CatchUpSheet: View {
                 .motionSensitiveAnimation(value: model.text)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.catchUpText)
             Label(
-                "Written on this iPhone by Apple Intelligence from episode summaries, with nothing past where you are.",
+                "Written on your device by Apple Intelligence from episode summaries, with nothing past where you are.",
                 systemImage: CatchUpConstants.symbol
             )
                 .font(.footnote)

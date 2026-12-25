@@ -6,15 +6,26 @@ public nonisolated enum AirDates {
 
     /// True when a `yyyy-MM-dd` date is after today on the viewer's calendar.
     public static func isFuture(_ dateString: String, now: Date = .now, calendar: Calendar = .current) -> Bool {
-        guard let target = day(dateString, calendar: calendar) else { return false }
-        return target > calendar.startOfDay(for: now)
+        isAfter(today(now, calendar: calendar), dateString)
+    }
+
+    /// Compares year, month, and day as numbers, since asking the calendar about every episode of a long season is slow.
+    private static func isAfter(_ today: [Int], _ dateString: String) -> Bool {
+        parts(of: dateString).map { today.lexicographicallyPrecedes($0) } ?? false
+    }
+
+    private static func today(_ now: Date, calendar: Calendar) -> [Int] {
+        dateFields.map { calendar.component($0, from: now) }
+    }
+
+    private static func parts(of dateString: String) -> [Int]? {
+        let parts = dateString.split(separator: "-").compactMap { Int($0) }
+        return parts.count == dateFields.count && parts.allSatisfy { $0 >= DataLimits.firstValidDatePart } ? parts : nil
     }
 
     /// The start of a `yyyy-MM-dd` day on the viewer's calendar, or nil when the text isn't a date.
     public static func day(_ dateString: String, calendar: Calendar = .current) -> Date? {
-        let parts = dateString.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == dateFields.count, parts.allSatisfy({ $0 >= DataLimits.firstValidDatePart }) else { return nil }
-        return calendar.date(from: components(for: parts))
+        parts(of: dateString).flatMap { calendar.date(from: components(for: $0)) }
     }
 
     private static func components(for parts: [Int]) -> DateComponents {
@@ -36,8 +47,9 @@ public nonisolated enum AirDates {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> TmdbEpisode? {
-        episodes.first { episode in
-            effective(for: episode, corrected: corrected).map { isFuture($0, now: now, calendar: calendar) } ?? false
+        let today = today(now, calendar: calendar)
+        return episodes.first { episode in
+            effective(for: episode, corrected: corrected).map { isAfter(today, $0) } ?? false
         }
     }
 }

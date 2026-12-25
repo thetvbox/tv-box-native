@@ -12,6 +12,7 @@ struct WatchingTile: View {
     var airing: UpcomingEpisode?
     /// Room at the top for the service's logo and the New badge, growing with the text so they never overlap the details.
     @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileTopInset
+    @State private var addingToCalendar: UpcomingEpisode?
 
     var body: some View {
         NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: zoomID))) {
@@ -23,9 +24,16 @@ struct WatchingTile: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(AccessibilityID.Home.card(card.id))
         .contextMenu {
+            if let airing, isWaiting {
+                Button("Add to Calendar", systemImage: HomeViewConstants.Symbol.addToCalendar) { addingToCalendar = airing }
+            }
             UpNextMenu(card: card, actions: actions)
         } preview: {
             UpNextPreview(card: card)
+        }
+        .sheet(item: $addingToCalendar) { airing in
+            CalendarEventEditor(airing: airing)
+                .ignoresSafeArea()
         }
         .motionSensitiveAnimation(.snappy, value: card.status)
     }
@@ -83,19 +91,16 @@ struct WatchingTile: View {
             }
             Text(card.name)
                 .font(TextRole.cardTitle.font)
-                .lineLimit(HomeViewConstants.nameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
             nextLine
                 .font(TextRole.meta.font)
-                .lineLimit(HomeViewConstants.nameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.numericText())
             if let progress = card.progress {
                 let season = episode?.seasonNumber ?? progress.currentSeasonNumber
-                TileProgress.caption(progress, season: season)?
-                    .font(TextRole.eyebrow.font.monospacedDigit())
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Metrics.spacingXSmall)
                 TileProgress(progress: progress, season: season)
+                    .padding(.top, Metrics.spacingXSmall)
             }
         }
         .foregroundStyle(.white)

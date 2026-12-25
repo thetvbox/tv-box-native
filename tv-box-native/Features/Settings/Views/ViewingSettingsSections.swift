@@ -9,7 +9,7 @@ struct EpisodeSettingsSection: View {
     var body: some View {
         Section {
             Toggle(isOn: Binding(get: { viewing.hidesSpoilers }, set: { viewing.setHidesSpoilers($0) })) {
-                Label("Hide Spoilers", systemImage: SettingsViewConstants.spoilerSymbol)
+                SettingsLabel("Hide Spoilers", symbol: SettingsViewConstants.Symbol.spoiler, tint: .indigo)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.hideSpoilers)
         } header: {
@@ -28,13 +28,13 @@ struct HistorySettingsSection: View {
     var body: some View {
         Section {
             Button(action: onImport) {
-                Label("Import Watch History", systemImage: SettingsViewConstants.importSymbol)
+                SettingsLabel("Import Watch History", symbol: SettingsViewConstants.Symbol.importHistory, tint: .blue)
             }
             .accessibilityIdentifier(AccessibilityID.ImportHistory.open)
         } header: {
             SectionTitle("History")
         } footer: {
-            Text("Bring in the episodes you logged in TV Time or Trakt.")
+            Text("From a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt.")
                 .foregroundStyle(Palette.secondaryText)
         }
     }
@@ -48,11 +48,11 @@ struct SupportSettingsSection: View {
     var body: some View {
         Section {
             Button(action: onReport) {
-                Label("Report a Problem", systemImage: SettingsViewConstants.reportSymbol)
+                SettingsLabel("Report a Problem", symbol: SettingsViewConstants.Symbol.report, tint: .orange)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.reportProblem)
             Toggle(isOn: Binding(get: { viewing.reportsOnShake }, set: { viewing.setReportsOnShake($0) })) {
-                Label("Shake to Report", systemImage: SettingsViewConstants.shakeSymbol)
+                SettingsLabel("Shake to Report", symbol: SettingsViewConstants.Symbol.shake, tint: .teal)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.reportOnShake)
         } header: {

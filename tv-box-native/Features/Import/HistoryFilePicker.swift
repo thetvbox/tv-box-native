@@ -14,33 +14,27 @@ private struct HistoryFilePicker: ViewModifier {
     let onPick: ([ImportInput]) -> Void
 
     func body(content: Content) -> some View {
-        if let sample = Self.uiTestFile {
+        if let samples = Self.uiTestFiles {
             content.onChange(of: isPresented) { _, presented in
                 guard presented else { return }
                 isPresented = false
-                onPick([sample])
+                onPick(samples)
             }
         } else {
             content.fileImporter(
                 isPresented: $isPresented, allowedContentTypes: ImportViewConstants.fileTypes, allowsMultipleSelection: true
             ) { result in
                 guard let urls = try? result.get() else { return }
-                onPick(urls.map { .file(name: $0.lastPathComponent, data: Self.contents(of: $0)) })
+                Task { onPick(await BroughtFiles.read(urls)) }
             }
         }
     }
 
-    /// A file from iCloud Drive or another app is lent for the read, then handed back.
-    private static func contents(of url: URL) -> Data {
-        let lent = url.startAccessingSecurityScopedResource()
-        defer { if lent { url.stopAccessingSecurityScopedResource() } }
-        return (try? Data(contentsOf: url)) ?? Data()
-    }
-
-    /// The bundled file a UI test names, such as `-uitest-import-file OfflineImportNotes.txt`.
-    private static var uiTestFile: ImportInput? {
-        guard let name = UserDefaults.standard.string(forKey: OfflineConstants.ImportFile.key),
-              let url = Bundle.main.url(forResource: name, withExtension: nil), let data = try? Data(contentsOf: url) else { return nil }
-        return .file(name: name, data: data)
+    /// The bundled files a UI test names, such as `-uitest-import-file OfflineImportNotes.txt`, with commas between several.
+    private static var uiTestFiles: [ImportInput]? {
+        guard let names = UserDefaults.standard.string(forKey: OfflineConstants.ImportFile.key) else { return nil }
+        return names.split(separator: ",").map(String.init).compactMap { name in
+            Bundle.main.url(forResource: name, withExtension: nil).map { .file(name: name, data: BroughtFiles.contents(of: $0)) }
+        }
     }
 }

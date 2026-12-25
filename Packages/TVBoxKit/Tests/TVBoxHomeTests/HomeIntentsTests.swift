@@ -36,6 +36,18 @@ struct HomeIntentsTests {
         #expect(model.trackedShows.count == 4)
     }
 
+    @Test func aShowWatchedToItsLastEpisodeCountsAsFinished() async {
+        let model = harness.model()
+        #expect(model.finishedShows == nil)
+        await model.load()
+        #expect(model.finishedShows == [])
+
+        for number in 4 ... 5 { harness.watch(HomeHarness.severance, "Severance", season: 2, episode: number, at: "2026-05-31T20:00:00Z") }
+        harness.summarize()
+        await model.refresh()
+        #expect(model.finishedShows == [HomeHarness.severance])
+    }
+
     @Test func loggingTheNextEpisodeSaysWhatComesAfterIt() async throws {
         let model = harness.model()
 

@@ -10,6 +10,7 @@ struct TmdbImageTests {
 
     @Test func aMissingPathHasNoUrl() {
         #expect(TmdbImage.url(nil, size: .w92) == nil)
+        #expect(TmdbImage.portrait("/a.jpg")?.absoluteString == "https://image.tmdb.org/t/p/w185/a.jpg")
         #expect(TmdbImage.poster(nil) == nil)
     }
 

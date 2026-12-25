@@ -16,14 +16,27 @@ public final class ShowDetailModel {
     public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:]
     public internal(set) var seasonError: String?
     public internal(set) var externalRatings: ExternalRatings?
+    /// The show's own page on Rotten Tomatoes, when it has one.
+    public internal(set) var rottenTomatoesPage: URL?
+    /// The show's name as its title art draws it.
+    public internal(set) var logo: TmdbLogo?
     public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
     public internal(set) var provider: ResolvedProvider?
     public internal(set) var streamingOverride: StreamingOverride?
     /// The ways to open the show in a streaming app that comes with a subscription or is free, empty until they load.
     public internal(set) var watchLinks: [WatchLink] = []
+    /// Whether the service, and the links that open it, have come back once, so the page can hold their place until then.
+    var providerRead = false
+    var linksRead = false
     /// Every service in the region, by name, or nil until they load.
     public internal(set) var providerChoices: [ProviderChoice]?
+    /// The few of them most people have, to pick from first.
+    public internal(set) var popularChoices: [ProviderChoice] = []
     public internal(set) var groupRatings: [WithUser<ShowRating>] = []
+    /// Whether the group's and the critics' scores have both come back once, so the page can hold their place until then.
+    public internal(set) var scoresSettled = false
+    var ratingsRead = false
+    var criticsRead = false
     public internal(set) var seasonRatings: [Int: SeasonRating] = [:]
     /// The rest of the group's season ratings, for each season's average and who rated what.
     public internal(set) var groupSeasonRatings: [WithUser<SeasonRating>] = []
@@ -35,6 +48,7 @@ public final class ShowDetailModel {
     /// True while Mark All Watched reads the seasons and saves, so it can't start twice.
     public internal(set) var isMarkingAll = false
     @ObservationIgnored private var derivation: WatchedDerivation?
+    @ObservationIgnored var hasLoaded = false
     /// Episodes the member chose to see despite Hide Spoilers, while the page is open.
     public internal(set) var revealedEpisodes: Set<EpisodeKey> = []
     /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
@@ -48,11 +62,26 @@ public final class ShowDetailModel {
     @ObservationIgnored let services: ShowDetailServices
     @ObservationIgnored let logger = Logger(subsystem: ShowDetailConstants.subsystem, category: ShowDetailConstants.logCategory)
 
-    public init(showID: Int, user: AppUser, library: UserLibrary, services: ShowDetailServices) {
+    /// Starts complete when the show was already read this session, so the page opens finished; loading then refreshes it in place.
+    public init(showID: Int, user: AppUser, library: UserLibrary, services: ShowDetailServices, provider: ResolvedProvider? = nil) {
         self.showID = showID
         self.user = user
         self.library = library
         self.services = services
+        self.provider = provider
+        providerRead = provider != nil
+        show = services.catalog.knownShow(id: showID)
+        logo = services.catalog.knownLogo(showID: showID)
+        guard show != nil, library.watched.isLoaded(showID: showID) else { return }
+        openSeason()
+        phase = .loaded
+    }
+
+    /// Picks the season the page opens on, with its episodes if they were read this session.
+    func openSeason() {
+        guard selectedSeason == nil, let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber else { return }
+        selectedSeason = opening
+        seasonDetails[opening] = services.catalog.knownSeason(showID: showID, seasonNumber: opening)
     }
 
     /// The seasons the app shows, without specials or empty seasons, in order.
@@ -139,122 +168,6 @@ public final class ShowDetailModel {
 
     public func dismissError() {
         errorMessage = nil
-    }
-
-    /// Loads the show, then the member's progress, the opening season, and the rest at once; a cancelled load starts over next time.
-    public func load() async {
-        phase = .loading
-        loadError = nil
-        do {
-            show = try await services.catalog.showDetail(id: showID)
-        } catch where DataError.isCancellation(error) {
-            phase = .idle
-            return
-        } catch {
-            loadError = DataError.message(for: error)
-            phase = .failed
-            return
-        }
-        partError = nil
-        await loadProgress()
-        phase = .loaded
-        let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
-        selectedSeason = opening
-        await withDiscardingTaskGroup { group in
-            if let opening { group.addTask { await self.loadSeason(opening) } }
-            group.addTask { await self.loadStatuses() }
-            group.addTask { await self.loadScores() }
-            group.addTask { await self.loadStreaming() }
-            group.addTask { await self.loadRatings() }
-            group.addTask { await self.loadLists() }
-            group.addTask { await self.syncSeasonSplits() }
-        }
-        if Task.isCancelled { phase = .idle }
-    }
-
-    /// Loads again whatever part of the page failed, leaving what already loaded alone.
-    public func retryParts() async {
-        partError = nil
-        await withDiscardingTaskGroup { group in
-            group.addTask { await self.loadProgress() }
-            group.addTask { await self.loadRatings() }
-            group.addTask { await self.loadStreaming() }
-        }
-    }
-
-    /// The member's watched episodes for this show, kept when another screen already loaded them.
-    func loadProgress() async {
-        guard library.watched.phase(forShow: showID) != .loaded else { return }
-        await library.watched.load(showID: showID)
-        if library.watched.phase(forShow: showID) == .failed {
-            notePartFailure(library.watched.errorMessage)
-        }
-    }
-
-    /// Keeps the first part failure's message, since one retry reloads them all.
-    func notePartFailure(_ message: String?) {
-        guard partError == nil, !Task.isCancelled else { return }
-        partError = message ?? String(localized: "Some of this show didn't load.", bundle: .module)
-    }
-
-    /// Shows a season, loading its episodes the first time.
-    public func selectSeason(_ number: Int) async {
-        selectedSeason = number
-        guard seasonDetails[number] == nil else { return }
-        await loadSeason(number)
-    }
-
-    func loadSeason(_ number: Int) async {
-        seasonError = nil
-        do {
-            seasonDetails[number] = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
-        } catch where DataError.isCancellation(error) {
-            return
-        } catch {
-            seasonError = DataError.message(for: error)
-        }
-    }
-
-    /// Records season splits TVmaze shows but the group hasn't yet, then reopens the show in the streamer's new numbering.
-    func syncSeasonSplits() async {
-        do {
-            guard try await services.catalog.syncSeasonSplits(showID: showID) else { return }
-            show = try await services.catalog.showDetail(id: showID)
-            seasonDetails = [:]
-            await library.watched.load(showID: showID)
-            let opening = progress?.currentSeasonNumber ?? realSeasons.first?.seasonNumber
-            selectedSeason = opening
-            if let opening { await loadSeason(opening) }
-        } catch {
-            logger.error("Season splits failed to sync: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    private func loadStatuses() async {
-        await library.loadStatuses()
-    }
-
-    private func loadScores() async {
-        let imdbID = show?.externalIDs?.imdbID
-        async let ratings = services.omdb.externalRatings(imdbID: imdbID)
-        async let corrected = services.tvmaze.correctedAirDates(imdbID: imdbID)
-        externalRatings = await ratings
-        correctedAirDates = await corrected
-    }
-
-    private func loadRatings() async {
-        do {
-            async let group = services.showRatings.fetchForShow(showID: showID)
-            async let seasons = services.seasonRatings.fetchForShow(showID: showID)
-            groupRatings = try await group
-            let everyone = try await seasons
-            let mine = everyone.map(\.row).filter { $0.userID == user.id }
-            seasonRatings = Dictionary(mine.map { ($0.seasonNumber, $0) }) { first, _ in first }
-            groupSeasonRatings = everyone.filter { $0.row.userID != user.id }
-        } catch {
-            logger.error("Show ratings failed to load: \(error.localizedDescription, privacy: .public)")
-            notePartFailure(DataError.message(for: error))
-        }
     }
 }
 

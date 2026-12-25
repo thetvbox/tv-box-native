@@ -13,6 +13,27 @@ extension XCUIApplication {
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
     }
 
+    /// Scrolls to an element in a tab's page and lifts it clear of the tab bar's foot.
+    @MainActor
+    func scroll(clearOfTabBar element: XCUIElement) {
+        scroll(to: element)
+        // iOS 27 shrinks the bar on a pushed page to buttons it doesn't report as a tab bar, and they still take taps.
+        var lifts = 0
+        // Checked again after each lift, since a page still settling can take a swipe back.
+        while element.frame.maxY > frame.maxY - Self.tabBarClearance, lifts < Self.lifts {
+            swipeUp(velocity: .slow)
+            waitForStillness()
+            lifts += 1
+        }
+        XCTAssertLessThanOrEqual(element.frame.maxY, frame.maxY - Self.tabBarClearance, "\(element) stayed under the tab bar")
+    }
+
+    /// How many swipes may lift an element clear of the tab bar.
+    private static let lifts = 3
+
+    /// How far above the screen's bottom a row must sit to be clear of the tab bar.
+    static let tabBarClearance: CGFloat = 120
+
     @MainActor
     func isUncovered(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }

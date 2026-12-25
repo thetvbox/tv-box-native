@@ -49,6 +49,15 @@ public nonisolated final class TmdbClient: TmdbService {
         try await fetch(TmdbAPI.Path.season(show: showID, number: seasonNumber), timeToLive: NetworkConstants.TimeToLive.season)
     }
 
+    public func titleLogo(showID: Int) async throws -> TmdbLogo? {
+        let images: TmdbShowImages = try await fetch(
+            TmdbAPI.Path.images(showID),
+            params: [TmdbAPI.Param.imageLanguages: TmdbAPI.logoLanguages],
+            timeToLive: NetworkConstants.TimeToLive.logo
+        )
+        return images.best
+    }
+
     public func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
         try await fetch(TmdbAPI.Path.watchProviders(showID), timeToLive: NetworkConstants.TimeToLive.providers)
     }
@@ -62,7 +71,11 @@ public nonisolated final class TmdbClient: TmdbService {
         return page.results.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
 
-    /// The most popular shows streaming free on any of the providers in the region and in any of the genres, one entry per show.
+    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        try await discover(query.parameters)
+    }
+
+    /// The most popular shows streaming free on any of the providers in the region and in any of the genres.
     public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
         var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
         if !providerIDs.isEmpty {
@@ -71,11 +84,16 @@ public nonisolated final class TmdbClient: TmdbService {
             params[TmdbAPI.Param.withMonetizationTypes] = TmdbAPI.freeToWatch
         }
         if !genreIDs.isEmpty { params[TmdbAPI.Param.withGenres] = TmdbAPI.anyOf(genreIDs) }
-        let filters = params
+        return try await discover(params)
+    }
+
+    /// The first pages of a discover, read together and joined in order, one entry per show.
+    private func discover(_ filters: [String: String]) async throws -> [TmdbShowSummary] {
         let shows = try await withThrowingTaskGroup(of: (Int, [TmdbShowSummary]).self) { group in
             for page in 1 ... DataLimits.discoverPageCount {
-                var pageParams = filters
-                pageParams[TmdbAPI.Param.page] = String(page)
+                var params = filters
+                params[TmdbAPI.Param.page] = String(page)
+                let pageParams = params
                 group.addTask {
                     let results: ResultsPage<TmdbShowSummary> = try await self.fetch(
                         TmdbAPI.Path.discover, params: pageParams, timeToLive: NetworkConstants.TimeToLive.discover
@@ -89,6 +107,15 @@ public nonisolated final class TmdbClient: TmdbService {
         }
         var seen = Set<Int>()
         return shows.filter { seen.insert($0.id).inserted }
+    }
+
+    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        let page: ResultsPage<TmdbKeyword> = try await fetch(
+            TmdbAPI.Path.searchKeywords,
+            params: [TmdbAPI.Param.query: words, TmdbAPI.Param.page: TmdbAPI.firstPage],
+            timeToLive: NetworkConstants.TimeToLive.keywords
+        )
+        return page.results
     }
 
     public func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {
@@ -105,6 +132,28 @@ public nonisolated final class TmdbClient: TmdbService {
             TmdbAPI.Path.recommendations(showID), timeToLive: NetworkConstants.TimeToLive.discover
         )
         return page.results
+    }
+
+    public func people(named name: String) async throws -> [TmdbPerson] {
+        guard !name.isEmpty else { return [] }
+        let page: ResultsPage<TmdbPerson> = try await fetch(
+            TmdbAPI.Path.searchPeople,
+            params: [TmdbAPI.Param.query: name, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult, TmdbAPI.Param.page: TmdbAPI.firstPage],
+            timeToLive: NetworkConstants.TimeToLive.people
+        )
+        return page.results
+    }
+
+    public func tvCredits(personID: Int) async throws -> TmdbTVCredits {
+        try await fetch(TmdbAPI.Path.credits(personID), timeToLive: NetworkConstants.TimeToLive.people)
+    }
+
+    public func showFacts(id: Int) async throws -> TmdbShowFacts {
+        try await fetch(
+            TmdbAPI.Path.show(id),
+            params: [TmdbAPI.Param.appendToResponse: TmdbAPI.factParts],
+            timeToLive: NetworkConstants.TimeToLive.showFacts
+        )
     }
 
     private func fetch<Value: Decodable & Sendable>(

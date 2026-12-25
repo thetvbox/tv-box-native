@@ -11,8 +11,8 @@ enum ProfileViewConstants {
     static let chartCornerRadius: CGFloat = 4
     static let chartDomainPadding = 0.25
     static let chartAxisStars = Array(stride(from: 1.0, through: DataLimits.maximumRating, by: 1.0))
-    static let librarySymbolSize: CGFloat = 30
-    static let librarySymbolCorner: CGFloat = 8
+    /// How many posters fan out beside a count.
+    static let statPosters = 3
     static let libraryRowHeight: CGFloat = 50
     static let avatarGlowOpacity = 0.35
     static let avatarGlowRadius: CGFloat = 18
@@ -26,10 +26,14 @@ enum ProfileViewConstants {
     static let diaryPreviewLines = 6
     /// How many saved shows the profile's watchlist shelf holds before See All.
     static let watchlistPreviewCount = 12
-    static let barPressOpacity = 0.15
     /// How faint the other bars go while one is picked.
     static let unselectedBarOpacity = 0.35
-    static let selectedBarStroke: CGFloat = 2
+    /// Watch Time's bars: slim and rounded, with the hours over each while there are few enough to fit.
+    static let watchTimeBarWidth: CGFloat = 30
+    static let watchTimeBarCorner: CGFloat = 8
+    static let mostLabeledBars = 6
+    /// The share of the tallest bar the shortest one still rises.
+    static let shortestBarShare = 0.03
     static let newListStroke: CGFloat = 1.5
     static let newListDashLength: CGFloat = 6
     static let newListDashGap: CGFloat = 4

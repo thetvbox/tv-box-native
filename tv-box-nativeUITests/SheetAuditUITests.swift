@@ -30,14 +30,11 @@ final class SheetAuditUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
         app.waitForHome()
         app.openShow()
-        app.buttons[AccessibilityID.ShowDetail.lists].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.newList].appears(timeout: UITimeout.navigation))
+        app.openShowLists()
         try audit(app, skipping: .textClipped)
         app.buttons["Close"].tap()
 
-        let streaming = app.buttons[AccessibilityID.ShowDetail.streaming]
-        app.scroll(to: streaming)
-        streaming.tap()
+        app.openShowServices()
         XCTAssertTrue(app.searchFields.firstMatch.appears(timeout: UITimeout.navigation))
         try audit(app, skipping: .textClipped)
     }

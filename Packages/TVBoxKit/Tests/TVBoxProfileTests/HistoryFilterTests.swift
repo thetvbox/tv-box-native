@@ -69,11 +69,11 @@ struct HistoryFilterTests {
 
     @Test func theChoicesComeFromTheShowsThemselves() {
         let facets = HistoryFiltering.facets(shows, details: details, platformNames: platforms)
-        #expect(facets.genres == ["Comedy", "Drama"])
+        #expect(facets.genres.map(\.name) == ["Comedy", "Drama"])
         #expect(facets.decades == [2020, 2010])
         #expect(facets.countries == ["GB", "US"])
         #expect(facets.languages == ["en"])
-        #expect(facets.platforms == ["Hulu", "Netflix"])
+        #expect(facets.platforms == ["Netflix", "Hulu"])
         #expect(facets.statuses == ["Ended", "Returning Series"])
     }
 

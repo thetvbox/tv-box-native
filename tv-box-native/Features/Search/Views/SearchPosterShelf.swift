@@ -31,7 +31,7 @@ struct SearchPosterShelf: View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             if let title {
                 SectionHeader(title)
-                    .padding(.horizontal, Metrics.spacingMedium)
+                    .pageMargins()
             }
             Shelf {
                 if shown.isEmpty {
@@ -69,11 +69,13 @@ struct SearchPosterShelf: View {
             HStack(alignment: .posterBottom, spacing: 0) {
                 if ranked { rank(place) }
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                    ShowPosterCard(show: show, provider: model.badges[show.id], titleLines: ShowsViewConstants.shelfTitleLines)
+                    ShowPosterCard(show: show, provider: model.badges[show.id], onShelf: captions[show.id] == nil)
                         .matchedTransitionSource(id: source, in: zoom)
                     if let caption = captions[show.id] {
                         caption
                             .textRole(.meta)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.secondaryText)
                     }
                 }
@@ -81,7 +83,9 @@ struct SearchPosterShelf: View {
             }
         }
         .buttonStyle(.pressable)
-        .contextMenu { SearchPosterMenu(show: show, library: library, userID: userID) }
+        .contextMenu {
+            SearchPosterMenu(show: show, library: library, userID: userID)
+        }
     }
 
     /// The show's place in big rounded numerals standing on the poster's bottom edge, like the TV app's Top Shows.

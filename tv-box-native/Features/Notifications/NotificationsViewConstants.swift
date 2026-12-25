@@ -8,4 +8,13 @@ enum NotificationsViewConstants {
     static let avatarSize: CGFloat = 40
     static let unreadDotSize: CGFloat = 8
     static let posterWidth: CGFloat = 36
+    static let kindBadgeSize: CGFloat = 18
+    static let kindSymbolSize: CGFloat = 9
+    static let kindRing: CGFloat = 2
+
+    enum Symbol {
+        static let follow = "person.fill"
+        static let rated = "star.fill"
+        static let finished = "checkmark"
+    }
 }

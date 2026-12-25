@@ -20,6 +20,8 @@ nonisolated struct ActivityFeed {
 
     let scopedFeed: [ActivityFeedItem]
     let days: [ActivityDay]
+    /// Every item shown, in order.
+    let itemIDs: [ActivityFeedItem.ID]
     let watching: [FriendWatchingEntry]
     let people: [ActivityPerson]
     let genres: [ActivityGenre]
@@ -45,6 +47,7 @@ nonisolated struct ActivityFeed {
         let genreChoice = genresByShow.isEmpty ? inputs.selectedGenres : inputs.selectedGenres.intersection(genres.map(\.id))
         pickedGenres = genreChoice
         days = ActivityDay.group(scopedFeed.filter { isPicked($0.actorID) }, calendar: calendar)
+        itemIDs = days.flatMap(\.items).map(\.id)
         watching = pickedWatching.filter { entry in
             genreChoice.isEmpty || !genreChoice.isDisjoint(with: (genresByShow[entry.activity.showID] ?? []).map(\.id))
         }

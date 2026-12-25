@@ -9,7 +9,8 @@ struct PosterImage: View {
     var compact = false
 
     var body: some View {
-        Palette.quietFill
+        // A small poster sits on cards, where the quieter grey would vanish while it loads.
+        (compact ? Palette.controlFill : Palette.quietFill)
             .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
             .overlay {
                 RemoteImage(url: TmdbImage.poster(path, size: size)) {

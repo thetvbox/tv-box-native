@@ -14,7 +14,7 @@ final class MembersUITests: XCTestCase {
         XCTAssertTrue(row.appears(timeout: UITimeout.element))
 
         row.swipeLeft()
-        app.buttons["Follow"].tapWhenReady()
+        app.tapSwipeAction("Follow")
         XCTAssertTrue(follow.waitForLabel(containing: "Following"))
         row.press(forDuration: UITimeout.longPress)
         app.buttons["Unfollow @linus"].tapWhenReady()

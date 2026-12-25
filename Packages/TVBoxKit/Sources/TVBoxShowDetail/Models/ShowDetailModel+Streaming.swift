@@ -14,6 +14,7 @@ extension ShowDetailModel {
             notePartFailure(DataError.message(for: error))
         }
         provider = await resolved[showID]
+        providerRead = true
     }
 
     /// The links that open the show in a streaming app; when they can't be read the page simply offers none.
@@ -23,6 +24,18 @@ extension ShowDetailModel {
         } catch {
             logger.error("Watch links failed to load: \(error.localizedDescription, privacy: .public)")
         }
+        if !Task.isCancelled { linksRead = true }
+    }
+
+    /// Where to Watch in one answer that is only ever given once, so the card never says one thing and then another.
+    public var watchOffer: WatchOffer {
+        guard providerRead else { return .loading }
+        if let provider {
+            let link = watchLink.map(WatchOffer.Link.ready) ?? (linksRead ? .missing : .loading)
+            return .service(name: ServiceName.display(provider.name), logoPath: provider.logoPath, link: link)
+        }
+        guard linksRead else { return .loading }
+        return watchLink.map { .service(name: $0.name, logoPath: nil, link: .ready($0)) } ?? .nowhere
     }
 
     /// The link that opens the show in the app of the service it streams on; none when that service has no link.
@@ -36,14 +49,18 @@ extension ShowDetailModel {
         providerChoicesError = nil
         do {
             var seen = Set<String>()
-            providerChoices = try await services.tmdb.allTvProviders(region: services.region)
-                .filter { seen.insert($0.providerName).inserted }
-                .map { ProviderChoice(id: $0.providerID, name: $0.providerName, logoPath: $0.logoPath) }
+            let offered = try await services.tmdb.allTvProviders(region: services.region).filter { seen.insert($0.providerName).inserted }
+            providerChoices = offered.map(Self.choice)
+            popularChoices = ServiceName.leading(offered, limit: ShowDetailConstants.popularChoices).map(Self.choice)
         } catch where DataError.isCancellation(error) {
             return
         } catch {
             providerChoicesError = DataError.message(for: error)
         }
+    }
+
+    private static func choice(_ item: TmdbProviderListItem) -> ProviderChoice {
+        ProviderChoice(id: item.providerID, name: item.providerName, logoPath: item.logoPath)
     }
 
     /// Sets where the show streams for the whole group.

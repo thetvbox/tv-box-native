@@ -182,4 +182,14 @@ struct SupabaseWatchedBackendTests {
         #expect(!first.contains(#""id":"#))
         #expect(server.requests.last?.body.contains(#""episode_number":501"#) == true)
     }
+
+    @Test func severalShowsEpisodesAreReadInOneRequest() async throws {
+        let (backend, server) = makeBackend { _ in .page([self.episodeJSON(show: 1), self.episodeJSON(show: 2)], total: 2) }
+
+        let rows = try await backend.fetch(userID: userID, showIDs: [1, 2])
+
+        #expect(rows.map(\.showID) == [1, 2])
+        #expect(server.requests.count == 1)
+        #expect(server.requests.first?.decodedQuery.contains("show_id=in.(1,2)") == true)
+    }
 }

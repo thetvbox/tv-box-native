@@ -12,33 +12,28 @@ struct WhatsNewFeature: Identifiable {
 /// What this release brings, shown once after an update and always in Settings.
 enum WhatsNewNotes {
     /// The release these notes describe; bump it with new notes so updated devices see them once.
-    static let version = "1.1"
+    static let version = "1.3"
 
     static let features = [
         WhatsNewFeature(
-            title: "Everything You're Watching",
-            detail: "Every show in progress on Home at once, with the next episode and how far through the season you are.",
-            symbol: "play.rectangle.on.rectangle.fill"
+            title: "New Show Pages",
+            detail: "Your next episode first, and IMDb and Rotten Tomatoes without leaving the app.",
+            symbol: "play.tv.fill"
         ),
         WhatsNewFeature(
-            title: "Top 10 on Every Service",
-            detail: "Search shows what's really popular on Netflix, Prime Video, Disney+, HBO Max, and Apple TV.",
-            symbol: "chart.bar.fill"
+            title: "Search by Actor",
+            detail: "Type a name to see everything they're in, and who they played.",
+            symbol: "person.crop.rectangle.stack.fill"
         ),
         WhatsNewFeature(
-            title: "Watch in One Tap",
-            detail: "Where to Watch opens the show right in its streaming app.",
-            symbol: "play.circle.fill"
+            title: "Describe a Show",
+            detail: "Forgot the title? Say what it's about, and typos are fine too.",
+            symbol: "sparkle.magnifyingglass"
         ),
         WhatsNewFeature(
-            title: "Catch Me Up",
-            detail: "A spoiler-free retelling of the story so far, written on your iPhone by Apple Intelligence.",
-            symbol: "apple.intelligence"
-        ),
-        WhatsNewFeature(
-            title: "Widgets and Siri",
-            detail: "Check off the next episode from the Home Screen, the Lock Screen, Control Center, or Siri.",
-            symbol: "widget.small"
+            title: "Find It with Your Camera",
+            detail: "Tap the camera in Search and point it at a poster.",
+            symbol: "camera.viewfinder"
         )
     ]
 }

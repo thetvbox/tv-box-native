@@ -56,7 +56,7 @@ final class ActivityUITests: XCTestCase {
         let linus = app.buttons[AccessibilityID.Members.row("linus")]
         XCTAssertTrue(linus.appears(timeout: UITimeout.element))
         linus.swipeLeft()
-        app.buttons["Follow"].tapWhenReady()
+        app.tapSwipeAction("Follow")
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForLabel(containing: "Following"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
@@ -113,6 +113,45 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
+    func testReactingToAFriendsEntryShowsUnderItAndTappingItTakesItBack() {
+        let app = openActivity()
+        showEveryone(app)
+        XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears(timeout: UITimeout.element))
+
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        app.scroll(toExisting: row)
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Love"].tapWhenReady()
+
+        let mine = app.buttons["Love, 1 reaction, including yours"]
+        XCTAssertTrue(mine.appears(timeout: UITimeout.element))
+        row.waitForStillness()
+        row.press(forDuration: UITimeout.longPress)
+        XCTAssertTrue(app.buttons["Remove Reaction"].appears(timeout: UITimeout.element))
+        app.buttons["Applause"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Applause, 1 reaction, including yours"].appears(timeout: UITimeout.element))
+        XCTAssertFalse(mine.exists)
+
+        app.buttons["Applause, 1 reaction, including yours"].tap()
+        XCTAssertTrue(app.buttons["Applause, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testTakingBackAReactionFromTheMenu() {
+        let app = openActivity()
+        let row = app.element(containing: "Grace Hopper rated Slow Horses")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Wow"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].appears(timeout: UITimeout.element))
+
+        row.waitForStillness()
+        row.press(forDuration: UITimeout.longPress)
+        app.buttons["Remove Reaction"].tapWhenReady()
+        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testALongPressOpensTheMembersProfile() {
         let app = openActivity()
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
@@ -160,9 +199,11 @@ final class ActivityUITests: XCTestCase {
         row.press(forDuration: UITimeout.longPress)
         XCTAssertTrue(UIWait.until(UITimeout.element) { add.exists || remove.exists })
         let (first, then) = add.exists ? (add, remove) : (remove, add)
+        first.waitForStillness()
         first.tap()
+        XCTAssertTrue(first.disappears(timeout: UITimeout.element))
         // The Undo banner now covers the row's lower half, so the second press goes near its top.
-        row.waitForStillness()
+        app.waitForStillness()
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: UITimeout.longPress)
         XCTAssertTrue(then.appears(timeout: UITimeout.element), "The menu offers the opposite once it's done")
         // iOS 18 drops a tap on a menu that's still opening, or on the page while the menu is still closing.
@@ -174,6 +215,8 @@ final class ActivityUITests: XCTestCase {
         // The bookmark chip beside the row does the same in one tap.
         let chip = app.buttons[AccessibilityID.Activity.save(ShowID.slowHorses)]
         app.scroll(to: chip)
+        // iOS 18 can drop a tap on a chip still settling from the scroll.
+        chip.waitForStillness()
         let before = chip.label
         chip.tap()
         XCTAssertTrue(UIWait.until(UITimeout.element) { chip.label != before }, "The chip flips between Add and Remove")

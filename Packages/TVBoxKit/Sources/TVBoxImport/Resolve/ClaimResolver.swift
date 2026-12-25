@@ -1,29 +1,48 @@
 import Foundation
 import TVBoxData
 
-/// Turns what was read into episodes TMDB confirms, spelling out runs, seasons, and whole shows, and leaving out what didn't air.
+/// What was found: the shows on TMDB, and the names it has no show by.
+nonisolated struct Resolution: Sendable {
+    var shows: [ReviewedShow] = []
+    var missing: [MissingShow] = []
+}
+
+/// Finds the shows that were read on TMDB and keeps only what's relevant: stray lines that aren't shows never reach the review.
 nonisolated struct ClaimResolver: Sendable {
     let matcher: ShowMatcher
-    let now: @Sendable () -> Date
+    let speller: EpisodeSpeller
 
     /// A show's claims, found on TMDB; the `found` closure hears each show as soon as it's matched.
     func resolve(
         claims: [WatchClaim],
         known: ImportedHistory?,
         found: @escaping @Sendable (ShowRef) async -> Void
-    ) async -> (shows: [ReviewedShow], unmatched: [String]) {
+    ) async -> Resolution {
         let groups = Self.grouped(claims)
-        let resolved = await boundedResults(for: Array(groups.indices)) { index -> ReviewedShow? in
-            let group = groups[index]
-            guard let match = await matcher.match(ImportedShowID(tmdb: nil, tvdb: nil, title: group.title), year: group.year) else {
-                return nil
-            }
-            await found(match.show)
-            return await review(group.claims, as: match)
+        let matches = await boundedResults(for: Array(groups.indices)) { index in
+            await matcher.match(ImportedShowID(tmdb: nil, tvdb: nil, title: groups[index].title), year: groups[index].year)
         }
-        let knownShows = await resolveKnown(known, found: found)
-        let unmatched = groups.indices.filter { resolved[$0] == nil }.map { groups[$0].title } + knownShows.unmatched
-        return (Self.merged(knownShows.shows + groups.indices.compactMap { resolved[$0] }), unmatched)
+        let isList = Self.isList(groups, matches: matches)
+        // One name brought alone was meant, so it may be spelled a little wrong, as a list's may.
+        let mayBeClose = isList || groups.count == 1
+        let kept = groups.indices.filter { index in
+            matches[index].map { groups[index].isRelevant(as: $0, inList: mayBeClose) } ?? false
+        }
+        let reviewed = await boundedResults(for: kept) { index -> ReviewedShow? in
+            guard let match = matches[index] else { return nil }
+            await found(match.show)
+            return await review(groups[index].claims, as: match)
+        }
+        var resolution = await resolveKnown(known, found: found)
+        resolution.shows = Self.merged(resolution.shows + kept.compactMap { reviewed[$0] })
+        resolution.missing += groups.indices.filter { matches[$0] == nil && groups[$0].isWorthFinding(inList: isList) }.map {
+            MissingShow(title: groups[$0].title, claims: groups[$0].claims)
+        }
+        return resolution
+    }
+
+    func review(_ claims: [WatchClaim], as match: MatchedShow) async -> ReviewedShow {
+        ReviewedShow(match: match, episodes: await speller.episodes(claims, of: match), claims: claims)
     }
 
     /// The same claims read as another show, when the member picks one of the alternatives.
@@ -32,66 +51,26 @@ nonisolated struct ClaimResolver: Sendable {
         return await review(claims, as: match)
     }
 
-    /// Spells out each claim as aired episodes, fetching only the seasons the claims need.
-    func review(_ claims: [WatchClaim], as match: MatchedShow) async -> ReviewedShow {
-        let needed = Set(claims.flatMap { claim -> [Int] in
-            switch claim.span {
-            case let .episodes(season, _, _), let .season(season): [season]
-            case .show: match.seasons.map(\.seasonNumber).filter { $0 > 0 }
-            case .unspecified: []
-            }
-        })
-        var seasons: [Int: [TmdbEpisode]] = [:]
-        for number in needed.sorted() {
-            seasons[number] = try? await matcher.tmdb.seasonDetail(showID: match.show.id, seasonNumber: number).episodes
-        }
-        let id = ImportedShowID(tmdb: match.show.id, tvdb: nil, title: match.show.name)
-        let watches = claims.flatMap { claim in
-            episodes(for: claim.span, in: seasons).map { episode in
-                ImportedEpisode(show: id, season: episode.seasonNumber, episode: episode.episodeNumber, watchedAt: claim.watchedAt,
-                                runtimeMinutes: episode.runtime)
-            }
-        }
-        let episodes = ImportedHistory(source: .document, watches: watches).shows.first?.episodes ?? []
-        return ReviewedShow(show: match.show, totalEpisodes: match.totalEpisodes, episodes: episodes, alternatives: match.alternatives,
-                            isUncertain: !match.isExact, claims: claims)
-    }
-
-    /// The episodes a span names that TMDB knows and that aired; a run in a season TMDB couldn't read is taken as written.
-    private func episodes(for span: WatchClaim.Span, in seasons: [Int: [TmdbEpisode]]) -> [SpelledEpisode] {
-        let aired = { (episodes: [TmdbEpisode]) in
-            episodes.filter { episode in episode.airDate.map { !AirDates.isFuture($0, now: now()) } ?? false }.map(SpelledEpisode.init)
-        }
-        switch span {
-        case let .episodes(season, first, last):
-            guard let known = seasons[season] else {
-                return (first ... last).map { SpelledEpisode(seasonNumber: season, episodeNumber: $0, runtime: nil) }
-            }
-            return known.filter { (first ... last).contains($0.episodeNumber) }.map(SpelledEpisode.init)
-        case let .season(season): return aired(seasons[season] ?? [])
-        case .show: return seasons.keys.sorted().flatMap { aired(seasons[$0] ?? []) }
-        case .unspecified: return []
-        }
+    /// Whether what was brought is a list of shows: more of its names are shows than aren't, unlike a web page or a poster's small print.
+    private static func isList(_ groups: [ClaimGroup], matches: [Int: MatchedShow]) -> Bool {
+        let shows = groups.indices.count { index in matches[index]?.isNamed(groups[index].title) == true }
+        return shows > groups.count - shows
     }
 
     /// A tracker's export, whose shows carry ids and whose episodes are taken as the tracker logged them.
-    private func resolveKnown(
-        _ history: ImportedHistory?, found: @escaping @Sendable (ShowRef) async -> Void
-    ) async -> (shows: [ReviewedShow], unmatched: [String]) {
-        guard let history else { return ([], []) }
+    private func resolveKnown(_ history: ImportedHistory?, found: @escaping @Sendable (ShowRef) async -> Void) async -> Resolution {
+        var resolution = Resolution()
+        guard let history else { return resolution }
         let matches = await matcher.match(history.shows.map(\.id))
-        var shows: [ReviewedShow] = []
-        var unmatched: [String] = []
         for imported in history.shows {
             guard let match = matches[imported.id] else {
-                unmatched.append(imported.id.title)
+                resolution.missing.append(MissingShow(title: imported.id.title, episodes: imported.episodes))
                 continue
             }
             await found(match.show)
-            shows.append(ReviewedShow(show: match.show, totalEpisodes: match.totalEpisodes, episodes: imported.episodes,
-                                      alternatives: [], isUncertain: false, claims: []))
+            resolution.shows.append(ReviewedShow(match: match, episodes: imported.episodes, claims: []).confirmed)
         }
-        return (shows, unmatched)
+        return resolution
     }
 
     /// Claims grouped by show name and year, in the order shows first appear.
@@ -131,21 +110,24 @@ private nonisolated struct ClaimGroup: Sendable {
     let title: String
     let year: Int?
     var claims: [WatchClaim]
-}
 
-/// One episode a claim spells out, with its length when TMDB knows it.
-private nonisolated struct SpelledEpisode {
-    let seasonNumber: Int
-    let episodeNumber: Int
-    let runtime: Int?
-
-    init(seasonNumber: Int, episodeNumber: Int, runtime: Int?) {
-        self.seasonNumber = seasonNumber
-        self.episodeNumber = episodeNumber
-        self.runtime = runtime
+    /// Whether the source said something was watched, rather than only writing a name.
+    private var saysWatched: Bool {
+        claims.contains { $0.span != .unspecified && !$0.isGuess }
     }
 
-    init(_ episode: TmdbEpisode) {
-        self.init(seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber, runtime: episode.runtime)
+    private var isGuess: Bool {
+        claims.allSatisfy(\.isGuess)
+    }
+
+    /// A show said to be watched may be spelled a little wrong; a bare name has to be exact, or stand in a list of shows.
+    func isRelevant(as match: MatchedShow, inList: Bool) -> Bool {
+        if saysWatched { return true }
+        return isGuess ? match.isNamed(title) && inList : match.isNamed(title) || inList
+    }
+
+    /// A name TMDB has no show by is worth showing when something was watched, or when it stands in a list of shows.
+    func isWorthFinding(inList: Bool) -> Bool {
+        saysWatched || (inList && !isGuess)
     }
 }

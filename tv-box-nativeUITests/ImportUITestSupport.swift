@@ -11,7 +11,7 @@ extension XCUIApplication {
         let open = app.buttons[AccessibilityID.ImportHistory.open]
         app.scroll(to: open)
         open.tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.chooseFile].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.chooseFile].appears(timeout: UITimeout.element))
         return app
     }
 
@@ -26,8 +26,17 @@ extension XCUIApplication {
     func importChosenFile() -> XCUIElement {
         buttons[AccessibilityID.ImportHistory.chooseFile].tap()
         let summary = anyElement(AccessibilityID.ImportHistory.summary)
-        XCTAssertTrue(summary.appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(summary.appears(timeout: UITimeout.element))
         return summary
+    }
+
+    /// Picks from a menu once it has finished opening, since a tap before then is lost.
+    @MainActor
+    func choose(_ title: String, from menu: XCUIElement) {
+        menu.tapWhenReady()
+        XCTAssertTrue(buttons[title].appears(timeout: UITimeout.element))
+        waitForStillness()
+        buttons[title].tap()
     }
 
     /// Imports, answering the date question as asked when some episodes have no date.

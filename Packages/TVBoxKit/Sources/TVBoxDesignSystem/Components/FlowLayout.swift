@@ -1,30 +1,33 @@
 import SwiftUI
 
 /// Lays views out left to right, wrapping onto a new line when the next one wouldn't fit, like tags.
-struct FlowLayout: Layout {
+public struct FlowLayout: Layout {
     private let spacing: CGFloat
+    private let lineSpacing: CGFloat
 
-    init(spacing: CGFloat) {
+    /// The lines sit as far apart as the views on them unless told otherwise, as for chips whose tap area already keeps lines apart.
+    public init(spacing: CGFloat, lineSpacing: CGFloat? = nil) {
         self.spacing = spacing
+        self.lineSpacing = lineSpacing ?? spacing
     }
 
     /// Each subview's natural size, measured once per layout pass rather than for every line break and placement.
-    func makeCache(subviews: Subviews) -> [CGSize] {
+    public func makeCache(subviews: Subviews) -> [CGSize] {
         subviews.map { $0.sizeThatFits(.unspecified) }
     }
 
-    func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
+    public func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
         cache = makeCache(subviews: subviews)
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
         let rows = rows(for: subviews, width: proposal.width ?? .infinity, natural: cache)
         let width = rows.map(\.width).max() ?? 0
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0))
         return CGSize(width: width, height: height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var top = bounds.minY
         for row in rows(for: subviews, width: bounds.width, natural: cache) {
             var leading = bounds.minX
@@ -32,7 +35,7 @@ struct FlowLayout: Layout {
                 subviews[index].place(at: CGPoint(x: leading, y: top), proposal: ProposedViewSize(size))
                 leading += size.width + spacing
             }
-            top += row.height + spacing
+            top += row.height + lineSpacing
         }
     }
 

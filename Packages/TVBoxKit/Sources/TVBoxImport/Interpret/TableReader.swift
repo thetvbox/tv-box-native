@@ -11,18 +11,30 @@ nonisolated enum TableReader {
             let codes = samples.count { EpisodePatterns.spans(in: $0[safe: column] ?? "") != nil }
             return column != show && Double(codes) > Double(samples.count) * ImportConstants.codeShare
         }
-        return ColumnMap(
+        var columns = ColumnMap(
             show: show,
             season: firstIndex(in: header, matching: Names.season),
             episode: firstIndex(in: header, matching: Names.episode),
             code: code,
             date: firstIndex(in: header, matching: Names.date)
         )
+        columns.kind = firstIndex(in: header, matching: Names.kind)
+        return columns
+    }
+
+    /// The rows that are TV, as claims; in a history of titles alone, the ones naming no episode are movies and the like.
+    static func read(_ rows: [[String]], columns: ColumnMap) -> ClaimReading {
+        let body = rows.dropFirst(columns.hasHeader ? 1 : 0)
+        let tv = body.filter { row in columns.kind.flatMap { row[safe: $0] }.map(Relevance.isTV(kind:)) ?? true }
+        let claims = claims(in: tv, columns: columns)
+        let isTitlesOnly = columns.season == nil && columns.episode == nil && columns.code == nil
+        let kept = isTitlesOnly && claims.contains { $0.span != .unspecified } ? claims.filter { $0.span != .unspecified } : claims
+        return ClaimReading(claims: kept, leftOut: body.count - tv.count + claims.count - kept.count)
     }
 
     /// One claim per row: its show, the episodes its cells name, and its date.
-    static func claims(in rows: [[String]], columns: ColumnMap) -> [WatchClaim] {
-        rows.dropFirst(columns.hasHeader ? 1 : 0).flatMap { row -> [WatchClaim] in
+    private static func claims(in rows: [[String]], columns: ColumnMap) -> [WatchClaim] {
+        rows.flatMap { row -> [WatchClaim] in
             guard let title = row[safe: columns.show]?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { return [] }
             let date = columns.date.flatMap { row[safe: $0] }.flatMap { DateText.parse($0) }
             return spans(in: row, columns: columns, title: title).map { WatchClaim(title: $0.title, span: $0.span, watchedAt: date) }
@@ -40,6 +52,7 @@ nonisolated enum TableReader {
             return spans.map { (title, $0) }
         }
         if let season { return [(title, .season(season))] }
+        if let named = EpisodeTitle.read(title) { return [(named.show, named.span)] }
         let inTitle = EpisodePatterns.claims(in: title)
         return inTitle.isEmpty ? [(title, .unspecified)] : inTitle.map { ($0.title, $0.span) }
     }
@@ -72,6 +85,7 @@ private nonisolated enum Names {
                                excluding: ["title", "name", "count"])
     static let date = Match(exact: ["date", "watched", "when", "day"], containing: ["date", "watched at", "watched on", "time"],
                             excluding: ["air", "release", "created", "premiere"])
+    static let kind = Match(exact: ["type", "kind", "category", "media"], containing: ["title type", "media type"], excluding: [])
 }
 
 extension Array {

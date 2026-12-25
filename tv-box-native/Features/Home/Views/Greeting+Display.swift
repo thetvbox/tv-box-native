@@ -1,24 +1,43 @@
-import SwiftUI
 import TVBoxHome
+import UIKit
 
 extension Greeting {
-    /// The part of the day alone, for the largest text sizes.
-    var title: Text {
+    /// The large title: the fullest greeting that fits the bar, from "Good Morning, Ada" down to the part of the day alone.
+    func title(name: String, fitting width: CGFloat) -> String {
+        [full(name), short(name), String(localized: "Hi, \(name)")].first { Self.barWidth(of: $0) <= width } ?? title
+    }
+
+    /// The part of the day alone, for the largest text sizes and the longest names.
+    var title: String {
         switch self {
-        case .lateNight: Text("Still Up?")
-        case .morning: Text("Good Morning")
-        case .afternoon: Text("Good Afternoon")
-        case .evening: Text("Good Evening")
+        case .lateNight: String(localized: "Still Up?")
+        case .morning: String(localized: "Good Morning")
+        case .afternoon: String(localized: "Good Afternoon")
+        case .evening: String(localized: "Good Evening")
         }
     }
 
-    /// The large title: the part of the day and the member's name.
-    func title(name: String) -> Text {
+    private func full(_ name: String) -> String {
         switch self {
-        case .lateNight: Text("Still Up, \(name)?")
-        case .morning: Text("Good Morning, \(name)")
-        case .afternoon: Text("Good Afternoon, \(name)")
-        case .evening: Text("Good Evening, \(name)")
+        case .lateNight: String(localized: "Still Up, \(name)?")
+        case .morning: String(localized: "Good Morning, \(name)")
+        case .afternoon: String(localized: "Good Afternoon, \(name)")
+        case .evening: String(localized: "Good Evening, \(name)")
         }
+    }
+
+    private func short(_ name: String) -> String {
+        switch self {
+        case .lateNight: String(localized: "Up Late, \(name)?")
+        case .morning: String(localized: "Morning, \(name)")
+        case .afternoon: String(localized: "Afternoon, \(name)")
+        case .evening: String(localized: "Evening, \(name)")
+        }
+    }
+
+    /// How wide the system draws a large title, which it cuts short rather than wrapping.
+    private static func barWidth(of title: String) -> CGFloat {
+        let size = UIFont.preferredFont(forTextStyle: .largeTitle).pointSize
+        return (title as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .bold)]).width
     }
 }

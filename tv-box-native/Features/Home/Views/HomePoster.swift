@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A show's poster with its name under it on one line, the one poster tile Home uses for caught-up and saved shows alike.
+/// A show's poster with its whole name under it, the one poster tile Home uses for caught-up and saved shows alike.
 struct HomePoster: View {
     let id: Int
     let path: String?
@@ -12,7 +12,8 @@ struct HomePoster: View {
             PosterImage(path: path)
             Text(name)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(1)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .combine)

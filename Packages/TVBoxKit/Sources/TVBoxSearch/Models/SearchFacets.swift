@@ -13,7 +13,7 @@ nonisolated enum SearchFacets {
         return shows.filter { picked.matchesPlatform($0, platformNames) && picked.matchesGenre($0) }
     }
 
-    /// Every service and genre among the shows, plus any already picked, alphabetically, each counted against the other kind's picks.
+    /// Every service and genre among the shows, plus any already picked, each counted against the other kind's picks.
     static func options(
         for shows: [TmdbShowSummary],
         filters: [SearchFacet],
@@ -35,7 +35,7 @@ nonisolated enum SearchFacets {
         }
         let byID = Dictionary((genres + pickedGenres).map { ($0.id, $0) }) { first, _ in first }
         return FacetOptions(
-            platforms: platformCounts.map { FacetOption(facet: .platform($0.key), matches: $0.value) }.sorted(by: alphabetical),
+            platforms: ServiceName.ordered(platformCounts.keys).map { FacetOption(facet: .platform($0), matches: platformCounts[$0] ?? 0) },
             genres: genreCounts.compactMap { id, count in byID[id].map { FacetOption(facet: .genre($0), matches: count) } }
                 .sorted(by: alphabetical)
         )

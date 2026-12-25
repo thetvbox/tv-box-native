@@ -31,11 +31,13 @@ enum SearchFixtures {
     static func model(
         tmdb: FakeTmdbService,
         guide: FakeStreamingGuideBackend = FakeStreamingGuideBackend(),
+        interpreter: (any SearchInterpreter)? = nil,
         sleep: @escaping SearchModel.Sleeper = { _ in }
     ) -> SearchModel {
         let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())
         let services = SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: "US")
         let defaults = UserDefaults(suiteName: "search-\(UUID().uuidString)") ?? .standard
-        return SearchModel(services: services, recents: RecentSearches(defaults: defaults, userID: UUID()), pause: .zero, sleep: sleep)
+        let recents = RecentSearches(defaults: defaults, userID: UUID())
+        return SearchModel(services: services, recents: recents, interpreter: interpreter, pause: .zero, sleep: sleep)
     }
 }

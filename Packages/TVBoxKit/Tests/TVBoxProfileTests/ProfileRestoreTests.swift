@@ -10,7 +10,7 @@ struct ProfileRestoreTests {
     private let watched = FakeWatchedBackend()
     private let ratings = FakeShowRowBackend<ShowRating>()
 
-    private func makeModel() -> ProfileModel {
+    private func makeModel(readKept: (@Sendable () async -> LibrarySnapshot?)? = nil) -> ProfileModel {
         let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
             watched: watched, ratings: ratings, watchlist: FakeShowRowBackend<WatchlistItem>(), started: FakeShowRowBackend<ShowStarted>(),
             dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: FakeShowRowBackend<ShowDropped>(), rewatches: FakeRewatchBackend(),
@@ -21,7 +21,7 @@ struct ProfileRestoreTests {
             watched: watched, catalog: catalog,
             streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()), region: "US"
         )
-        return ProfileModel(library: library, services: services)
+        return ProfileModel(library: library, services: services, readKept: readKept)
     }
 
     /// Built once, since fixtures with ids draw a fresh one each time.
@@ -56,5 +56,26 @@ struct ProfileRestoreTests {
 
         #expect(model.diary.isEmpty)
         #expect(model.snapshot.dated.isEmpty)
+    }
+
+    @Test func aProfileReadsWhatWasKeptOnceWhenItFirstLoads() async {
+        let kept = kept
+        let model = makeModel { kept }
+        watched.failure = TestError()
+
+        await model.load()
+
+        #expect(model.phase == .loaded, "kept rows keep showing when the server can't be read")
+        #expect(model.snapshot.dated == kept.dated)
+        #expect(model.diary.count == 2, "the kept episode and, on its own day, the rating")
+    }
+
+    @Test func aProfileWithNothingKeptFailsWhenTheServerDoes() async {
+        let model = makeModel { nil }
+        watched.failure = TestError()
+
+        await model.load()
+
+        #expect(model.phase == .failed)
     }
 }

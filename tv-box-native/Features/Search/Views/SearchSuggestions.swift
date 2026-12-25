@@ -2,10 +2,11 @@ import SwiftUI
 import TVBoxCore
 import TVBoxSearch
 
-/// What the empty search field suggests: recent searches, the region's most popular services, and every genre, each one tap away.
+/// What the empty search field suggests: recent searches, a few ways to ask in plain words, services, and genres.
 struct SearchSuggestions: View {
     let model: SearchModel
     let routes: AppRoutes
+    @ScaledMetric(relativeTo: .body) private var logoSize = SearchViewConstants.suggestionLogoSize
 
     var body: some View {
         if routes.searchQuery.isEmpty, routes.searchTokens.isEmpty {
@@ -15,7 +16,7 @@ struct SearchSuggestions: View {
                         Button {
                             routes.searchQuery = query
                         } label: {
-                            Label(query, systemImage: SearchViewConstants.Symbol.recent)
+                            row(query) { Image(systemName: SearchViewConstants.Symbol.recent) }
                         }
                     }
                 } header: {
@@ -27,10 +28,26 @@ struct SearchSuggestions: View {
                     }
                 }
             }
+            Section("Try Searching For") {
+                ForEach(Array(Self.examples.enumerated()), id: \.offset) { index, example in
+                    Button {
+                        routes.searchQuery = example
+                    } label: {
+                        row(example) { Image(systemName: SearchViewConstants.Symbol.example) }
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Search.example(index))
+                }
+            }
             facets("Streaming Services", model.popularPlatforms.map(SearchFacet.platform))
             facets("Genres", model.genres.map(SearchFacet.genre))
         }
     }
+
+    /// Searches that show the field takes more than titles; each is one the app understands on every device.
+    private static let examples = [
+        String(localized: "New horror shows"), String(localized: "Short British mysteries"), String(localized: "Something like The Bear"),
+        String(localized: "Shows with Pedro Pascal")
+    ]
 
     @ViewBuilder private func facets(_ title: LocalizedStringKey, _ facets: [SearchFacet]) -> some View {
         if !facets.isEmpty {
@@ -39,10 +56,28 @@ struct SearchSuggestions: View {
                     Button {
                         routes.searchTokens.append(facet)
                     } label: {
-                        Label(facet.title, systemImage: facet.symbol)
+                        row(facet.title) { icon(facet) }
                     }
                 }
             }
+        }
+    }
+
+    /// Every icon takes a logo's width, so all the words line up.
+    private func row(_ title: String, @ViewBuilder icon: () -> some View) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            icon().frame(width: logoSize)
+        }
+    }
+
+    /// A service's own logo, as everywhere else services are listed, or the genre's symbol.
+    @ViewBuilder private func icon(_ facet: SearchFacet) -> some View {
+        if case .platform(let service) = facet, let logo = model.logo(of: service) {
+            ProviderLogo(path: logo, size: logoSize, cornerRadius: SearchViewConstants.suggestionLogoCorner)
+        } else {
+            Image(systemName: facet.symbol)
         }
     }
 }

@@ -21,7 +21,8 @@ final class ProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTimeTotals].label.hasPrefix("All Time"))
+        let thisYear = String(Calendar.current.component(.year, from: .now))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTimeTotals].label.hasPrefix(thisYear))
         let bar = app.buttons[AccessibilityID.Profile.ratingBar(4.5)]
         app.scroll(to: bar)
         bar.tap()
@@ -74,7 +75,10 @@ final class ProfileUITests: XCTestCase {
         app.openShow("Shōgun")
         for number in [1, 3] {
             let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 1, number: number)]
-            app.scroll(to: episode)
+            // A watched episode moves the page to the next one, so the scroll waits for that to settle first.
+            app.waitForStillness()
+            app.scroll(clearOfTabBar: episode)
+            episode.waitForStillness()
             episode.tap()
             XCTAssertTrue(episode.waitForValue("Watched"))
         }
@@ -130,7 +134,7 @@ final class ProfileUITests: XCTestCase {
         app.scroll(to: slowHorses)
 
         slowHorses.swipeLeft()
-        app.buttons["Remove"].tapWhenReady()
+        app.tapSwipeAction("Remove")
         XCTAssertTrue(slowHorses.disappears(timeout: UITimeout.element))
 
         app.tapUndo()

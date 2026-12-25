@@ -11,12 +11,12 @@ struct ListDetailView: View {
     let data: DataServices
     @State private var model: ListDetailModel?
     @State private var confirmingDelete = false
+    @State private var reordering = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         content
-            .navigationTitle(model?.list?.name ?? route.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingNavigationTitle(Text(verbatim: model?.list?.name ?? route.name))
             .accessibilityIdentifier(AccessibilityID.ListDetail.screen)
             .toolbar { toolbar }
             .task {
@@ -38,6 +38,13 @@ struct ListDetailView: View {
                 Text("The list goes away for good. The shows stay in your library.")
             }
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
+            .sheet(isPresented: $reordering) {
+                if let model {
+                    ReorderListSheet(items: model.items) { order in
+                        Task { await model.reorder(order) }
+                    }
+                }
+            }
     }
 
     @ViewBuilder private var content: some View {
@@ -82,7 +89,7 @@ struct ListDetailView: View {
                     .motionSensitiveAnimation(.snappy, value: model.items.map(\.id))
                 }
             }
-            .padding(.horizontal, Metrics.spacingMedium)
+            .pageMargins()
             .padding(.bottom, Metrics.spacingLarge)
         }
         .refreshable { await model.refresh() }
@@ -116,6 +123,9 @@ struct ListDetailView: View {
         }
         if model?.isOwner == true {
             AdaptiveOverflowMenu {
+                if (model?.items.count ?? 0) > 1 {
+                    Button("Reorder Shows", systemImage: ListDetailViewConstants.Symbol.reorder) { reordering = true }
+                }
                 Button("Delete List", systemImage: ListDetailViewConstants.Symbol.delete, role: .destructive) {
                     confirmingDelete = true
                 }

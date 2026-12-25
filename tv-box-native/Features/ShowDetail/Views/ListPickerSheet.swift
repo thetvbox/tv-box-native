@@ -9,6 +9,7 @@ struct ListPickerSheet: View {
     @State private var naming = false
     @State private var newName = ""
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -75,11 +76,14 @@ struct ListPickerSheet: View {
 
     private func row(_ summary: ShowListSummary) -> some View {
         HStack(spacing: Metrics.spacingSmall) {
+            // The largest text needs the cover's room to keep the name's words whole.
+            if !typeSize.isAccessibilitySize { cover(summary) }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary.list.name)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(Color.primary)
                 Text("^[\(summary.itemCount) show](inflect: true)")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,6 +94,14 @@ struct ListPickerSheet: View {
                 .contentTransition(.symbolEffect(.replace))
                 .accessibilityHidden(true)
         }
+    }
+
+    /// A poster-shaped frame the collage fills, so every list's cover is the same size.
+    private func cover(_ summary: ShowListSummary) -> some View {
+        Color.clear
+            .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
+            .overlay { PosterCollage(paths: summary.coverPosterPaths, size: .w92) }
+            .frame(width: ShowDetailViewConstants.listCoverWidth)
     }
 }
 

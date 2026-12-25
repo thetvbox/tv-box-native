@@ -45,6 +45,20 @@ nonisolated final class OfflineListsBackend: ListsBackend {
     private struct Stored {
         var lists: [ShowList]
         var items: [ShowListItem]
+        /// Each list's shows in the owner's order; ones added since come first, newest on top, as the server sorts them.
+        var order: [UUID: [Int]] = [:]
+
+        func sorted(_ listID: UUID) -> [ShowListItem] {
+            let place = Dictionary((order[listID] ?? []).enumerated().map { ($1, $0) }) { first, _ in first }
+            return items.filter { $0.listID == listID }.sorted { lhs, rhs in
+                switch (place[lhs.showID], place[rhs.showID]) {
+                case let (left?, right?): left < right
+                case (nil, .some): true
+                case (.some, nil): false
+                case (nil, nil): lhs.addedAt > rhs.addedAt
+                }
+            }
+        }
     }
 
     private let state: Mutex<Stored>
@@ -59,7 +73,7 @@ nonisolated final class OfflineListsBackend: ListsBackend {
         try await faults.failIfAsked()
         return state.withLock { stored in
             stored.lists.filter { $0.userID == userID }.map { list in
-                let items = stored.items.filter { $0.listID == list.id }.sorted { $0.addedAt > $1.addedAt }
+                let items = stored.sorted(list.id)
                 let covers = items.prefix(DataLimits.listCoverCount).map(\.showPosterPath)
                 return ShowListSummary(list: list, itemCount: items.count, coverPosterPaths: Array(covers))
             }
@@ -73,7 +87,7 @@ nonisolated final class OfflineListsBackend: ListsBackend {
 
     func fetchItems(listID: UUID) async throws -> [ShowListItem] {
         try await faults.failIfAsked()
-        return state.withLock { $0.items.filter { $0.listID == listID }.sorted { $0.addedAt > $1.addedAt } }
+        return state.withLock { $0.sorted(listID) }
     }
 
     func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
@@ -108,6 +122,11 @@ nonisolated final class OfflineListsBackend: ListsBackend {
         try await faults.failIfAsked()
         state.withLock { $0.items.append(item) }
         return item
+    }
+
+    func reorderShows(listID: UUID, showIDs: [Int]) async throws {
+        try await faults.failIfAsked()
+        state.withLock { $0.order[listID] = showIDs }
     }
 
     func removeShow(listID: UUID, showID: Int) async throws {

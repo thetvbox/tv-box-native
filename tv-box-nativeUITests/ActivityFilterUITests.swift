@@ -75,7 +75,8 @@ final class ActivityFilterUITests: XCTestCase {
     /// Turns a person or genre on in the filter sheet, then closes it.
     @MainActor
     private func pick(_ name: String, in app: XCUIApplication) {
-        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.flipWhenReady()
+        let choices = [AccessibilityID.Choice.person(name), AccessibilityID.Choice.chip(name)]
+        app.buttons.matching(NSPredicate(format: "identifier IN %@", choices)).firstMatch.tapWhenReady()
         closeSheet(in: app)
     }
 

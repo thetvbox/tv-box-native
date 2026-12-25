@@ -56,8 +56,9 @@ public nonisolated enum DiaryBuilder {
     private static func watchedGroups(_ watched: [EpisodeWatched], calendar: Calendar) -> [(DayKey, [EpisodeWatched])] {
         var order: [DayKey] = []
         var groups: [DayKey: [EpisodeWatched]] = [:]
+        var days = CalendarPeriods(of: .day, calendar: calendar)
         for row in watched where !row.watchedAtUnknown {
-            let key = DayKey(showID: row.showID, day: calendar.startOfDay(for: row.watchedAt))
+            let key = DayKey(showID: row.showID, day: days.start(for: row.watchedAt))
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(row)
         }

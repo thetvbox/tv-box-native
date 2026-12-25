@@ -26,6 +26,8 @@ if [[ -n "$wanted_systems" ]]; then
 fi
 # Frameworks the app uses that arrived after iOS 18, which must be linked as optional.
 IOS26_FRAMEWORKS="DeclaredAgeRange FoundationModels"
+# The permissions the app asks for: Smart Import's scan, the app lock, and Save Image on the Year in Review card.
+PERMISSION_KEYS="NSCameraUsageDescription NSFaceIDUsageDescription NSPhotoLibraryAddUsageDescription"
 # The longest one screen-tour test may run before it's stopped, so one that hangs can't hold up the rest.
 TOUR_TEST_ALLOWANCE=600
 # The longest one UI test may run before it fails and runs again; CI's slower runners set more.
@@ -63,7 +65,22 @@ coverage() {
 build() {
     xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "$DESTINATION" \
         -derivedDataPath "$BUILD_DIR/derived" -enableCodeCoverage YES -quiet COMPILER_INDEX_STORE_ENABLE=YES
-    weaklinks
+    weaklinks || return
+    permissions "$BUILD_DIR/derived/Build/Products/Debug-iphonesimulator/$SCHEME.app/Info.plist"
+}
+
+# Fails when an app's Info.plist lacks the words for a permission the app asks for, since iOS ends the app instead of asking.
+# The Simulator has no camera, so no UI test can catch a missing one.
+permissions() {
+    local plist="$1" key status=0
+    for key in $PERMISSION_KEYS; do
+        if [[ -z "$(plutil -extract "$key" raw -o - "$plist" 2>/dev/null)" ]]; then
+            echo "$key is missing from $plist; add INFOPLIST_KEY_$key to project.yml" >&2
+            status=1
+        fi
+    done
+    ((status == 0)) && echo "Every permission has its words in $(basename "$(dirname "$plist")")"
+    return "$status"
 }
 
 # Fails when a framework newer than iOS 18 is linked as required, which would stop the app opening on iOS 18 at all.
@@ -253,6 +270,8 @@ tour() {
     else
         echo "$name: the tour wrote no results; see $BUILD_DIR/tour-$name.log" >&2
     fi
+    # Every line of text cut short with a "…", by screen, in one place.
+    (cd "$out" 2>/dev/null && grep -H . cut-*.txt > cut-off.txt) || true
     mkdir -p "$out" && grep -h 'error:' "$BUILD_DIR/tour-$name.log" > "$out/failed-steps.txt" || true
     # The whole log too, for a tour that fails without a failed step, such as one that runs out of time.
     cp "$BUILD_DIR/tour-$name.log" "$out/tour.log" 2>/dev/null || true
@@ -277,10 +296,11 @@ screens() {
         "ios18 ios18-light light default disabled" "ios18 ios18-dark dark default disabled"
         "ios26 ios26-light light default disabled" "ios26 ios26-dark dark default disabled"
     )
-    # .verify/only-screens can name the setups to run, one per line; the medium iPhone, iPad, and iPhone Duo ones run only when named.
+    # .verify/only-screens can name the setups to run, one per line; the medium iPhone, larger text, iPad, and iPhone Duo ones run only when named.
     if [[ -s .verify/only-screens ]]; then
         local wanted=() setup
         for setup in "${setups[@]}" "medium medium-light light default disabled" "medium medium-dark dark default disabled" \
+            "medium medium-larger light larger disabled" "small small-larger dark larger disabled" \
             "ipad ipad-light light default disabled" "ipad ipad-dark dark default disabled" \
             "duo duo-light light default disabled" "duo duo-dark dark default disabled"; do
             read -r _ name _ <<<"$setup"
@@ -329,14 +349,15 @@ perf() {
     rm -rf "$bundle"
     TEST_RUNNER_TVBOX_PERF=1 caffeinate -i xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$id" \
         -derivedDataPath "$BUILD_DIR/perf" -resultBundlePath "$bundle" -parallel-testing-enabled NO \
-        -only-testing:tv-box-nativeUITests/PerformanceUITests 2>&1 | quiet | pretty
+        -only-testing:tv-box-nativeUITests/PerformanceUITests -only-testing:tv-box-nativeUITests/PagePerformanceUITests 2>&1 | quiet | pretty
     xcrun xcresulttool get test-results metrics --path "$bundle" --compact | python3 scripts/print-metrics.py
 }
 
 # Archives a Release build for TestFlight, numbered by the time it was made so every upload is newer than the last.
 archive() {
     xcodebuild archive -project "$PROJECT" -scheme "$SCHEME" -configuration Release -destination "generic/platform=iOS" \
-        -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty
+        -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty || return
+    permissions "$BUILD_DIR/TVBox.xcarchive/Products/Applications/$SCHEME.app/Info.plist"
 }
 
 # Uploads the last archive to App Store Connect for TestFlight, signed for distribution by Xcode's own account.
@@ -452,7 +473,9 @@ backend() {
     rm -rf "$BUILD_DIR/deno-coverage"
     SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
         deno test --allow-net --allow-env --allow-read=supabase/functions --coverage="$BUILD_DIR/deno-coverage" supabase/functions/tests/
-    deno coverage --lcov "$BUILD_DIR/deno-coverage" | python3 scripts/check-backend-coverage.py "$BACKEND_COVERAGE_MIN"
+    # Newer Deno counts helpers under tests/ unless told not to, so the tests' own files stay out of the measure.
+    deno coverage --lcov --exclude='(test\.(js|mjs|ts|jsx|tsx)$)|/tests/' "$BUILD_DIR/deno-coverage" \
+        | python3 scripts/check-backend-coverage.py "$BACKEND_COVERAGE_MIN"
 }
 
 # Scans for unused code with the index the build writes, so the app is built once rather than twice.

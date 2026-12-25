@@ -17,12 +17,12 @@ final class ProfileHistoryUITests: XCTestCase {
         XCTAssertTrue(andor.exists)
 
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
-        let sciFi = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sci-Fi")).firstMatch
-        XCTAssertTrue(sciFi.appears())
-        sciFi.switches.firstMatch.tap()
-        XCTAssertTrue(sciFi.waitForValue("1"))
-        sciFi.switches.firstMatch.tap()
-        XCTAssertTrue(sciFi.waitForValue("0"))
+        let sciFi = app.buttons[AccessibilityID.Choice.chip("Sci-Fi & Fantasy")]
+        sciFi.tapWhenReady()
+        XCTAssertTrue(sciFi.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "1 Show").exists, "the posters on top count what's left")
+        sciFi.tap()
+        XCTAssertTrue(sciFi.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
         app.buttons[AccessibilityID.Profile.filterDone].tap()

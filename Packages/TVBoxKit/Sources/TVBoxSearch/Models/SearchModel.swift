@@ -3,7 +3,7 @@ import Observation
 import os
 import TVBoxData
 
-/// Search: services' own charts and the week's trending shows until the member types, then TMDB's matches, and filters.
+/// Search: services' own charts and the week's trending shows until the member types, then shows by title or by what was asked for.
 @MainActor
 @Observable
 public final class SearchModel {
@@ -12,11 +12,23 @@ public final class SearchModel {
     public private(set) var trending: [TmdbShowSummary] = []
     public private(set) var trendingPhase: LoadPhase = .idle
     public private(set) var results: [TmdbShowSummary] = []
-    public private(set) var resultsPhase: LoadPhase = .idle
+    public internal(set) var resultsPhase: LoadPhase = .idle
     public private(set) var searchedQuery = ""
-    public private(set) var errorMessage: String?
+    /// What the words asked for beyond a title, such as "horror movies"; nil when they only name one.
+    public internal(set) var understood: UnderstoodSearch?
+    /// Titles holding the words typed, shown over what the words asked for so a show by that name is never buried.
+    public internal(set) var titleMatches: [TmdbShowSummary] = []
+    /// Well-known people whose names start with what's typed, to go to their shows from.
+    public private(set) var people: [TmdbPerson] = []
+    /// The title a misspelt search was taken to mean, so the page can say so.
+    public private(set) var corrected: String?
+    /// True while Apple Intelligence works out what the words mean.
+    public internal(set) var isThinking = false
+    public internal(set) var errorMessage: String?
     public private(set) var genres: [TmdbGenre] = []
     public private(set) var popularPlatforms: [String] = []
+    /// Whether the genres and services have been asked for once, found or not.
+    public private(set) var facetsRead = false
     /// The region's top streaming services, with their logos, for browsing by service.
     public private(set) var topServices: [TmdbProviderListItem] = []
     /// Each service's own top shows, arrivals, and departures, in the services' order; empty when the guide has none to give.
@@ -29,6 +41,9 @@ public final class SearchModel {
     public private(set) var browsed: [TmdbShowSummary] = []
     public private(set) var browsePhase: LoadPhase = .idle
     public private(set) var platformNames: [Int: Set<String>] = [:]
+    /// Wide artwork for each genre's tile, by the genre's id, from a popular show no other genre uses.
+    public internal(set) var genreArtwork: [Int: String] = [:]
+    private var logos: [String: String] = [:]
     /// The service each show on screen streams on, for the badge on its poster.
     public private(set) var badges: [Int: ResolvedProvider] = [:]
     /// Shows already asked about, answered or not, so a lookup that failed doesn't leave a service filter waiting forever.
@@ -37,23 +52,28 @@ public final class SearchModel {
     private var chartLookups: Set<Int> = []
     public let recents: RecentSearches
 
-    @ObservationIgnored private let services: SearchServices
+    @ObservationIgnored let services: SearchServices
+    @ObservationIgnored let interpreter: (any SearchInterpreter)?
     @ObservationIgnored private let logger = Logger(subsystem: SearchConstants.logSubsystem, category: SearchConstants.logCategory)
     @ObservationIgnored private let pause: Duration
-    @ObservationIgnored private let sleep: Sleeper
-    @ObservationIgnored private var providers: [TmdbProviderListItem] = []
-    @ObservationIgnored private var searches = 0
-    @ObservationIgnored private var inFlight: Task<[TmdbShowSummary], any Error>?
+    @ObservationIgnored let sleep: Sleeper
+    @ObservationIgnored private(set) var providers: [TmdbProviderListItem] = []
+    @ObservationIgnored var searches = 0
+    @ObservationIgnored private var inFlight: Task<SearchFindings, Never>?
+    /// The search fully answered and still on screen, so coming back to the tab doesn't look it all up again.
+    @ObservationIgnored private var answered: String?
     @ObservationIgnored private var latestBrowse: [String] = []
 
     public init(
         services: SearchServices,
         recents: RecentSearches,
+        interpreter: (any SearchInterpreter)? = nil,
         pause: Duration = SearchConstants.typingPause,
         sleep: @escaping Sleeper = { try await Task.sleep(for: $0) }
     ) {
         self.services = services
         self.recents = recents
+        self.interpreter = interpreter
         self.pause = pause
         self.sleep = sleep
     }
@@ -65,9 +85,14 @@ public final class SearchModel {
 
     /// The shows the filters work on: the matches while searching, else trending and what the filters browse.
     public var pool: [TmdbShowSummary] {
-        guard !isSearching else { return results }
+        guard !isSearching else { return understood?.shows ?? results }
         var seen = Set<Int>()
         return (trending + browsed).filter { seen.insert($0.id).inserted }
+    }
+
+    /// A service's logo, by the name people call it.
+    public func logo(of service: String) -> String? {
+        topServices.first { ServiceName.short($0.providerName) == service }?.logoPath ?? logos[service]
     }
 
     /// The shows on screen once the filters are applied.
@@ -113,11 +138,18 @@ public final class SearchModel {
         }
         do {
             providers = try await providerList
-            topServices = Array(providers.prefix(SearchConstants.popularPlatformLimit))
-            popularPlatforms = topServices.map(\.providerName)
+            topServices = ServiceName.leading(providers, limit: SearchConstants.popularPlatformLimit)
+            popularPlatforms = topServices.map { ServiceName.short($0.providerName) }
         } catch {
             logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")
         }
+        facetsRead = true
+    }
+
+    /// What picks draw on, once trending, the charts, and the services have all come back or given up; nil until then.
+    public var pickSources: PickSources? {
+        guard facetsRead, trendingPhase.isSettled, chartsPhase.isSettled else { return nil }
+        return PickSources(trending: trending, charts: charts, genres: genres, services: topServices)
     }
 
     /// Loads each service's charts once; when the guide fails, Search simply goes without them.
@@ -185,12 +217,13 @@ public final class SearchModel {
 
     /// Learns where each show on screen streams, for the service filters and the badges on the posters.
     public func resolvePlatforms() async {
-        let missing = pool.map(\.id).filter { platformNames[$0] == nil }
+        let missing = (pool + titleMatches).map(\.id).filter { platformNames[$0] == nil }
         guard !missing.isEmpty else { return }
         let found = await services.streaming.lookup(missing, region: services.region)
         guard !Task.isCancelled else { return }
         platformNames.merge(found.names) { _, new in new }
         badges.merge(found.badges) { _, new in new }
+        logos.merge(found.logos) { known, _ in known }
         lookedUp.formUnion(missing)
     }
 
@@ -229,12 +262,19 @@ public final class SearchModel {
     /// Searches once typing pauses; only the newest search's answer lands, even if the view's task is cancelled while TMDB answers.
     public func search(_ text: String) async {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query != answered else { return }
+        answered = nil
         searches += 1
         let search = searches
         inFlight?.cancel()
+        isThinking = false
         guard !query.isEmpty else {
             searchedQuery = ""
             results = []
+            understood = nil
+            titleMatches = []
+            people = []
+            corrected = nil
             resultsPhase = .idle
             return
         }
@@ -243,15 +283,20 @@ public final class SearchModel {
         searchedQuery = query
         resultsPhase = .loading
         errorMessage = nil
-        let tmdb = services.tmdb
-        let request = Task { try await tmdb.searchShows(query: query) }
+        let request = Task { await findings(for: query) }
         inFlight = request
-        let answer = await request.result
+        let found = await request.value
         guard search == searches else { return }
-        switch answer {
-        case .success(let found):
-            results = found
+        switch found.titles {
+        case .success(let shows):
+            results = shows
+            understood = found.understood
+            people = found.people
+            corrected = found.corrected
+            titleMatches = understood == nil ? [] : Array(Self.titles(in: shows, holding: query).prefix(WordsConstants.titleShelf))
             resultsPhase = .loaded
+            await thinkFurther(about: query, after: found, search: search)
+            if search == searches, !Task.isCancelled { answered = query }
         case .failure(let error) where DataError.isCancellation(error):
             resultsPhase = .idle
         case .failure(let error):
@@ -276,7 +321,7 @@ private nonisolated struct BrowseRequest {
             case .genre(let genre): genres.append(genre.id)
             }
         }
-        let ids = names.compactMap { name in providers.first { $0.providerName == name }?.providerID }
+        let ids = providers.filter { names.contains(ServiceName.short($0.providerName)) }.map(\.providerID)
         providerIDs = ids
         genreIDs = genres
         unknownPlatform = !names.isEmpty && ids.isEmpty

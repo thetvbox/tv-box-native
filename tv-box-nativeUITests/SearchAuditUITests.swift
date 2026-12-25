@@ -37,6 +37,19 @@ final class SearchAuditUITests: XCTestCase {
     }
 
     @MainActor
+    func testTuningPicksPassesTheAuditInDarkMode() throws {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
+        app.waitForHome()
+        app.openSearch()
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+        let genres = app.buttons[AccessibilityID.Search.allGenres]
+        app.scroll(to: genres)
+        genres.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        try audit(app, skipping: .dynamicType)
+    }
+
+    @MainActor
     func testShowDetailPassesTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

@@ -5,10 +5,20 @@ import Testing
 /// A stand-in for the app's eyes: each kind of picture or file reads as the text given.
 struct FakeVision: DocumentVision {
     var image = ""
+    var words: [PictureWords] = []
+    /// How far the picture is from each poster, by its path.
+    var distances: [String: Double] = [:]
     var pdf = ""
     var preview = ""
 
-    func text(inImage data: Data) async -> String { image }
+    func text(inImage data: Data) async -> PictureText {
+        PictureText(lines: image.split(separator: "\n").map(String.init), words: words)
+    }
+
+    func distances(from picture: Data, to posters: [String]) async -> [String: Double] {
+        distances.filter { posters.contains($0.key) }
+    }
+
     func text(inPDF data: Data) async -> String { pdf }
     func text(previewing data: Data, named name: String) async -> String { preview }
 }
@@ -63,7 +73,7 @@ struct ReadingTests {
             ["", "1", "1", "", ""]
         ]
         let columns = try #require(TableReader.columns(of: rows))
-        let claims = TableReader.claims(in: rows, columns: columns)
+        let claims = TableReader.read(rows, columns: columns).claims
 
         #expect(columns == ColumnMap(show: 0, season: 1, episode: 2, code: nil, date: 3))
         #expect(claims.map(\.title) == ["Andor", "The Bear", "Severance", "Silo", "Fallout"])
@@ -79,7 +89,7 @@ struct ReadingTests {
         let columns = try #require(TableReader.columns(of: rows))
 
         #expect(columns.code == 1)
-        #expect(TableReader.claims(in: rows, columns: columns).map(\.span).last == .episodes(season: 2, first: 1, last: 1))
+        #expect(TableReader.read(rows, columns: columns).claims.map(\.span).last == .episodes(season: 2, first: 1, last: 1))
         #expect(TableReader.columns(of: [["Date", "Rating"], ["2024-01-01", "5"]]) == nil)
         #expect(TableReader.columns(of: []) == nil)
     }
@@ -148,8 +158,12 @@ struct ReadingTests {
         let pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
         let png = Data(base64Encoded: pixel) ?? Data()
 
-        #expect(await reader.read(.image(Data())) == .text("Andor S1E1"))
-        #expect(await reader.read(.file(name: "shot.png", data: png)) == .text("Andor S1E1"))
+        let words = PictureText(lines: ["Andor S1E1"])
+        #expect(await reader.read(.image(Data())) == .picture(Picture(data: Data(), text: words)))
+        #expect(await reader.read(.file(name: "shot.png", data: png)) == .picture(Picture(data: png, text: words)))
+        #expect(ImportInput.file(name: "shot.png", data: png).picture == png)
+        #expect(ImportInput.file(name: "notes.txt", data: Data("Andor".utf8)).picture == nil)
+        #expect(ImportInput.text("Andor").picture == nil)
         #expect(await reader.read(.file(name: "list.pdf", data: Data("%PDF-1.7".utf8))) == .text("Silo S1E2"))
         #expect(await reader.read(.file(name: "notes.rtf", data: Data("{\\rtf1 Andor}".utf8))) == .text("Fallout S1E3"))
         #expect(await reader.read(.file(name: "sheet.numbers", data: Data(repeating: 0x01, count: 64))) == .text("Fallout S1E3"))
@@ -157,6 +171,7 @@ struct ReadingTests {
         #expect(await reader.read(.file(name: "page.html", data: Data("<html><p>Silo S1E1</p></html>".utf8))) == .text("\nSilo S1E1\n"))
         #expect(await reader.read(.file(name: "list.json", data: Data(#"[{"show":"Andor"}]"#.utf8))) == .table([["show"], ["Andor"]]))
         #expect(ImportDocument.text(" \n").isEmpty)
+        #expect(ImportDocument.picture(Picture(data: png, text: PictureText())).isEmpty)
         #expect(ImportDocument.table([["", ""]]).isEmpty)
         #expect(!ImportDocument.table([["Andor"]]).isEmpty)
     }

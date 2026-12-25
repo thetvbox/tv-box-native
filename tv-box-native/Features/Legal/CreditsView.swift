@@ -45,6 +45,7 @@ struct CreditsView: View {
             }
             Section {
                 credit("The OMDb API", url: LegalConstants.omdbURL)
+                credit("Wikidata", url: LegalConstants.wikidataURL)
             } header: {
                 SectionTitle("IMDb and Rotten Tomatoes Scores")
             } footer: {

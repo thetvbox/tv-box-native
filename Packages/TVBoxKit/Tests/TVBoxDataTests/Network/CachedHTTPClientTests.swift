@@ -31,6 +31,20 @@ struct CachedHTTPClientTests {
         #expect(server.requests.count == 1)
     }
 
+    @Test func screensAskingAtOnceShareOneRequest() async throws {
+        let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
+        let client = TestCache().client(session: server.session)
+        let request = request(server)
+
+        async let first = client.data(for: request)
+        async let second = client.decoded(Greeting.self, for: request)
+        let (data, greeting) = try await (first, second)
+
+        #expect(!data.isEmpty)
+        #expect(greeting == Greeting(hello: "world"))
+        #expect(server.requests.count == 1)
+    }
+
     @Test func anExpiredAnswerIsFetchedAgain() async throws {
         let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
         let test = TestCache()

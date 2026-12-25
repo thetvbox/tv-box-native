@@ -13,13 +13,15 @@ public nonisolated struct ActivityServices: Sendable {
     let members: any MembersBackend
     let changes: any GroupChangesBackend
     let catalog: ShowCatalog
+    let reactions: any ReactionsBackend
 
     public init(
         library: LibraryBackends,
         seasonRatings: any SeasonRatingBackend,
         members: any MembersBackend,
         changes: any GroupChangesBackend,
-        catalog: ShowCatalog
+        catalog: ShowCatalog,
+        reactions: any ReactionsBackend
     ) {
         ratings = library.ratings
         watched = library.watched
@@ -31,5 +33,6 @@ public nonisolated struct ActivityServices: Sendable {
         self.members = members
         self.changes = changes
         self.catalog = catalog
+        self.reactions = reactions
     }
 }

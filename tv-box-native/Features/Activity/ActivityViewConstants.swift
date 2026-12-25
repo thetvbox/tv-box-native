@@ -10,7 +10,6 @@ enum ActivityViewConstants {
     static let bylineMonogramSize: CGFloat = 22
     static let followedMonogramSize: CGFloat = 22
     static let followedOffset: CGFloat = 8
-    static let showNameLines = 2
     static let starSpacing: CGFloat = 2
     static let tileProgressHeight: CGFloat = 4
     static let progressTrackOpacity = 0.35
@@ -25,7 +24,13 @@ enum ActivityViewConstants {
     static let placeholderRows = 6
     static let zoomPrefix = "activity-"
 
+    /// The point size an emoji is drawn at for the reactions in a row's menu.
+    static let reactionImageSize: CGFloat = 28
+    static let reactionChipPadding: CGFloat = 8
+    static let reactionMineOpacity = 0.18
+
     enum Symbol {
+        static let removeReaction = "xmark.circle"
         static let new = "sparkles"
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"

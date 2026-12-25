@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 
 /// Names and fixed answers of the offline data UI tests run against.
 nonisolated enum OfflineConstants {
@@ -6,20 +7,44 @@ nonisolated enum OfflineConstants {
     static let catalogExtension = "json"
     static let imdbRating = 8.7
     static let rottenTomatoesScore = 97
+    /// Slow Horses, whose Rotten Tomatoes page is known but not its score, like most shows.
+    static let unscoredIMDbID = "tt5875444"
+    static let rottenTomatoesPage = URL(string: "https://www.rottentomatoes.com/tv/slow_horses")
     static let region = "US"
+    /// What a UI test adds to the name of a browse to make a genre's fail, rather than a service's.
+    static let genreFault = "genre"
     static let secondsPerHour: TimeInterval = 3_600
     static let secondsPerMinute: TimeInterval = 60
     static let darkAppearanceArgument = "-uitest-dark-appearance"
     static let liveActivityArgument = "-uitest-live-activity"
     /// The system shows a friend's rating as a notification a moment after launch, for a UI test to tap.
     static let localPushArgument = "-uitest-local-push"
+    /// With the local push, sends the weekly digest instead of a friend's rating.
+    static let localDigestArgument = "-uitest-local-digest"
     static let localPushDelay: TimeInterval = 4
     /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
     static let motionArgument = "-uitest-motion"
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
+    /// Makes the next finished show the one that earns a rating request.
+    static let ratingArgument = "-uitest-rating"
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
     static let quietPushArgument = "-uitest-quiet-push"
     static let hideSpoilersArgument = "-uitest-hide-spoilers"
+    /// Turns on a stand-in for Apple Intelligence in Search: every search the app can't place reads as dramas.
+    static let intelligenceArgument = "-uitest-intelligence"
+    static let askedGenre = "Drama"
+    /// The key of `-uitest-camera`, followed by the bundled picture Search's camera sees.
+    static let cameraKey = "uitest-camera"
+    /// A search with this word can't be understood.
+    static let unclearWord = "zzz"
+    /// A search with this word asks for every genre at once, which no show is.
+    static let everyGenreWord = "everything"
+    /// A search with this word describes these shows.
+    static let describedWord = "elevator"
+    static let describedShows = ["Severance", "A Show Nobody Made"]
+    /// How long the stand-in takes to read a search, so its progress shows.
+    static let askSeconds = 1.5
+    static let askDelay = Duration.seconds(askSeconds)
     /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
     static let noPasscodeArgument = "-uitest-no-passcode"
     /// Somewhere the law has apps check age through Apple, with an adult answering.
@@ -37,6 +62,11 @@ nonisolated enum OfflineConstants {
     static let stillPNG = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAXUlEQVR42o2PUQ7AIAhDab2PR9qJdma6D7eADhOTfgA+bEG/brpR"
         + "aA4KTeAoUhtDgXCjEHJUrb1y456zxKWniZMhuJhD60L10y7eGZfi1b6fLX7xeHRotp1uWE0KPQ+rkRIqMjNkAAAAAElFTkSuQmCC"
     static let stillPathPrefix = "/offline-still"
+    /// Black bars on a clear background, standing in for a show's title art.
+    static let logoPNG = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAMCAQAAACOs/baAAAAI0lEQVR42mNgoDFgZPiPxmdgYKCmGBOtfTBqwagFoxbQAQAAN4kFFGEI20YAAAAA"
+        + "SUVORK5CYII="
+    static let logoPath = "/offline-logo.png"
+    static let logoAspectRatio = 4.0
     /// TVmaze's episodes per season where the streamer splits TMDB's seasons: Slow Horses' first season as two of three.
     static let streamerSeasonSizes = ["tt5875444": Array(repeating: slowHorsesPartSize, count: slowHorsesParts)]
     static let slowHorsesPartSize = 3
@@ -61,6 +91,8 @@ nonisolated enum OfflineConstants {
         static let shogun = 126_308
         static let severance = 95_396
         static let slowHorses = 95_480
+        /// A new show nobody tracks yet, for Picks for You.
+        static let nightFerry = 990_301
         static let andor = 83_867
         static let bearEpisodesWatched = 3
         static let bearTotalEpisodes = 8
@@ -135,6 +167,12 @@ nonisolated enum OfflineConstants {
     /// What `-uitest-heavy` adds to `watching`: Ada with 200 finished shows of 50 episodes, mostly undated and rated.
     enum Heavy {
         static let argument = "-uitest-heavy"
+        /// Gives the signed-in member the big library too, with forty more shows partway through, for timing every page.
+        static let mineArgument = "-uitest-heavy-mine"
+        static let inProgressShows = 40
+        static let firstInProgressID = 990_900
+        static let watchedOfEach = 3
+        static let modelShow = "95396"
         static let shows = 200
         static let episodesPerShow = 50
         static let ratedShows = 170
@@ -153,9 +191,9 @@ nonisolated enum OfflineConstants {
         static var ada: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID() }
         static var grace: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID() }
         static var linus: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID() }
-        static let adaUsername = "ada"
-        static let graceUsername = "grace"
-        static let linusUsername = "linus"
+        static let adaUsername = SampleNames.username("ada")
+        static let graceUsername = SampleNames.username("grace")
+        static let linusUsername = SampleNames.username("linus")
         static let followedDaysAgo = 2.0
         static let graceFollowedLinusHoursAgo = 6.0
     }

@@ -46,7 +46,8 @@ final class DetailFailureUITests: XCTestCase {
 
     @MainActor
     func testSearchRetriesTrendingResultsAndBrowsing() {
-        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse)
+        // Twice, since slow typing can search for half the word first.
+        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse, times: 2)
         app.waitForHome()
 
         app.openTab("Search")
@@ -64,7 +65,8 @@ final class DetailFailureUITests: XCTestCase {
 
     @MainActor
     func testAShowAndItsSeasonRetryAfterAFailedLoad() {
-        let app = UILaunch.failing(Fault.andor, Fault.andorSeason, times: 2)
+        // Search's charts and picks read the show too, so it fails more times than its page alone would ask.
+        let app = UILaunch.failing(Fault.andor, Fault.andorSeason, times: UITimeout.retries)
         app.waitForHome()
         app.openSearch()
 

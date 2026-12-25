@@ -1,7 +1,7 @@
 """Names the screen tour's exported attachments after the screen they show and drops everything else.
 
 xcresulttool exports attachments under generated names with a manifest of what each was called; this renames
-`screen-12-home_0_<id>.png` to `screen-12-home.png`, and the tree and audit text alike.
+`screen-12-home_0_<id>.png` to `screen-12-home.png`, and the tree, audit, and cut-off text alike.
 Usage: name-attachments.py <export folder>
 """
 import json
@@ -9,7 +9,7 @@ import pathlib
 import re
 import sys
 
-KEPT = re.compile(r"^((?:screen|tree|audit)-[\w-]+?)(?:_\d+_[0-9A-F-]+)?(\.\w+)?$")
+KEPT = re.compile(r"^((?:screen|tree|audit|cut)-[\w-]+?)(?:_\d+_[0-9A-F-]+)?(\.\w+)?$")
 
 
 def main():
