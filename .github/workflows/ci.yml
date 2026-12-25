@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Words alone need no Mac, which GitHub can take a while to find.
+    paths-ignore: ['docs/**', '**/*.md', '.claude/**']
   pull_request:
 
 permissions:

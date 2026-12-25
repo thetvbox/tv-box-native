@@ -1,0 +1,45 @@
+name: Retry when no Mac was free
+
+# GitHub gives up on a job after 15 minutes without a free Mac and marks the run failed, though nothing ran. This asks again.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Ask again until a Mac picks it up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TRIES: 12
+        run: |
+          jobs() { gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq "$1"; }
+          for ((try = 1; try <= TRIES; try++)); do
+            broken=$(jobs '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")] | length')
+            waiting=$(jobs '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "")] | length')
+            if [ "$broken" != 0 ] || [ "$waiting" = 0 ]; then echo "Nothing left to retry."; exit 0; fi
+            # Asking again for an older push would cancel the newer one's run.
+            tip=$(gh api "repos/$HEAD_REPO/branches/$(jq -rn --arg b "$HEAD_BRANCH" '$b | @uri')" --jq .commit.sha)
+            if [ "$tip" != "$HEAD_SHA" ]; then echo "A newer push has its own run."; exit 0; fi
+            echo "No Mac was free. Try $try of $TRIES."
+            gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs" --silent
+            sleep 60
+            until [ "$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .status)" = completed ]; do sleep 60; done
+            # Passed, or cancelled by a person or a newer push.
+            if [ "$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .conclusion)" != failure ]; then exit 0; fi
+          done
+          echo "::error::No Mac was free after $TRIES tries."
+          exit 1
