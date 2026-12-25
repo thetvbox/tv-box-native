@@ -36,9 +36,9 @@ public nonisolated struct UpNextCard: Identifiable, Equatable, Sendable {
         return false
     }
 
-    /// True when the next episode aired in the last week.
-    public var hasNewEpisode: Bool {
-        if case .ready(_, isNew: true) = status { return true }
-        return false
+    /// What came out in the last week that the member hasn't started: a new season, or the week's episode.
+    public var news: EpisodeNews? {
+        if case .ready(_, let news) = status { return news }
+        return nil
     }
 }

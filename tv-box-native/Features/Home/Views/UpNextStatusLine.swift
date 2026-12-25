@@ -18,6 +18,6 @@ enum UpNextStatusLine {
         case nil:
             Text("Loading")
         }
-        return card.hasNewEpisode ? Text("\(card.name), New Episode, \(status)") : Text("\(card.name), \(status)")
+        return card.news.map { Text("\(card.name), \($0.title), \(status)") } ?? Text("\(card.name), \(status)")
     }
 }

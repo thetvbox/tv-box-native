@@ -10,7 +10,7 @@ struct WatchingTile: View {
     let actions: UpNextActions
     /// The next episode still to air, for a show waiting on it; its day shows over the name.
     var airing: UpcomingEpisode?
-    /// Room at the top for the service's logo and the New badge, growing with the text so they never overlap the details.
+    /// Room at the top for the service's logo, growing with the text so they never overlap the details.
     @ScaledMetric(relativeTo: .caption) private var topInset = HomeViewConstants.tileTopInset
     @State private var addingToCalendar: UpcomingEpisode?
 
@@ -57,7 +57,7 @@ struct WatchingTile: View {
             .padding(.top, topInset)
             .frame(maxWidth: .infinity, minHeight: HomeViewConstants.tileMinimumHeight, maxHeight: .infinity, alignment: .bottomLeading)
             .background { CardBackdrop(card: card) }
-            .overlay(alignment: .top) { corners }
+            .overlay(alignment: .topLeading) { corner }
             .clipShape(.rect(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
@@ -67,28 +67,18 @@ struct WatchingTile: View {
             .matchedTransitionSource(id: zoomID, in: zoom)
     }
 
-    /// The service's logo in the top-left corner, like an app icon, and New in the top-right for an episode out this week.
-    private var corners: some View {
-        HStack(alignment: .top) {
-            if let provider = card.provider {
-                ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
-                    .shadow(color: .black.opacity(HomeViewConstants.logoShadowOpacity), radius: HomeViewConstants.logoShadowRadius)
-            }
-            Spacer(minLength: 0)
-            if card.hasNewEpisode, !isWaiting {
-                Badge(Text("New"))
-            }
+    /// The service's logo in the top-left corner, like an app icon.
+    @ViewBuilder private var corner: some View {
+        if let provider = card.provider {
+            ProviderBadge(provider: provider, size: HomeViewConstants.tileLogoSize)
+                .shadow(color: .black.opacity(HomeViewConstants.logoShadowOpacity), radius: HomeViewConstants.logoShadowRadius)
+                .padding(Metrics.spacingSmall)
         }
-        .padding(Metrics.spacingSmall)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            if let airing, isWaiting {
-                Label { AirDay(day: airing.day).text } icon: { Image(systemName: HomeViewConstants.Symbol.airs) }
-                    .font(TextRole.eyebrow.font)
-                    .textCase(.uppercase)
-            }
+            eyebrow
             Text(card.name)
                 .font(TextRole.cardTitle.font)
                 .fixedSize(horizontal: false, vertical: true)
@@ -104,6 +94,19 @@ struct WatchingTile: View {
             }
         }
         .foregroundStyle(.white)
+    }
+
+    /// Over the name, when a show waiting airs next, or what came out this week that you haven't started.
+    private var eyebrow: some View {
+        Group {
+            if let airing, isWaiting {
+                Label { AirDay(day: airing.day).text } icon: { Image(systemName: HomeViewConstants.Symbol.airs) }
+            } else if let news = card.news {
+                Label { news.title } icon: { Image(systemName: HomeViewConstants.Symbol.news) }
+            }
+        }
+        .font(TextRole.eyebrow.font)
+        .textCase(.uppercase)
     }
 
     /// "Next S2, E3 · Who Is Alive?", the episode that comes next; while it loads, a placeholder, or why it couldn't.

@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Progress on a show's tile: how many episodes of the season are watched and which seasons are done, over a tick per episode.
+/// Progress on a show's tile: the seasons done, the one being watched, and a tick for each of its episodes.
 struct TileProgress: View {
     let progress: SeasonProgress
     /// The season the next episode belongs to.
@@ -20,17 +20,14 @@ struct TileProgress: View {
         }
     }
 
-    /// Both at either end of one line, or the seasons under the count when the text is too large for that.
+    /// The seasons finished, then the one being watched and how far into it, "✓ S1–5  S6 · 3 of 10".
     private func caption(_ current: SeasonSegment) -> some View {
         let finished = Self.finished(progress, before: season)
-        return FittingRow(spacing: Metrics.spacingTiny) {
-            Text("\(current.watched) of \(current.total) watched")
-                .fixedSize(horizontal: false, vertical: true)
+        return FlowLayout(spacing: HomeViewConstants.captionSpacing, lineSpacing: Metrics.spacingTiny) {
+            if !finished.isEmpty { FinishedSeasons(segments: finished) }
+            Text("S\(current.seasonNumber) · \(current.watched) of \(current.total)")
+                .padding(.vertical, HomeViewConstants.finishedTagInset)
                 .contentTransition(.numericText())
-            if !finished.isEmpty {
-                FinishedSeasons(segments: finished)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
         }
         .font(TextRole.eyebrow.font.monospacedDigit())
     }

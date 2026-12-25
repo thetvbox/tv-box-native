@@ -28,7 +28,7 @@ enum HomeViewConstants {
     /// A hairline around each tile, so dark artwork keeps its edge on a dark page.
     static let tileEdgeOpacity = 0.12
     static let tileEdgeWidth: CGFloat = 0.5
-    /// Room above a tile's details for the logo and New badge in its corners.
+    /// Room above a tile's details for the service's logo in its corner.
     static let tileTopInset: CGFloat = 44
     static let scrimTopOpacity = 0.15
     static let scrimMiddleOpacity = 0.45
@@ -37,6 +37,7 @@ enum HomeViewConstants {
     static let tileLogoSize: CGFloat = 24
     static let logoShadowOpacity = 0.3
     static let logoShadowRadius: CGFloat = 3
+    static let captionSpacing: CGFloat = 6
     static let finishedTagSpacing: CGFloat = 2
     static let finishedTagPadding: CGFloat = 5
     static let finishedTagInset: CGFloat = 2
@@ -49,7 +50,7 @@ enum HomeViewConstants {
     static let maxBarSegments = 100
     static let tickSpacing: CGFloat = 2
     static let tileProgressHeight: CGFloat = 4
-    static let progressTrackOpacity = 0.45
+    static let progressTrackOpacity = 0.55
     /// Two tiles across on a phone, more on an iPad.
     static let tileMinimumWidth: CGFloat = 150
     /// One tile across at the largest text sizes.
@@ -74,5 +75,6 @@ enum HomeViewConstants {
         static let findShow = "magnifyingglass"
         static let failed = "exclamationmark.triangle"
         static let airs = "calendar"
+        static let news = "sparkles"
     }
 }

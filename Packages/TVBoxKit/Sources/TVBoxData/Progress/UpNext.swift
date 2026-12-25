@@ -1,9 +1,15 @@
 import Foundation
 
+/// What's new about the next episode of a show: a whole season to start, or the week's episode of one airing now.
+public nonisolated enum EpisodeNews: Equatable, Sendable {
+    case season
+    case episode
+}
+
 /// Where a member stands with the next episode of a show they're watching.
 public nonisolated enum UpNextStatus: Equatable, Sendable {
-    /// Out and waiting to be watched; new when it aired in the last week.
-    case ready(TmdbEpisode, isNew: Bool)
+    /// Out and waiting to be watched, with what's new about it if it came out in the last week.
+    case ready(TmdbEpisode, news: EpisodeNews?)
     /// Not out yet: it airs on the day, or on a day nobody has announced.
     case airs(TmdbEpisode, on: Date?)
     /// Every episode of the season is watched.
@@ -40,7 +46,12 @@ public nonisolated enum UpNext {
         guard let day = airDay(of: next, corrected: corrected, calendar: calendar) else { return .airs(next, on: nil) }
         guard day <= today else { return .airs(next, on: day) }
         let windowStart = calendar.date(byAdding: .day, value: 1 - DataLimits.newEpisodeWindowDays, to: today) ?? today
-        return .ready(next, isNew: day >= windowStart)
+        guard day >= windowStart else { return .ready(next, news: nil) }
+        let before = ordered.last { $0.episodeNumber < next.episodeNumber }
+        guard let before else { return .ready(next, news: next.seasonNumber > 1 ? .season : .episode) }
+        // Episodes that came out together are a season being watched, not news each time the next one comes up.
+        let cameTogether = airDay(of: before, corrected: corrected, calendar: calendar) == day
+        return .ready(next, news: cameTogether ? nil : .episode)
     }
 
     /// The season's first episode that hasn't aired yet, with the day it airs.

@@ -14,13 +14,13 @@ struct HomeModelTests {
         #expect(model.phase == .loaded)
         #expect(model.cards.map(\.id) == [HomeHarness.severance, HomeHarness.bear, HomeHarness.shogun])
         let severance = model.cards[0]
-        #expect(severance.hasNewEpisode)
+        #expect(severance.news == .season)
         #expect(severance.readyEpisode?.seasonNumber == 2)
         #expect(severance.progress?.currentSeasonNumber == 2)
         #expect(severance.provider?.name == "Apple TV+")
         #expect(severance.name == "Severance")
         let bear = model.cards[1]
-        #expect(!bear.hasNewEpisode)
+        #expect(bear.news == nil)
         #expect(bear.readyEpisode?.episodeNumber == 2)
         #expect(bear.provider == nil)
     }
@@ -33,7 +33,7 @@ struct HomeModelTests {
         #expect(shogun.status == nil)
         #expect(shogun.name == "Shōgun")
         #expect(shogun.posterPath == "/poster.jpg")
-        #expect(!shogun.hasNewEpisode)
+        #expect(shogun.news == nil)
     }
 
     @Test func continueWatchingLeadsWithTheMostRecentShowWithAnEpisodeOut() async {

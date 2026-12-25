@@ -93,7 +93,7 @@ extension WaitingEpisode {
             season: episode.seasonNumber,
             number: episode.episodeNumber,
             title: episode.name,
-            isNew: card.hasNewEpisode,
+            isNew: card.news != nil,
             watched: card.activity.watchedCount,
             total: card.activity.totalEpisodes ?? 0
         )

@@ -26,12 +26,35 @@ struct UpNextTests {
     }
 
     @Test func theFirstUnwatchedEpisodeInOrderIsNext() {
-        #expect(status(watched: []) == .ready(season.episodes[1], isNew: false))
+        #expect(status(watched: []) == .ready(season.episodes[1], news: nil))
         #expect(status(watched: []).episode?.episodeNumber == 1)
     }
 
     @Test func anEpisodeThatAiredThisWeekIsNew() {
-        #expect(status(watched: [key(1)]) == .ready(season.episodes[0], isNew: true))
+        #expect(status(watched: [key(1)]) == .ready(season.episodes[0], news: .episode))
+    }
+
+    private func dropped(on day: String, season number: Int, episodes: Int = 3) -> TmdbSeasonDetail {
+        TmdbFixtures.seasonDetail(season: number, episodes: (1...episodes).map {
+            TmdbFixtures.episode(season: number, number: $0, airDate: day)
+        })
+    }
+
+    @Test func aSeasonThatCameOutTogetherIsNewOnlyUntilItIsStarted() {
+        let season = dropped(on: "2026-06-12", season: 6)
+        let fresh = UpNext.status(in: season, watched: [], corrected: [:], now: now, calendar: calendar)
+        let started = UpNext.status(
+            in: season, watched: [EpisodeKey(season: 6, episode: 1)], corrected: [:], now: now, calendar: calendar
+        )
+
+        #expect(fresh == .ready(season.episodes[0], news: .season))
+        #expect(started == .ready(season.episodes[1], news: nil))
+    }
+
+    @Test func aNewShowsFirstEpisodeIsANewEpisodeRatherThanASeason() {
+        let season = dropped(on: "2026-06-12", season: 1)
+        #expect(UpNext.status(in: season, watched: [], corrected: [:], now: now, calendar: calendar)
+            == .ready(season.episodes[0], news: .episode))
     }
 
     @Test func anEpisodeStillToAirSaysWhen() {
@@ -41,7 +64,7 @@ struct UpNextTests {
 
     @Test func aCorrectedDateDecidesWhetherItIsOut() {
         let corrected = [key(3): "2026-06-15"]
-        #expect(status(watched: [key(1), key(2)], corrected: corrected) == .ready(season.episodes[2], isNew: true))
+        #expect(status(watched: [key(1), key(2)], corrected: corrected) == .ready(season.episodes[2], news: .episode))
     }
 
     @Test func anEpisodeWithNoDateIsNotOutYet() {
