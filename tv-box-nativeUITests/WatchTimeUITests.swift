@@ -33,7 +33,7 @@ final class WatchTimeUITests: XCTestCase {
 
     @MainActor
     private func choose(_ period: String, in app: XCUIApplication) {
-        app.buttons[AccessibilityID.Profile.watchTimePeriod].tap()
+        app.tapMenu(app.buttons[AccessibilityID.Profile.watchTimePeriod])
         // The menu's item, not the chart's bar of the same name, which has an identifier.
         app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == ''", period)).firstMatch.tapWhenReady()
     }
