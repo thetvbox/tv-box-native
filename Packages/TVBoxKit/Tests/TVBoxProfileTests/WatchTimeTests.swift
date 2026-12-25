@@ -63,11 +63,39 @@ struct WatchTimeTests {
         #expect(undatedOnly.minutesADay(in: .year(2026)) == nil)
     }
 
-    @Test func daysAppearOnlyFromTwoWholeDays() {
-        let oneDay = 24 * 60
-        #expect(WatchTimeTotal(scope: .allTime, episodes: 1, minutes: oneDay * 2 - 1).days == nil)
-        #expect(WatchTimeTotal(scope: .allTime, episodes: 1, minutes: oneDay * 2).days == 2)
+    @Test func hoursRoundToTheNearest() {
         #expect(WatchTimeTotal(scope: .allTime, episodes: 1, minutes: 89).hours == 1)
         #expect(WatchTimeTotal(scope: .allTime, episodes: 1, minutes: 90).hours == 2)
+        let show = ShowRef(id: 1, name: "Show", posterPath: nil)
+        #expect(MostWatchedShow(show: show, minutes: 10).hours == 1, "never none")
+        #expect(MostWatchedShow(show: show, minutes: 170).hours == 3)
+    }
+
+    @Test func aYearsMinutesFallInTheirMonths() {
+        let watch = breakdown()
+
+        #expect(watch.minutesByMonth(in: 2025) == Array(repeating: 0, count: 11) + [60])
+        #expect(watch.minutesByMonth(in: 2026).first == 30)
+        #expect(watch.minutesByMonth(in: 1999).isEmpty)
+    }
+
+    @Test func theMostWatchedShowIsTheLongestOfItsStretch() {
+        let watch = breakdown()
+
+        #expect(watch.mostWatched(in: .allTime)?.show.id == 2)
+        #expect(watch.mostWatched(in: .year(2026))?.minutes == 30)
+        #expect(watch.mostWatched(in: .year(2026))?.show.id == 1)
+        #expect(watch.mostWatched(in: .dateUnknown)?.show.id == 2)
+        #expect(watch.mostWatched(in: .year(1999)) == nil)
+    }
+
+    @Test func comparisonsStartWithTheEasiestNumberToPictureAndLeaveOutWhatDoesNotFit() {
+        let comparisons = WatchTimeComparison.fitting(132 * 60)
+
+        #expect(comparisons.first == WatchTimeComparison(kind: .flights, count: 9))
+        #expect(comparisons.contains(WatchTimeComparison(kind: .orbits, count: 85)))
+        #expect(comparisons.contains(WatchTimeComparison(kind: .moonTrips, count: 1)))
+        #expect(WatchTimeComparison.fitting(100).map(\.kind) == [.orbits, .matches])
+        #expect(WatchTimeComparison.fitting(20).isEmpty)
     }
 }

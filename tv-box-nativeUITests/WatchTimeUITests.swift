@@ -48,32 +48,38 @@ final class WatchTimeUITests: XCTestCase {
         let app = openProfile()
         XCTAssertTrue(totals(app, startWith: thisYear))
 
+        choose("All Time", in: app)
+        XCTAssertTrue(totals(app, startWith: "All Time"))
         let bar = app.buttons[AccessibilityID.Profile.watchTimeBar(earlierYear)]
         app.scroll(to: bar)
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.watchTimeBar(thisYear)].isSelected)
-        XCTAssertFalse(bar.isSelected)
         bar.tap()
 
-        XCTAssertTrue(totals(app).waits(for: \.label, toBe: "\(earlierYear): 2 episodes, 2 hours", timeout: UITimeout.element))
-        XCTAssertTrue(bar.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
-        let review = app.buttons[AccessibilityID.Profile.watchTimeReview]
-        XCTAssertTrue(review.appears(timeout: UITimeout.element))
-        bar.tap()
-        XCTAssertTrue(totals(app, startWith: "All Time"))
-        XCTAssertTrue(totals(app).label.hasSuffix("2 days"))
-        XCTAssertTrue(review.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(totals(app, startWith: "\(earlierYear): 2 hours, 2 episodes"))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.watchTimeReview].appears(timeout: UITimeout.element))
+        choose("All Time", in: app)
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.watchTimeReview].disappears(timeout: UITimeout.element))
     }
 
     @MainActor
-    func testTheMenuOffersDateUnknownAndBackToAllTime() {
+    func testTheMenuOffersDateUnknownAndItsMostWatchedShow() {
         let app = openProfile()
 
         choose("Date Unknown", in: app)
-        XCTAssertTrue(totals(app).waits(for: \.label, toBe: "Date Unknown: 60 episodes, 50 hours, 2 days", timeout: UITimeout.element))
-        XCTAssertTrue(app.staticTexts["Episodes marked watched without a date."].exists)
+        XCTAssertTrue(totals(app, startWith: "Date Unknown: 50 hours, 60 episodes marked watched without a date"))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.watchTimeTopShow].label.hasSuffix("50 hours"))
+    }
 
+    @MainActor
+    func testTheComparisonChangesWithEachTap() {
+        let app = openProfile()
         choose("All Time", in: app)
-        XCTAssertTrue(totals(app, startWith: "All Time"))
+        let comparison = app.buttons[AccessibilityID.Profile.watchTimeComparison]
+        app.scroll(to: comparison)
+        let first = comparison.label
+
+        comparison.tap()
+
+        XCTAssertTrue(UIWait.until(UITimeout.element) { comparison.label != first })
     }
 
     @MainActor

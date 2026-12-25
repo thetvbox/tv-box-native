@@ -4,6 +4,8 @@ import SwiftUI
 public nonisolated enum Palette {
     /// Fill behind white labels on prominent buttons.
     public static let prominentFill = Color("ProminentFill", bundle: .module)
+    /// The near-black blue of Watch Time's night, for words on white over it.
+    public static let night = Color("NightDeep", bundle: .module)
 
     /// Neutral fill for secondary buttons, dark on a light screen and light on a dark one, so the button stands out from the page.
     public static let secondaryFill = Color("SecondaryFill", bundle: .module)

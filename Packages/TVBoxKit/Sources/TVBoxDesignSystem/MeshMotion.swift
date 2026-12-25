@@ -6,6 +6,10 @@ nonisolated enum MeshMotion {
     static let rows = 3
     static let drift: Float = 0.08
     static let speed = 0.25
+    /// How far a flowing mesh's points move, how much of a drift each step skips ahead, and how long it takes to settle.
+    static let flow: Float = 0.2
+    static let flowStep = 7.0
+    static let flowSeconds = 2.4
     static let phaseStep = 1.3
     static let framesPerSecond = 30.0
     static let frameInterval: TimeInterval = 1 / framesPerSecond
@@ -29,6 +33,11 @@ nonisolated enum MeshMotion {
         static let blue = "GlowBlue"
         static let violet = "GlowViolet"
         static let teal = "GlowTeal"
+        static let nightIndigo = "NightIndigo"
+        static let nightViolet = "NightViolet"
+        static let nightMagenta = "NightMagenta"
+        static let nightBlue = "NightBlue"
+        static let nightTeal = "NightTeal"
     }
 }
 

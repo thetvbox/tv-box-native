@@ -1,32 +1,50 @@
-import Charts
 import SwiftUI
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// How long the member has watched: this year to start with, or another year or all time from the menu or the bars.
+/// How long the member has watched, lit like a TV in a dark room: the hours, the months behind them, what else takes that long.
 struct WatchTimeCard: View {
     let breakdown: WatchTimeBreakdown
+    let owner: ProfileOwner
     /// Opens Year in Review on a year; nil on someone else's profile.
     var openYearInReview: ((Int) -> Void)?
     /// The period picked, or nil until one is, which reads as this year.
     @State private var picked: WatchTimeScope?
-    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The hours on screen, which roll up from none as the card first appears.
+    @State private var shownHours = 0
+    /// How many times the light behind the card has moved: once on arrival, and again with each period or comparison.
+    @State private var glow = 0
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = ProfileViewConstants.WatchTime.heroSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            header
-            figures
-            footnote
-            if breakdown.bars.count > 1 {
-                chart
+        VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                figures
+            }
+            skyline
+            VStack(spacing: Metrics.spacingXSmall) {
+                WatchTimeComparisonRow(minutes: total.minutes) { glow += 1 }
+                    .id(scope)
+                if let top = breakdown.mostWatched(in: scope) {
+                    MostWatchedRow(top: top, owner: owner)
+                }
             }
             reviewLink
         }
         .padding(Metrics.spacingMedium)
-        .profileCard()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.white)
+        .background { FlowingMesh(colors: MeshPalette.night, step: glow) }
+        .clipShape(.rect(cornerRadius: ProfileViewConstants.WatchTime.cornerRadius, style: .continuous))
         .sensoryFeedback(.selection, trigger: scope)
         .motionSensitiveAnimation(.snappy, value: scope)
+        .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.WatchTime.rollSeconds), value: shownHours)
+        .onChange(of: total, initial: true) { _, total in
+            shownHours = total.hours
+            glow += 1
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTime)
     }
@@ -43,25 +61,17 @@ struct WatchTimeCard: View {
         breakdown.total(for: scope)
     }
 
-    /// The title and the period menu side by side, stacked once larger text would squeeze them.
+    /// The title and the period menu side by side, wrapping once larger text needs the room.
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                title
-                Spacer()
-                periodMenu
-            }
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                title
-                periodMenu
-            }
+        AdaptiveStack(
+            regular: HStackLayout(), accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingTiny)
+        ) {
+            Text("Watch Time")
+                .font(TextRole.sectionTitle.font)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            periodMenu
         }
-    }
-
-    private var title: some View {
-        Text("Watch Time")
-            .textRole(.sectionTitle)
-            .accessibilityAddTraits(.isHeader)
     }
 
     /// All Time first, then each year newest first, then Date Unknown, as the system's own menu.
@@ -78,154 +88,104 @@ struct WatchTimeCard: View {
             }
         }
         .pickerStyle(.menu)
+        .tint(.white)
         .fixedSize()
         .accessibilityIdentifier(AccessibilityID.Profile.watchTimePeriod)
     }
 
-    /// Episodes and hours, then days once there are two or more, rolling to the new numbers as the period changes.
+    /// The hours as large as the card allows, over the episodes and the average day.
     private var figures: some View {
-        AdaptiveStack(
-            regular: HStackLayout(alignment: .top, spacing: Metrics.spacingLarge),
-            accessible: VStackLayout(alignment: .leading, spacing: Metrics.spacingSmall)
-        ) {
-            figure(total.episodes, unit: total.episodes == 1 ? "Episode" : "Episodes")
-            figure(total.hours, unit: total.hours == 1 ? "Hour" : "Hours")
-            if let days = total.days {
-                figure(days, unit: "Days")
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingXSmall) {
+                Text(shownHours, format: .number)
+                    .font(.system(size: heroSize, weight: .heavy, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText(value: Double(shownHours)))
+                    .shadow(
+                        color: .white.opacity(ProfileViewConstants.WatchTime.heroGlowOpacity),
+                        radius: ProfileViewConstants.WatchTime.heroGlowRadius
+                    )
+                Text(total.hours == 1 ? "hour" : "hours")
+                    .font(.system(.title2, design: .rounded, weight: .bold))
             }
+            .lineLimit(1)
+            .minimumScaleFactor(ProfileViewConstants.WatchTime.heroSmallestScale)
+            footnote
+                .font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.numericText())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTimeTotals)
     }
 
-    private func figure(_ value: Int, unit: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            Text(value, format: .number)
-                .textRole(.statValue)
-                .contentTransition(.numericText(value: Double(value)))
-            Text(unit)
-                .textRole(.statLabel)
-                .foregroundStyle(Palette.secondaryText)
+    /// The episodes behind the hours, with a year's average day, when all time began, or what Date Unknown counts.
+    private var footnote: Text {
+        let episodes = Text("^[\(total.episodes) episode](inflect: true)")
+        switch scope {
+        case let .year(year):
+            if total.episodes == 0 { return Text("Nothing logged in \(String(year)) yet") }
+            guard let minutes = breakdown.minutesADay(in: scope) else { return episodes }
+            return Text("\(episodes) · about \(Duration.seconds(minutes * DataLimits.secondsPerMinute), format: Self.averageDay) a day")
+        case .allTime:
+            return breakdown.firstYear.map { Text("\(episodes) since \(String($0))") } ?? episodes
+        case .dateUnknown:
+            return Text("\(episodes) marked watched without a date")
         }
     }
 
-    /// One line on the period: a year's average day, when all time began, or what Date Unknown counts.
-    private var footnote: some View {
-        Group {
-            switch scope {
-            case let .year(year):
-                if let minutes = breakdown.minutesADay(in: scope) {
-                    Text("About \(Duration.seconds(minutes * DataLimits.secondsPerMinute), format: Self.averageDay) a day")
-                } else if total.episodes == 0 {
-                    Text("Nothing logged in \(String(year)) yet")
-                } else {
-                    Text("Less than a minute a day")
-                }
-            case .allTime:
-                if let year = breakdown.firstYear { Text("Since \(String(year))") }
-            case .dateUnknown:
-                Text("Episodes marked watched without a date.")
-            }
-        }
-        .textRole(.meta)
-        .contentTransition(.numericText())
-    }
-
-    private static let averageDay = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .wide)
+    private static let averageDay = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .abbreviated)
 
     private var spoken: Text {
-        let episodes = Text("^[\(total.episodes) episode](inflect: true)")
         let hours = Text("^[\(total.hours) hour](inflect: true)")
-        guard let days = total.days else { return Text("\(Text(name(of: scope))): \(episodes), \(hours)") }
-        return Text("\(Text(name(of: scope))): \(episodes), \(hours), \(days) days")
+        return Text("\(Text(name(of: scope))): \(hours), \(footnote)")
     }
 
-    /// One slim bar per year with its hours on top, and a grey one for Date Unknown; the picked one stays bright while the rest fade.
-    private var chart: some View {
-        Chart(breakdown.bars, id: \.scope) { bar in
-            BarMark(
-                x: .value("Period", axisName(of: bar.scope)),
-                y: .value("Minutes", max(bar.minutes, shortestBar)),
-                width: labelsEveryBar ? .fixed(ProfileViewConstants.watchTimeBarWidth) : .automatic
+    /// A year's twelve months, or every year side by side, each one a bar to tap for its own.
+    @ViewBuilder private var skyline: some View {
+        let months = monthBars
+        if !months.isEmpty {
+            WatchSkyline(bars: months)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(busiestMonth)
+                .transition(.blurReplace)
+        } else if breakdown.bars.count > 1 {
+            WatchSkyline(bars: yearBars) { scope in picked = scope }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Watch Time by Year"))
+                .transition(.blurReplace)
+        }
+    }
+
+    private var monthBars: [SkylineBar] {
+        guard case let .year(year) = scope else { return [] }
+        let minutes = breakdown.minutesByMonth(in: year)
+        guard let most = minutes.max(), most > 0 else { return [] }
+        let peak = minutes.firstIndex(of: most)
+        return minutes.enumerated().map { index, minutes in
+            SkylineBar(id: String(index), label: Self.monthInitials[index], minutes: minutes, isLit: index == peak)
+        }
+    }
+
+    private var yearBars: [SkylineBar] {
+        breakdown.bars.map { bar in
+            SkylineBar(
+                id: identifier(of: bar.scope),
+                label: bar.scope == .dateUnknown ? String(localized: "Unknown") : identifier(of: bar.scope),
+                minutes: bar.minutes,
+                isLit: scope == .allTime || scope == bar.scope,
+                scope: bar.scope
             )
-            .cornerRadius(ProfileViewConstants.watchTimeBarCorner)
-            .foregroundStyle(bar.scope == .dateUnknown ? AnyShapeStyle(Palette.secondaryText) : AnyShapeStyle(Palette.accent.gradient))
-            .opacity(isLit(bar) ? 1 : ProfileViewConstants.unselectedBarOpacity)
-            .annotation(position: .top, spacing: Metrics.spacingTiny) {
-                if labelsEveryBar || scope == bar.scope {
-                    Text("\(bar.hours)h")
-                        .font(.caption.weight(scope == bar.scope ? .bold : .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(scope == bar.scope ? Color.primary : Palette.secondaryText)
-                        .fixedSize()
-                }
-            }
-            .accessibilityHidden(true)
         }
-        .chartXAxis {
-            AxisMarks { value in
-                AxisValueLabel(collisionResolution: .greedy) {
-                    if let name = value.as(String.self) {
-                        let isPicked = name == axisName(of: scope)
-                        Text(verbatim: name)
-                            .fontWeight(isPicked ? .bold : .regular)
-                            .foregroundStyle(isPicked ? Color.primary : Palette.secondaryText)
-                    }
-                }
-            }
-        }
-        .chartYAxis(.hidden)
-        .chartOverlay { proxy in
-            GeometryReader { geometry in
-                if let plotFrame = proxy.plotFrame {
-                    let plot = geometry[plotFrame]
-                    ForEach(breakdown.bars, id: \.scope) { bar in
-                        column(bar, proxy: proxy, plot: plot)
-                    }
-                }
-            }
-        }
-        .frame(height: typeSize.isAccessibilitySize ? ProfileViewConstants.watchTimeChartTallHeight : ProfileViewConstants.chartHeight)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Watch Time by Year"))
     }
 
-    /// All Time lights every bar; a year or Date Unknown lights only its own.
-    private func isLit(_ bar: WatchTimeTotal) -> Bool {
-        scope == .allTime || scope == bar.scope
-    }
+    private static let monthInitials = Calendar.localGregorian.veryShortStandaloneMonthSymbols
 
-    /// With few enough bars each one is slim and carries its hours; with more, only the picked one does.
-    private var labelsEveryBar: Bool {
-        breakdown.bars.count <= ProfileViewConstants.mostLabeledBars
-    }
-
-    /// The least a bar rises, so a year with an hour or two still shows beside one with hundreds.
-    private var shortestBar: Int {
-        let tallest = breakdown.bars.map(\.minutes).max() ?? 0
-        return Int(Double(tallest) * ProfileViewConstants.shortestBarShare)
-    }
-
-    /// A tappable column the full height of a bar's slot, so short bars are as easy to pick as tall ones.
-    private func column(_ bar: WatchTimeTotal, proxy: ChartProxy, plot: CGRect) -> some View {
-        let center = proxy.position(forX: axisName(of: bar.scope)) ?? 0
-        let width = plot.width / CGFloat(max(breakdown.bars.count, 1))
-        let isSelected = scope == bar.scope
-        return Button {
-            picked = isSelected ? .allTime : bar.scope
-        } label: {
-            Color.clear
-        }
-        .buttonStyle(BarPressStyle())
-        .frame(width: width, height: plot.height)
-        .position(x: plot.minX + center, y: plot.midY)
-        .accessibilityLabel(Text(name(of: bar.scope)))
-        .accessibilityValue(Text("^[\(bar.hours) hour](inflect: true)"))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint(Text("Shows this period's watch time."))
-        .accessibilityIdentifier(AccessibilityID.Profile.watchTimeBar(identifier(of: bar.scope)))
+    private var busiestMonth: Text {
+        guard case let .year(year) = scope, let most = breakdown.minutesByMonth(in: year).enumerated().max(by: { $0.element < $1.element })
+        else { return Text(verbatim: "") }
+        let hours = WatchTimeTotal(scope: scope, episodes: 0, minutes: most.element).hours
+        return Text("Busiest in \(Calendar.localGregorian.standaloneMonthSymbols[most.offset]), ^[\(hours) hour](inflect: true)")
     }
 
     /// Offers an earlier year's Year in Review on your own profile; this year's already has its own card above.
@@ -235,10 +195,14 @@ struct WatchTimeCard: View {
                 openYearInReview(year)
             } label: {
                 Label("See \(String(year)) in Review", systemImage: ProfileViewConstants.Symbol.yearInReview)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget)
+                    .foregroundStyle(Palette.night)
+                    .background(.white, in: .capsule)
             }
-            .buttonStyle(ChipButtonStyle(isSelected: true))
+            .buttonStyle(.pressable)
             .accessibilityIdentifier(AccessibilityID.Profile.watchTimeReview)
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .transition(.opacity)
         }
     }
 
@@ -250,18 +214,9 @@ struct WatchTimeCard: View {
         }
     }
 
-    /// A bar's name for UI tests: the year, or date-unknown.
+    /// A bar's name: the year, or date-unknown.
     private func identifier(of scope: WatchTimeScope) -> String {
         if case let .year(year) = scope { String(year) } else { AccessibilityID.Profile.dateUnknownBar }
-    }
-
-    /// A bar's label under the chart: the year, or Unknown for episodes without a date.
-    private func axisName(of scope: WatchTimeScope) -> String {
-        switch scope {
-        case let .year(year): String(year)
-        case .dateUnknown: String(localized: "Unknown")
-        case .allTime: ""
-        }
     }
 }
 
@@ -269,7 +224,7 @@ struct WatchTimeCard: View {
     @Previewable @State var model = PreviewSamples.profile
     NavigationStack {
         ScrollView {
-            WatchTimeCard(breakdown: model.watchTime()) { _ in }
+            WatchTimeCard(breakdown: model.watchTime(), owner: PreviewSamples.owner) { _ in }
                 .padding()
         }
         .background(Palette.groupedBackground)

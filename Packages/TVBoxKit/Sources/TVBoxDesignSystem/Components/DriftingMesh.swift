@@ -29,14 +29,14 @@ struct DriftingMesh: View {
     }
 
     /// The inner points circle slowly around where they rest; points on an edge slide along it, so the mesh always fills its frame.
-    static func points(at time: TimeInterval) -> [SIMD2<Float>] {
+    static func points(at time: TimeInterval, drift: Float = MeshMotion.drift) -> [SIMD2<Float>] {
         var points = MeshMotion.restingPoints
         for (order, index) in MeshMotion.movingPoints.enumerated() {
             let angle = time * MeshMotion.speed + Double(order) * MeshMotion.phaseStep
             let resting = points[index]
             let onSide = resting.x == 0 || resting.x == 1
             let onTopOrBottom = resting.y == 0 || resting.y == 1
-            let offset = SIMD2(onSide ? 0 : Float(cos(angle)), onTopOrBottom ? 0 : Float(sin(angle))) * MeshMotion.drift
+            let offset = SIMD2(onSide ? 0 : Float(cos(angle)), onTopOrBottom ? 0 : Float(sin(angle))) * drift
             points[index] = resting + offset
         }
         return points

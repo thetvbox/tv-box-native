@@ -24,11 +24,21 @@ public nonisolated struct WatchTimeTotal: Equatable, Sendable {
     public var hours: Int {
         Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded())
     }
+}
 
-    /// Whole days of watching, counted only once there are at least two, so a short stretch reads in hours alone.
-    public var days: Int? {
-        let days = minutes / (DataLimits.minutesPerHour * ProfileConstants.hoursPerDay)
-        return days >= ProfileConstants.fewestDaysShown ? days : nil
+/// The show that took the most of a stretch of watching.
+public nonisolated struct MostWatchedShow: Equatable, Sendable {
+    public let show: ShowRef
+    public let minutes: Int
+
+    public init(show: ShowRef, minutes: Int) {
+        self.show = show
+        self.minutes = minutes
+    }
+
+    /// Whole hours, rounded to the nearest but never none.
+    public var hours: Int {
+        max(Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded()), 1)
     }
 }
 
@@ -43,6 +53,9 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
     public let dateUnknown: WatchTimeTotal?
     /// The years and Date Unknown, oldest year first, as the chart's bars read left to right.
     public let bars: [WatchTimeTotal]
+    /// Minutes watched in each month of a year with anything logged, January first.
+    private let months: [Int: [Int]]
+    private let mostWatched: [WatchTimeScope: MostWatchedShow]
 
     /// Totals each year from the dated episodes, and leaves what the dated ones don't account for to Date Unknown.
     public init(
@@ -73,6 +86,57 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
             : nil
         self.dateUnknown = dateUnknown
         bars = years.reversed() + (dateUnknown.map { [$0] } ?? [])
+        months = byYear.mapValues { Self.monthly($0, calendar: calendar) }
+        mostWatched = Self.leaders(summaries: summaries, byYear: byYear, undated: undated)
+    }
+
+    /// Minutes watched in each month of the year, January first; empty when nothing is logged in it.
+    public func minutesByMonth(in year: Int) -> [Int] {
+        months[year] ?? []
+    }
+
+    /// The show that took the most time in a stretch; nil when none of its episodes says how long it runs.
+    public func mostWatched(in scope: WatchTimeScope) -> MostWatchedShow? {
+        mostWatched[scope]
+    }
+
+    private static func monthly(_ episodes: [EpisodeWatched], calendar: Calendar) -> [Int] {
+        var minutes = Array(repeating: 0, count: ProfileConstants.monthsPerYear)
+        for episode in episodes { minutes[calendar.component(.month, from: episode.watchedAt) - 1] += episode.runtimeMinutes ?? 0 }
+        return minutes
+    }
+
+    /// All time from each show's total, each year from its dated episodes, and Date Unknown from what's left of the undated shows'.
+    private static func leaders(
+        summaries: [ShowWatchSummary], byYear: [Int: [EpisodeWatched]], undated: [UndatedShowWatchSummary]
+    ) -> [WatchTimeScope: MostWatchedShow] {
+        var leaders: [WatchTimeScope: MostWatchedShow] = [:]
+        let shows = summaries.map { summary in
+            let ref = ShowRef(id: summary.showID, name: summary.showName, posterPath: summary.showPosterPath)
+            return MostWatchedShow(show: ref, minutes: summary.runtimeMinutesSum)
+        }
+        leaders[.allTime] = leader(of: shows)
+        var dated: [Int: Int] = [:]
+        for (year, episodes) in byYear {
+            let shows = Dictionary(grouping: episodes, by: \.showID).values.compactMap { episodes -> MostWatchedShow? in
+                guard let episode = episodes.first else { return nil }
+                let minutes = episodes.reduce(0) { $0 + ($1.runtimeMinutes ?? 0) }
+                dated[episode.showID, default: 0] += minutes
+                let ref = ShowRef(id: episode.showID, name: episode.showName, posterPath: episode.showPosterPath)
+                return MostWatchedShow(show: ref, minutes: minutes)
+            }
+            leaders[.year(year)] = leader(of: shows)
+        }
+        let undatedIDs = Set(undated.map(\.showID))
+        leaders[.dateUnknown] = leader(of: shows.filter { undatedIDs.contains($0.show.id) }.map {
+            MostWatchedShow(show: $0.show, minutes: $0.minutes - dated[$0.show.id, default: 0])
+        })
+        return leaders
+    }
+
+    /// The longest watched, the first by name when two tie, so the card never swaps between them.
+    private static func leader(of shows: [MostWatchedShow]) -> MostWatchedShow? {
+        shows.filter { $0.minutes > 0 }.max { ($0.minutes, $1.show.name) < ($1.minutes, $0.show.name) }
     }
 
     /// The earliest year with anything logged; nil when every episode is undated.

@@ -24,7 +24,7 @@ struct ProfileBody<Header: View>: View {
                     .padding(.top, Metrics.spacingSmall)
                     // A new member has nothing to total yet, and zeros would read as a scold.
                     if model.stats.episodesWatched > 0 {
-                        WatchTimeCard(breakdown: model.watchTime(), openYearInReview: openYearInReview)
+                        WatchTimeCard(breakdown: model.watchTime(), owner: owner, openYearInReview: openYearInReview)
                     }
                     ProfileStatsView(model: model, owner: owner)
                     if case let ratings = model.ratings, !ratings.isEmpty {

@@ -32,7 +32,7 @@ final class ImportHistoryUITests: XCTestCase {
         app.scroll(to: totals)
         app.buttons[AccessibilityID.Profile.watchTimePeriod].tap()
         app.buttons["All Time"].tapWhenReady()
-        XCTAssertEqual(totals.label, "All Time: 5 episodes, 4 hours")
+        XCTAssertEqual(totals.label, "All Time: 4 hours, 5 episodes since 2024")
     }
 
     @MainActor
