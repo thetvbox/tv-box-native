@@ -45,6 +45,16 @@ struct CatchUpTests {
         #expect(available.canCatchUp, "the show is known from the page before, so it's offered from the first frame")
     }
 
+    @Test func theRetellingStopsAtTheFurthestEpisodeWatched() async {
+        let model = harness.model(catchUp: FakeCatchUpWriter())
+        #expect(model.lastWatched == nil)
+        harness.watch(season: 1, episode: 2)
+        harness.watch(season: 2, episode: 1)
+        await model.load()
+
+        #expect(model.lastWatched == EpisodeKey(season: 2, episode: 1))
+    }
+
     @Test func theRetellingStreamsInFromTheWatchedEpisodesOldestFirst() async {
         harness.watch(season: 2, episode: 1)
         harness.watch(season: 1, episode: 2)

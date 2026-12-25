@@ -4,16 +4,15 @@ import TVBoxDesignSystem
 import TVBoxSearch
 import TVBoxShowDetail
 
-/// Catch Me Up where it's offered, then the show's genres, each opening Search filtered to it, like a genre link in the TV app.
+/// The show's genres, each opening Search filtered to it, like a genre link in the TV app.
 struct GenreChips: View {
     let model: ShowDetailModel
     @Environment(\.appRoutes) private var routes
 
     var body: some View {
         let genres = model.show?.genres ?? []
-        if let routes, !genres.isEmpty || model.canCatchUp {
+        if let routes, !genres.isEmpty {
             ChipRow {
-                if model.canCatchUp { CatchUpButton(model: model) }
                 ForEach(genres, id: \.id) { genre in
                     Button { routes.browse(genre) } label: {
                         Label(genre.name, systemImage: GenreSymbol.name(for: genre))

@@ -7,6 +7,11 @@ extension ShowDetailModel {
         services.catchUp.isAvailable && show != nil && !watchedKeys.isEmpty
     }
 
+    /// The furthest episode watched, which is where the retelling stops.
+    public var lastWatched: EpisodeKey? {
+        watchedKeys.max { ($0.season, $0.episode) < ($1.season, $1.episode) }
+    }
+
     /// A retelling up to the last watched episode, from the summaries of the most recent ones watched.
     public func makeCatchUp() -> CatchUpModel {
         CatchUpModel(showName: show?.name ?? "", overview: show?.overview, writer: services.catchUp) { [self] in

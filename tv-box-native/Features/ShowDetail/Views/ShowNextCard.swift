@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// The one card the page leads with: the episode to watch next, where to watch it, and marking it watched, or saving a new show.
+/// The one card the page leads with: the episode to watch next, where to watch it, marking it watched, and the story so far.
 struct ShowNextCard: View {
     let model: ShowDetailModel
     let stills: Namespace.ID
@@ -23,6 +23,7 @@ struct ShowNextCard: View {
                 if model.isUnderWay { action(step) } else { WatchlistButton(model: model) }
             }
             .controlSize(.large)
+            if model.canCatchUp { CatchUpRow(model: model) }
             if let ask = model.ratingAsk {
                 RatingAskRow(model: model, ask: ask)
                     .transition(.blurReplace)
