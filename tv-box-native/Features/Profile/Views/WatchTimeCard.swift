@@ -103,6 +103,7 @@ struct WatchTimeCard: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(ProfileViewConstants.smallestLabelScale)
+            .fixedSize(horizontal: false, vertical: true)
             footnote
                 .textRole(.rowDetail)
                 .fixedSize(horizontal: false, vertical: true)

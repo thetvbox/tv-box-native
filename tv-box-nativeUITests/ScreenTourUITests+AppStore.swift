@@ -43,12 +43,15 @@ extension ScreenTourUITests {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: year)
         XCTAssertTrue(app.anyElement(AccessibilityID.Profile.watchTimeTotals).appears(timeout: UITimeout.navigation))
         let window = app.windows.firstMatch
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
-            .press(
-                forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)),
-                withVelocity: .slow, thenHoldForDuration: 0.5
-            )
-        app.waitForStillness()
+        // An iPad shows the whole card already, beside the diary.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+                .press(
+                    forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)),
+                    withVelocity: .slow, thenHoldForDuration: 0.5
+                )
+            app.waitForStillness()
+        }
         captureForStore(app, "6-profile")
     }
 

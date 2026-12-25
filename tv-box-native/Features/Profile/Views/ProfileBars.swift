@@ -69,6 +69,8 @@ struct ProfileBars: View {
             .foregroundStyle(picked == bar.id ? Color.primary : Palette.secondaryText)
             .lineLimit(1)
             .minimumScaleFactor(ProfileViewConstants.smallestLabelScale)
+            // Shrinks only for its bar's width, never because a column offers less height.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
     }
 
