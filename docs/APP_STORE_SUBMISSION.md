@@ -323,4 +323,4 @@ Read the message in **App Review** in the sidebar, then send it to Claude. The u
   - Gmail sends at most about 500 sign-in emails a day.
   - Upgrade either if TV Box grows.
 - **Keep TV Box free.** TMDB's and OMDb's free data is for non-commercial apps. Before adding ads, subscriptions, or tips, get TMDB's commercial license and drop the IMDb and Rotten Tomatoes scores.
-- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `medium-dark`, `ipad-dark`, and `duo-dark`, `.verify/only-tour` naming `testAppStoreScreenshots` and `testAppStoreProfile`, then `./scripts/verify.sh screens`).
+- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `medium-dark`, `ipad-dark`, and `duo-dark`, `.verify/only-tour` naming `testAppStoreScreenshots`, `testAppStoreImport`, and `testAppStoreProfile`, then `./scripts/verify.sh screens`).

@@ -25,7 +25,6 @@ extension ScreenTourUITests {
         captureForStore(app, "2-search")
         storeGenres(app)
         storeSearch(app)
-        storeImport()
         storeShow()
 
         captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-activity")
@@ -82,12 +81,14 @@ extension ScreenTourUITests {
 
     /// Smart Import: one show found from its name, with some of its seasons picked.
     @MainActor
-    private func storeImport() {
+    func testAppStoreImport() {
         let app = launch(
             UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument, "-uitest-import-file", "OfflineImportName.txt"]
         )
         app.waitForHome()
         app.openSettings()
+        // The sheet's rows come and go from the test's view while it slides in.
+        app.waitForStillness()
         let open = app.buttons[AccessibilityID.ImportHistory.open]
         app.scroll(to: open)
         open.tap()
