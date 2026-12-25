@@ -45,6 +45,17 @@ struct ImagePipelineTests {
         #expect(pipeline.latestCachedImage(for: url)?.height == 256)
     }
 
+    @Test func anImageMadeHereShowsWithoutADownload() throws {
+        let loader = FakeImageLoader(data: Data())
+        let pipeline = ImagePipeline(loader: loader)
+        let made = try #require(ImagePipeline.downsample(Self.png(width: Self.sourceWidth, height: Self.sourceHeight), pixelSize: 128))
+
+        pipeline.keep(made, for: url)
+
+        #expect(pipeline.latestCachedImage(for: url)?.height == 128)
+        #expect(loader.loads == 0)
+    }
+
     @Test func viewsAskingAtOnceShareOneDownload() async {
         let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight), delay: .milliseconds(50))
         let pipeline = ImagePipeline(loader: loader)

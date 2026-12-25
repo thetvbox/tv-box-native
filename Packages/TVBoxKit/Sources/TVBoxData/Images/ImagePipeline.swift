@@ -51,8 +51,13 @@ public nonisolated final class ImagePipeline: Sendable {
         }
     }
 
+    /// Keeps an image made here, so it shows at once wherever its address does, without waiting to be downloaded back.
+    public func keep(_ image: CGImage, for url: URL) {
+        memory.store(image, forKey: Self.key(url, max(image.width, image.height)), url: url)
+    }
+
     /// Decodes straight to the smaller size, so the full-size bitmap never sits in memory.
-    static func downsample(_ data: Data, pixelSize: Int) -> CGImage? {
+    public static func downsample(_ data: Data, pixelSize: Int) -> CGImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
         let options = [

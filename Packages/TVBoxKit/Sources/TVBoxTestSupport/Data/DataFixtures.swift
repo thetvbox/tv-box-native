@@ -186,10 +186,12 @@ public enum DataFixtures {
         ]
     }
 
-    public static func member(id: UUID = UUID(), username: String, firstName: String? = nil, displayName: String? = nil) -> Member {
+    public static func member(
+        id: UUID = UUID(), username: String, firstName: String? = nil, displayName: String? = nil, picture: String? = nil
+    ) -> Member {
         decode(Member.self, [
             "id": id.uuidString, "username": username, "first_name": firstName as Any? ?? NSNull(), "last_name": NSNull(),
-            "preferred_name": displayName as Any? ?? NSNull(), "avatar_path": NSNull(), "created_at": defaultDate
+            "preferred_name": displayName as Any? ?? NSNull(), "avatar_path": picture as Any? ?? NSNull(), "created_at": defaultDate
         ])
     }
 

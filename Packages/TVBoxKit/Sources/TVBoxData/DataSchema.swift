@@ -54,6 +54,7 @@ nonisolated enum DataSchema {
         static let providerLogoPath = "provider_logo_path"
         static let users = "users"
         static let username = "username"
+        static let avatarPath = "avatar_path"
         static let tmdbSeason = "tmdb_season"
         static let followerID = "follower_id"
         static let followedID = "followed_id"
@@ -83,6 +84,14 @@ nonisolated enum DataSchema {
             Table.showRatings, Table.episodeWatched, Table.seasonRatings, Table.showStarted,
             Table.showDismissed, Table.showDropped, Table.follows
         ]
+    }
+
+    /// Where profile pictures are kept, and how; a year in caches is safe since every picture has its own name.
+    nonisolated enum Pictures {
+        static let bucket = "avatars"
+        static let fileExtension = "jpg"
+        static let contentType = "image/jpeg"
+        static let cacheSeconds = "31536000"
     }
 
     nonisolated enum RPC {
