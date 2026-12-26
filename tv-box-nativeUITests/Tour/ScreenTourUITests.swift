@@ -13,8 +13,6 @@ private enum Tour {
     static let cutPrefix = "cut-"
     static let searchQuery = "s"
     static let email = "ada@example.com"
-    static let birthdayYear = "1990"
-    static let yearWheel = 2
     static let dragStart = CGVector(dx: 0.5, dy: 0.85)
     static let dragEnd = CGVector(dx: 0.5, dy: 0.15)
     static let dragPressSeconds: TimeInterval = 0.1
@@ -46,32 +44,6 @@ final class ScreenTourUITests: XCTestCase {
         policy.links[LegalLink.privacy].tapWhenReady()
         XCTAssertTrue(policy.navigationBars["Privacy Policy"].appears())
         capture(policy, "04-privacy-policy")
-    }
-
-    @MainActor
-    func testSettingUpTheAccount() {
-        let app = launch(UILaunch.Scenario.needsAccount)
-        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears())
-        capture(app, "05-create-account")
-        app.fillInNewAccount(username: "ada")
-        capture(app, "06-create-account-filled")
-        app.scroll(to: app.buttons[AccessibilityID.AccountSetup.link])
-        app.buttons[AccessibilityID.AccountSetup.link].tap()
-        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears())
-        capture(app, "07-link-account")
-
-        let onboarding = launch(UILaunch.Scenario.onboarding)
-        XCTAssertTrue(onboarding.textFields[AccessibilityID.Onboarding.firstName].appears())
-        capture(onboarding, "08-onboarding-name")
-        onboarding.textFields[AccessibilityID.Onboarding.firstName].tapAndType("Ada")
-        onboarding.textFields[AccessibilityID.Onboarding.lastName].tapAndType("Lovelace")
-        onboarding.buttons[AccessibilityID.Onboarding.advance].tapWhenReady()
-        XCTAssertTrue(onboarding.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears())
-        capture(onboarding, "09-onboarding-birthday")
-        onboarding.pickerWheels.element(boundBy: Tour.yearWheel).adjust(toPickerWheelValue: Tour.birthdayYear)
-        onboarding.buttons[AccessibilityID.Onboarding.advance].tapWhenReady()
-        XCTAssertTrue(onboarding.textFields[AccessibilityID.Onboarding.displayName].appears())
-        capture(onboarding, "10-onboarding-display-name")
     }
 
     @MainActor
@@ -268,15 +240,22 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons[AccessibilityID.Settings.whatsNewContinue].tap()
         app.openSettings()
         capture(app, "44-settings")
+        let name = app.buttons[AccessibilityID.Settings.name]
+        app.scroll(to: name)
+        name.tap()
+        XCTAssertTrue(app.textFields[AccessibilityID.NameSettings.first].appears())
+        capture(app, "44a-name")
+        back(app)
         let credits = app.buttons[AccessibilityID.Settings.credits]
-        app.scroll(to: credits)
+        app.scroll(to: credits, limit: UITimeout.longPageSwipes)
         capture(app, "45-settings-about")
-        app.scroll(to: credits)
+        app.scroll(to: credits, limit: UITimeout.longPageSwipes)
         credits.tap()
         capture(app, "46-credits")
         back(app)
         let report = app.buttons[AccessibilityID.Settings.reportProblem]
-        app.scroll(to: report, up: false, limit: UITimeout.longPageSwipes)
+        // Looked for ahead first: at the largest text sizes the list comes back from Credits higher up than it was left.
+        app.scroll(to: report, limit: UITimeout.longPageSwipes)
         report.tap()
         XCTAssertTrue(app.textFields[AccessibilityID.Settings.reportTitle].appears())
         capture(app, "46a-report-problem")

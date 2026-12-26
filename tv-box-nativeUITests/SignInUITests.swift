@@ -49,7 +49,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
         app.fillInNewAccount(username: "new_user")
-        app.buttons[AccessibilityID.AccountSetup.createSubmit].tapWhenReady()
+        app.buttons[AccessibilityID.Form.submit].tapWhenReady()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
 
         app.waitForHome()
@@ -103,7 +103,8 @@ final class SignInUITests: XCTestCase {
         code.tapAndType("123 456")
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
         let note = app.anyElement(AccessibilityID.AccountSetup.signedInAs)
-        app.scroll(to: note)
+        app.typeText("\n")
+        app.scrollBesideTheWheel(to: note)
         XCTAssertTrue(note.label.contains(validEmail))
     }
 }

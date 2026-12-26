@@ -16,8 +16,6 @@ enum ShowID {
 /// The system's own controls, found by the words iOS gives them.
 enum UITestLabel {
     static let overflowMenu = "More"
-    /// The area around a popover that closes it, as iOS names it.
-    static let popoverDismiss = "PopoverDismissRegion"
     /// Safari's in-app view closes with a button iOS names either way.
     static let browserClose = ["Close", "Done"]
 }
@@ -68,7 +66,8 @@ enum Fault {
     static let sendCode = "sendEmailOTP(email:)"
     static let verifyCode = "verifyEmailOTP(email:code:)"
     static let createAccount = "createAccount(_:)"
-    static let saveName = "saveName(userID:firstName:lastName:)"
+    static let saveNames = "saveNames(userID:names:)"
+    static let saveBirthday = "saveBirthday(userID:date:)"
     static let savePicture = "save(_:userID:)"
     static let catchUp = "write(prompt:instructions:)"
     static let charts = "charts(region:)"

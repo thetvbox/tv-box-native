@@ -125,14 +125,12 @@ nonisolated struct NewUserRow: Encodable {
     let email: String
     let username: String
     let authUserID: UUID
-    let firstName: String
-    let lastName: String
-    let fullName: String
-    let preferredName: String?
+    let firstName: String?
+    let lastName: String?
+    let fullName: String?
 
     enum CodingKeys: String, CodingKey {
         case id, email, username
-        case preferredName = "preferred_name"
         case authUserID = "auth_user_id"
         case firstName = "first_name"
         case lastName = "last_name"

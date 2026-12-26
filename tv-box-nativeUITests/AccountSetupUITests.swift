@@ -2,7 +2,6 @@ import XCTest
 
 /// The one setup screen a new sign-in gets, and connecting an existing account from it.
 final class AccountSetupUITests: XCTestCase {
-    private let newUsername = "new_user"
     private let takenUsername = "taken"
     private let oldEmail = "old@example.com"
 
@@ -16,29 +15,39 @@ final class AccountSetupUITests: XCTestCase {
     }
 
     @MainActor
-    func testANewAccountNeedsEveryAnswerAndCanBeTriedAgainWhenItFails() {
+    func testAUsernameIsFilledInSoOnlyABirthdayIsLeftToGive() {
         let app = launch([UILaunch.failArgument, Fault.createAccount])
-        let create = app.buttons[AccessibilityID.AccountSetup.createSubmit]
-        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
-        XCTAssertFalse(create.isEnabled)
+        let create = app.buttons[AccessibilityID.Form.submit], error = app.staticTexts[AccessibilityID.Form.error]
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
+        XCTAssertEqual(app.textFields[AccessibilityID.AccountSetup.usernameField].value as? String, "jordan")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
 
-        app.fillInNewAccount(username: newUsername)
-        app.textFields[AccessibilityID.AccountSetup.displayName].tapAndType("Ada L")
         create.tapWhenReady()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
-        create.tapWhenReady()
+        XCTAssertTrue(error.appears(timeout: UITimeout.element))
+        XCTAssertTrue(error.label.contains("birthday"))
+        app.pickAnAdultBirthday()
+        XCTAssertFalse(error.exists)
+        create.tap()
+        XCTAssertTrue(error.appears(timeout: UITimeout.element))
+        create.tap()
 
-        app.waitForHome()
+        app.waitForHome(of: "Jordan")
     }
 
     @MainActor
-    func testATakenUsernameCannotBeCreatedAndCancelGoesBackToSignIn() {
+    func testATakenUsernameOffersAFreeOneAndCancelGoesBackToSignIn() {
         let app = launch()
-        app.textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(takenUsername)
+        let username = app.textFields[AccessibilityID.AccountSetup.usernameField]
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
+        username.clearAndTypeText(takenUsername)
         XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameTaken].appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.buttons[AccessibilityID.AccountSetup.createSubmit].isEnabled)
+        app.buttons[AccessibilityID.AccountSetup.alternative].tapWhenReady()
+        XCTAssertTrue(app.staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
+        XCTAssertTrue((username.value as? String)?.hasPrefix(takenUsername) == true)
+        XCTAssertNotEqual(username.value as? String, takenUsername)
         let note = app.anyElement(AccessibilityID.AccountSetup.signedInAs)
-        app.scroll(to: note)
+        app.typeText("\n")
+        app.scrollBesideTheWheel(to: note)
         XCTAssertTrue(note.label.contains("signed in with Apple"))
 
         app.buttons[AccessibilityID.AccountSetup.cancel].tapWhenReady()
@@ -50,7 +59,7 @@ final class AccountSetupUITests: XCTestCase {
         let app = launch()
         let email = app.textFields[AccessibilityID.Form.emailField], code = app.textFields[AccessibilityID.Form.codeField]
         let link = app.buttons[AccessibilityID.AccountSetup.link], error = app.staticTexts[AccessibilityID.Form.error]
-        app.scroll(to: link)
+        app.scrollBesideTheWheel(to: link)
         link.tap()
         email.tapAndType(oldEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
@@ -63,7 +72,7 @@ final class AccountSetupUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
 
-        app.scroll(to: link)
+        app.scrollBesideTheWheel(to: link)
         link.tap()
         XCTAssertTrue(email.appears(timeout: UITimeout.element))
         email.clearAndTypeText(oldEmail)

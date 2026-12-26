@@ -42,8 +42,8 @@ struct RootView: View {
             case .linkOrCreate:
                 LinkOrCreateView(authModel: authModel)
 
-            case .onboarding(let user, let missingSteps):
-                OnboardingView(user: user, missingSteps: missingSteps, profileBackend: environment.profileBackend, authModel: authModel)
+            case .onboarding(let user):
+                OnboardingView(user: user, profileBackend: environment.profileBackend, authModel: authModel)
 
             case .ready(let user):
                 ZStack {

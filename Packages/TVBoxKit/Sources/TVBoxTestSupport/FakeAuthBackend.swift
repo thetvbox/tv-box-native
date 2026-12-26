@@ -1,15 +1,21 @@
 import Foundation
+import Supabase
 import TVBoxAuth
+import TVBoxCore
+import TVBoxOnboarding
 
 public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public var resolution: AccountResolution = .signedOut
     public var resolveError: (any Error)?
     public var passkeyChallenge = PasskeyChallenge(id: "challenge-1", challenge: Data("challenge".utf8))
     public var signInError: (any Error)?
-    public var usernameIsAvailable = true
+    public var takenUsernames: Set<String> = []
     public var availabilityError: (any Error)?
     public var availabilityGate: AsyncGate?
     public var createAccountError: (any Error)?
+    public var createGate: AsyncGate?
+    /// Answers as the database does when a name reads as a word it refuses.
+    public var refusesNames = false
     public var login: SignedInLogin?
     public var linkError: (any Error)?
     public var registrationChallenge = PasskeyRegistrationChallenge(
@@ -67,7 +73,7 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
         checkedUsernames.append(username)
         await availabilityGate?.wait()
         if let availabilityError { throw availabilityError }
-        return usernameIsAvailable
+        return !takenUsernames.contains(username)
     }
 
     public func signedInLogin() async -> SignedInLogin? {
@@ -75,7 +81,9 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     }
 
     public func createAccount(_ account: NewAccount) async throws {
+        await createGate?.wait()
         if let createAccountError { throw createAccountError }
+        if refusesNames, account.names != .none { throw PostgrestError(code: "23514", message: SupabaseSchema.objectionableText) }
         createdAccounts.append(account)
     }
 

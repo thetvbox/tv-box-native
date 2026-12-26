@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Couldn't save your profile. Try again." : {},
+    "Pick your birthday, so we can confirm you're old enough for TV Box." : {},
     "That name isn't allowed. Try another." : {},
     "You must be at least %lld to use TV Box." : {}
   },

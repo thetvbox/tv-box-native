@@ -6,6 +6,8 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
     case emailAlreadyRegistered
     case invalidUsername
     case invalidCode
+    case alreadySignedInWithEmail
+    case noAccountWithEmail
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +24,13 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
             String(localized: "Usernames are 3–20 letters, numbers, or underscores.", bundle: .module)
         case .invalidCode:
             String(localized: "That code didn't work. Check it and try again.", bundle: .module)
+        case .alreadySignedInWithEmail:
+            String(
+                localized: "You're signed in with this email, and it has no account yet. Go back and create one.",
+                bundle: .module
+            )
+        case .noAccountWithEmail:
+            String(localized: "No account uses this email. Try another, or go back and create one.", bundle: .module)
         }
     }
 }

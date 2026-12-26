@@ -76,7 +76,7 @@ struct OfflineBackendTests {
 
     @Test func creatingAnAccountGoesStraightIn() async throws {
         let backend = OfflineBackend(scenario: .needsAccount)
-        let newAccount = NewAccount(username: "new_user", firstName: "Nia", lastName: "Long", displayName: nil, birthday: .distantPast)
+        let newAccount = NewAccount(username: "new_user", names: ProfileNames(first: "Nia", last: "Long"), birthday: .distantPast)
         try await backend.createAccount(newAccount)
         let created = try await account(of: backend)
         #expect(created.firstName == "Nia")
@@ -89,7 +89,7 @@ struct OfflineBackendTests {
         try await backend.verifyEmailOTP(email: "nia@example.com", code: validCode)
         #expect(await backend.signedInLogin() == SignedInLogin(email: "nia@example.com"))
         try await backend.signInWithApple(idToken: "token", rawNonce: "nonce", fullName: nil)
-        #expect(await backend.signedInLogin() == SignedInLogin(email: nil))
+        #expect(await backend.signedInLogin() == SignedInLogin(email: nil, firstName: "Jordan", lastName: "Lee"))
     }
 
     @Test func linkingWithAValidCodeSignsIn() async throws {
@@ -108,9 +108,8 @@ struct OfflineBackendTests {
 
     @Test func profileAnswersUpdateTheAccount() async throws {
         let backend = OfflineBackend(scenario: .onboarding)
-        try await backend.saveName(userID: userID, firstName: "Ada", lastName: "Lovelace")
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace", display: "Countess"))
         try await backend.saveBirthday(userID: userID, date: .now)
-        try await backend.saveDisplayName(userID: userID, displayName: "Countess")
         try await backend.completeProfile(userID: userID)
 
         let user = try await account(of: backend)
@@ -122,7 +121,7 @@ struct OfflineBackendTests {
 
     @Test func profileAnswersWithoutAnAccountAreIgnored() async throws {
         let backend = OfflineBackend(scenario: .signedOut)
-        try await backend.saveName(userID: userID, firstName: "Ada", lastName: "Lovelace")
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
         #expect(try await backend.resolveAccount() == .signedOut)
     }
 }

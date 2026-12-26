@@ -44,7 +44,16 @@ extension XCUIApplication {
         let toast = otherElements[AccessibilityID.Undo.toast]
         let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop
         // Judged by its middle, where a tap lands, since content runs on under iOS 26's floating bar.
-        return element.frame.midY <= min(barTop, toastTop)
+        return element.frame.midY <= min(barTop, toastTop, pinnedButtonTop(over: element) ?? barTop)
+    }
+
+    /// The top of a setup page's button while it floats over the page's end, where it would take the tap; nil when it's part of the page.
+    @MainActor
+    private func pinnedButtonTop(over element: XCUIElement) -> CGFloat? {
+        let button = buttons[AccessibilityID.Form.submit]
+        guard button.exists, element.identifier != AccessibilityID.Form.submit,
+              !collectionViews.buttons[AccessibilityID.Form.submit].exists else { return nil }
+        return button.frame.minY
     }
 
     /// Drags the screen's content down from near the top, as a finger pulls a list to refresh it.

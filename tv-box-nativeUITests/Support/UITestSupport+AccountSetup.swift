@@ -1,23 +1,41 @@
 import XCTest
 
 extension XCUIApplication {
-    /// Answers the new-account form: a free username, a name, and an adult's birthday from the calendar, leaving Create to tap.
+    private static let yearWheel = 2
+    private static let adultYear = "1990"
+    private static let margin = 0.03
+
+    /// Turns the birthday's year wheel to an adult's, which counts as picking it.
+    @MainActor
+    func pickAnAdultBirthday() {
+        let wheel = pickerWheels.element(boundBy: Self.yearWheel)
+        scrollBesideTheWheel(to: wheel)
+        wheel.adjust(toPickerWheelValue: Self.adultYear)
+        // iOS 18's wheel keeps turning a moment after it reports the year, and a tap then is lost, so it waits for the wheel.
+        waitForStillness()
+    }
+
+    /// Scrolls the setup page by its margin, since a drag that starts on the birthday turns its wheels instead.
+    @MainActor
+    func scrollBesideTheWheel(to element: XCUIElement) {
+        let start = coordinate(withNormalizedOffset: CGVector(dx: Self.margin, dy: 0.6))
+        let end = coordinate(withNormalizedOffset: CGVector(dx: Self.margin, dy: 0.3))
+        var drags = 0
+        while !isUncovered(element), drags < UITimeout.swipes {
+            start.press(forDuration: UITimeout.poll, thenDragTo: end)
+            drags += 1
+        }
+        XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
+    }
+
+    /// Answers the new-account form, leaving Create Account to tap.
     @MainActor
     func fillInNewAccount(username: String) {
-        textFields[AccessibilityID.AccountSetup.usernameField].tapAndType(username)
+        let field = textFields[AccessibilityID.AccountSetup.usernameField]
+        XCTAssertTrue(field.appears(timeout: UITimeout.element))
+        field.clearAndTypeText(username + "\n")
         XCTAssertTrue(staticTexts[AccessibilityID.AccountSetup.usernameAvailable].appears(timeout: UITimeout.element))
-        textFields[AccessibilityID.AccountSetup.firstName].tapAndType("Ada")
-        // Return twice, through the optional display name, puts the keyboard away so it can't cover the birthday on a small phone.
-        textFields[AccessibilityID.AccountSetup.lastName].tapAndType("Lovelace\n")
-        typeText("\n")
         XCTAssertTrue(keyboards.firstMatch.disappears(timeout: UITimeout.element))
-        let birthday = datePickers[AccessibilityID.AccountSetup.birthdayPicker]
-        scroll(to: birthday)
-        birthday.tap()
-        // The calendar opens on a month twenty years back, so its first day already makes an adult.
-        let calendar = datePickers.matching(NSPredicate(format: "identifier != %@", AccessibilityID.AccountSetup.birthdayPicker)).firstMatch
-        calendar.collectionViews.buttons.firstMatch.tapWhenReady()
-        let outside = buttons[UITestLabel.popoverDismiss]
-        if outside.exists { outside.tap() }
+        pickAnAdultBirthday()
     }
 }

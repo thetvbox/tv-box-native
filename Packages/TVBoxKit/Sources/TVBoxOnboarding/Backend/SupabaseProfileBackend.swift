@@ -2,7 +2,7 @@ import Foundation
 import Supabase
 import TVBoxCore
 
-/// Saves onboarding answers to `public.users` and the owner-only private profile table.
+/// Saves profile answers to `public.users` and the owner-only private profile table.
 public final class SupabaseProfileBackend: ProfileBackend {
     private let client: SupabaseClient
 
@@ -10,12 +10,14 @@ public final class SupabaseProfileBackend: ProfileBackend {
         self.client = client
     }
 
-    public func saveName(userID: UUID, firstName: String, lastName: String) async throws {
-        try await updateUser(userID, [
-            SupabaseSchema.Column.firstName: .string(firstName),
-            SupabaseSchema.Column.lastName: .string(lastName),
-            SupabaseSchema.Column.fullName: .string("\(firstName) \(lastName)")
-        ])
+    public func saveNames(userID: UUID, names: ProfileNames) async throws {
+        let values = [
+            SupabaseSchema.Column.firstName: names.first,
+            SupabaseSchema.Column.lastName: names.last,
+            SupabaseSchema.Column.fullName: names.full,
+            SupabaseSchema.Column.preferredName: names.display
+        ]
+        try await updateUser(userID, values.mapValues { $0.map(AnyJSON.string) ?? .null })
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {
@@ -27,10 +29,6 @@ public final class SupabaseProfileBackend: ProfileBackend {
             .from(SupabaseSchema.Table.userPrivateProfile)
             .upsert(row, onConflict: SupabaseSchema.Column.userID)
             .execute()
-    }
-
-    public func saveDisplayName(userID: UUID, displayName: String?) async throws {
-        try await updateUser(userID, [SupabaseSchema.Column.preferredName: displayName.map(AnyJSON.string) ?? .null])
     }
 
     public func completeProfile(userID: UUID) async throws {

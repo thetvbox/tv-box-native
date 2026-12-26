@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 import Testing
 import TVBoxCore
 @testable import TVBoxOnboarding
@@ -11,229 +10,84 @@ struct OnboardingModelTests {
         var calls = 0
     }
 
-    private func makeModel(
-        user: AppUser = .sample(firstName: nil, lastName: nil, profileCompletedAt: nil),
-        missing: [OnboardingStep] = [.name, .birthday],
-        backend: FakeProfileBackend = FakeProfileBackend(),
-        finished: FinishCounter = FinishCounter()
-    ) -> OnboardingModel {
-        OnboardingModel(user: user, missingSteps: missing, backend: backend) { finished.calls += 1 }
+    private let user = AppUser.sample(profileCompletedAt: nil)
+
+    private func makeModel(backend: FakeProfileBackend, finished: FinishCounter = FinishCounter()) -> OnboardingModel {
+        OnboardingModel(user: user, backend: backend) { finished.calls += 1 }
     }
 
-    @Test func savedNamesAreCutOffAtTheLimit() async {
+    private func years(ago count: Int) -> Date {
+        Calendar.current.date(byAdding: .year, value: -count, to: .now) ?? .now
+    }
+
+    @Test func aBirthdayNotPickedIsAskedForRatherThanTakenFromTheWheel() async {
         let backend = FakeProfileBackend()
         let model = makeModel(backend: backend)
-        model.firstName = String(repeating: "a", count: 80)
-        model.lastName = String(repeating: "b", count: 80)
-        await model.advance()
 
-        let expected = String(repeating: "a", count: OnboardingConstants.maxNameLength)
-            + " " + String(repeating: "b", count: OnboardingConstants.maxNameLength)
-        #expect(backend.savedNames == [expected])
-    }
-
-    @Test func aSavedDisplayNameIsCutOffAtTheLimit() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(missing: [.displayName], backend: backend)
-        model.displayName = String(repeating: "c", count: 80)
-        await model.advance()
-
-        #expect(backend.savedDisplayNames == [String(repeating: "c", count: OnboardingConstants.maxDisplayNameLength)])
-    }
-
-    @Test func aCutThatLandsOnASpaceLeavesNoTrailingSpace() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(missing: [.displayName], backend: backend)
-        let stem = String(repeating: "d", count: OnboardingConstants.maxDisplayNameLength - 1)
-        model.displayName = stem + " tail"
-        await model.advance()
-
-        #expect(backend.savedDisplayNames == [stem])
-    }
-
-    @Test func stepsAreMissingRequiredThenOptional() {
-        let model = makeModel()
-        #expect(model.steps == [.name, .birthday, .displayName])
-    }
-
-    @Test func namesArePrefilledFromTheUser() {
-        let model = makeModel(user: .sample(firstName: "Jordan", lastName: "Lee", profileCompletedAt: nil), missing: [.birthday])
-        #expect(model.firstName == "Jordan")
-        #expect(model.lastName == "Lee")
-    }
-
-    @Test func continueIsDisabledUntilBothNamesAreFilled() {
-        let model = makeModel()
-        #expect(!model.canContinue)
-        model.firstName = "Jordan"
-        #expect(!model.canContinue)
-        model.lastName = "   "
-        #expect(!model.canContinue, "whitespace-only must not count")
-        model.lastName = "Lee"
-        #expect(model.canContinue)
-    }
-
-    @Test func advancingTheNameStepSavesTrimmedNamesAndMovesOn() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(backend: backend)
-        model.firstName = "  Jordan "
-        model.lastName = "Lee"
-
-        await model.advance()
-
-        #expect(backend.savedNames == ["Jordan Lee"])
-        #expect(model.currentStep == .birthday)
-    }
-
-    @Test func underageBirthdayIsBlockedAndNotSaved() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(missing: [.birthday], backend: backend)
-        model.pickBirthday(Calendar.current.date(byAdding: .year, value: -17, to: .now) ?? .now)
-
-        await model.advance()
+        await model.finish()
 
         #expect(backend.savedBirthdays.isEmpty)
-        #expect(model.currentStep == .birthday)
+        #expect(model.errorMessage == OnboardingError.birthdayNotPicked.errorDescription)
+        model.pickBirthday(years(ago: 30))
+        #expect(model.errorMessage == nil, "answering clears the question")
+    }
+
+    @Test func someoneTooYoungIsTurnedAwayAndNothingIsSaved() async {
+        let backend = FakeProfileBackend()
+        let model = makeModel(backend: backend)
+        model.pickBirthday(years(ago: 17))
+
+        await model.finish()
+
+        #expect(backend.savedBirthdays.isEmpty)
         #expect(model.errorMessage == OnboardingError.underMinimumAge.errorDescription)
     }
 
-    @Test func adultBirthdayIsSavedAndMovesOn() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(missing: [.birthday], backend: backend)
-        model.pickBirthday(Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now)
-
-        await model.advance()
-
-        #expect(backend.savedBirthdays.count == 1)
-        #expect(model.currentStep == .displayName)
-    }
-
-    @Test func blankDisplayNameIsSavedAsNil() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(missing: [], backend: backend)
-        model.displayName = "   "
-
-        await model.advance()
-
-        #expect(backend.savedDisplayNames == [nil])
-    }
-
-    @Test func finishingTheLastStepCompletesTheProfileOnce() async {
+    @Test func anAdultsBirthdayIsSavedAndCompletesTheProfile() async {
         let backend = FakeProfileBackend()
         let finished = FinishCounter()
-        let user = AppUser.sample(profileCompletedAt: nil)
-        let model = makeModel(user: user, missing: [], backend: backend, finished: finished)
-        model.displayName = "TK"
+        let model = makeModel(backend: backend, finished: finished)
+        model.pickBirthday(years(ago: 30))
 
-        await model.advance()
+        await model.finish()
 
-        #expect(backend.savedDisplayNames == ["TK"])
+        #expect(backend.savedBirthdays == [model.birthday])
         #expect(backend.completedUserIDs == [user.id])
         #expect(finished.calls == 1)
     }
 
-    @Test func skippingARequiredStepDoesNothing() async {
-        let backend = FakeProfileBackend()
-        let model = makeModel(backend: backend)
-
-        await model.skip()
-
-        #expect(model.currentStep == .name)
-        #expect(backend.completedUserIDs.isEmpty)
-    }
-
-    @Test func skippingTheLastOptionalStepStillCompletesTheProfile() async {
-        let backend = FakeProfileBackend()
-        let finished = FinishCounter()
-        let model = makeModel(user: .sample(profileCompletedAt: nil), missing: [], backend: backend, finished: finished)
-
-        await model.skip()
-
-        #expect(backend.savedDisplayNames.isEmpty, "skip must not save anything")
-        #expect(backend.completedUserIDs.count == 1)
-        #expect(finished.calls == 1)
-    }
-
-    @Test func saveFailureKeepsTheStepAndShowsTheError() async {
+    @Test func aFailedSaveSaysSoAndCanBeTriedAgain() async {
         let backend = FakeProfileBackend()
         backend.failure = TestError()
         let finished = FinishCounter()
         let model = makeModel(backend: backend, finished: finished)
-        model.firstName = "Jordan"
-        model.lastName = "Lee"
+        model.pickBirthday(years(ago: 30))
 
-        await model.advance()
-
-        #expect(model.currentStep == .name)
+        await model.finish()
         #expect(model.errorMessage?.contains("Couldn't save your profile") == true)
         #expect(finished.calls == 0)
-        #expect(!model.isSaving)
 
-        backend.failure = URLError(.notConnectedToInternet)
-        await model.advance()
-        #expect(model.errorMessage?.contains("offline") == true)
-        backend.failure = PostgrestError(code: "23514", message: SupabaseSchema.objectionableText)
-        await model.advance()
-        #expect(model.errorMessage == "That name isn't allowed. Try another.")
-        backend.failure = BackendError.server("Saving your profile isn't set up yet.")
-        await model.advance()
-        #expect(model.errorMessage == "Saving your profile isn't set up yet.")
-    }
-
-    @Test func goBackReturnsToThePreviousStepAndClearsTheError() async {
-        let model = makeModel()
-        model.firstName = "Jordan"
-        model.lastName = "Lee"
-        await model.advance()
-        #expect(model.currentStep == .birthday)
-
-        model.goBack()
-
-        #expect(model.currentStep == .name)
+        backend.failure = nil
+        await model.finish()
         #expect(model.errorMessage == nil)
-        #expect(!model.canGoBack)
+        #expect(finished.calls == 1)
     }
 
-    @Test func controlsAreLockedWhileASaveIsInFlight() async {
+    @Test func aSecondTapWhileSavingDoesNothing() async {
         let backend = FakeProfileBackend()
         let gate = AsyncGate()
         backend.gate = gate
         let model = makeModel(backend: backend)
-        model.firstName = "Ada"
-        model.lastName = "Lovelace"
+        model.pickBirthday(years(ago: 30))
 
-        let save = Task { await model.advance() }
-        await Task.yield()
-
+        let save = Task { await model.finish() }
+        await gate.arrival()
         #expect(model.isSaving)
-        #expect(!model.canContinue)
-        #expect(!model.canGoBack)
-
+        await model.finish()
         await gate.open()
         await save.value
+
+        #expect(backend.savedBirthdays.count == 1)
         #expect(!model.isSaving)
-    }
-
-    @Test func goingBackFromTheFirstStepDoesNothing() {
-        let model = makeModel()
-        model.goBack()
-        #expect(model.stepIndex == 0)
-    }
-
-    @Test func theBirthdayStepBlocksUntilADateIsPicked() async {
-        let model = makeModel(missing: [.birthday])
-        #expect(!model.hasPickedBirthday)
-        #expect(!model.canContinue)
-
-        model.pickBirthday(Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now)
-
-        #expect(model.hasPickedBirthday)
-        #expect(model.canContinue)
-    }
-
-    @Test func theDisplayNameStepCanAlwaysContinue() async {
-        let model = makeModel(missing: [])
-        #expect(model.currentStep == .displayName)
-        #expect(model.canContinue)
     }
 }

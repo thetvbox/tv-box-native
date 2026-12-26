@@ -46,10 +46,9 @@ public final class SupabaseAccountBackend: AccountBackend {
             email: email,
             username: account.username,
             authUserID: user.id,
-            firstName: account.firstName,
-            lastName: account.lastName,
-            fullName: "\(account.firstName) \(account.lastName)",
-            preferredName: account.displayName
+            firstName: account.names.first,
+            lastName: account.names.last,
+            fullName: account.names.full
         )
         do {
             try await client.from(SupabaseSchema.Table.users).insert(row).execute()
@@ -68,7 +67,12 @@ public final class SupabaseAccountBackend: AccountBackend {
     }
 
     public func sendLinkCode(email: String) async throws {
-        try await linkClient.auth.signInWithOTP(email: email, shouldCreateUser: false)
+        do {
+            try await linkClient.auth.signInWithOTP(email: email, shouldCreateUser: false)
+        } catch let error as AuthError where error.errorCode == .otpDisabled {
+            // Supabase's answer when nobody has signed in with that email.
+            throw AuthBackendError.noAccountWithEmail
+        }
     }
 
     public func linkExistingAccount(email: String, code: String) async throws {

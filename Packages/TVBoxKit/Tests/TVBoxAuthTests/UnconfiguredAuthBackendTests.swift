@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TVBoxAuth
+import TVBoxOnboarding
 
 struct UnconfiguredAuthBackendTests {
     private let backend = UnconfiguredAuthBackend()
@@ -27,7 +28,7 @@ struct UnconfiguredAuthBackendTests {
 
     @Test func everyAccountActionIsRejected() async {
         await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.isUsernameAvailable("abc") }
-        let account = NewAccount(username: "abc", firstName: "A", lastName: "B", displayName: nil, birthday: .now)
+        let account = NewAccount(username: "abc", names: .none, birthday: .now)
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.createAccount(account) }
         #expect(await backend.signedInLogin() == nil)
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.sendLinkCode(email: "a@b.co") }

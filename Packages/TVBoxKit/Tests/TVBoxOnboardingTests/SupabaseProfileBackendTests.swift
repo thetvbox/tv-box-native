@@ -16,7 +16,7 @@ struct SupabaseProfileBackendTests {
 
     @Test func savingTheNameUpdatesTheUserRow() async throws {
         let (backend, server) = makeBackend(answering: updatedRow)
-        try await backend.saveName(userID: userID, firstName: "Ada", lastName: "Lovelace")
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
 
         let request = try #require(server.requests.first)
         #expect(request.method == "PATCH")
@@ -28,7 +28,7 @@ struct SupabaseProfileBackendTests {
     @Test func aSaveThatTouchesNoRowsFails() async {
         let (backend, _) = makeBackend(answering: .json("[]"))
         await #expect(throws: BackendError.self) {
-            try await backend.saveName(userID: userID, firstName: "Ada", lastName: "Lovelace")
+            try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
         }
     }
 
@@ -43,16 +43,12 @@ struct SupabaseProfileBackendTests {
         #expect(request.body.contains(#""date_of_birth""#))
     }
 
-    @Test func savingADisplayNameWritesIt() async throws {
+    @Test func aDisplayNameIsWrittenAndNamesTakenAwayAreCleared() async throws {
         let (backend, server) = makeBackend(answering: updatedRow)
-        try await backend.saveDisplayName(userID: userID, displayName: "Ada")
-        #expect(server.requests.first?.body.contains(#""preferred_name":"Ada""#) == true)
-    }
-
-    @Test func clearingTheDisplayNameWritesNull() async throws {
-        let (backend, server) = makeBackend(answering: updatedRow)
-        try await backend.saveDisplayName(userID: userID, displayName: nil)
-        #expect(server.requests.first?.body.contains(#""preferred_name":null"#) == true)
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: nil, last: nil, display: "Ada"))
+        let body = try #require(server.requests.first?.body)
+        #expect(body.contains(#""preferred_name":"Ada""#))
+        for column in ["first_name", "last_name", "full_name"] { #expect(body.contains(#""\#(column)":null"#)) }
     }
 
     @Test func completingTheProfileStampsTheCompletionTime() async throws {

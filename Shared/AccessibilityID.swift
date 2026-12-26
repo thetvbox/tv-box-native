@@ -18,31 +18,22 @@ enum AccessibilityID {
         static let changeEmail = "form.change-email"
         static let resendCode = "form.resend-code"
         static let error = "form.error"
+        static let birthday = "form.birthday"
+        static let submit = "form.submit"
     }
 
     enum AccountSetup {
         static let link = "account-setup.link"
         static let cancel = "account-setup.cancel"
-        static let firstName = "account-setup.first-name"
-        static let lastName = "account-setup.last-name"
-        static let displayName = "account-setup.display-name"
-        static let birthdayPicker = "account-setup.birthday-picker"
         static let signedInAs = "account-setup.signed-in-as"
         static let usernameField = "account-setup.username-field"
         static let usernameAvailable = "account-setup.username-available"
         static let usernameTaken = "account-setup.username-taken"
-        static let createSubmit = "account-setup.create-submit"
+        static let alternative = "account-setup.alternative"
     }
 
     enum Onboarding {
         static let title = "onboarding.title"
-        static let firstName = "onboarding.first-name"
-        static let lastName = "onboarding.last-name"
-        static let birthdayPicker = "onboarding.birthday-picker"
-        static let displayName = "onboarding.display-name"
-        static let advance = "onboarding.advance"
-        static let skip = "onboarding.skip"
-        static let back = "onboarding.back"
     }
 
     enum Home {
@@ -162,7 +153,15 @@ enum AccessibilityID {
         static let save = "picture.save"
     }
 
+    enum NameSettings {
+        static let first = "name-settings.first"
+        static let last = "name-settings.last"
+        static let display = "name-settings.display"
+        static let save = "name-settings.save"
+    }
+
     enum Settings {
+        static let name = "settings.name"
         static let yearInReview = "settings.year-in-review"
         static let weeklyDigest = "settings.weekly-digest"
         static let reactionPushes = "settings.reaction-pushes"

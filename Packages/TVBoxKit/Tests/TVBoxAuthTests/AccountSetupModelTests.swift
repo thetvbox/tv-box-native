@@ -21,7 +21,7 @@ struct AccountSetupModelTests {
         counter: CompletionCounter = CompletionCounter(),
         debounce: Duration = .zero
     ) -> AccountSetupModel {
-        AccountSetupModel(backend: backend, debounce: debounce, now: Self.now) { counter.calls += 1 }
+        AccountSetupModel(backend: backend, debounce: debounce, now: Self.now, digit: { 7 }, onCompleted: { counter.calls += 1 })
     }
 
     /// A model with every answer given and the username checked, ready to create.
@@ -32,8 +32,6 @@ struct AccountSetupModelTests {
     ) async -> AccountSetupModel {
         let model = makeModel(backend: backend, counter: counter)
         model.username = "jordan"
-        model.firstName = " Jordan "
-        model.lastName = "Lee"
         model.pickBirthday(Date.now.addingTimeInterval(-age * Self.secondsPerYear))
         await model.checkAvailability()
         return model
@@ -65,11 +63,28 @@ struct AccountSetupModelTests {
 
     @Test func takenUsernameIsReported() async {
         let backend = FakeAuthBackend()
-        backend.usernameIsAvailable = false
+        backend.takenUsernames = ["jordan", "jordan77"]
         let model = makeModel(backend: backend)
         model.username = "jordan"
         await model.checkAvailability()
         #expect(model.availability == .taken)
+        #expect(model.alternative == "jordan777", "the first free one like it is offered")
+
+        await model.createAccount()
+        #expect(model.errorMessage == AuthBackendError.usernameTaken.errorDescription)
+        model.takeAlternative()
+        await model.checkAvailability()
+        #expect(model.username == "jordan777")
+        #expect(model.availability == .available)
+        #expect(model.alternative == nil)
+        #expect(model.errorMessage == nil)
+        #expect(backend.checkedUsernames == ["jordan", "jordan77", "jordan777"], "a username known to be free isn't checked again")
+    }
+
+    @Test func takingAnAlternativeWithoutOneChangesNothing() {
+        let model = makeModel()
+        model.takeAlternative()
+        #expect(model.username.isEmpty)
     }
 
     @Test func availabilityLookupFailureSurfacesErrorAndResetsState() async {
@@ -82,48 +97,66 @@ struct AccountSetupModelTests {
         #expect(model.errorMessage == "boom")
     }
 
-    @Test func createAccountWaitsForEveryRequiredAnswer() async {
+    @Test func createSaysWhatIsStillNeededFromTheTopOfThePageDown() async {
         let backend = FakeAuthBackend()
         let model = makeModel(backend: backend)
-        model.username = "jordan"
-        await model.checkAvailability()
-        model.firstName = "Jordan"
-        model.lastName = "  "
-        #expect(!model.canCreate, "a last name is still needed")
-        model.lastName = "Lee"
-        #expect(model.canCreate)
 
         await model.createAccount()
+        #expect(model.errorMessage == AuthBackendError.invalidUsername.errorDescription)
 
-        #expect(backend.createdAccounts.isEmpty, "a birthday is still needed")
-        #expect(model.errorMessage != nil)
+        model.username = "jordan"
+        await model.checkAvailability()
+        await model.createAccount()
+        #expect(model.errorMessage == OnboardingError.birthdayNotPicked.errorDescription)
+        #expect(backend.createdAccounts.isEmpty)
+
         model.pickBirthday(Self.now.addingTimeInterval(-Self.adultAge * Self.secondsPerYear))
+        #expect(model.errorMessage == nil, "answering clears the question")
         await model.createAccount()
         #expect(backend.createdAccounts.count == 1)
     }
 
-    @Test func createAccountSendsTheTrimmedAnswersAndCompletes() async {
+    @Test func theAccountTakesTheNameTheSignInShared() async {
         let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: nil, firstName: " Ada ", lastName: "Lovelace")
         let counter = CompletionCounter()
         let model = await readyModel(backend: backend, counter: counter)
-        model.displayName = "  "
+        await model.loadLogin()
 
         await model.createAccount()
 
-        #expect(backend.createdAccounts.map(\.username) == ["jordan"])
-        #expect(backend.createdAccounts.first?.firstName == "Jordan")
-        #expect(backend.createdAccounts.first?.displayName == nil)
+        #expect(backend.createdAccounts.map(\.username) == ["jordan"], "a username already typed stays")
+        #expect(backend.createdAccounts.first?.names == ProfileNames(first: "Ada", last: "Lovelace"))
         #expect(counter.calls == 1)
     }
 
-    @Test func aDisplayNameIsKept() async {
+    @Test func aNameTheDatabaseRefusesIsLeftOutRatherThanBlockingTheAccount() async {
         let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: nil, firstName: "Ada", lastName: "Coon")
+        backend.refusesNames = true
         let model = await readyModel(backend: backend)
-        model.displayName = " T "
+        await model.loadLogin()
 
         await model.createAccount()
 
-        #expect(backend.createdAccounts.first?.displayName == "T")
+        #expect(backend.createdAccounts.map(\.names) == [.none])
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func aSecondTapWhileCreatingDoesNothing() async {
+        let backend = FakeAuthBackend()
+        let gate = AsyncGate()
+        let model = await readyModel(backend: backend)
+        backend.createGate = gate
+
+        let create = Task { await model.createAccount() }
+        await gate.arrival()
+        #expect(model.isBusy)
+        await model.createAccount()
+        await gate.open()
+        await create.value
+
+        #expect(backend.createdAccounts.count == 1)
     }
 
     @Test func someoneUnderTheMinimumAgeIsTurnedAwayBeforeAnythingIsCreated() async {
@@ -138,20 +171,53 @@ struct AccountSetupModelTests {
         #expect(counter.calls == 0)
     }
 
-    @Test func theSignInFillsInANameAppleShared() async {
+    @Test func aFreeUsernameIsFilledInFromTheNameAppleShared() async {
         let backend = FakeAuthBackend()
         backend.login = SignedInLogin(email: nil, firstName: "Ada", lastName: "Lovelace")
+        backend.takenUsernames = ["ada"]
         let model = makeModel(backend: backend)
-        model.lastName = "Byron"
 
         await model.loadLogin()
+        await model.checkAvailability()
 
-        #expect(model.login?.email == nil)
-        #expect(model.firstName == "Ada")
-        #expect(model.lastName == "Byron", "a name already typed stays")
+        #expect(model.username == "ada77")
+        #expect(model.availability == .available)
+        #expect(model.sharedName.full == "Ada Lovelace")
+        #expect(backend.checkedUsernames == ["ada", "ada77"])
     }
 
-    @Test func anEmailSignInLeavesTheNameToBeTyped() async {
+    @Test func aUsernameTypedWhileOneIsBeingFoundStays() async {
+        let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: nil, firstName: "Ada")
+        let gate = AsyncGate()
+        backend.availabilityGate = gate
+        let model = makeModel(backend: backend)
+
+        let loading = Task { await model.loadLogin() }
+        await gate.arrival()
+        model.username = "countess"
+        await gate.open()
+        await loading.value
+
+        #expect(model.username == "countess")
+    }
+
+    @Test func nothingIsFilledInWhenEveryIdeaIsTakenOrNoneCanBeChecked() async {
+        let backend = FakeAuthBackend()
+        backend.login = SignedInLogin(email: nil, firstName: "Ada")
+        backend.takenUsernames = ["ada", "ada77", "ada777", "ada7777"]
+        let full = makeModel(backend: backend)
+        await full.loadLogin()
+        #expect(full.username.isEmpty)
+
+        backend.availabilityError = TestError()
+        let offline = makeModel(backend: backend)
+        await offline.loadLogin()
+        #expect(offline.username.isEmpty)
+        #expect(offline.errorMessage == nil)
+    }
+
+    @Test func anEmailSignInLeavesTheUsernameToBeTyped() async {
         let backend = FakeAuthBackend()
         backend.login = SignedInLogin(email: "nia@example.com")
         let model = makeModel(backend: backend)
@@ -159,8 +225,8 @@ struct AccountSetupModelTests {
         await model.loadLogin()
 
         #expect(model.login?.email == "nia@example.com")
-        #expect(model.firstName.isEmpty)
-        #expect(model.lastName.isEmpty)
+        #expect(model.username.isEmpty)
+        #expect(model.sharedName == .none)
     }
 
     @Test func usernameTakenRaceMarksTakenAndDoesNotComplete() async {
@@ -187,34 +253,6 @@ struct AccountSetupModelTests {
         #expect(counter.calls == 0)
         model.dismissError()
         #expect(model.errorMessage == nil)
-    }
-
-    @Test func linkFlowSendsCodeThenLinksAndCompletes() async {
-        let backend = FakeAuthBackend()
-        let counter = CompletionCounter()
-        let model = makeModel(backend: backend, counter: counter)
-
-        let sent = await model.sendLinkCode(email: "old@example.com")
-        await model.linkAccount(email: "old@example.com", code: "123456")
-
-        #expect(sent)
-        #expect(backend.sentLinkCodes == ["old@example.com"])
-        #expect(backend.linkedAccounts == ["old@example.com:123456"])
-        #expect(counter.calls == 1)
-    }
-
-    @Test func linkFailureSurfacesErrorAndDoesNotComplete() async {
-        let backend = FakeAuthBackend()
-        backend.linkError = BackendError.server("This sign-in is already linked to a different account.")
-        let counter = CompletionCounter()
-        let model = makeModel(backend: backend, counter: counter)
-
-        let sent = await model.sendLinkCode(email: "old@example.com")
-        await model.linkAccount(email: "old@example.com", code: "123456")
-
-        #expect(!sent)
-        #expect(model.errorMessage == "This sign-in is already linked to a different account.")
-        #expect(counter.calls == 0)
     }
 
     @Test func aCancelledCheckStaysPending() async {

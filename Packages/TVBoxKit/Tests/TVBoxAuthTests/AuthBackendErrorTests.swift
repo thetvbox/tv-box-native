@@ -7,7 +7,9 @@ struct AuthBackendErrorTests {
         .usernameTaken,
         .emailAlreadyRegistered,
         .invalidUsername,
-        .invalidCode
+        .invalidCode,
+        .alreadySignedInWithEmail,
+        .noAccountWithEmail
     ])
     func everyCaseHasAUserFacingMessage(_ error: AuthBackendError) {
         #expect(error.errorDescription?.isEmpty == false)

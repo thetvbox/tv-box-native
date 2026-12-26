@@ -7,5 +7,4 @@ public nonisolated enum OnboardingConstants {
     static let secondsPerYear: TimeInterval = 31_557_600
     /// Where the birthday picker starts, so most people scroll a few years rather than decades.
     public static let defaultBirthdayOffset = TimeInterval(defaultBirthdayAge) * secondsPerYear
-    static let optionalSteps: [OnboardingStep] = [.displayName]
 }

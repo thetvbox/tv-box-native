@@ -35,6 +35,10 @@ struct SettingsView: View {
             Form {
                 Section {
                     AccountHeader(user: user)
+                    NavigationLink("Name") {
+                        NameSettingsView(user: user, backend: environment.profileBackend, onSaved: environment.authModel.renamed)
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Settings.name)
                 }
                 passkeySection
                 appearanceSection

@@ -1,6 +1,5 @@
 import Foundation
 import TVBoxCore
-import TVBoxOnboarding
 
 /// Each case renders as a full screen in RootView.
 public enum AuthPhase: Equatable {
@@ -16,8 +15,8 @@ public enum AuthPhase: Equatable {
     /// A session exists but no `public.users` row matched it yet.
     case linkOrCreate
 
-    /// A matched user is missing required profile fields.
-    case onboarding(AppUser, missingSteps: [OnboardingStep])
+    /// A matched user who never gave a birthday.
+    case onboarding(AppUser)
 
     /// Signed in and fully set up.
     case ready(AppUser)

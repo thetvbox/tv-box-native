@@ -76,27 +76,38 @@ struct AuthModelTests {
         #expect(model.phase == .ready(user))
     }
 
-    @Test func missingNameRoutesToOnboarding() async {
+    @Test func anAccountWithoutANameIsReadyAllTheSame() async {
         let user = AppUser.sample(firstName: nil, lastName: nil)
         let backend = FakeAuthBackend()
         backend.resolution = .account(user)
         let model = AuthModel(backend: backend)
         await model.resolveAccount()
-        #expect(model.phase == .onboarding(user, missingSteps: [.name]))
+        #expect(model.phase == .ready(user))
     }
 
-    @Test func neverCompletedProfileNeedsBirthday() async {
+    @Test func neverCompletedProfileNeedsABirthday() async {
         let user = AppUser.sample(profileCompletedAt: nil)
         let backend = FakeAuthBackend()
         backend.resolution = .account(user)
         let model = AuthModel(backend: backend)
         await model.resolveAccount()
-        #expect(model.phase == .onboarding(user, missingSteps: [.birthday]))
+        #expect(model.phase == .onboarding(user))
     }
 
-    @Test func brandNewProfileNeedsNameThenBirthday() {
-        let user = AppUser.sample(firstName: nil, lastName: nil, profileCompletedAt: nil)
-        #expect(AuthModel.missingRequiredSteps(for: user) == [.name, .birthday])
+    @Test func aNewNameShowsAtOnceAndOnlyForTheMemberSignedIn() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
+        await model.resolveAccount()
+        model.renamed(user)
+        #expect(model.phase == .signedOut, "a save that ends after signing out changes nothing")
+
+        backend.resolution = .account(user)
+        await model.resolveAccount()
+        var renamed = user
+        renamed.displayName = "Jo"
+        model.renamed(renamed)
+        #expect(model.phase == .ready(renamed))
     }
 
     @Test func retryAfterTransientErrorRoutesToReady() async {

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import TVBoxAuth
 import TVBoxCore
+import TVBoxOnboarding
 import TVBoxTestSupport
 
 @MainActor
@@ -20,8 +21,8 @@ struct SupabaseAccountBackendTests {
 
     private nonisolated static let birthday = Date(timeIntervalSince1970: 631_195_200)
 
-    private func newAccount(username: String = "ada", displayName: String? = nil) -> NewAccount {
-        NewAccount(username: username, firstName: "Ada", lastName: "Lovelace", displayName: displayName, birthday: Self.birthday)
+    private func newAccount(username: String = "ada", names: ProfileNames = ProfileNames(first: "Ada", last: "Lovelace")) -> NewAccount {
+        NewAccount(username: username, names: names, birthday: Self.birthday)
     }
 
     private nonisolated static func violation(of constraint: String) -> StubResponse {
@@ -49,13 +50,12 @@ struct SupabaseAccountBackendTests {
         let (backend, server) = try await signedInBackend { request in
             request.path == "/rest/v1/users" && request.method == "PATCH" ? .json(#"[{"id":"\#(UUID())"}]"#) : .empty(status: 201)
         }
-        try await backend.createAccount(newAccount(displayName: "Ada L"))
+        try await backend.createAccount(newAccount())
 
         let insert = try #require(server.requests(forPath: "/rest/v1/users").first)
         #expect(insert.body.contains(#""email":"ada@example.com""#))
         #expect(insert.body.contains(#""username":"ada""#))
         #expect(insert.body.contains(#""full_name":"Ada Lovelace""#))
-        #expect(insert.body.contains(#""preferred_name":"Ada L""#))
         #expect(insert.body.contains(#""auth_user_id""#))
         #expect(server.requests(forPath: "/rest/v1/user_private_profile").first?.body.contains("1990-01-01") == true)
         #expect(server.requests(forPath: "/rest/v1/users").last?.body.contains("profile_completed_at") == true)
@@ -103,6 +103,20 @@ struct SupabaseAccountBackendTests {
     @Test func otherInsertFailuresAreThrown() async throws {
         let (backend, _) = try await signedInBackend { _ in .json(#"{"message":"down"}"#, status: 500) }
         await #expect(throws: (any Error).self) { try await backend.createAccount(newAccount()) }
+    }
+
+    @Test func anAccountCanBeMadeWithoutAName() async throws {
+        let (backend, server) = try await signedInBackend { _ in .empty(status: 201) }
+        try await backend.createAccount(newAccount(names: .none))
+        #expect(server.requests(forPath: "/rest/v1/users").first?.body.contains("name\":\"\"") == false)
+        #expect(server.requests(forPath: "/rest/v1/users").first?.body.contains("full_name") == false)
+    }
+
+    @Test func aLinkCodeForAnEmailNobodyUsesSaysSo() async throws {
+        let (backend, _) = try await signedInBackend { _ in
+            .json(#"{"error_code":"otp_disabled","msg":"Signups not allowed for otp"}"#, status: 422)
+        }
+        await #expect(throws: AuthBackendError.noAccountWithEmail) { try await backend.sendLinkCode(email: "old@example.com") }
     }
 
     @Test func aLinkCodeIsSentWithoutCreatingAUser() async throws {

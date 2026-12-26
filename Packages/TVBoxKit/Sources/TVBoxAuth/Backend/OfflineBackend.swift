@@ -57,12 +57,14 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     }
 
     public func signedInLogin() async -> SignedInLogin? {
-        resolution == .signedOut ? nil : SignedInLogin(email: signedInEmail)
+        guard resolution != .signedOut else { return nil }
+        // As for real, only Sign in with Apple shares a name.
+        return signedInEmail.map { SignedInLogin(email: $0) } ?? SignedInLogin(email: nil, firstName: "Jordan", lastName: "Lee")
     }
 
     public func createAccount(_ account: NewAccount) async throws {
         try await faults.failIfAsked()
-        resolution = .account(.sample(firstName: account.firstName, lastName: account.lastName))
+        resolution = .account(.sample(firstName: account.names.first, lastName: account.names.last))
     }
 
     public func sendLinkCode(email: String) async throws {
@@ -87,16 +89,13 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = .signedOut
     }
 
-    public func saveName(userID: UUID, firstName: String, lastName: String) async throws {
+    public func saveNames(userID: UUID, names: ProfileNames) async throws {
         try await faults.failIfAsked()
-        update { $0.firstName = firstName; $0.lastName = lastName }
+        update { $0.firstName = names.first; $0.lastName = names.last; $0.displayName = names.display }
     }
 
-    public func saveBirthday(userID: UUID, date: Date) async throws {}
-
-    public func saveDisplayName(userID: UUID, displayName: String?) async throws {
+    public func saveBirthday(userID: UUID, date: Date) async throws {
         try await faults.failIfAsked()
-        update { $0.displayName = displayName }
     }
 
     public func completeProfile(userID: UUID) async throws {

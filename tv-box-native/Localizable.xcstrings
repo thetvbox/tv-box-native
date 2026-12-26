@@ -583,9 +583,6 @@
     "6-digit code" : {
 
     },
-    "A display name is optional. It shows on your profile instead of your first name." : {
-
-    },
     "A former member" : {
 
     },
@@ -737,6 +734,9 @@
     "All of It" : {
 
     },
+    "All of these are optional. Friends see your first and last name, or your username without them. Home greets you by your display name, or else your first name." : {
+
+    },
     "All Services" : {
 
     },
@@ -798,9 +798,6 @@
 
     },
     "Averaging %@ stars." : {
-
-    },
-    "Back" : {
 
     },
     "Based On" : {
@@ -1156,9 +1153,6 @@
     "Discard This Report?" : {
 
     },
-    "Display name" : {
-
-    },
     "Display Name" : {
 
     },
@@ -1279,9 +1273,6 @@
     "Finding your next episode" : {
 
     },
-    "Finish" : {
-
-    },
     "Finished" : {
 
     },
@@ -1301,9 +1292,6 @@
 
     },
     "First Aired" : {
-
-    },
-    "First name" : {
 
     },
     "First Name" : {
@@ -1549,9 +1537,6 @@
 
     },
     "Language" : {
-
-    },
-    "Last name" : {
 
     },
     "Last Name" : {
@@ -2069,9 +2054,6 @@
     "Opens the %@ app." : {
 
     },
-    "Optional. Shown on your profile instead of your first name." : {
-
-    },
     "or infringe anyone else's rights." : {
 
     },
@@ -2109,9 +2091,6 @@
 
     },
     "Photos" : {
-
-    },
-    "Pick a display name" : {
 
     },
     "Pick Back Up" : {
@@ -2627,9 +2606,6 @@
     "Sign-In" : {
 
     },
-    "Skip" : {
-
-    },
     "Snap a show's poster, or bring a screenshot or a list. TV Box finds the shows for you." : {
 
     },
@@ -2667,9 +2643,6 @@
 
     },
     "Status" : {
-
-    },
-    "Step %lld of %lld" : {
 
     },
     "Still Up, %@?" : {
@@ -2788,6 +2761,9 @@
 
     },
     "This changes where the show streams for everyone in your group." : {
+
+    },
+    "This is how friends find you. You can add your name in Settings." : {
 
     },
     "This list may have been deleted." : {
@@ -2958,6 +2934,9 @@
     "Up to Here" : {
 
     },
+    "Use %@" : {
+
+    },
     "Use 3–20 letters, numbers, or underscores." : {
 
     },
@@ -3049,9 +3028,6 @@
 
     },
     "What happened, and what did you expect?" : {
-
-    },
-    "What should we call you?" : {
 
     },
     "What TV Box doesn't collect" : {
@@ -3204,10 +3180,10 @@
     "You're All Caught Up" : {
 
     },
-    "You're signed in as %@. If you already use TV Box with another email, connect this sign-in to that account." : {
+    "You're signed in as %@." : {
 
     },
-    "You're signed in with Apple. If you already use TV Box another way, connect this sign-in to that account." : {
+    "You're signed in with Apple." : {
 
     },
     "Your %@ in TV" : {
@@ -3225,9 +3201,6 @@
     "your email address, username, name, and date of birth, plus a sign-in identifier from Apple or your passkey if you use either. Your date of birth confirms you're 18 or older and is never shown to anyone." : {
 
     },
-    "Your first and last name." : {
-
-    },
     "Your information is kept while you have an account. Delete Account in Settings deletes your account and everything in it right away, on the website too; copies in the database's routine backups expire shortly after. Member reports are kept as long as they're needed to keep TV Box safe, and problem reports stay on GitHub until you ask for them to be removed." : {
 
     },
@@ -3241,6 +3214,9 @@
 
     },
     "Your Picture" : {
+
+    },
+    "Your profile will say %@. You can change that in Settings." : {
 
     },
     "Your rating" : {

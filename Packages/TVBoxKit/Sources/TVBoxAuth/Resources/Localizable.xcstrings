@@ -5,7 +5,7 @@
     "Apple didn't return a usable identity token." : {},
     "Check the email address and try again." : {},
     "Email sign-in isn't available right now. Try Sign in with Apple." : {},
-    "Pick your birthday, so we can confirm you're old enough for TV Box." : {},
+    "No account uses this email. Try another, or go back and create one." : {},
     "Sign-in isn't set up yet." : {},
     "That code didn't work. Check it and try again." : {},
     "That code is wrong or has expired. Check it, or send a new one." : {},
@@ -15,7 +15,8 @@
     "This account can't sign in." : {},
     "This device already has a passkey for TV Box." : {},
     "Too many tries. Wait a minute, then try again." : {},
-    "Usernames are 3–20 letters, numbers, or underscores." : {}
+    "Usernames are 3–20 letters, numbers, or underscores." : {},
+    "You're signed in with this email, and it has no account yet. Go back and create one." : {}
   },
   "version" : "1.0"
 }

@@ -2,7 +2,6 @@ import AuthenticationServices
 import Foundation
 import Observation
 import TVBoxCore
-import TVBoxOnboarding
 
 /// Root auth state machine; RootView switches on `phase` directly.
 @MainActor
@@ -106,8 +105,7 @@ public final class AuthModel {
             case .needsAccount:
                 phase = .linkOrCreate
             case .account(let user):
-                let missing = Self.missingRequiredSteps(for: user)
-                phase = missing.isEmpty ? .ready(user) : .onboarding(user, missingSteps: missing)
+                phase = user.profileCompletedAt == nil ? .onboarding(user) : .ready(user)
             }
         } catch {
             phase = .accountError(message: AuthErrorMessage.message(for: error))
@@ -151,12 +149,10 @@ public final class AuthModel {
         phase = .signedOut
     }
 
-    /// Lists the required onboarding steps the user still has to complete.
-    static func missingRequiredSteps(for user: AppUser) -> [OnboardingStep] {
-        var steps: [OnboardingStep] = []
-        if user.firstName == nil || user.lastName == nil { steps.append(.name) }
-        if user.profileCompletedAt == nil { steps.append(.birthday) }
-        return steps
+    /// Shows a name just changed in Settings everywhere at once, without reading the account again.
+    public func renamed(_ user: AppUser) {
+        guard case .ready(let current) = phase, current.id == user.id else { return }
+        phase = .ready(user)
     }
 
     /// Clears an old sign-in error, so a new screen or a new address starts clean.
