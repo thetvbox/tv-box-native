@@ -11,7 +11,7 @@ private enum AppStoreShot {
 }
 
 extension ScreenTourUITests {
-    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks, genres, and Smart Import.
+    /// The App Store's screenshots: the seeded library and friends with real TMDB artwork.
     @MainActor
     func testAppStoreScreenshots() {
         let live = [UITestArgument.liveCatalog] + style
@@ -26,6 +26,7 @@ extension ScreenTourUITests {
         storeGenres(app)
         storeSearch(app)
         storeShow()
+        storeStart()
 
         captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: live), "5-activity")
         let recap = UILaunch.recap(extraArguments: live)
@@ -108,6 +109,18 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
         XCTAssertTrue(app.showLead.waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
         captureForStore(app, "4-show")
+    }
+
+    /// A show saved for later, its page led by Start Watching.
+    @MainActor
+    private func storeStart() {
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.liveCatalog])
+        app.waitForHome()
+        let watchlist = app.anyElement(AccessibilityID.Home.watchlist)
+        app.scroll(to: watchlist)
+        watchlist.button(containing: "Slow Horses").tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.start].appears(timeout: UITimeout.element))
+        captureForStore(app, "4b-start")
     }
 
     /// Lets the real artwork arrive, then keeps the screen under an App Store name.
