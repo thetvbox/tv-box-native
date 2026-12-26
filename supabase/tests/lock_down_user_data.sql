@@ -17,7 +17,7 @@ insert into auth.users (id, aud, role, email, email_confirmed_at) values
 insert into public.users (id, email, username, auth_user_id) values
   ('00000000-0000-0000-0000-0000000001b1', 'ada@test.dev', 'ada', null),
   ('00000000-0000-0000-0000-0000000001b2', 'bob@test.dev', 'bob', null),
-  ('00000000-0000-0000-0000-0000000001b3', 'cy@test.dev', 'cy', null),
+  ('00000000-0000-0000-0000-0000000001b3', 'cy@test.dev', 'cyd', null),
   ('00000000-0000-0000-0000-0000000001b4', 'dee@test.dev', 'dee', null),
   ('00000000-0000-0000-0000-0000000001b5', 'Eve@Test.dev', 'eve', null),
   ('00000000-0000-0000-0000-0000000001b8', 'fay@test.dev', 'fay', null);
@@ -42,7 +42,7 @@ select pg_temp.expect('a linked login resolves through its link',
 select pg_temp.expect('the older app''s users.auth_user_id still resolves',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a2', $q$select count(*) from public.users where id = public.current_app_user_id() and username = 'bob'$q$), 1);
 select pg_temp.expect('an unconfirmed email resolves to nothing',
-  pg_temp.count_as('00000000-0000-0000-0000-0000000001a3', $q$select count(*) from public.users where username = 'cy' and id = public.current_app_user_id()$q$), 0);
+  pg_temp.count_as('00000000-0000-0000-0000-0000000001a3', $q$select count(*) from public.users where username = 'cyd' and id = public.current_app_user_id()$q$), 0);
 select pg_temp.expect('a confirmed email does not take over an account linked to another login',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a4', $q$select count(*) from public.users where id = public.current_app_user_id()$q$), 0);
 select pg_temp.expect('a confirmed email resolves an unlinked account, ignoring case',
@@ -114,19 +114,19 @@ select pg_temp.expect('a member sees only their own notifications',
 select pg_temp.expect('the recipient sees their notification',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a2', 'select count(*) from public.notifications'), 1);
 select pg_temp.expect('a member cannot plant a push subscription for someone else',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000001b2', 'https://push.test/x', 'k', 'a')$q$), -1);
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000001b2', 'https://web.push.apple.com/x', 'k', 'a')$q$), -1);
 select pg_temp.expect('a member cannot plant an Expo token for someone else',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.expo_push_tokens (user_id, token, platform) values ('00000000-0000-0000-0000-0000000001b2', 'ExponentPushToken[x]', 'ios')$q$), -1);
 select pg_temp.expect('a member registers a browser for push',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$select public.register_push_subscription('https://push.test/shared', 'k1', 'a1')$q$), 1);
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$select public.register_push_subscription('https://web.push.apple.com/shared', 'k1', 'a1')$q$), 1);
 select pg_temp.expect('another member signing in on the same browser takes it over',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a2', $q$select public.register_push_subscription('https://push.test/shared', 'k2', 'a2')$q$), 1);
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a2', $q$select public.register_push_subscription('https://web.push.apple.com/shared', 'k2', 'a2')$q$), 1);
 select pg_temp.expect('the browser now belongs to the second member',
-  (select count(*)::int from public.push_subscriptions where endpoint = 'https://push.test/shared' and user_id = '00000000-0000-0000-0000-0000000001b2'), 1);
+  (select count(*)::int from public.push_subscriptions where endpoint = 'https://web.push.apple.com/shared' and user_id = '00000000-0000-0000-0000-0000000001b2'), 1);
 select pg_temp.expect('the first member no longer sees it',
-  pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.push_subscriptions where endpoint = 'https://push.test/shared'$q$), 0);
+  pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.push_subscriptions where endpoint = 'https://web.push.apple.com/shared'$q$), 0);
 select pg_temp.expect('a login without an account cannot register for push',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a9', $q$select public.register_push_subscription('https://push.test/y', 'k', 'a')$q$), -1);
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a9', $q$select public.register_push_subscription('https://web.push.apple.com/y', 'k', 'a')$q$), -1);
 
 select pg_temp.expect('a member follows as themselves',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.follows (follower_id, followed_id) values ('00000000-0000-0000-0000-0000000001b1', '00000000-0000-0000-0000-0000000001b2')$q$), 1);

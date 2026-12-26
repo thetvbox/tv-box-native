@@ -65,8 +65,11 @@ begin
     raise exception 'FAIL anon read passkey_login_challenges';
   exception when insufficient_privilege then raise notice 'PASS anon blocked: passkey_login_challenges';
   end;
-  if not public.username_available('free_name') then raise exception 'FAIL anon cannot call username_available'; end if;
-  raise notice 'PASS anon can call username_available';
+  begin
+    perform public.username_available('free_name');
+    raise exception 'FAIL someone signed out asked which usernames are taken';
+  exception when insufficient_privilege then raise notice 'PASS anon cannot ask which usernames are taken';
+  end;
 end $$;
 
 reset role;

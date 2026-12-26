@@ -15,7 +15,7 @@ insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000d2', 'email');
 
 insert into public.personal_access_tokens (user_id, token_hash, label) values
-  ('00000000-0000-0000-0000-0000000000d2', 'hash-of-others-token', 'Other');
+  ('00000000-0000-0000-0000-0000000000d2', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Other');
 
 set local role anon;
 do $$
@@ -44,7 +44,7 @@ do $$
 declare n int;
 begin
   insert into public.personal_access_tokens (user_id, token_hash, label)
-  values ('00000000-0000-0000-0000-0000000000d1', 'hash-of-owners-token', 'Mine');
+  values ('00000000-0000-0000-0000-0000000000d1', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'Mine');
   if (select count(*) from public.personal_access_tokens) <> 1 then raise exception 'FAIL owner should see exactly their own token'; end if;
   raise notice 'PASS owner creates and lists only their own token';
 
@@ -54,12 +54,12 @@ begin
   exception when insufficient_privilege then raise notice 'PASS owner cannot create a token for another user';
   end;
 
-  delete from public.personal_access_tokens where token_hash = 'hash-of-others-token';
+  delete from public.personal_access_tokens where token_hash = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL owner revoked another user''s token'; end if;
   raise notice 'PASS owner cannot revoke another user''s token';
 
-  delete from public.personal_access_tokens where token_hash = 'hash-of-owners-token';
+  delete from public.personal_access_tokens where token_hash = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'FAIL owner could not revoke their own token'; end if;
   raise notice 'PASS owner revokes their own token';
@@ -70,8 +70,8 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
 do $$
 begin
-  update public.personal_access_tokens set last_used_at = now() where token_hash = 'hash-of-others-token';
-  if not exists (select 1 from public.personal_access_tokens where token_hash = 'hash-of-others-token' and last_used_at is not null) then
+  update public.personal_access_tokens set last_used_at = now() where token_hash = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  if not exists (select 1 from public.personal_access_tokens where token_hash = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' and last_used_at is not null) then
     raise exception 'FAIL service role cannot update tokens';
   end if;
   raise notice 'PASS service role reads and updates tokens';
