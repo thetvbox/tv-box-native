@@ -16,6 +16,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Direction | iOS native first, the web app second (Rule 0) | The web says what the app does, never how |
 | iOS versions | iOS 18 and later from one codebase; 26 and 27 get Liquid Glass and the newest touches | Friends on older iPhones; every difference is behind one helper in `Adaptive/` |
 | Layouts | Home, Activity, and Profile keep 1.0's layouts; nothing gaudy; colour only for data and what can be tapped | Owner's preference |
+| Creating an account | A username filled in from the name Apple shares, and a birthday on wheels. Names are optional and live in Settings › Name. Create Account is always on and says what's missing | Three in four new Apple sign-ins never finished the older page, which asked for five things behind a small button that stayed grey |
 | Starting a show | A show nobody started leads with one **Start Watching** button, with its service and the watchlist as small round buttons beside it. Starting it turns the same spot into Watch and Mark Watched. A show that isn't out leads with Add to Watchlist | Starting is the likeliest next step on such a page, and Apple's guidance is one prominent button for it. Hidden in the bar's menu, it was found only by ticking an episode |
 | Starting from elsewhere | Long-press any poster, or swipe a watchlist show to the right | The show page isn't the only place people decide |
 | Posters | A tap never marks anything watched | Marks come only from words that say so |

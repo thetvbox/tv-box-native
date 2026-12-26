@@ -128,8 +128,7 @@ Every feature below is built to the standards above, starting from Rule 0, with 
 | Feature | Module | Platform capabilities to adopt |
 |---|---|---|
 | Sign-in: Apple, passkey, email one-time code | `TVBoxAuth` | Welcome screen over a drifting `MeshGradient`, actions pinned at the bottom, passkey sheet offered on arrival, email in a sheet, one-time-code AutoFill |
-| Account setup: create or link, skip for now | `TVBoxAuth` | `NavigationStack` of `Form` pages, focus and Next/Done keyboard flow, toolbar confirm actions |
-| Onboarding: name, birthday, display name | `TVBoxOnboarding` | Setup-style pages with symbol effects, grouped fields, pinned Continue; `DeclaredAgeRange` where the law asks for it (`Features/AgeCheck`) |
+| Creating an account: a username filled in from the name Apple shares, and a birthday, or connecting an account from another sign-in with an emailed code | `TVBoxAuth`, `TVBoxOnboarding` | One `Form` page with iOS's date wheels and a button within reach that says what's missing; the birthday alone for an older account; names in Settings › Name; `DeclaredAgeRange` where the law asks for it (`Features/AgeCheck`) |
 | Privacy Policy (reachable before sign-in) | app `Features/Legal` | Native markup links |
 | App lock, opt-in (Face ID / Touch ID / Optic ID) | `TVBoxShell` | `LocalAuthentication`, scene-phase lock, app-switcher privacy cover |
 | Settings sheet: account, passkey, appearance, spoiler shield, app lock, notifications, Report a Problem (and shake to report), privacy policy, version, sign out, delete account | app `Features/Settings` | iOS Settings layout with an account row and monogram, the system passkey sheet, Display & Brightness-style appearance previews, `providesAppNotificationSettings`, confirmation dialogs |

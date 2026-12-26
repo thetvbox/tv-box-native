@@ -92,7 +92,7 @@ tv,shows,tracker,episodes,watchlist,series,binge,friends,ratings,streaming,diary
 ```
 TV Box is a show tracker for watching TV with friends. Anyone can create an account; no demo account or code is needed.
 
-To sign in: tap Continue with Apple (or Continue with Email with any address you can read, then enter the code that arrives). A new account is one screen: a username, your name, and a birthday (18 or older), then Create.
+To sign in: tap Continue with Apple (or Continue with Email with any address you can read, then enter the code that arrives). A new account is one screen: a username (filled in when Apple shares a name) and a birthday (18 or older), then Create Account.
 
 Safeguards for user-generated content (Guideline 1.2):
 - The Terms of Use (https://thetvbox.github.io/terms) have zero tolerance for objectionable content and abusive members. They're agreed to on the sign-in screen and are always in Settings › Terms of Use.
