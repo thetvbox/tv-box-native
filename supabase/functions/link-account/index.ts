@@ -3,15 +3,12 @@
 import {
   appUserForAuthUser,
   authUserFromToken,
-  bearerToken,
-  jsonResponse,
   linkAuthIdentity,
   linkedUserId,
   loginsShareEmail,
-  readJson,
-  servePost,
-  serviceClient,
-} from '../_shared/native.ts'
+} from '../_shared/accounts.ts'
+import { serviceClient } from '../_shared/clients.ts'
+import { bearerToken, jsonResponse, readJson, servePost } from '../_shared/http.ts'
 
 servePost(async (req) => {
   const body = await readJson(req)

@@ -1,7 +1,6 @@
 begin;
 
--- Ada imports history: new episodes come in, ones she already logged keep their date, Bob's can't be written, and finishing
--- a show by import tells her followers nothing, while finishing one by hand still does.
+-- Ivy's import adds only new episodes, none for Jon, and tells her followers nothing, while finishing a show by hand still does.
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000007a1', 'authenticated', 'authenticated', 'ivy@test.dev', now()),
   ('00000000-0000-0000-0000-0000000007a2', 'authenticated', 'authenticated', 'jon@test.dev', now());

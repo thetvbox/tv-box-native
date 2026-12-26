@@ -1,11 +1,11 @@
 // Builds APNs requests for the iPhone app: the alert payload, the provider token, and which responses mean a token is gone.
 
-import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import { base64UrlToBytes, bytesToBase64Url } from './native.ts'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { base64UrlToBytes, bytesToBase64Url } from './bytes.ts'
 
 export type ApnsEnvironment = 'sandbox' | 'production'
 
-export interface Device {
+interface Device {
   token: string
   environment: ApnsEnvironment
 }
@@ -84,10 +84,7 @@ export function payloadFor(n: NotificationRow, badge: number): Record<string, un
   }
 }
 
-/**
- * Only a 410 means the phone no longer takes pushes. A bad or wrong-topic token more often means a mistyped topic or a
- * build signed for the other environment, which would otherwise wipe every phone, so those are logged and kept.
- */
+/** Only a 410 means the phone is gone; a bad token more often means the wrong topic or environment, so those phones are kept. */
 export function isGoneToken(status: number): boolean {
   return status === 410
 }
@@ -136,7 +133,7 @@ export function apnsCredentials(): ApnsCredentials | null {
 }
 
 /** Sends one alert to each phone and forgets the phones Apple says are gone. */
-export async function pushToDevices(
+async function pushToDevices(
   supabase: SupabaseClient,
   devices: Device[],
   payload: Record<string, unknown>,
@@ -177,4 +174,19 @@ export async function pushToDevices(
 
   if (gone.length > 0) await supabase.from('apns_devices').delete().in('token', gone)
   return { sent, removed: gone.length }
+}
+
+/** Sends one alert to every phone these members have; null when the phones couldn't be read, so the caller can try again. */
+export async function pushToMembers(
+  supabase: SupabaseClient,
+  userIds: string[],
+  payload: Record<string, unknown>,
+  credentials: ApnsCredentials,
+): Promise<{ sent: number; removed: number } | null> {
+  const { data, error } = await supabase.from('apns_devices').select('token, environment').in('user_id', userIds)
+  if (error) {
+    console.error('Device lookup failed', error.message)
+    return null
+  }
+  return await pushToDevices(supabase, data as Device[], payload, credentials)
 }

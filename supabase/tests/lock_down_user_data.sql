@@ -1,4 +1,5 @@
 begin;
+\ir support/helpers.sql
 
 select set_config('request.jwt.claims', '{}', true);
 
@@ -35,39 +36,6 @@ insert into public.show_lists (id, user_id, name) values
   ('00000000-0000-0000-0000-0000000001c2', '00000000-0000-0000-0000-0000000001b2', 'Bob''s list');
 insert into public.notifications (user_id, actor_id, actor_username, type) values
   ('00000000-0000-0000-0000-0000000001b2', '00000000-0000-0000-0000-0000000001b1', 'ada', 'follow');
-
-create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', coalesce('{"sub":"' || auth_id || '","role":"authenticated"}', '{}'), true);
-  execute format('set local role %s', case when auth_id is null then 'anon' else 'authenticated' end);
-  begin
-    execute statement;
-    get diagnostics n = row_count;
-  exception when insufficient_privilege then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.count_as(auth_id text, query text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', coalesce('{"sub":"' || auth_id || '","role":"authenticated"}', '{}'), true);
-  execute format('set local role %s', case when auth_id is null then 'anon' else 'authenticated' end);
-  begin
-    execute query into n;
-  exception when insufficient_privilege then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.expect(label text, actual int, expected int) returns void language plpgsql as $$
-begin
-  if actual is distinct from expected then raise exception 'FAIL %: got %, expected %', label, actual, expected; end if;
-  raise notice 'PASS %', label;
-end $$;
 
 select pg_temp.expect('a linked login resolves through its link',
   pg_temp.count_as('00000000-0000-0000-0000-0000000001a1', $q$select count(*) from public.users where id = public.current_app_user_id() and username = 'ada'$q$), 1);

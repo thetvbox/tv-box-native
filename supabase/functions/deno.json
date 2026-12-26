@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@simplewebauthn/server": "npm:@simplewebauthn/server@14",
+    "@std/assert": "jsr:@std/assert@1",
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2"
+  }
+}

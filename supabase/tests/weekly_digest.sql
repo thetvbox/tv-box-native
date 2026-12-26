@@ -1,4 +1,5 @@
 begin;
+\ir support/helpers.sql
 
 -- Ann follows Ben and Cal; Ben watched three Andor and one Bear this week, Cal only an old episode and an undated import.
 select set_config('request.jwt.claims', '{}', true);
@@ -27,20 +28,6 @@ insert into public.episode_watched (user_id, show_id, show_name, season_number, 
   ('00000000-0000-0000-0000-000000000db2', 2, 'The Bear', 1, 1, now() - interval '3 days', false),
   ('00000000-0000-0000-0000-000000000db3', 3, 'Lost', 1, 1, now() - interval '30 days', false),
   ('00000000-0000-0000-0000-000000000db3', 3, 'Lost', 1, 2, now(), true);
-
-create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"' || auth_id || '","role":"authenticated"}', true);
-  set local role authenticated;
-  begin
-    execute statement;
-    get diagnostics n = row_count;
-  exception when insufficient_privilege then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
 
 do $$
 declare

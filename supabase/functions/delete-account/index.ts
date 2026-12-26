@@ -1,7 +1,8 @@
 // Deletes the signed-in member's account row (its data cascades) and every login tied to it, on web and iOS at once.
 
-import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import { jsonResponse, readJson, servePost, signedInMember } from '../_shared/native.ts'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { loginIds, signedInMember } from '../_shared/accounts.ts'
+import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
 
 const DELETE_CONFIRMATION = 'DELETE'
 const PICTURES_BUCKET = 'avatars'
@@ -24,12 +25,8 @@ servePost(async (req) => {
   const body = await readJson(req)
   if (body?.confirm !== DELETE_CONFIRMATION) return jsonResponse({ error: 'confirm must be "DELETE"' }, 400)
 
-  const authIds = new Set<string>([authUser.id])
+  const authIds = new Set<string>([authUser.id, ...(user ? await loginIds(admin, user) : [])])
   if (user) {
-    const { data: links } = await admin.from('user_auth_links').select('auth_user_id').eq('user_id', user.id)
-    for (const link of links ?? []) authIds.add(link.auth_user_id as string)
-    if (typeof user.auth_user_id === 'string') authIds.add(user.auth_user_id)
-
     const { error } = await admin.from('users').delete().eq('id', user.id)
     if (error) {
       console.error('Account row delete failed', error)

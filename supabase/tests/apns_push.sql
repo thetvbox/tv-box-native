@@ -110,8 +110,7 @@ begin
   raise notice 'PASS a notification inserts cleanly without send_apns_url';
 end $$;
 
--- With the Edge Functions' URLs in the Vault, a new notification queues a request carrying only its id to the web push
--- function, and to send-apns when the recipient has an iPhone; one already pushed queues nothing.
+-- A new notification queues its id to web push, and to send-apns when there's an iPhone; one already pushed queues nothing.
 delete from vault.secrets where name in ('send_apns_url', 'send_push_url');
 select vault.create_secret('https://push.test/send-apns', 'send_apns_url');
 select vault.create_secret('https://push.test/send-push', 'send_push_url');

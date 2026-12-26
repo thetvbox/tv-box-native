@@ -1,4 +1,5 @@
 begin;
+\ir support/helpers.sql
 
 -- Ann reacts to Ben's rating, season rating, finish and follow; the words come from Ben's rows, and opt-outs and repeats stop it.
 select set_config('request.jwt.claims', '{}', true);
@@ -24,12 +25,6 @@ insert into public.activity_reactions (id, event_user_id, event_key, user_id, em
 create or replace function pg_temp.words(reaction uuid) returns text language sql as $$
   select coalesce((select reactor || ' ' || emoji || ' ' || about from public.reaction_push(reaction)), 'none')
 $$;
-
-create or replace function pg_temp.expect(label text, actual text, expected text) returns void language plpgsql as $$
-begin
-  if actual is distinct from expected then raise exception 'FAIL %: got %, expected %', label, actual, expected; end if;
-  raise notice 'PASS %', label;
-end $$;
 
 select pg_temp.expect('a rating is named from the member''s own row',
   pg_temp.words('00000000-0000-0000-0000-000000000ec1'), 'ann 🔥 your rating of Andor');

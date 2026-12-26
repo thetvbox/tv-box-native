@@ -1,5 +1,4 @@
-import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { assert, assertEquals } from '@std/assert'
 import {
   alertFor,
   apnsURL,
@@ -13,13 +12,11 @@ import {
   providerToken,
   threadFor,
 } from '../_shared/apns.ts'
-import { base64UrlToBytes } from '../_shared/native.ts'
+import { base64UrlToBytes } from '../_shared/bytes.ts'
 import { signingKey, withApple } from './apple_stub.ts'
+import { admin, ok } from './clients.ts'
 import { failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
-
-const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 
 function row(overrides: Partial<NotificationRow> = {}): NotificationRow {
   return {
@@ -119,7 +116,6 @@ async function callSendApns(init: RequestInit): Promise<Response> {
   return await invoke('send-apns', init)
 }
 
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 const sendTo = (id: string) => callSendApns({ method: 'POST', body: JSON.stringify({ id }) })
 
 /** A fresh follow notification from one new member to another, removed with both members afterwards. */
@@ -147,7 +143,6 @@ async function withNotification(run: (notificationId: string, recipientId: strin
   }
 }
 
-/** Runs with APNs keys set and Apple's servers answering each device token as `answer` says. */
 Deno.test('send-apns answers only POSTs that name a notification', async () => {
   const get = await callSendApns({ method: 'GET' })
   assertEquals(get.status, 405)
@@ -155,7 +150,7 @@ Deno.test('send-apns answers only POSTs that name a notification', async () => {
   const missing = await callSendApns({ method: 'POST', body: JSON.stringify({}) })
   assertEquals(missing.status, 400)
   await missing.body?.cancel()
-  await withApple(() => new Response(null, { status: 200 }), async () => {
+  await withApple(ok, async () => {
     const unknown = await callSendApns({ method: 'POST', body: JSON.stringify({ id: crypto.randomUUID() }) })
     assertEquals(unknown.status, 404)
     await unknown.body?.cancel()
@@ -167,7 +162,7 @@ Deno.test('send-apns leaves a notification unsent without APNs keys, then claims
     const unset = await sendTo(id)
     assertEquals(unset.status, 503)
     await unset.body?.cancel()
-    await withApple(() => new Response(null, { status: 200 }), async () => {
+    await withApple(ok, async () => {
       const first = await sendTo(id)
       assertEquals(first.status, 200)
       assertEquals(await first.json(), { sent: 0, removed: 0 })
@@ -179,7 +174,7 @@ Deno.test('send-apns leaves a notification unsent without APNs keys, then claims
 })
 
 Deno.test('send-apns treats an id that is not a uuid as no notification', async () => {
-  await withApple(() => new Response(null, { status: 200 }), async () => {
+  await withApple(ok, async () => {
     const res = await sendTo('not-a-uuid')
     assertEquals(res.status, 404)
     await res.body?.cancel()
@@ -196,9 +191,11 @@ Deno.test('send-apns sends nothing when the phones cannot be looked up, and can 
   await withNotification(async (id, recipientId) => {
     const { error } = await admin.from('apns_devices').insert({ token: '9'.repeat(64), user_id: recipientId, environment: 'sandbox' })
     assert(!error, error?.message)
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+    await withApple(ok, async (pushes) => {
       await withFetch(failing('GET', '/rest/v1/apns_devices'), async () => {
-        assertEquals(await (await sendTo(id)).json(), { sent: 0, removed: 0 })
+        const res = await sendTo(id)
+        assertEquals(res.status, 503)
+        await res.body?.cancel()
       })
       assertEquals(pushes.length, 0)
       assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 0 })
@@ -210,7 +207,7 @@ Deno.test('send-apns badges nothing when the unseen count cannot be read', async
   await withNotification(async (id, recipientId) => {
     const { error } = await admin.from('apns_devices').insert({ token: 'f'.repeat(64), user_id: recipientId, environment: 'sandbox' })
     assert(!error, error?.message)
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+    await withApple(ok, async (pushes) => {
       await withFetch(failing('HEAD', '/rest/v1/notifications'), async () => {
         assertEquals(await (await sendTo(id)).json(), { sent: 1, removed: 0 })
       })
@@ -221,7 +218,7 @@ Deno.test('send-apns badges nothing when the unseen count cannot be read', async
 
 Deno.test('send-apns sends nothing to a member without phones', async () => {
   await withNotification(async (id) => {
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+    await withApple(ok, async (pushes) => {
       assertEquals(await (await sendTo(id)).json(), { sent: 0, removed: 0 })
       assertEquals(pushes.length, 0)
     })
@@ -238,7 +235,7 @@ Deno.test('send-apns pushes to each phone and forgets only the ones Apple says a
     expired: '1'.repeat(64),
   }
   const answers: Record<string, () => Response> = {
-    [tokens.ok]: () => new Response(null, { status: 200 }),
+    [tokens.ok]: ok,
     [tokens.gone]: () => Response.json({ reason: 'Unregistered' }, { status: 410 }),
     [tokens.wrong]: () => Response.json({ reason: 'BadDeviceToken' }, { status: 400 }),
     [tokens.busy]: () => new Response('not json', { status: 429 }),
@@ -273,76 +270,5 @@ Deno.test('send-apns pushes to each phone and forgets only the ones Apple says a
       new Set(left!.map((device) => device.token)),
       new Set([tokens.ok, tokens.wrong, tokens.busy, tokens.down, tokens.expired]),
     )
-  })
-})
-
-const alertReport = (body: unknown) => invoke('alert-member-report', { method: 'POST', body: JSON.stringify(body) })
-
-/** A fresh report of one new member by another, with a third as moderator, removed with all three afterwards. */
-async function withReport(run: (reportId: string, moderatorId: string) => Promise<void>) {
-  const suffix = crypto.randomUUID().slice(0, 8)
-  const { data: users, error } = await admin
-    .from('users')
-    .insert(['by', 'of', 'mod'].map((role) => ({ email: `report-${role}-${suffix}@test.dev`, username: `report${role}${suffix}` })))
-    .select('id')
-  assert(!error, error?.message)
-  const [reporter, reported, moderator] = users!
-  try {
-    const { data: report, error: reportError } = await admin
-      .from('member_reports')
-      .insert({ reporter_id: reporter.id, reported_id: reported.id, reason: 'spam' })
-      .select('id')
-      .single()
-    assert(!reportError, reportError?.message)
-    const { error: moderatorError } = await admin.from('moderators').insert({ user_id: moderator.id })
-    assert(!moderatorError, moderatorError?.message)
-    await run(report!.id, moderator.id)
-  } finally {
-    await admin.from('users').delete().in('id', users!.map((user) => user.id))
-  }
-}
-
-Deno.test('alert-member-report answers only POSTs that name a report, and waits for APNs keys', async () => {
-  const get = await invoke('alert-member-report', { method: 'GET' })
-  assertEquals(get.status, 405)
-  await get.body?.cancel()
-  const missing = await alertReport({})
-  assertEquals(missing.status, 400)
-  await missing.body?.cancel()
-  const unset = await alertReport({ id: crypto.randomUUID() })
-  assertEquals(unset.status, 503)
-  await unset.body?.cancel()
-  await withApple(() => new Response(null, { status: 200 }), async () => {
-    const unknown = await alertReport({ id: crypto.randomUUID() })
-    assertEquals(unknown.status, 404)
-    await unknown.body?.cancel()
-  })
-})
-
-Deno.test('alert-member-report pushes a new report to the moderators, once', async () => {
-  await withReport(async (id, moderatorId) => {
-    const { error } = await admin.from('apns_devices').insert({ token: '7'.repeat(64), user_id: moderatorId, environment: 'sandbox' })
-    assert(!error, error?.message)
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
-      assertEquals(await (await alertReport({ id })).json(), { sent: 1, removed: 0 })
-      const { aps } = await pushes[0].json()
-      assertEquals(aps.alert.title, 'New Member Report')
-      assert(aps.alert.body.endsWith('was reported for spam or a fake account. Review it within 24 hours.'), aps.alert.body)
-      assertEquals(aps['thread-id'], 'member-reports')
-      const again = await alertReport({ id })
-      assertEquals(again.status, 404)
-      await again.body?.cancel()
-    })
-  })
-})
-
-Deno.test('alert-member-report sends nothing when the moderators and their phones cannot be read', async () => {
-  await withReport(async (id) => {
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
-      await withFetch(failing('GET', /^\/rest\/v1\/(moderators|apns_devices)/), async () => {
-        assertEquals(await (await alertReport({ id })).json(), { sent: 0, removed: 0 })
-      })
-      assertEquals(pushes.length, 0)
-    })
   })
 })

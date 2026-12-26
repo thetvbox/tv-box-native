@@ -1,9 +1,6 @@
-// Reads the Streaming Availability API (Movie of the Night) for the streaming-guide Edge Function: each service's official top
-// shows, what just arrived and what is leaving, and the links that open a show in its streaming app, cached in the database.
-// Members only ever read the cache; the API is called when it goes stale, by one request at a time, and never past a monthly
-// allowance, so the free plan's quota holds however many people open Search.
+// Reads the Streaming Availability API for charts and links to streaming apps, from a cache kept within its monthly allowance.
 
-import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** The services whose own top lists the API carries, in the order the app offers them. */
 export const CHART_SERVICES = [
@@ -15,7 +12,10 @@ export const CHART_SERVICES = [
 ] as const
 
 const HOUR_MS = 60 * 60 * 1000
-const CHARTS_TTL_MS = 12 * HOUR_MS
+/** Once a day, so two countries fit a month's allowance. */
+const CHARTS_TTL_MS = 24 * HOUR_MS
+/** How long the API is left alone after it fails, so an outage doesn't spend the month. */
+const FAILED_HOLD_MS = HOUR_MS
 /** Links to a show in its app rarely change, so they're kept a month. */
 const LINKS_TTL_MS = 30 * 24 * HOUR_MS
 /** How long one request holds a region's refresh before another may try, in case it never finishes. */
@@ -147,7 +147,7 @@ export async function spend(admin: SupabaseClient, kind: keyof typeof MONTHLY_CA
   return data === true
 }
 
-/** The region's charts from the cache, refreshed twice a day by the first request to claim it; otherwise whatever was cached. */
+/** The region's charts from the cache, refreshed daily by the first request to claim it; otherwise whatever was cached. */
 export async function charts(admin: SupabaseClient, region: string, access: Access | null, now = Date.now()): Promise<ServiceChart[]> {
   const { data } = await admin.from('streaming_charts').select('charts, fetched_at').eq('region', region).maybeSingle()
   const cached = (data?.charts ?? []) as ServiceChart[]
@@ -155,9 +155,9 @@ export async function charts(admin: SupabaseClient, region: string, access: Acce
   const staleBefore = new Date(now - CHARTS_TTL_MS).toISOString()
   const { data: claimed } = await admin.rpc('claim_streaming_charts', { p_region: region, p_stale_before: staleBefore, p_hold: CLAIM_HOLD })
   if (claimed !== true) return cached
-  const release = () => admin.from('streaming_charts').update({ claimed_until: null }).eq('region', region)
+  const holdUntil = (time: string | null) => admin.from('streaming_charts').update({ claimed_until: time }).eq('region', region)
   if (!(await spend(admin, 'charts', CHART_REFRESH_CALLS))) {
-    await release()
+    await holdUntil(null)
     return cached
   }
   try {
@@ -168,7 +168,7 @@ export async function charts(admin: SupabaseClient, region: string, access: Acce
     return fresh
   } catch (error) {
     console.error('Charts refresh failed', error)
-    await release()
+    await holdUntil(new Date(now + FAILED_HOLD_MS).toISOString())
     return cached
   }
 }

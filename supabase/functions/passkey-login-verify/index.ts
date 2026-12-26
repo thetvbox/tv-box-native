@@ -1,21 +1,11 @@
 // Verifies a native passkey assertion and mints a real Supabase Auth session for the matching account.
 
-import { verifyAuthenticationResponse } from 'npm:@simplewebauthn/server@14'
-import {
-  anonClient,
-  base64UrlToBytes,
-  bytesToBase64Url,
-  consumeLoginChallenge,
-  jsonResponse,
-  linkAuthIdentity,
-  linkedLoginEmail,
-  readJson,
-  RP_ID,
-  RP_ORIGIN,
-  servePost,
-  serviceClient,
-  uuidToBytes,
-} from '../_shared/native.ts'
+import { verifyAuthenticationResponse } from '@simplewebauthn/server'
+import { linkAuthIdentity, linkedLoginEmail } from '../_shared/accounts.ts'
+import { base64UrlToBytes, bytesToBase64Url, uuidToBytes } from '../_shared/bytes.ts'
+import { anonClient, serviceClient } from '../_shared/clients.ts'
+import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
+import { consumeLoginChallenge, RP_ID, RP_ORIGIN } from '../_shared/passkeys.ts'
 
 const SIGN_IN_FAILED = 'Could not verify the passkey. Try again.'
 
@@ -85,7 +75,7 @@ servePost(async (req) => {
         ? jsonResponse({ error: 'Sign in with your email once to finish linking this account.' }, 409)
         : jsonResponse({ error: 'Could not start your session. Try again.' }, 500)
     }
-    loginEmail = user.email
+    loginEmail = user.email as string
   }
 
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: 'magiclink', email: loginEmail })

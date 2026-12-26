@@ -1,4 +1,5 @@
 begin;
+\ir support/helpers.sql
 
 select set_config('request.jwt.claims', '{}', true);
 
@@ -27,38 +28,9 @@ insert into public.episode_watched (user_id, show_id, show_name, season_number, 
   ('00000000-0000-0000-0000-0000000005b2', 1, 'Severance', 1, 1, now()),
   ('00000000-0000-0000-0000-0000000005b3', 1, 'Severance', 1, 1, now());
 
-create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"' || auth_id || '","role":"authenticated"}', true);
-  set local role authenticated;
-  begin
-    execute statement;
-    get diagnostics n = row_count;
-  exception when insufficient_privilege or check_violation then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.count_as(auth_id text, query text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"' || auth_id || '","role":"authenticated"}', true);
-  set local role authenticated;
-  begin
-    execute query into n;
-  exception when insufficient_privilege then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.expect(label text, actual int, expected int) returns void language plpgsql as $$
-begin
-  if actual is distinct from expected then raise exception 'FAIL %: got %, expected %', label, actual, expected; end if;
-  raise notice 'PASS %', label;
-end $$;
+insert into public.show_lists (id, user_id, name) values
+  ('00000000-0000-0000-0000-0000000005c2', '00000000-0000-0000-0000-0000000005b2', 'Comfort Shows');
+insert into public.show_list_items (list_id, show_id, show_name) values ('00000000-0000-0000-0000-0000000005c2', 1, 'Severance');
 
 select pg_temp.expect('a member cannot block for someone else',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000005a3', $q$insert into public.blocks (blocker_id, blocked_id)
@@ -89,6 +61,12 @@ select pg_temp.expect('the blocker no longer sees the blocked member''s activity
 select pg_temp.expect('the blocked member no longer sees the blocker''s activity',
   pg_temp.count_as('00000000-0000-0000-0000-0000000005a2', $q$select count(*) from public.episode_watched
     where user_id = '00000000-0000-0000-0000-0000000005b1'$q$), 0);
+select pg_temp.expect('the blocker no longer sees what''s on the blocked member''s lists',
+  pg_temp.count_as('00000000-0000-0000-0000-0000000005a1', $q$select count(*) from public.show_list_items
+    where list_id = '00000000-0000-0000-0000-0000000005c2'$q$), 0);
+select pg_temp.expect('someone outside the block still does',
+  pg_temp.count_as('00000000-0000-0000-0000-0000000005a3', $q$select count(*) from public.show_list_items
+    where list_id = '00000000-0000-0000-0000-0000000005c2'$q$), 1);
 select pg_temp.expect('both still see their own activity and everyone else''s',
   pg_temp.count_as('00000000-0000-0000-0000-0000000005a1', $q$select count(*) from public.episode_watched
     where user_id::text like '%5b_'$q$), 2);

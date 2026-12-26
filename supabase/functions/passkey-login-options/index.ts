@@ -1,7 +1,9 @@
 // Issues a discoverable-credential (usernameless) passkey sign-in challenge for the native app.
 
-import { generateAuthenticationOptions } from 'npm:@simplewebauthn/server@14'
-import { clientKey, jsonResponse, RP_ID, servePost, serviceClient, storeLoginChallenge } from '../_shared/native.ts'
+import { generateAuthenticationOptions } from '@simplewebauthn/server'
+import { serviceClient } from '../_shared/clients.ts'
+import { jsonResponse, servePost } from '../_shared/http.ts'
+import { clientKey, RP_ID, storeLoginChallenge } from '../_shared/passkeys.ts'
 
 servePost(async (req) => {
   const options = await generateAuthenticationOptions({

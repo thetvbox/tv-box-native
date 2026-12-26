@@ -1,4 +1,5 @@
 begin;
+\ir support/helpers.sql
 
 -- Ann reacts to Ben's finish; Cal can't react for her, Ben's block hides her reactions, and strange emoji are refused.
 select set_config('request.jwt.claims', '{}', true);
@@ -15,36 +16,6 @@ insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000009a1', '00000000-0000-0000-0000-0000000009b1', 'passkey'),
   ('00000000-0000-0000-0000-0000000009a2', '00000000-0000-0000-0000-0000000009b2', 'passkey'),
   ('00000000-0000-0000-0000-0000000009a3', '00000000-0000-0000-0000-0000000009b3', 'passkey');
-
-create or replace function pg_temp.rows_as(auth_id text, statement text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"' || auth_id || '","role":"authenticated"}', true);
-  set local role authenticated;
-  begin
-    execute statement;
-    get diagnostics n = row_count;
-  exception when insufficient_privilege or check_violation then n := -1;
-  end;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.count_as(auth_id text, query text) returns int language plpgsql as $$
-declare n int;
-begin
-  perform set_config('request.jwt.claims', '{"sub":"' || auth_id || '","role":"authenticated"}', true);
-  set local role authenticated;
-  execute query into n;
-  reset role;
-  return n;
-end $$;
-
-create or replace function pg_temp.expect(label text, actual int, expected int) returns void language plpgsql as $$
-begin
-  if actual is distinct from expected then raise exception 'FAIL %: got %, expected %', label, actual, expected; end if;
-  raise notice 'PASS %', label;
-end $$;
 
 select pg_temp.expect('a member reacts to a friend''s finish',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', $q$insert into public.activity_reactions (event_user_id, event_key, user_id, emoji)
@@ -70,8 +41,14 @@ select pg_temp.expect('a block hides the blocked member''s reactions',
 select pg_temp.expect('a blocked member cannot react to the blocker',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', $q$insert into public.activity_reactions (event_user_id, event_key, user_id, emoji)
     values ('00000000-0000-0000-0000-0000000009b2', 'show-2', '00000000-0000-0000-0000-0000000009b1', '😂')$q$), -1);
-select pg_temp.expect('a member takes back their own reaction',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', 'delete from public.activity_reactions'), 1);
+select pg_temp.expect('a blocked member still reacts to anyone else',
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', $q$insert into public.activity_reactions (event_user_id, event_key, user_id, emoji)
+    values ('00000000-0000-0000-0000-0000000009b3', 'show-2', '00000000-0000-0000-0000-0000000009b1', '😂')$q$), 1);
+select pg_temp.expect('that reaction cannot be moved onto the blocker',
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', $q$update public.activity_reactions
+    set event_user_id = '00000000-0000-0000-0000-0000000009b2' where event_key = 'show-2'$q$), -1);
+select pg_temp.expect('a member takes back their own reactions',
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000009a1', 'delete from public.activity_reactions'), 2);
 
 do $$
 begin

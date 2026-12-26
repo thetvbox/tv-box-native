@@ -1,13 +1,13 @@
-import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { type DigestEntry, digestAlert, digestPayload, weekStart } from '../_shared/weekly_digest.ts'
+import { assert, assertEquals } from '@std/assert'
+import { clock, type DigestEntry, digestAlert, digestPayload, isDigestTime, weekStart } from '../_shared/weekly_digest.ts'
 import { withApple } from './apple_stub.ts'
+import { admin, ok } from './clients.ts'
 import { failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
 
-const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
+/** The coming Sunday at the hour the digest goes out, whatever day the tests run. */
+const sunday = new Date(`${weekStart(new Date())}T14:00:00Z`)
+clock.now = () => new Date(sunday.getTime() + 7 * 24 * 60 * 60 * 1000)
 const runDigest = (init: RequestInit = { method: 'POST', body: '{}' }) => invoke('weekly-digest', init)
 
 function entry(friend: string, episodes: number, show: string): DigestEntry {
@@ -34,6 +34,17 @@ Deno.test('every run in the same week counts as the same digest', () => {
   assertEquals(weekStart(new Date('2026-12-26T23:59:00Z')), '2026-12-20')
 })
 
+Deno.test('weekly-digest goes out only on Sundays, from the hour it is scheduled for', async () => {
+  assert(isDigestTime(new Date('2026-12-20T14:00:00Z')) && isDigestTime(new Date('2026-12-20T23:59:00Z')))
+  assert(!isDigestTime(new Date('2026-12-20T13:59:00Z')) && !isDigestTime(new Date('2026-12-23T15:00:00Z')))
+  const { now } = clock
+  clock.now = () => new Date('2026-12-23T15:00:00Z')
+  const midweek = await runDigest()
+  clock.now = now
+  assertEquals(midweek.status, 403)
+  await midweek.body?.cancel()
+})
+
 Deno.test('weekly-digest answers only POSTs, waits for APNs keys, and says when the week cannot be read', async () => {
   const get = await runDigest({ method: 'GET' })
   assertEquals(get.status, 405)
@@ -41,7 +52,7 @@ Deno.test('weekly-digest answers only POSTs, waits for APNs keys, and says when 
   const unset = await runDigest()
   assertEquals(unset.status, 503)
   await unset.body?.cancel()
-  await withApple(() => new Response(null, { status: 200 }), async () => {
+  await withApple(ok, async () => {
     await withFetch(failing('POST', '/rest/v1/rpc/weekly_digest_entries'), async () => {
       const failed = await runDigest()
       assertEquals(failed.status, 500)
@@ -80,7 +91,7 @@ async function withWeek(run: (tokens: { me: string; quiet: string }, friend: str
 
 Deno.test('weekly-digest pushes each member their friends\' week once, and none to members who turned it off', async () => {
   await withWeek(async (tokens, friend) => {
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+    await withApple(ok, async (pushes) => {
       const first = await runDigest()
       assertEquals(first.status, 200)
       await first.body?.cancel()
@@ -98,15 +109,17 @@ Deno.test('weekly-digest pushes each member their friends\' week once, and none 
   })
 })
 
-Deno.test('weekly-digest sends nothing to a member whose phones cannot be read', async () => {
+Deno.test('weekly-digest can reach a member later when their phones could not be read', async () => {
   await withWeek(async (tokens) => {
-    await withApple(() => new Response(null, { status: 200 }), async (pushes) => {
+    await withApple(ok, async (pushes) => {
       await withFetch(failing('GET', '/rest/v1/apns_devices'), async () => {
         const run = await runDigest()
         assertEquals(run.status, 200)
         await run.body?.cancel()
       })
       assertEquals(pushes.filter((push) => push.url.endsWith(tokens.me)).length, 0)
+      await (await runDigest()).body?.cancel()
+      assertEquals(pushes.filter((push) => push.url.endsWith(tokens.me)).length, 1)
     })
   })
 })

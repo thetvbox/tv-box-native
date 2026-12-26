@@ -1,14 +1,15 @@
 // Pushes a new member report to the moderators' iPhones, once, so it's reviewed within the 24 hours the Terms of Use promise.
 
-import { jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
-import { apnsCredentials, type Device, pushToDevices } from '../_shared/apns.ts'
+import { serviceClient } from '../_shared/clients.ts'
+import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
+import { apnsCredentials, pushToMembers } from '../_shared/apns.ts'
 
 // How long after a report is filed it can still be pushed.
 const ALERT_WINDOW_MS = 5 * 60 * 1000
 
 const REASONS: Record<string, string> = {
   harassment: 'harassment',
-  inappropriate: 'an offensive name, list, or profile',
+  inappropriate: 'an offensive picture, name, or list',
   spam: 'spam or a fake account',
   other: 'something else',
 }
@@ -30,7 +31,11 @@ servePost(async (req) => {
   }
 
   const supabase = serviceClient()
-  const { data } = await supabase
+  // Read before claiming too, so a report nobody could be told about stays unalerted rather than looking handled.
+  const { data: moderators, error: moderatorError } = await supabase.from('moderators').select('user_id')
+  if (moderatorError) throw moderatorError
+
+  const { data, error } = await supabase
     .from('member_reports')
     .update({ alerted_at: new Date().toISOString() })
     .eq('id', id)
@@ -38,14 +43,9 @@ servePost(async (req) => {
     .gte('created_at', new Date(Date.now() - ALERT_WINDOW_MS).toISOString())
     .select('reason, reported:users!member_reports_reported_id_fkey(username)')
     .maybeSingle()
+  if (error) throw error
   const report = data as Report | null
   if (!report) return jsonResponse({ error: 'No recent, unalerted report with that id' }, 404)
-
-  const { data: moderators } = await supabase.from('moderators').select('user_id')
-  const { data: devices } = await supabase
-    .from('apns_devices')
-    .select('token, environment')
-    .in('user_id', (moderators ?? []).map((m) => m.user_id))
 
   const payload = {
     aps: {
@@ -57,5 +57,9 @@ servePost(async (req) => {
       'thread-id': 'member-reports',
     },
   }
-  return jsonResponse(await pushToDevices(supabase, (devices ?? []) as Device[], payload, credentials), 200)
+  const result = await pushToMembers(supabase, moderators.map((moderator) => moderator.user_id), payload, credentials)
+  if (result && result.sent > 0) return jsonResponse(result, 200)
+  console.error('No moderator was told about report', id)
+  await supabase.from('member_reports').update({ alerted_at: null }).eq('id', id)
+  return jsonResponse({ error: 'No moderator could be told' }, 503)
 })

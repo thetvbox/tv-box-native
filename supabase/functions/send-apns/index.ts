@@ -1,8 +1,9 @@
 // Sends an APNs push for a new notifications row to the recipient's iPhones, once, and forgets phones Apple says are gone.
 
-import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import { jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
-import { apnsCredentials, type Device, type NotificationRow, payloadFor, pushToDevices } from '../_shared/apns.ts'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { serviceClient } from '../_shared/clients.ts'
+import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
+import { apnsCredentials, type NotificationRow, payloadFor, pushToMembers } from '../_shared/apns.ts'
 
 // How long after a notification is created it can still be pushed.
 const PUSH_WINDOW_MS = 5 * 60 * 1000
@@ -50,17 +51,9 @@ servePost(async (req) => {
   const notification = await claim(supabase, id)
   if (!notification) return jsonResponse({ error: 'No recent, unsent notification with that id' }, 404)
 
-  const { data: devices, error } = await supabase
-    .from('apns_devices')
-    .select('token, environment')
-    .eq('user_id', notification.user_id)
-  if (error) {
-    console.error('Device lookup failed', error.message)
-    await release(supabase, id)
-    return jsonResponse({ sent: 0, removed: 0 }, 200)
-  }
-  if (!devices || devices.length === 0) return jsonResponse({ sent: 0, removed: 0 }, 200)
-
   const payload = payloadFor(notification, await unseenCount(supabase, notification.user_id))
-  return jsonResponse(await pushToDevices(supabase, devices as Device[], payload, credentials), 200)
+  const result = await pushToMembers(supabase, [notification.user_id], payload, credentials)
+  if (result) return jsonResponse(result, 200)
+  await release(supabase, id)
+  return jsonResponse({ error: 'The phones could not be read' }, 503)
 })

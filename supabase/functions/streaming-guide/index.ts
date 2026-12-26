@@ -1,8 +1,8 @@
-// What's streaming for the app's Search and show pages: each service's official top shows, arrivals, and departures for a
-// region, or the links that open one show in its streaming app. Signed-in members only; answers come from a cache kept
-// within the API's monthly allowance.
+// What's streaming for Search and show pages: each service's charts for a region, or the links that open one show; members only.
 
-import { authUserFromToken, bearerToken, jsonResponse, readJson, servePost, serviceClient } from '../_shared/native.ts'
+import { authUserFromToken } from '../_shared/accounts.ts'
+import { serviceClient } from '../_shared/clients.ts'
+import { bearerToken, jsonResponse, readJson, servePost } from '../_shared/http.ts'
 import { apiAccess, charts, links } from '../_shared/streaming_guide.ts'
 
 servePost(async (req) => {

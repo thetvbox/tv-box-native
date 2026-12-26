@@ -1,5 +1,4 @@
-import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { assert, assertEquals } from '@std/assert'
 import {
   apiAccess,
   changedShows,
@@ -15,11 +14,9 @@ import {
   watchLinks,
 } from '../_shared/streaming_guide.ts'
 import { type Answer, failing, withFetch } from './fetch_stub.ts'
+import { admin, anonKey, sessionToken } from './clients.ts'
 import { invoke } from './invoke.ts'
 
-const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
-const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
 const access = { base: 'https://api.movieofthenight.com/v4', headers: { 'X-API-Key': 'test-key' } }
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -80,14 +77,11 @@ async function exhaust(kind: keyof typeof MONTHLY_CALLS) {
   assert(await spend(admin, kind, MONTHLY_CALLS[kind]))
 }
 
-async function sessionToken(): Promise<{ token: string; id: string }> {
+async function signedIn(): Promise<{ token: string; id: string }> {
   const email = `guide-${crypto.randomUUID().slice(0, 8)}@test.dev`
-  const { data: created } = await admin.auth.admin.createUser({ email, email_confirm: true })
-  const { data } = await admin.auth.admin.generateLink({ type: 'magiclink', email })
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
-  const { data: verified, error } = await anon.auth.verifyOtp({ token_hash: data.properties!.hashed_token, type: 'magiclink' })
-  assert(!error && verified.session, error?.message)
-  return { token: verified.session.access_token, id: created.user!.id }
+  await admin.auth.admin.createUser({ email, email_confirm: true })
+  const { token, authUserId } = await sessionToken(email)
+  return { token, id: authUserId }
 }
 
 async function callGuide(body: unknown, token = anonKey) {
@@ -155,7 +149,7 @@ Deno.test('the key comes from Movie of the Night first, then RapidAPI, and is op
   assertEquals(rapid?.headers['X-RapidAPI-Key'], 'rapid')
 })
 
-Deno.test('charts are read twice a day in a few calls and served from the cache in between', async () => {
+Deno.test('charts are read once a day in a few calls and served from the cache in between', async () => {
   await forget('zx')
   const calls: string[] = []
   await withFetch(streamingAPI(calls), async () => {
@@ -189,8 +183,13 @@ Deno.test('a refresh where no top list answers keeps the cached charts, and list
     assertEquals(kept[0].top.length, 2)
   })
   await forget('zw')
-  await withFetch(streamingAPI([], ['/shows/top']), async () => {
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls, ['/shows/top']), async () => {
     assertEquals(await charts(admin, 'zw', access, now), [])
+    assertEquals(calls.length, CHART_REFRESH_CALLS)
+    // Left alone for an hour after failing, so an outage doesn't spend the month's calls.
+    assertEquals(await charts(admin, 'zw', access, now), [])
+    assertEquals(calls.length, CHART_REFRESH_CALLS)
   })
   assertEquals(await charts(admin, 'zw', null, now), [])
 })
@@ -263,7 +262,7 @@ Deno.test('a cache that cannot be written still answers with what was just read'
 
 Deno.test('streaming-guide answers signed-in members only, and checks what it is asked', async () => {
   assertEquals((await callGuide({ action: 'charts', region: 'us' })).status, 401)
-  const { token, id } = await sessionToken()
+  const { token, id } = await signedIn()
   assertEquals((await callGuide({ action: 'charts', region: 'usa' }, token)).status, 400)
   assertEquals((await callGuide({ action: 'links', region: 'us', showID: 'severance' }, token)).status, 400)
   assertEquals((await callGuide({ action: 'everything', region: 'us' }, token)).status, 400)

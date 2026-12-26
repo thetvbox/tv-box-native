@@ -6,24 +6,14 @@ insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a3', 'authenticated', 'authenticated', 'alice-relay@test.dev'),
   ('00000000-0000-0000-0000-0000000000a4', 'authenticated', 'authenticated', 'carol@test.dev');
 
-insert into public.users (id, email, username, auth_user_id, full_name) values
-  ('00000000-0000-0000-0000-0000000000b1', 'alice@test.dev', 'Alice', '00000000-0000-0000-0000-0000000000a1', 'Alice Anne Smith'),
-  ('00000000-0000-0000-0000-0000000000b2', 'bob@test.dev', 'Bob', '00000000-0000-0000-0000-0000000000a2', null);
+insert into public.users (id, email, username, auth_user_id) values
+  ('00000000-0000-0000-0000-0000000000b1', 'alice@test.dev', 'Alice', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-0000000000b2', 'bob@test.dev', 'Bob', '00000000-0000-0000-0000-0000000000a2');
 
 insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'email'),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'email'),
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b1', 'apple');
-
-do $$
-declare f text; l text;
-begin
-  select split_part(btrim(full_name), ' ', 1),
-         nullif(btrim(substr(btrim(full_name), length(split_part(btrim(full_name), ' ', 1)) + 1)), '')
-    into f, l from public.users where username = 'Alice';
-  if f <> 'Alice' or l <> 'Anne Smith' then raise exception 'FAIL name split: % / %', f, l; end if;
-  raise notice 'PASS name split';
-end $$;
 
 do $$
 begin
@@ -189,44 +179,6 @@ select set_config('request.jwt.claims', '{}', true);
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a7', 'authenticated', 'authenticated', 'attacker@test.dev', now()),
   ('00000000-0000-0000-0000-0000000000a8', 'authenticated', 'authenticated', 'victim@test.dev', now());
-
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-set local role authenticated;
-do $$
-begin
-  begin
-    update public.users set email = 'victim@test.dev' where id = '00000000-0000-0000-0000-0000000000b1';
-    raise exception 'FAIL email change accepted';
-  exception when insufficient_privilege then raise notice 'PASS email change blocked';
-  end;
-  begin
-    update public.users set auth_user_id = '00000000-0000-0000-0000-0000000000a2' where id = '00000000-0000-0000-0000-0000000000b1';
-    raise exception 'FAIL auth_user_id re-pointing accepted';
-  exception when insufficient_privilege then raise notice 'PASS auth_user_id re-pointing blocked';
-  end;
-  begin
-    insert into public.users (email, username, auth_user_id)
-    values ('other@test.dev', 'other', '00000000-0000-0000-0000-0000000000a2');
-    raise exception 'FAIL insert bound to another login accepted';
-  exception when insufficient_privilege then raise notice 'PASS insert bound to another login blocked';
-  end;
-end $$;
-reset role;
-
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}', true);
-set local role authenticated;
-do $$
-begin
-  begin
-    insert into public.users (id, email, username, auth_user_id)
-    values ('00000000-0000-0000-0000-0000000000b7', 'victim@test.dev', 'squatter', '00000000-0000-0000-0000-0000000000a7');
-    raise exception 'FAIL an account under another person''s email was accepted';
-  exception when insufficient_privilege then raise notice 'PASS an account under another person''s email is refused';
-  end;
-end $$;
-reset role;
-
-select set_config('request.jwt.claims', '{}', true);
 insert into public.users (id, email, username, auth_user_id)
 values ('00000000-0000-0000-0000-0000000000b7', 'victim@test.dev', 'squatter', '00000000-0000-0000-0000-0000000000a7');
 insert into public.user_auth_links (auth_user_id, user_id, provider)

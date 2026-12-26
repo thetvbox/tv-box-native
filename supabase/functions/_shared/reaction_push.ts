@@ -13,7 +13,7 @@ export interface ReactionPush {
 export function reactionPayload(push: ReactionPush): Record<string, unknown> {
   return {
     aps: {
-      alert: { body: `@${push.reactor} reacted ${push.emoji} to ${push.about ?? 'your activity'}` },
+      alert: { body: `@${push.reactor} reacted ${push.emoji} to ${push.about}` },
       sound: 'default',
       'thread-id': 'reactions',
     },

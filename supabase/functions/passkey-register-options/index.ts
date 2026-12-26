@@ -1,15 +1,10 @@
 // Issues a passkey-registration challenge for the signed-in user. Multiple passkeys per account are allowed.
 
-import { generateRegistrationOptions } from 'npm:@simplewebauthn/server@14'
-import {
-  jsonResponse,
-  RP_ID,
-  RP_NAME,
-  servePost,
-  signedInMember,
-  storeRegistrationChallenge,
-  uuidToBytes,
-} from '../_shared/native.ts'
+import { generateRegistrationOptions } from '@simplewebauthn/server'
+import { signedInMember } from '../_shared/accounts.ts'
+import { uuidToBytes } from '../_shared/bytes.ts'
+import { jsonResponse, servePost } from '../_shared/http.ts'
+import { RP_ID, RP_NAME, storeRegistrationChallenge } from '../_shared/passkeys.ts'
 
 servePost(async (req) => {
   const caller = await signedInMember(req, 'Sign in to add a passkey.')

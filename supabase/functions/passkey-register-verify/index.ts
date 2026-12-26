@@ -1,16 +1,10 @@
 // Verifies a passkey-registration response for the signed-in user and stores the credential.
 
-import { verifyRegistrationResponse } from 'npm:@simplewebauthn/server@14'
-import {
-  bytesToBase64Url,
-  consumeRegistrationChallenge,
-  jsonResponse,
-  readJson,
-  RP_ID,
-  RP_ORIGIN,
-  servePost,
-  signedInMember,
-} from '../_shared/native.ts'
+import { verifyRegistrationResponse } from '@simplewebauthn/server'
+import { signedInMember } from '../_shared/accounts.ts'
+import { bytesToBase64Url } from '../_shared/bytes.ts'
+import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
+import { consumeRegistrationChallenge, RP_ID, RP_ORIGIN } from '../_shared/passkeys.ts'
 
 const REGISTRATION_FAILED = 'Could not verify the passkey. Try again.'
 

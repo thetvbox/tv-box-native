@@ -1,14 +1,9 @@
-import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { base64UrlToBytes, bytesToBase64Url, RP_ID, RP_ORIGIN, uuidToBytes } from '../_shared/native.ts'
+import { assert, assertEquals, assertNotEquals } from '@std/assert'
+import { base64UrlToBytes, bytesToBase64Url, uuidToBytes } from '../_shared/bytes.ts'
+import { RP_ID, RP_ORIGIN } from '../_shared/passkeys.ts'
+import { admin, anon, anonKey, sessionToken } from './clients.ts'
 import { type Answer, failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
-
-const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
-const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 
 type Cbor = number | string | Uint8Array | Map<number, Cbor> | { [key: string]: Cbor }
 
@@ -162,14 +157,6 @@ async function createAuthUser(email: string) {
   return data.user.id
 }
 
-async function sessionToken(email: string): Promise<{ token: string; authUserId: string }> {
-  const { data } = await admin.auth.admin.generateLink({ type: 'magiclink', email })
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
-  const { data: verified, error } = await anon.auth.verifyOtp({ token_hash: data.properties!.hashed_token, type: 'magiclink' })
-  assert(!error && verified.session, error?.message)
-  return { token: verified.session.access_token, authUserId: verified.user!.id }
-}
-
 async function createAccount(label: string, { withAuthIdentity }: { withAuthIdentity: boolean }) {
   const email = uniqueEmail(label)
   const username = `${label}_${crypto.randomUUID().slice(0, 6)}`
@@ -231,8 +218,7 @@ Deno.test('register then sign in: session is minted for the right account and th
   assertEquals(result.status, 200)
   assert(result.body.access_token && result.body.refresh_token)
 
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
-  const { data } = await anon.auth.getUser(result.body.access_token)
+  const { data } = await anon().auth.getUser(result.body.access_token)
   assertEquals(data.user?.id, authUserId)
 
   const { data: credential } = await admin.from('webauthn_credentials').select('counter, last_used_at').eq('credential_id', authenticator.credentialIdB64).single()
@@ -283,8 +269,7 @@ Deno.test('a web-only account (no auth identity yet) gets an identity, a link, a
   const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })
   assertEquals(result.status, 200)
 
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
-  const { data } = await anon.auth.getUser(result.body.access_token)
+  const { data } = await anon().auth.getUser(result.body.access_token)
   assertEquals(data.user?.email, user.email)
   created.authIds.push(data.user!.id)
 
@@ -318,8 +303,7 @@ Deno.test('sign-in uses the login linked to the account, not the users.email val
   const { challengeId, response } = await login(authenticator, user.id)
   const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })
   assertEquals(result.status, 200)
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } })
-  const { data } = await anon.auth.getUser(result.body.access_token)
+  const { data } = await anon().auth.getUser(result.body.access_token)
   assertEquals(data.user?.id, authUserId)
 })
 
@@ -539,7 +523,7 @@ Deno.test('delete-account still succeeds when the pictures cannot be read or del
 Deno.test('every passkey and account function refuses anything but POST', async () => {
   const passkeys = ['passkey-login-options', 'passkey-login-verify', 'passkey-register-options', 'passkey-register-verify']
   for (const name of [...passkeys, 'link-account', 'delete-account']) {
-    const res = await fetch(`${url}/functions/v1/${name}`, { headers: { Authorization: `Bearer ${anonKey}`, apikey: anonKey } })
+    const res = await invoke(name, { method: 'GET' })
     assertEquals(res.status, 405, name)
     await res.body?.cancel()
   }
@@ -816,6 +800,27 @@ Deno.test('passkey-register-verify treats a challenge that cannot be read as exp
     const res = await callFunction('passkey-register-verify', { response: await authenticator.register(opts.body.options) }, token)
     assertEquals(res.status, 400)
   })
+})
+
+Deno.test('delete-account deletes nothing when the account itself cannot be read', async () => {
+  const { user, authUserId } = await createAccount('delread', { withAuthIdentity: true })
+  const { token } = await sessionToken(user.email)
+
+  await withFetch(failing('GET', '/rest/v1/'), async () => {
+    assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 500)
+  })
+  assertEquals((await admin.from('users').select('id').eq('id', user.id).single()).data?.id, user.id)
+  assertEquals((await admin.auth.admin.getUserById(authUserId!)).data.user?.id, authUserId)
+})
+
+Deno.test('delete-account deletes nothing when an account cannot be looked for by email', async () => {
+  const email = uniqueEmail('delclaim')
+  const authUserId = await createAuthUser(email)
+  const { token } = await sessionToken(email)
+  await withFetch(failing('POST', '/rest/v1/rpc/claim_account_by_email'), async () => {
+    assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 500)
+  })
+  assertEquals((await admin.auth.admin.getUserById(authUserId)).data.user?.id, authUserId)
 })
 
 Deno.test('delete-account still deletes the account and its own login when its other links cannot be read', async () => {

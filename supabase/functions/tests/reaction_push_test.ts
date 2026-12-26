@@ -1,15 +1,11 @@
-import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { assert, assertEquals } from '@std/assert'
 import { reactionPayload } from '../_shared/reaction_push.ts'
 import { withApple } from './apple_stub.ts'
+import { admin, ok } from './clients.ts'
 import { failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
 
-const url = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321'
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 const push = (body: unknown, method = 'POST') => invoke('reaction-push', { method, body: method === 'POST' ? JSON.stringify(body) : undefined })
-const ok = () => new Response(null, { status: 200 })
 
 Deno.test('a reaction push reads like a Tapback', () => {
   const payload = reactionPayload({
@@ -17,8 +13,6 @@ Deno.test('a reaction push reads like a Tapback', () => {
   })
   assertEquals((payload.aps as { alert: { body: string } }).alert.body, '@ann reacted 🔥 to your rating of Andor')
   assertEquals(payload.type, 'reaction')
-  const unnamed = reactionPayload({ recipient_id: 'ben', reactor_id: 'ann', event_key: 'show-9', reactor: 'ann', emoji: '👏', about: null })
-  assertEquals((unnamed.aps as { alert: { body: string } }).alert.body, '@ann reacted 👏 to your activity')
 })
 
 Deno.test('reaction-push answers only POSTs with an id, waits for APNs keys, and says when it cannot read', async () => {
@@ -80,26 +74,30 @@ Deno.test('reaction-push tells the member once, however often the reaction comes
   })
 })
 
-Deno.test('reaction-push sends nothing when the phones cannot be read', async () => {
+Deno.test('reaction-push can be sent again when the phones could not be read', async () => {
   await withReaction(async (token, reactionId) => {
     await withApple(ok, async (pushes) => {
       await withFetch(failing('GET', '/rest/v1/apns_devices'), async () => {
         const res = await push({ id: reactionId })
-        assertEquals(res.status, 200)
+        assertEquals(res.status, 503)
         await res.body?.cancel()
       })
       assertEquals(pushes.filter((sent) => sent.url.endsWith(token)).length, 0)
+      assertEquals(await (await push({ id: reactionId })).json(), { sent: 1, removed: 0 })
     })
   })
 })
 
-Deno.test('reaction-push stays quiet when another call already claimed the reaction', async () => {
+Deno.test('reaction-push stays quiet when the reaction cannot be claimed, or is to something never done', async () => {
   await withReaction(async (token, reactionId) => {
     await withApple(ok, async (pushes) => {
       await withFetch(failing('POST', '/rest/v1/reaction_pushes'), async () => {
         const res = await push({ id: reactionId })
-        assertEquals(await res.json(), { sent: 0 })
+        assertEquals(res.status, 500)
+        await res.body?.cancel()
       })
+      await admin.from('activity_reactions').update({ event_key: 'show-404' }).eq('id', reactionId)
+      assertEquals(await (await push({ id: reactionId })).json(), { sent: 0 })
       assertEquals(pushes.filter((sent) => sent.url.endsWith(token)).length, 0)
     })
   })
