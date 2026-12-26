@@ -6,11 +6,6 @@ final class MemberProfileUITests: XCTestCase {
     }
 
     @MainActor
-    private func row(_ app: XCUIApplication, startingWith text: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
-    }
-
-    @MainActor
     func testFollowingAMemberFromTheirProfileCountsThemAsFollowed() {
         let app = UILaunch.adasProfile()
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
@@ -28,7 +23,7 @@ final class MemberProfileUITests: XCTestCase {
 
     @MainActor
     func testATenThousandEpisodeLibraryOpensItsProfileWithEveryRating() {
-        let app = UILaunch.adasProfile(extraArguments: [UILaunch.heavyArgument])
+        let app = UILaunch.adasProfile(extraArguments: [UITestArgument.heavy])
 
         let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
         app.scroll(to: rated)
@@ -42,7 +37,7 @@ final class MemberProfileUITests: XCTestCase {
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
         app.retry(AccessibilityID.Compare.retry)
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).waitForValue("72%"))
     }
 
     @MainActor
@@ -51,8 +46,8 @@ final class MemberProfileUITests: XCTestCase {
 
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
-        let first = row(app, startingWith: "Andor, you 4.5 stars, @ada 3 stars")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).waitForValue("72%"))
+        let first = app.button(startingWith: "Andor, you 4.5 stars, @ada 3 stars")
         app.scroll(to: first)
         XCTAssertTrue(first.exists)
     }
@@ -61,17 +56,17 @@ final class MemberProfileUITests: XCTestCase {
     func testTheirShowsOpenTheirDiaryOfTheShowWithItsRewatches() {
         let app = UILaunch.adasProfile()
         app.showSection("Diary")
-        let andor = row(app, startingWith: "Andor")
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
 
         andor.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDiary.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(mentioning: "12 Episodes").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Rewatched").exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
 
-        let shogun = row(app, startingWith: "Shōgun")
+        let shogun = app.button(startingWith: "Shōgun")
         app.scroll(to: shogun)
         shogun.tap()
         XCTAssertTrue(app.element(containing: "Season 1, Episode 1, Anjin").appears(timeout: UITimeout.element))
@@ -84,20 +79,20 @@ final class MemberProfileUITests: XCTestCase {
         let app = UILaunch.adasProfile()
         app.showSection("Lists")
 
-        let list = row(app, startingWith: "Space and Spies")
+        let list = app.button(startingWith: "Space and Spies")
         app.scroll(to: list)
         list.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.ListDetail.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
         XCTAssertFalse(app.overflowMenuButton.exists)
     }
 
     @MainActor
     func testHideSpoilersHoldsBackTheirEpisodeNamesPastYoursUntilTapped() {
-        let app = UILaunch.adasProfile(extraArguments: [UILaunch.hideSpoilersArgument])
+        let app = UILaunch.adasProfile(extraArguments: [UITestArgument.hideSpoilers])
         app.showSection("Diary")
-        let shogun = row(app, startingWith: "Shōgun")
+        let shogun = app.button(startingWith: "Shōgun")
         app.scroll(to: shogun)
         shogun.tap()
 

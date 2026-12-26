@@ -4,7 +4,7 @@ extension XCUIApplication {
     /// Settings' Import, with the Files picker answered by a bundled file, such as `OfflineImportNotes.txt`.
     @MainActor
     static func openImport(file: String?, _ extraArguments: [String] = []) -> XCUIApplication {
-        let picked = file.map { ["-uitest-import-file", $0] } ?? []
+        let picked = file.map { [UITestArgument.importFile, $0] } ?? []
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: picked + extraArguments)
         app.waitForHome()
         app.openSettings()
@@ -13,12 +13,6 @@ extension XCUIApplication {
         open.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ImportHistory.chooseFile].appears(timeout: UITimeout.element))
         return app
-    }
-
-    /// Any element by its identifier, whatever kind it is.
-    @MainActor
-    func anyElement(_ id: String) -> XCUIElement {
-        descendants(matching: .any)[id].firstMatch
     }
 
     /// Picks the bundled file and waits for the review.

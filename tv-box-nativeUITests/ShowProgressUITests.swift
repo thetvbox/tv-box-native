@@ -19,28 +19,11 @@ final class ShowProgressUITests: XCTestCase {
     }
 
     @MainActor
-    func testASeasonOpensItsEpisodes() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        app.waitForHome()
-        app.openShow()
-        let second = app.buttons[AccessibilityID.ShowDetail.seasonProgress(2)]
-        app.scroll(clearOfTabBar: second)
-        XCTAssertTrue(second.label.contains("0 of 10 watched"))
-
-        second.tap()
-
-        XCTAssertTrue(second.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
-        let episode = app.buttons[AccessibilityID.ShowDetail.episode(season: 2, number: 1)]
-        app.scroll(toExisting: episode)
-        XCTAssertTrue(episode.isEnabled)
-    }
-
-    @MainActor
-    func testTheNextEpisodeCardMarksItNowOrOnADayPicked() {
+    func testTheNextEpisodeCardMarksItNowOrOnADayPickedUntilCaughtUp() {
         let app = openTheBear()
         let card = app.buttons[AccessibilityID.ShowDetail.nextUp]
         // The check has a context menu, so it reads as a pop-up button and is found by its identifier alone.
-        let mark = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.markNextUp).firstMatch
+        let mark = app.anyElement(AccessibilityID.ShowDetail.markNextUp)
 
         mark.tap()
         XCTAssertTrue(card.waitForLabel(containing: "Episode 5"))
@@ -49,29 +32,29 @@ final class ShowProgressUITests: XCTestCase {
         app.buttons["On a Date…"].tapWhenReady()
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
         XCTAssertTrue(card.waitForLabel(containing: "Episode 6"))
-    }
 
-    @MainActor
-    func testTheNextEpisodesPictureOpensItsPage() {
-        let app = openTheBear()
-
-        app.buttons[AccessibilityID.ShowDetail.nextUp].tap()
-
-        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.episodeSheet).appears(timeout: UITimeout.navigation))
+        app.chooseFromOverflowMenu("Mark All Watched")
+        app.buttons["Today"].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.standing).waitForLabel(containing: "You're All Caught Up"))
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.logRewatch].exists)
     }
 
     @MainActor
     func testAnEpisodesPageMarksItOnAnUnknownDayOrADayPickedAndSaysWhenItHasNoSynopsis() {
         let app = openTheBear()
+        app.buttons[AccessibilityID.ShowDetail.nextUp].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.episodeSheet).appears(timeout: UITimeout.navigation))
+        app.buttons["Close"].tapWhenReady()
+
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 8)]
         app.scroll(to: details)
         details.tap()
         XCTAssertTrue(app.element(containing: "No synopsis yet.").appears(timeout: UITimeout.navigation))
 
         // The day menu reads as a pop-up button, so it's found by its title alone.
-        app.descendants(matching: .any).matching(identifier: "Other Day").firstMatch.tapWhenReady()
+        app.anyElement("Other Day").tapWhenReady()
         app.buttons["Date Unknown"].tapWhenReady()
-        let changeDate = app.descendants(matching: .any).matching(identifier: "Change Date").firstMatch
+        let changeDate = app.anyElement("Change Date")
         XCTAssertTrue(changeDate.appears(timeout: UITimeout.element))
 
         changeDate.tap()
@@ -82,7 +65,7 @@ final class ShowProgressUITests: XCTestCase {
 
     @MainActor
     func testAShowWithNothingToWatchSaysWhy() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.airingArgument])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.airing])
         app.waitForHome()
 
         let standings = [(ShowID.saltMarsh, "Coming Up, Season 1, Episode 2"), (ShowID.longWinter, "No Episodes Yet")]
@@ -91,19 +74,8 @@ final class ShowProgressUITests: XCTestCase {
             app.scroll(clearOfTabBar: tile)
             tile.tap()
             XCTAssertTrue(app.showLead.waitForLabel(containing: standing))
-            app.backButton.tap()
+            app.goBack()
         }
-    }
-
-    @MainActor
-    func testAShowWithMoreToComeIsCaughtUpOnceItIsAllWatched() {
-        let app = openTheBear()
-
-        app.chooseFromOverflowMenu("Mark All Watched")
-        app.buttons["Today"].tapWhenReady()
-
-        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.standing).waitForLabel(containing: "You're All Caught Up"))
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.logRewatch].exists)
     }
 
     @MainActor
@@ -111,7 +83,7 @@ final class ShowProgressUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openShow()
-        let season = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.seasonMenu).firstMatch
+        let season = app.anyElement(AccessibilityID.ShowDetail.seasonMenu)
         app.scroll(toMenu: season)
 
         season.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: UITimeout.longPress)

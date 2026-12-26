@@ -16,12 +16,12 @@ final class SearchIntelligenceUITests: XCTestCase {
 
     @MainActor
     private func picks(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)[AccessibilityID.Search.picks].firstMatch
+        app.anyElement(AccessibilityID.Search.picks)
     }
 
     @MainActor
     private func pick(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        picks(app).buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        picks(app).button(containing: name)
     }
 
     @MainActor
@@ -66,10 +66,19 @@ final class SearchIntelligenceUITests: XCTestCase {
         XCTAssertTrue(less.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
         XCTAssertFalse(more.isSelected)
 
-        app.buttons[AccessibilityID.Search.resetPicks].tapWhenReady()
-        XCTAssertTrue(less.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.Search.resetPicks].disappears(timeout: UITimeout.element))
+        // Nothing new streams on it, so there's nothing left to pick.
+        let service = app.buttons[AccessibilityID.Choice.service("BritBox")]
+        app.scroll(to: service)
+        service.tap()
+        XCTAssertTrue(app.element(containing: "Nothing fits that right now").appears(timeout: UITimeout.element))
         app.navigationBars["Tune Picks"].buttons["Done"].tap()
+        XCTAssertTrue(app.element(containing: "Tune it to let more in").appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
+
+        app.buttons[AccessibilityID.Search.resetPicks].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Nothing fits that right now").disappears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Search.resetPicks].disappears(timeout: UITimeout.element))
+        app.buttons["Done"].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Tune Picks"].disappears(timeout: UITimeout.element))
     }
 
@@ -101,14 +110,14 @@ final class SearchIntelligenceUITests: XCTestCase {
     }
 
     @MainActor
-    func testHorrorMoviesFindsHorrorShowsWithoutAppleIntelligence() {
+    func testPlainWordsAreUnderstoodWithoutAppleIntelligence() {
         let app = openSearch(UILaunch.Scenario.ready)
 
         app.searchFields.firstMatch.tapAndType("horror movies")
         let results = app.otherElements[AccessibilityID.Search.results]
         XCTAssertTrue(results.appears(timeout: UITimeout.element))
-        XCTAssertTrue(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Night Ferry")).firstMatch.exists)
-        XCTAssertFalse(results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch.exists)
+        XCTAssertTrue(results.button(containing: "Night Ferry").exists)
+        XCTAssertFalse(results.button(containing: "Severance").exists)
         XCTAssertTrue(app.element(containing: "these are shows rather than movies").exists)
 
         app.searchFields.firstMatch.clearAndTypeText("comedy drama")
@@ -116,8 +125,12 @@ final class SearchIntelligenceUITests: XCTestCase {
         XCTAssertTrue(comedy.appears(timeout: UITimeout.element))
         comedy.tap()
         XCTAssertTrue(comedy.disappears(timeout: UITimeout.element))
-        let severance = results.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Severance")).firstMatch
+        let severance = results.button(containing: "Severance")
         XCTAssertTrue(severance.appears(timeout: UITimeout.element))
+
+        app.searchFields.firstMatch.clearAndTypeText("dramas to unwind with")
+        XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Left out").exists)
     }
 
     @MainActor
@@ -128,18 +141,18 @@ final class SearchIntelligenceUITests: XCTestCase {
         app.buttons[AccessibilityID.Search.example(0)].tapWhenReady()
         XCTAssertTrue(app.buttons["Remove Horror"].appears(timeout: UITimeout.element))
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "New horror shows")
-        let titles = app.descendants(matching: .any)[AccessibilityID.Search.titles].firstMatch
+        let titles = app.anyElement(AccessibilityID.Search.titles)
         XCTAssertFalse(titles.exists)
 
         app.searchFields.firstMatch.clearAndTypeText("horror")
         XCTAssertTrue(titles.appears(timeout: UITimeout.element))
-        XCTAssertTrue(titles.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Quiet Horror")).firstMatch.exists)
-        XCTAssertFalse(titles.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Night Ferry")).firstMatch.exists)
+        XCTAssertTrue(titles.button(containing: "A Quiet Horror").exists)
+        XCTAssertFalse(titles.button(containing: "Night Ferry").exists)
     }
 
     @MainActor
     func testAppleIntelligenceWorksOutWhatTheAppCantByItself() {
-        let app = openSearch(UILaunch.Scenario.ready, [UILaunch.intelligenceArgument])
+        let app = openSearch(UILaunch.Scenario.ready, [UITestArgument.intelligence])
 
         let search = app.searchFields.firstMatch
         search.tapAndType("something to unwind with")
@@ -152,14 +165,5 @@ final class SearchIntelligenceUITests: XCTestCase {
 
         search.clearAndTypeText("shows that are everything at once")
         XCTAssertTrue(app.element(containing: "Nothing fits all of that").appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testWithoutAppleIntelligenceAPartlyUnderstoodSearchSaysWhatItLeftOut() {
-        let app = openSearch(UILaunch.Scenario.ready)
-        app.searchFields.firstMatch.tapAndType("dramas to unwind with")
-
-        XCTAssertTrue(app.buttons["Remove Drama"].appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Left out").exists)
     }
 }

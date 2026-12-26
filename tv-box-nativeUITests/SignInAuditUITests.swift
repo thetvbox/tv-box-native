@@ -34,8 +34,7 @@ final class SignInAuditUITests: XCTestCase {
 
     @MainActor
     func testTermsOfUsePassTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = openLegal(LegalLink.terms, titled: "Terms of Use", extraArguments: arguments)
+        let app = openLegal(LegalLink.terms, titled: "Terms of Use", extraArguments: UILaunch.darkLargestArguments)
         try audit(app)
     }
 
@@ -57,8 +56,7 @@ final class SignInAuditUITests: XCTestCase {
 
     @MainActor
     func testTheLockScreenPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.locked, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked, extraArguments: UILaunch.darkLargestArguments)
         app.waitForLockScreen()
         try audit(app)
     }

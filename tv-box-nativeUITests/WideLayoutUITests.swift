@@ -24,12 +24,12 @@ final class WideLayoutUITests: XCTestCase {
         app.waitForHome()
         app.openShow()
 
-        let episodes = app.descendants(matching: .any)[AccessibilityID.ShowDetail.episodesPane]
+        let episodes = app.anyElement(AccessibilityID.ShowDetail.episodesPane)
         XCTAssertTrue(episodes.appears(timeout: UITimeout.element))
         // The pane opens on the season being watched, with its seasons and episodes beside the show's details.
         XCTAssertTrue(episodes.buttons[AccessibilityID.ShowDetail.seasonProgress(1)].appears(timeout: UITimeout.element))
         XCTAssertTrue(episodes.buttons[AccessibilityID.ShowDetail.episode(season: 2, number: 1)].isHittable)
-        let details = app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen]
+        let details = app.anyElement(AccessibilityID.ShowDetail.screen)
         XCTAssertGreaterThanOrEqual(episodes.frame.minX, details.frame.maxX)
         let inset = episodes.buttons[AccessibilityID.ShowDetail.seasonProgress(1)].frame.minX - details.frame.maxX
         XCTAssertTrue(WideLayout.columnInsets.contains(inset), "Episodes start \(inset) points past the details")
@@ -53,7 +53,7 @@ final class WideLayoutUITests: XCTestCase {
     func testAReadingPageKeepsItsRowsToAReadableWidthInTheMiddle() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.screen].firstMatch.appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element))
         let row = app.element(containing: "Grace Hopper followed Linus")
         // Dragged from under the Watching Now shelf and beside the tab bar, inside the feed's centred readable column.
         for _ in 0..<UITimeout.swipes where !row.exists {

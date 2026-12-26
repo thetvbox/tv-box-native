@@ -7,10 +7,6 @@ final class SheetAuditUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private var darkLargest: [String] {
-        UILaunch.darkModeArguments + UILaunch.largestTextArguments
-    }
-
     // A sheet at its medium height draws a little smaller, which the audit reads as clipped, and its bar buttons keep the system size.
     @MainActor
     func testSigningInByEmailPassesTheAudit() throws {
@@ -45,7 +41,7 @@ final class SheetAuditUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.followers].tap()
         XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.navigation))
         try audit(app, skipping: [.dynamicType, .textClipped])
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
 
         app.showSection("Finished")
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
@@ -86,7 +82,7 @@ final class SheetAuditUITests: XCTestCase {
 
     @MainActor
     func testWatchingNowAndCreditsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: darkLargest)
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
         let seeAll = app.buttons[AccessibilityID.Activity.seeAllWatching]
         XCTAssertTrue(seeAll.appears(timeout: UITimeout.element))
         seeAll.tap()

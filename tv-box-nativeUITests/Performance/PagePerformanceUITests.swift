@@ -6,7 +6,7 @@ final class PagePerformanceUITests: XCTestCase {
     private static let flings = 3
 
     override func setUp() async throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["TVBOX_PERF"] == nil, "Performance tests run only from verify.sh perf")
+        try skipUnlessTiming()
         continueAfterFailure = false
     }
 
@@ -120,7 +120,7 @@ final class PagePerformanceUITests: XCTestCase {
         options.iterationCount = Self.rounds
         measure(metrics: [XCTCPUMetric(application: app), XCTMemoryMetric(application: app)], options: options) {
             _ = UILaunch.app(
-                scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.heavyArgument, UILaunch.heavyMineArgument]
+                scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.heavy, UITestArgument.heavyMine]
             )
             app.waitForHome()
             prepare(app)

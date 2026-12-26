@@ -5,32 +5,17 @@ final class SocialAuditUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private var darkLargest: [String] {
-        UILaunch.darkModeArguments + UILaunch.largestTextArguments
-    }
-
     // As on your own profile, the section picker's half-hidden segments under the tab bar read as clipped text, so these skip it.
     @MainActor
-    func testAMembersProfilePassesTheAudit() throws {
-        try audit(UILaunch.adasProfile(), skipping: [.dynamicType, .textClipped])
-    }
-
-    @MainActor
-    func testAMembersProfilePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        try audit(UILaunch.adasProfile(extraArguments: darkLargest), skipping: .textClipped)
-    }
-
-    @MainActor
-    func testTheReportSheetPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = UILaunch.adasProfile(extraArguments: darkLargest)
-        app.chooseFromOverflowMenu("Report @ada…")
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.reportSend].appears(timeout: UITimeout.navigation))
-        try audit(app)
-    }
-
-    @MainActor
-    func testABlockedProfilePassesTheAudit() throws {
+    func testAMembersProfileCompareAndABlockPassTheAudit() throws {
         let app = UILaunch.adasProfile()
+        try audit(app, skipping: [.dynamicType, .textClipped])
+
+        app.buttons[AccessibilityID.MemberProfile.compare].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).waitForValue("72%"))
+        try audit(app, skipping: .dynamicType)
+        app.goBack()
+
         app.chooseFromOverflowMenu("Block @ada…")
         app.buttons[AccessibilityID.MemberProfile.confirmBlock].firstMatch.tapWhenReady()
         XCTAssertTrue(app.element(containing: "@ada Is Blocked").appears(timeout: UITimeout.element))
@@ -39,27 +24,26 @@ final class SocialAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testComparePassesTheAudit() throws {
-        let app = UILaunch.adasProfile()
-        app.buttons[AccessibilityID.MemberProfile.compare].tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
-        try audit(app, skipping: .dynamicType)
-    }
+    func testAMembersProfileAndTheReportSheetPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let app = UILaunch.adasProfile(extraArguments: UILaunch.darkLargestArguments)
+        try audit(app, skipping: .textClipped)
 
-    @MainActor
-    func testComparePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = UILaunch.adasProfile(extraArguments: darkLargest)
-        app.scroll(to: app.buttons[AccessibilityID.MemberProfile.compare])
-        app.buttons[AccessibilityID.MemberProfile.compare].tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
+        app.chooseFromOverflowMenu("Report @ada…")
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.reportSend].appears(timeout: UITimeout.navigation))
         try audit(app)
     }
 
     @MainActor
-    func testAShowDiaryPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = UILaunch.adasProfile(extraArguments: darkLargest)
+    func testCompareAndAShowDiaryPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let app = UILaunch.adasProfile(extraArguments: UILaunch.darkLargestArguments)
+        app.scroll(to: app.buttons[AccessibilityID.MemberProfile.compare])
+        app.buttons[AccessibilityID.MemberProfile.compare].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).waitForValue("72%"))
+        try audit(app)
+        app.goBack()
+
         app.showSection("Diary")
-        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
         andor.tap()
         XCTAssertTrue(app.element(containing: "Rewatched").appears(timeout: UITimeout.element))

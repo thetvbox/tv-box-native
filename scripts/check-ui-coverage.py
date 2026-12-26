@@ -12,11 +12,17 @@ import sys
 from collections import defaultdict
 
 APP_SOURCES = (pathlib.Path("tv-box-native"), pathlib.Path("Packages/TVBoxKit/Sources/TVBoxDesignSystem"))
-PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples")
+# Previews, and the copies of properties' first values the compiler keeps beside the initializers that hold them.
+PREVIEW_MARKERS = ("PreviewRegistry", "makePreview", "PreviewSamples", "PreviewAgeSignal", "variable initialization expression of")
 # Files only a device runs, or only the App Store screenshots, which load real shows from TMDB outside the UI suite.
 DEVICE_ONLY_FILES = (
     "App/AppDelegate.swift",
     "App/Intents/AppWatchNext.swift",
+    # A failed button on a push, said while the app is closed.
+    "App/PushActionFailure.swift",
+    # Libraries only `verify.sh perf` and the App Store screenshots open.
+    "App/Offline/OfflineFullYearSeeds.swift",
+    "App/Offline/OfflineHeavySeeds.swift",
     "App/Offline/TourArtworkLoader.swift",
     "Features/AgeCheck/AppleAgeSignal.swift",
     "Features/ShowDetail/CatchUp/OnDeviceCatchUpWriter.swift",
@@ -27,7 +33,7 @@ DEVICE_ONLY_FILES = (
     "Features/Import/Reading/IntelligenceInterpreter.swift",
     "Features/Import/Reading/PhotosImportTile.swift",
     "Features/Search/Intelligence/SearchIntelligence+OnDevice.swift",
-    # The camera itself, its light, and a picked photo; UI tests get a still picture instead.
+    # The camera; UI tests get a still picture instead.
     "Features/Search/Camera/CameraControls.swift",
     "Features/Search/Camera/CameraPreview.swift",
     "Features/Search/Camera/LiveCamera.swift",
@@ -37,9 +43,13 @@ DEVICE_ONLY_FILES = (
     "Features/Notifications/SystemNotificationPermission.swift",
     "Features/Notifications/SystemRemoteRegistrar.swift",
     "Features/Shell/LocalDeviceAuthenticator.swift",
+    # A picture's camera, the system's photo picker, and Image Playground, which no simulator has or no test can answer.
+    "Features/Picture/Sources/DevicePictureSources.swift",
+    "Features/Picture/Sources/SelfieCamera.swift",
+    "Adaptive/AdaptiveImagePlayground.swift",
+    "Adaptive/ImagePlaygroundAnchor.swift",
 )
-# Code only the device runs: the live services, system callbacks (a shake among them), system sheets a UI test can't answer,
-# and actions only VoiceOver can take.
+# Code only a device runs: live services, system callbacks, system sheets a UI test can't answer, and VoiceOver's own actions.
 DEVICE_ONLY_FUNCTIONS = (
     "AppleAgeGate.askApple(",
     "AgeGateBody.declaredAge(",
@@ -47,14 +57,27 @@ DEVICE_ONLY_FUNCTIONS = (
     "DataServices.live",
     "DataServices.onDeviceCatchUp",
     "DataServices.tourCatalog",
+    "DataServices.tourScores",
+    "MemberCache.tmdb",
+    "MemberCache.readAheadForLastMember(",
+    "OfflineSearchInterpreter.person(",
+    "ImportFormatsNote.intelligentNote.getter",
     "NotificationLink.init(payload:",
     "ShowHandoff.route(from:",
     "AppRoutes.continueHandoff(",
     "AppRoutes.openNotifications(at:",
+    "AppRoutes.openSettings(",
+    "AppRoutes.openWaitingNotifications(",
+    "View.onDayChange(",
+    "ShowCameraView.readPhoto(",
+    "PictureSheet.sayUnreadable(",
+    "PickedGlyph.image(",
+    "isAccessibilityElement.setter",
     "SignInView.signInWithAppleButton",
     "SignInView.offerSavedPasskey",
     "TVBoxAppIntents.includedPackages",
     "StarRatingControl.adjust(",
+    "PictureStage.adjustZoom(",
     "UIWindow.motionEnded(",
     "View.onShake(",
     "ShakeToReport.",

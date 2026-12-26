@@ -25,6 +25,19 @@ final class ShowDetailFailureUITests: XCTestCase {
     }
 
     @MainActor
+    func testANextEpisodeThatFailsToLoadRetriesFromItsCard() {
+        // Home reads the season first, so it fails more times than the page alone would ask.
+        let app = UILaunch.failing(Fault.season(of: ShowID.bear), times: UITimeout.retries * 2)
+        let bear = app.buttons[AccessibilityID.Home.card(ShowID.bear)]
+        XCTAssertTrue(bear.waitForLabel(containing: "Couldn't load its episodes"))
+        bear.tap()
+
+        app.retry(AccessibilityID.ShowDetail.retryNextUp)
+
+        XCTAssertTrue(app.showLead.waitForLabel(containing: "Up Next, Season 1, Episode 4"))
+    }
+
+    @MainActor
     func testTheServiceAndListSheetsSayWhyTheyCouldNotLoadAndRetry() {
         let app = launchOnSeverance(failing: Fault.services, Fault.services, Fault.listMembership)
 
@@ -35,7 +48,7 @@ final class ShowDetailFailureUITests: XCTestCase {
         app.chooseFromOverflowMenu("Add to List…")
         app.retry(AccessibilityID.ShowDetail.retryLists)
 
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Weekend Binges")).firstMatch.exists)
+        XCTAssertTrue(app.button(startingWith: "Weekend Binges").exists)
     }
 
     @MainActor

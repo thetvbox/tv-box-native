@@ -27,13 +27,15 @@ final class ShowLogUITests: XCTestCase {
     }
 
     @MainActor
-    func testFinishingOnAChosenDayOpensARewatchLogThatTakesTodayOrADay() {
+    func testFinishingOnAChosenDayOpensARewatchLogThatTakesTodayOrADayAndForgetsOne() {
         let app = openAndor()
         app.chooseFromOverflowMenu("Mark All Watched")
         app.buttons["On a Date…"].tapWhenReady()
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Marked 4 episodes watched").appears(timeout: UITimeout.element))
 
+        logRewatch(app, choice: "On a Date…")
+        app.buttons["Close"].tapWhenReady()
         logRewatch(app, choice: "Today")
         logRewatch(app, choice: "On a Date…")
         app.buttons[AccessibilityID.WatchDate.save].tapWhenReady()
@@ -41,23 +43,11 @@ final class ShowLogUITests: XCTestCase {
         let rewatches = app.cells.containing(NSPredicate(format: "label == %@", today))
         app.scroll(toExisting: rewatches.element(boundBy: 1))
         XCTAssertTrue(UIWait.until(UITimeout.element) { rewatches.count == 2 })
-    }
 
-    @MainActor
-    func testARewatchCanBeDeletedAndTheDateSheetClosedWithoutSaving() {
-        let app = openAndor()
-        app.chooseFromOverflowMenu("Mark All Watched")
-        app.buttons["Today"].tapWhenReady()
-        logRewatch(app, choice: "On a Date…")
-        app.buttons["Close"].tapWhenReady()
-        logRewatch(app, choice: "Today")
-
-        let row = app.cells.containing(NSPredicate(format: "label == %@", today)).firstMatch
-        app.scroll(to: row)
-        row.swipeLeft()
+        app.scroll(to: rewatches.firstMatch)
+        rewatches.firstMatch.swipeLeft()
         app.tapSwipeAction("Delete")
-
-        XCTAssertTrue(row.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(UIWait.until(UITimeout.element) { rewatches.count == 1 })
     }
 
     @MainActor
@@ -87,7 +77,7 @@ final class ShowLogUITests: XCTestCase {
 
         app.openTab("Profile")
         app.showSection("Dropped")
-        let shogun = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Shōgun")).firstMatch
+        let shogun = app.button(startingWith: "Shōgun")
         XCTAssertTrue(shogun.appears(timeout: UITimeout.element))
         shogun.swipeLeft()
         app.tapSwipeAction("Pick Back Up")

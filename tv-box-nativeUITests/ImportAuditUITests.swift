@@ -21,7 +21,7 @@ final class ImportAuditUITests: XCTestCase {
 
     @MainActor
     func testAPostersShowPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = openPoster(UILaunch.darkModeArguments + UILaunch.largestTextArguments)
+        let app = openPoster(UILaunch.darkLargestArguments)
         try audit(app, skipping: .textClipped, under: app.buttons[AccessibilityID.ImportHistory.saveForLater])
     }
 

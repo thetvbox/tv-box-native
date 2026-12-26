@@ -37,9 +37,9 @@ extension XCUIApplication {
     @MainActor
     func isUncovered(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable || element.elementType == .other else { return false }
-        let bars = SystemBars(self)
+        let tab = SystemBars.tab(self)
         // With no tab bar, as in a sheet, a tap on the home indicator's strip goes to the system instead.
-        let barTop = bars.tab.isEmpty ? bars.screen.maxY - SystemBars.homeIndicator : bars.tab.minY
+        let barTop = tab.isEmpty ? SystemBars.screen(self).maxY - SystemBars.homeIndicator : tab.minY
         // A missing toast's snapshot retries for seconds, so check it exists; a snapshot then, since the toast can leave mid-check.
         let toast = otherElements[AccessibilityID.Undo.toast]
         let toastTop = toast.exists ? (try? toast.snapshot())?.frame.minY ?? barTop : barTop
@@ -49,7 +49,8 @@ extension XCUIApplication {
 
     /// Drags the screen's content down from near the top, as a finger pulls a list to refresh it.
     @MainActor
-    func pullToRefresh() {
+    func pullDown() {
+        waitForStillness()
         let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: UITimeout.poll, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
     }
@@ -62,5 +63,54 @@ extension XCUIApplication {
             swipes += 1
         }
         XCTAssertTrue(element.exists, "\(element) never appeared")
+    }
+}
+
+/// Helpers for elements iOS 18 reports differently: its Back button, menus it calls unhittable, and rows already scrolled past.
+extension XCUIApplication {
+    /// The navigation bar's Back button: found by name, since iPhone Duo moves it into a side toolbar, or first in the bar on iOS 18.
+    @MainActor
+    var backButton: XCUIElement {
+        let named = buttons["BackButton"].firstMatch
+        return named.exists ? named : navigationBars.firstMatch.buttons.firstMatch
+    }
+
+    @MainActor
+    func goBack() {
+        backButton.tapWhenReady()
+    }
+
+    @MainActor
+    func tapMenu(_ menu: XCUIElement, up: Bool = true) {
+        scroll(toMenu: menu, up: up)
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// Scrolls a menu button into view, judged by where it sits, since iOS 18 calls a menu in a scroll view unhittable.
+    @MainActor
+    func scroll(toMenu menu: XCUIElement, up: Bool = true) {
+        var swipes = 0
+        while !isOnScreen(menu), swipes < UITimeout.swipes * 2 {
+            let ahead = (swipes < UITimeout.swipes) == up && !isAboveTheBar(menu)
+            if ahead { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
+            swipes += 1
+        }
+        XCTAssertTrue(isOnScreen(menu), "\(menu) never scrolled into view")
+    }
+
+    @MainActor
+    func isOnScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let screen = SystemBars.screen(self), navigation = SystemBars.navigation(self), tab = SystemBars.tab(self)
+        let top = navigation.isEmpty ? screen.minY : navigation.maxY
+        let bottom = tab.isEmpty ? screen.maxY : tab.minY
+        return element.frame.minY >= top && element.frame.maxY <= bottom
+    }
+
+    @MainActor
+    func isAboveTheBar(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let bar = SystemBars.navigation(self)
+        return element.frame.midY < (bar.isEmpty ? 0 : bar.maxY)
     }
 }

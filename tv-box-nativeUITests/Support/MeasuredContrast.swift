@@ -5,7 +5,7 @@ enum MeasuredContrast {
     /// What WCAG asks of ordinary text.
     static let enough = 4.5
     /// How much of the picture its letters' own colour must fill to be read as text rather than the blur at their edges.
-    private static let letterShare = 0.05
+    private static let letterShare = 0.02
     private static let bytesPerPixel = 4
     /// Colours this close together count as one, so a background's faint noise doesn't split it.
     private static let step: UInt8 = 8

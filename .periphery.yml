@@ -4,24 +4,5 @@ schemes:
 retain_codable_properties: true
 report_exclude:
   - tv-box-native/Core/Secrets.swift
-  # Data-layer files with parts no screen uses yet (list detail, per-show rewatches, others' activity); narrow in Phases 6-8.
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/Pagination.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SeasonSplitBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Backend/SupabaseSeasonSplitBackend.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/DataLimits.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/DataSchema.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Models/SeasonSplit.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Models/WatchSummary.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/CachedHTTPClient.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/ExpiringDiskCache.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/NetworkConstants.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbClient.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbImage.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/TmdbService.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Network/TvmazeService.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Progress/NextEpisodeResolver.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Seasons/SeasonSplits.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Seasons/ShowCatalog.swift
-  - Packages/TVBoxKit/Sources/TVBoxData/Streaming/ProviderRules.swift
-  # The UI tests' offline backends implement whole data-layer protocols, including parts no screen calls yet; same open item.
-  - tv-box-native/App/Offline/*.swift
+  # Only previews use the samples, and the scan's index has no previews.
+  - tv-box-native/App/Offline/PreviewSamples.swift

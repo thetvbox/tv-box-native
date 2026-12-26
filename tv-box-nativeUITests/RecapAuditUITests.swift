@@ -10,13 +10,8 @@ final class RecapAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheFirstPagesPassTheAudit() throws {
-        try audit(pages: 0..<middlePage, andTheEnd: false, of: UILaunch.recap(), skipping: .dynamicType)
-    }
-
-    @MainActor
-    func testTheLastPagesPassTheAudit() throws {
-        try audit(pages: middlePage..<Int.max, andTheEnd: true, of: UILaunch.recap(), skipping: .dynamicType)
+    func testEveryPagePassesTheAudit() throws {
+        try audit(pages: 0..<Int.max, andTheEnd: true, of: UILaunch.recap(), skipping: .dynamicType)
     }
 
     @MainActor
@@ -38,7 +33,7 @@ final class RecapAuditUITests: XCTestCase {
 
     @MainActor
     private func darkAtTheLargestTextSize() -> XCUIApplication {
-        UILaunch.recap(extraArguments: UILaunch.darkModeArguments + UILaunch.largestTextArguments)
+        UILaunch.recap(extraArguments: UILaunch.darkLargestArguments)
     }
 
     /// Swipes through the story auditing every `step`th page in `pages`, then the closing page if asked, stopping once done.
@@ -54,11 +49,9 @@ final class RecapAuditUITests: XCTestCase {
         // Asking a missing element whether it's hittable makes XCTest look for it again for seconds, so check it exists first.
         let reachedTheEnd = { startOver.exists && startOver.isHittable }
         for page in 0...UITimeout.swipes * 2 {
-            if page > 0 {
-                // At accessibility sizes the pages scroll freely, so the audit waits for a swipe to coast to a stop.
-                app.swipeUp()
-                app.waitForStillness()
-            }
+            if page > 0 { app.swipeUp() }
+            // At accessibility sizes the pages scroll freely, so a swipe has to coast to a stop before the next look.
+            app.waitForStillness()
             if reachedTheEnd() {
                 if end { try audit(app, skipping: skipped) }
                 return

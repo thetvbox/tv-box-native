@@ -8,7 +8,7 @@ final class AgeCheckUITests: XCTestCase {
 
     @MainActor
     func testSomeoneUnderAgeIsTurnedAwayAndCanSignOut() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.minorArgument])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UITestArgument.minor])
 
         XCTAssertTrue(app.element(containing: "TV Box Is for Adults").appears(timeout: UITimeout.navigation))
         app.buttons[AccessibilityID.AgeCheck.signOut].tap()
@@ -20,7 +20,7 @@ final class AgeCheckUITests: XCTestCase {
     func testAnAgeCheckThatFailsCanBeTriedAgain() {
         let app = UILaunch.app(
             scenario: UILaunch.Scenario.ready,
-            extraArguments: [UILaunch.ageCheckArgument, UILaunch.failArgument, Fault.declaredAge]
+            extraArguments: [UITestArgument.ageCheck, UILaunch.failArgument, Fault.declaredAge]
         )
 
         app.retry(AccessibilityID.AgeCheck.retry)

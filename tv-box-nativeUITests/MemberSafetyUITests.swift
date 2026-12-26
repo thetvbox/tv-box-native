@@ -19,7 +19,7 @@ final class MemberSafetyUITests: XCTestCase {
         XCTAssertTrue(send.appears(timeout: UITimeout.navigation))
         XCTAssertFalse(send.isEnabled)
         app.buttons[reason].tapWhenReady()
-        app.descendants(matching: .any).matching(identifier: AccessibilityID.MemberProfile.reportDetails).firstMatch
+        app.anyElement(AccessibilityID.MemberProfile.reportDetails)
             .tapAndType("Their list names are rude.")
         send.tap()
     }

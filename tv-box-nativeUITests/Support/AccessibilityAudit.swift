@@ -87,6 +87,7 @@ extension XCTestCase {
             }
         }
         // Contrast is read off the screen, so a finding counts only if it holds on two later looks, once anything easing in has settled.
+        contrast.removeAll { MeasuredContrast.passes($0.element) }
         var confirmed = Set(contrast.map(\.key))
         for _ in 0..<AccessibilityAudit.contrastLooks where !confirmed.isEmpty {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: AccessibilityAudit.contrastSettle)
@@ -146,10 +147,9 @@ struct SystemBars {
 
     @MainActor
     init(_ app: XCUIApplication) {
-        screen = app.windows.firstMatch.frame
-        tab = Self.frame(of: app.tabBars.firstMatch)
-        // The last bar is the front sheet's, when one covers the page.
-        navigation = app.navigationBars.allElementsBoundByIndex.last(where: \.isHittable)?.frame ?? .zero
+        screen = Self.screen(app)
+        tab = Self.tab(app)
+        navigation = Self.navigation(app)
         let keys = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero
         // iOS 18 gives the bar of suggested words above the keys a name of its own rather than one around both.
         let input = [Self.inputView, Self.suggestedWords].map { app.otherElements[$0].firstMatch }.first(where: \.exists)
@@ -167,9 +167,20 @@ struct SystemBars {
     /// The strip at the screen's foot that the home indicator's gestures own.
     static let homeIndicator: CGFloat = 34
 
+    // Each read on its own too, since every look at the screen takes time and a scroll needs only one or two.
     @MainActor
-    private static func frame(of element: XCUIElement) -> CGRect {
-        element.exists && element.isHittable ? element.frame : .zero
+    static func screen(_ app: XCUIApplication) -> CGRect { app.windows.firstMatch.frame }
+
+    @MainActor
+    static func tab(_ app: XCUIApplication) -> CGRect {
+        let bar = app.tabBars.firstMatch
+        return bar.exists && bar.isHittable ? bar.frame : .zero
+    }
+
+    /// The last bar, which is the front sheet's when one covers the page.
+    @MainActor
+    static func navigation(_ app: XCUIApplication) -> CGRect {
+        app.navigationBars.allElementsBoundByIndex.last(where: \.isHittable)?.frame ?? .zero
     }
 }
 

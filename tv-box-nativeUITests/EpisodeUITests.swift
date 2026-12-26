@@ -71,7 +71,7 @@ final class EpisodeUITests: XCTestCase {
         app.scroll(to: details)
         details.tap()
 
-        let sheet = app.descendants(matching: .any)[AccessibilityID.ShowDetail.episodeSheet]
+        let sheet = app.anyElement(AccessibilityID.ShowDetail.episodeSheet)
         XCTAssertTrue(sheet.appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.element(containing: "@ada").appears(timeout: UITimeout.element))
         let mark = app.buttons[AccessibilityID.ShowDetail.episodeMark]
@@ -84,8 +84,8 @@ final class EpisodeUITests: XCTestCase {
     }
 
     @MainActor
-    func testAHiddenSpoilerKeepsItsNameBackUntilItsPageRevealsIt() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
+    func testAHiddenSpoilerKeepsItsNameBackUntilItsPageOrItsMenuRevealsIt() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UITestArgument.hideSpoilers])
         app.waitForHome()
         app.openShow()
         let third = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 3)]
@@ -100,27 +100,19 @@ final class EpisodeUITests: XCTestCase {
         XCTAssertTrue(reveal.disappears(timeout: UITimeout.element))
         app.buttons["Close"].tap()
         XCTAssertTrue(UIWait.until(UITimeout.element) { !third.label.contains("hidden") })
-    }
 
-    @MainActor
-    func testShowSpoilersInAnEpisodesMenuRevealsItsName() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.hideSpoilersArgument])
-        app.waitForHome()
-        app.openShow()
         let fourth = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 4)]
         app.scroll(to: fourth)
         XCTAssertTrue(fourth.label.contains("hidden"))
-
         fourth.press(forDuration: UITimeout.longPress)
         app.buttons["Show Spoilers"].tapWhenReady()
-
         XCTAssertTrue(UIWait.until(UITimeout.element) { !fourth.label.contains("hidden") })
     }
 
     @MainActor
     func testASeasonIsRatedBySlidingClearedAndMarkedThenUnmarked() {
         let app = launchOnSeverance()
-        let rating = app.descendants(matching: .any)[AccessibilityID.ShowDetail.seasonRating]
+        let rating = app.anyElement(AccessibilityID.ShowDetail.seasonRating)
         app.scroll(to: rating)
 
         let start = rating.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
@@ -128,7 +120,7 @@ final class EpisodeUITests: XCTestCase {
         XCTAssertTrue(rating.waitForValue("4 of 5 stars"))
         rating.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
         XCTAssertTrue(rating.waitForValue("Not rated"))
-        let season = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.seasonMenu).firstMatch
+        let season = app.anyElement(AccessibilityID.ShowDetail.seasonMenu)
         app.tapMenu(season)
         XCTAssertTrue(episode(app, 9).waitForValue("Watched"))
         app.tapMenu(season, up: false)

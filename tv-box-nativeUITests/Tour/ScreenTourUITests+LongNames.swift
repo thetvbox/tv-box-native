@@ -4,7 +4,7 @@ extension ScreenTourUITests {
     /// Home, a show, and its sheets, where every name is as long as real ones get.
     @MainActor
     func testLongNamesOnHomeAndShow() {
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.longNamesArgument, UILaunch.airingArgument])
+        let app = launch(UILaunch.Scenario.watching, [UILaunch.longNamesArgument, UITestArgument.airing])
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         capture(app, "60-long-home")
@@ -38,7 +38,7 @@ extension ScreenTourUITests {
 
     @MainActor
     func testLongNamesInSearchAndActivity() {
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.longNamesArgument, UILaunch.intelligenceArgument])
+        let app = launch(UILaunch.Scenario.watching, [UILaunch.longNamesArgument, UITestArgument.intelligence])
         app.waitForHome()
         app.openSearch()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).buttons.firstMatch.appears())
@@ -89,13 +89,13 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
         capture(app, "80-long-member-profile")
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).appears(timeout: UITimeout.navigation))
         capture(app, "81-long-compare")
         app.swipeUp(velocity: .slow)
         capture(app, "82-long-compare-more")
         back(app)
         app.showSection("Diary")
-        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
         andor.tap()
         XCTAssertTrue(app.element(containing: "Rewatched").appears())

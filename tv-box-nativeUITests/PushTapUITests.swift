@@ -6,12 +6,18 @@ final class PushTapUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Answers iOS's notification prompt when it asks, which is over before the push arrives.
+    @MainActor
+    private func allowNotifications(_ springboard: XCUIApplication) {
+        let allow = springboard.buttons["Allow"]
+        if allow.appears(timeout: UITimeout.systemPrompt) { allow.tap() }
+    }
+
     @MainActor
     func testTappingAFriendsRatingFromTheHomeScreenOpensItsShow() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.localPushArgument])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.localPush])
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: UITimeout.navigation) { allow.tap() }
+        allowNotifications(springboard)
         app.waitForHome()
         XCUIDevice.shared.press(.home)
 
@@ -26,11 +32,10 @@ final class PushTapUITests: XCTestCase {
     @MainActor
     func testTappingTheWeeklyDigestOpensActivity() {
         let app = UILaunch.app(
-            scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.localPushArgument, UILaunch.localDigestArgument]
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.localPush, UITestArgument.localDigest]
         )
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: UITimeout.navigation) { allow.tap() }
+        allowNotifications(springboard)
         app.waitForHome()
 
         // The banner comes in over the app itself, the way a member sees it while using TV Box.
@@ -39,6 +44,6 @@ final class PushTapUITests: XCTestCase {
         XCTAssertTrue(banner.waitForExistence(timeout: UITimeout.element), "the system shows the digest")
         banner.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.screen].appears(timeout: UITimeout.element), "on Activity")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element), "on Activity")
     }
 }

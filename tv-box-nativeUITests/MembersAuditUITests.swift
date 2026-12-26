@@ -15,8 +15,7 @@ final class MembersAuditUITests: XCTestCase {
 
     @MainActor
     func testMembersPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
         app.buttons[AccessibilityID.Profile.members].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].appears(timeout: UITimeout.element))
         try audit(app)
@@ -31,7 +30,7 @@ final class MembersAuditUITests: XCTestCase {
 
     @MainActor
     func testWhatsNewPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.updatedArguments + UILaunch.darkModeArguments + UILaunch.largestTextArguments
+        let arguments = UILaunch.updatedArguments + UILaunch.darkLargestArguments
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
         XCTAssertTrue(app.buttons[AccessibilityID.Settings.whatsNewContinue].appears(timeout: UITimeout.element))
         try audit(app)

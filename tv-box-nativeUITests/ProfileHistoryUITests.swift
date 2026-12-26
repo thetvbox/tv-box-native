@@ -12,7 +12,7 @@ final class ProfileHistoryUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.historyOrder].tap()
         app.buttons["Service"].tapWhenReady()
 
-        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
         XCTAssertTrue(andor.exists)
 
@@ -23,7 +23,7 @@ final class ProfileHistoryUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "1 Show").exists, "the posters on top count what's left")
         sciFi.tap()
         XCTAssertTrue(sciFi.waits(for: \.isSelected, toBe: false, timeout: UITimeout.element))
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
+        app.button(startingWith: "Rated,").tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
         app.buttons[AccessibilityID.Profile.filterDone].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.clearFilters].appears(timeout: UITimeout.element))
@@ -45,10 +45,35 @@ final class ProfileHistoryUITests: XCTestCase {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.ready)
         app.showSection("Diary")
         XCTAssertTrue(app.element(containing: "Nothing Logged Yet").appears(timeout: UITimeout.element))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
 
         app.showSection("Finished")
 
         XCTAssertTrue(app.element(containing: "Nothing Finished Yet").appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testFinishedShowsNarrowByServiceCountryAndLanguage() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openShow("Shōgun")
+        app.chooseFromOverflowMenu("Mark All Watched")
+        app.buttons["Today"].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Marked 10 episodes watched").appears(timeout: UITimeout.element))
+        app.openTab("Profile")
+        app.showSection("Finished")
+        app.buttons[AccessibilityID.Profile.historyFilter].tapWhenReady()
+
+        let choices = [AccessibilityID.Choice.service("Hulu")] + ["Japan", "Japanese"].map(AccessibilityID.Choice.chip)
+        for choice in choices {
+            let button = app.buttons[choice]
+            app.scroll(to: button)
+            button.tap()
+            XCTAssertTrue(button.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        }
+        app.buttons[AccessibilityID.Profile.filterDone].tap()
+
+        XCTAssertTrue(app.button(startingWith: "Shōgun").appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.button(startingWith: "Andor").exists)
     }
 }

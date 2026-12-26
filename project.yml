@@ -7,10 +7,14 @@ options:
 
 settings:
   base:
+    COMPILATION_CACHE_ENABLE_CACHING: YES
+    CURRENT_PROJECT_VERSION: 1
     DEAD_CODE_STRIPPING: YES
     DEVELOPMENT_TEAM: YN93575Y2Z
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GENERATE_INFOPLIST_FILE: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    MARKETING_VERSION: "1.3"
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
@@ -100,9 +104,7 @@ targets:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: tv-box-native/tv-box-native.entitlements
-        CURRENT_PROJECT_VERSION: 1
         ENABLE_PREVIEWS: YES
-        GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSCameraUsageDescription: "TV Box uses the camera to find a show from its poster, read lists you want to import, and take your profile picture."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "TV Box uses Face ID to keep your watch history private when you open the app."
@@ -113,12 +115,15 @@ targets:
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        MARKETING_VERSION: "1.3"
         # Apple's age range and on-device model arrived in iOS 26, so they're linked as optional and iOS 18 launches without them.
         OTHER_LDFLAGS: "$(inherited) -weak_framework DeclaredAgeRange -weak_framework FoundationModels"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios
         REGISTER_APP_GROUPS: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+      configs:
+        Release:
+          # The UI tests' sample files stay out of the App Store's build.
+          EXCLUDED_SOURCE_FILE_NAMES: "OfflineCatalog.json OfflineFullYear.csv OfflineImport*.csv OfflineImport*.txt OfflineImport*.pdf OfflineImport*.png OfflineImport*.xlsx"
 
   TVBoxWidgets:
     type: app-extension
@@ -144,9 +149,6 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: TVBoxWidgets/TVBoxWidgets.entitlements
-        CURRENT_PROJECT_VERSION: 1
-        GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.widgets
         SKIP_INSTALL: YES
 
@@ -170,9 +172,6 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
-        CURRENT_PROJECT_VERSION: 1
-        GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.notification-service
         SKIP_INSTALL: YES
 
@@ -187,9 +186,6 @@ targets:
       - target: tv-box-native
     settings:
       base:
-        CURRENT_PROJECT_VERSION: 1
-        GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.thetvbox.ios.tv-box-nativeUITests
         TEST_TARGET_NAME: tv-box-native
 

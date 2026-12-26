@@ -12,8 +12,7 @@ final class ProfileAuditUITests: XCTestCase {
 
     @MainActor
     func testAnEmptyProfilePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        try audit(UILaunch.profile(scenario: UILaunch.Scenario.ready, extraArguments: arguments))
+        try audit(UILaunch.profile(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.darkLargestArguments))
     }
 
     @MainActor
@@ -22,9 +21,13 @@ final class ProfileAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testAProfileWithShowsPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        try audit(UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments))
+    func testAProfileAndItsHistoryPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
+        try audit(app)
+
+        app.showSection("Finished")
+        app.scroll(to: app.button(startingWith: "Andor"))
+        try audit(app)
     }
 
     /// Out of season Watch Time takes the review's card's place, with its own way into the review.
@@ -37,18 +40,8 @@ final class ProfileAuditUITests: XCTestCase {
 
     @MainActor
     func testWatchTimesWayIntoTheReviewPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.june + arguments)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: RecapSeed.june + UILaunch.darkLargestArguments)
         app.scroll(to: app.buttons[AccessibilityID.Profile.watchTimeReview])
-        try audit(app)
-    }
-
-    @MainActor
-    func testTheProfileHistoryPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
-        app.showSection("Finished")
-        app.scroll(to: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch)
         try audit(app)
     }
 }

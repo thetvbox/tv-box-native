@@ -11,7 +11,6 @@ tv-box-native.xcodeproj/
 # Swift Package Manager
 .swiftpm/
 .build/
-.build-xc/
 
 # Secrets — never commit real API keys
 tv-box-native/Core/Secrets.swift
@@ -19,7 +18,8 @@ tv-box-native/Core/Secrets.swift
 # Local verification output
 .verify/
 
-# Supabase CLI
+# Supabase CLI and local keys
 supabase/.temp/
 supabase/.branches/
+.env.local
 __pycache__/

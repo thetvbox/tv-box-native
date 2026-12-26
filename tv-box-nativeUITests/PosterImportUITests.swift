@@ -85,7 +85,7 @@ final class PosterImportUITests: XCTestCase {
 
     @MainActor
     func testSeasonsThatDontLoadSaySoAndCanBeTriedAgain() {
-        let season = "seasonDetail(showID:seasonNumber:)\(ShowID.shogun)"
+        let season = Fault.season(of: ShowID.shogun)
         let app = openPoster(Array(repeating: [UILaunch.failArgument, season], count: 2).flatMap(\.self))
         let every = app.buttons[AccessibilityID.ImportHistory.allSeasons]
         app.scroll(to: every)

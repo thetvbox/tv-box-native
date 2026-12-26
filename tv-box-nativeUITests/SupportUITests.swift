@@ -10,16 +10,16 @@ final class SupportUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.bell(labelled: "label BEGINSWITH %@", "Notifications").tapWhenReady()
-        let follow = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "@ada started following you")).firstMatch
+        let follow = app.button(containing: "@ada started following you")
         XCTAssertTrue(follow.appears(timeout: UITimeout.navigation))
 
         follow.swipeLeft()
         app.tapSwipeAction("Delete")
         XCTAssertTrue(follow.disappears(timeout: UITimeout.element))
         app.chooseFromOverflowMenu("Clear All")
-        app.buttons.matching(identifier: AccessibilityID.Notifications.confirmClear).firstMatch.tapWhenReady()
+        app.tapWhenSettled(AccessibilityID.Notifications.confirmClear)
 
-        XCTAssertTrue(app.element(containing: "No notifications yet").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "No Notifications Yet").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -33,7 +33,7 @@ final class SupportUITests: XCTestCase {
         report.tap()
 
         app.textFields[AccessibilityID.Settings.reportTitle].tapAndType("Search froze")
-        let details = app.descendants(matching: .any).matching(identifier: AccessibilityID.Settings.reportDetails).firstMatch
+        let details = app.anyElement(AccessibilityID.Settings.reportDetails)
         details.tapAndType("Typing a long name froze the list.")
         let send = app.buttons[AccessibilityID.Settings.reportSend]
         send.tap()
@@ -43,7 +43,7 @@ final class SupportUITests: XCTestCase {
         send.tapWhenReady()
 
         XCTAssertTrue(app.element(containing: "Thanks for Reporting").appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: AccessibilityID.Settings.reportLink).firstMatch.exists)
+        XCTAssertTrue(app.anyElement(AccessibilityID.Settings.reportLink).exists)
     }
 
     @MainActor
@@ -60,7 +60,7 @@ final class SupportUITests: XCTestCase {
         let discard = app.buttons.matching(identifier: AccessibilityID.Settings.reportDiscard).firstMatch
         discard.tapWhenReady()
 
-        let sheet = app.descendants(matching: .any)[AccessibilityID.Settings.reportSheet].firstMatch
+        let sheet = app.anyElement(AccessibilityID.Settings.reportSheet)
         XCTAssertTrue(sheet.disappears(timeout: UITimeout.element))
     }
 }

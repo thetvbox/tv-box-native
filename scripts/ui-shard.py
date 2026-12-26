@@ -1,43 +1,26 @@
-"""Prints one share of the UI tests as -only-testing arguments, balancing the shares by how long each test last took.
+"""Prints one simulator's share of the UI tests as -only-testing arguments, balanced by how long each test last took.
 
-`ui-shard.py 2/5` prints the second of five shares of every test; `ui-shard.py 2/5 1/3` splits that share in three and prints
-the first part. `--only FILE` shares out the classes or tests listed in the file instead. Each test is shared out on its own,
-so one long class can't hold a share back. Each `--times FILE` gives each test's seconds, and each class's seconds per test
-for tests not timed yet, from scripts/ui-test-seconds.json or the last runs on this Mac, which `print-test-timings.py record`
-writes; a test in neither counts TYPICAL_TEST_SECONDS.
+`ui-shard.py 2/5` prints the second of five shares of every test. `--only FILE` shares out the classes or tests listed in the
+file instead. `--system 1/3 --turn N` keeps only the tests that turn gives one system: each test runs on one system a turn,
+and on every one of them over as many turns. Each `--times FILE` gives seconds per test, and per class for tests not timed yet.
 """
 import argparse
 import json
 import pathlib
-import re
 import sys
 
-TESTS = pathlib.Path("tv-box-nativeUITests")
-TARGET = "tv-box-nativeUITests"
+from ui_tests import TARGET, everyday_tests, test_names
+
 TYPICAL_TEST_SECONDS = 10
-# Classes that run only when named: the screen tour (`verify.sh screens`) and the performance tests (`verify.sh perf`).
-ON_DEMAND = {"ScreenTourUITests", "PerformanceUITests"}
 
 
-def test_names():
-    """Each UI test class's tests, in the order the source lists them."""
-    names = {}
-    for path in sorted(TESTS.glob("*.swift")):
-        source = path.read_text()
-        classes = list(re.finditer(r"^final class (\w+): XCTestCase", source, re.MULTILINE))
-        for index, match in enumerate(classes):
-            end = classes[index + 1].start() if index + 1 < len(classes) else len(source)
-            names[match.group(1)] = re.findall(r"func (test\w+)\(", source[match.end():end])
-    return names
-
-
-def entries(only, names):
+def entries(only):
     """Every test, or the tests of the classes and the single tests listed in `only`, as identifiers without the target."""
-    if only:
-        lines = (line.strip().removeprefix(f"{TARGET}/") for line in pathlib.Path(only).read_text().splitlines())
-        listed = [line for line in lines if line]
-    else:
-        listed = [name for name in names if name not in ON_DEMAND]
+    if not only:
+        return everyday_tests()
+    names = test_names()
+    lines = (line.strip().removeprefix(f"{TARGET}/") for line in pathlib.Path(only).read_text().splitlines())
+    listed = [line for line in lines if line]
     unknown = [entry for entry in listed if not known(entry, names)]
     if unknown:
         sys.exit(f"No such UI test class or test: {', '.join(unknown)}")
@@ -65,21 +48,32 @@ def share(items, index, count):
     return loads[index - 1][1]
 
 
+def on_system(items, index, count, turn):
+    """The tests one system gets this turn: dealt out in order of name, then all moved along a system each turn."""
+    return [item for place, item in enumerate(sorted(items)) if (place + turn) % count == index - 1]
+
+
+def fraction(text):
+    index, count = (int(number) for number in text.split("/"))
+    return index, count
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("shares", nargs="+", help="INDEX/COUNT, applied one after another")
+    parser.add_argument("share", type=fraction, help="INDEX/COUNT")
     parser.add_argument("--only")
+    parser.add_argument("--system", type=fraction, help="INDEX/COUNT of the systems the tests are spread over")
+    parser.add_argument("--turn", type=int, default=0)
     parser.add_argument("--times", action="append", default=[], help="later files win over earlier ones")
     arguments = parser.parse_args()
     times = {}
     for path in map(pathlib.Path, arguments.times):
         if path.is_file():
             times.update(json.loads(path.read_text()))
-    items = [(test, weight(test, times)) for test in entries(arguments.only, test_names())]
-    for part in arguments.shares:
-        index, count = (int(number) for number in part.split("/"))
-        items = share(items, index, count)
-    for test, _ in sorted(items):
+    items = [(test, weight(test, times)) for test in entries(arguments.only)]
+    if arguments.system:
+        items = on_system(items, *arguments.system, arguments.turn)
+    for test, _ in sorted(share(items, *arguments.share)):
         print(f"-only-testing:{TARGET}/{test}")
 
 

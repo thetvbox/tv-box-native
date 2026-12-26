@@ -26,14 +26,22 @@ final class SearchAuditUITests: XCTestCase {
 
     @MainActor
     func testSearchResultsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.darkLargestArguments)
         app.waitForHome()
         app.openSearch()
         app.searchField().tapAndType("bear\n")
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: UITimeout.navigation))
         try audit(app)
+
+        // The filters read as rows with checks once their chips would outgrow the page.
+        app.buttons[AccessibilityID.Search.filters].tapWhenReady()
+        let genre = app.buttons[AccessibilityID.Choice.chip("Comedy")]
+        app.scroll(to: genre)
+        genre.tap()
+        XCTAssertTrue(genre.waits(for: \.isSelected, toBe: true, timeout: UITimeout.element))
+        // As in the other sheets, the audit misreads text that wraps in one.
+        try audit(app, skipping: [.dynamicType, .textClipped])
     }
 
     @MainActor
@@ -45,7 +53,7 @@ final class SearchAuditUITests: XCTestCase {
         let genres = app.buttons[AccessibilityID.Search.allGenres]
         app.scroll(to: genres)
         genres.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        app.button(startingWith: "More ").tapWhenReady()
         try audit(app, skipping: .dynamicType)
     }
 
@@ -59,8 +67,7 @@ final class SearchAuditUITests: XCTestCase {
 
     @MainActor
     func testShowDetailPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: UILaunch.darkLargestArguments)
         app.waitForHome()
         app.openShow()
         try audit(app)

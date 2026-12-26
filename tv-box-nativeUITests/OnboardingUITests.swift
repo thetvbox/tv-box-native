@@ -3,28 +3,33 @@ import XCTest
 final class OnboardingUITests: XCTestCase {
     private let birthdayYear = "1990"
     private let yearWheelIndex = 2
-    private var app: XCUIApplication!
 
-    @MainActor
     override func setUp() async throws {
         continueAfterFailure = false
-        app = UILaunch.app(scenario: UILaunch.Scenario.onboarding)
     }
 
     @MainActor
-    private var advance: XCUIElement { app.buttons[AccessibilityID.Onboarding.advance] }
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        UILaunch.app(scenario: UILaunch.Scenario.onboarding, extraArguments: arguments)
+    }
 
+    /// Fills in both names, which Continue waits for.
     @MainActor
-    private func completeTheNameStep() {
+    private func completeTheNameStep(in app: XCUIApplication) {
+        let advance = app.buttons[AccessibilityID.Onboarding.advance]
+        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
+        XCTAssertFalse(advance.isEnabled)
         app.textFields[AccessibilityID.Onboarding.firstName].tapAndType("Ada")
+        XCTAssertFalse(advance.isEnabled)
         app.textFields[AccessibilityID.Onboarding.lastName].tapAndType("Lovelace")
         advance.tapWhenReady()
     }
 
     @MainActor
-    private func completeTheBirthdayStep() {
-        let picker = app.datePickers[AccessibilityID.Onboarding.birthdayPicker]
-        XCTAssertTrue(picker.appears(timeout: UITimeout.element))
+    private func completeTheBirthdayStep(in app: XCUIApplication) {
+        let advance = app.buttons[AccessibilityID.Onboarding.advance]
+        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Onboarding.back].exists)
         XCTAssertFalse(advance.isEnabled)
 
         app.pickerWheels.element(boundBy: yearWheelIndex).adjust(toPickerWheelValue: birthdayYear)
@@ -36,47 +41,19 @@ final class OnboardingUITests: XCTestCase {
 
     @MainActor
     func testSigningOutFromOnboardingReturnsToSignIn() {
+        let app = launch()
         app.chooseFromOverflowMenu("Sign Out")
 
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 
     @MainActor
-    func testContinueStaysDisabledUntilBothNamesAreEntered() {
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Onboarding.title].appears(timeout: UITimeout.element))
-        XCTAssertFalse(advance.isEnabled)
-
-        app.textFields[AccessibilityID.Onboarding.firstName].tapAndType("Ada")
-        XCTAssertFalse(advance.isEnabled)
-
-        app.textFields[AccessibilityID.Onboarding.lastName].tapAndType("Lovelace")
-        XCTAssertTrue(advance.isEnabled)
-    }
-
-    @MainActor
-    func testTheNameStepLeadsToTheBirthdayStepWhichNeedsADate() {
-        completeTheNameStep()
-        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.Onboarding.back].exists)
-        XCTAssertFalse(advance.isEnabled)
-    }
-
-    @MainActor
-    func testANameThatFailsToSaveSaysWhyAndSavesOnTheNextTry() {
-        let saveName = "saveName(userID:firstName:lastName:)"
-        app = UILaunch.app(scenario: UILaunch.Scenario.onboarding, extraArguments: [UILaunch.failArgument, saveName])
-        completeTheNameStep()
+    func testANameThatFailsToSaveSavesOnTheNextTryAndTheDisplayNameCanBeSkipped() {
+        let app = launch([UILaunch.failArgument, Fault.saveName])
+        completeTheNameStep(in: app)
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
-
-        advance.tap()
-
-        XCTAssertTrue(app.datePickers[AccessibilityID.Onboarding.birthdayPicker].appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testSkippingTheOptionalDisplayNameFinishesOnboarding() {
-        completeTheNameStep()
-        completeTheBirthdayStep()
+        app.buttons[AccessibilityID.Onboarding.advance].tap()
+        completeTheBirthdayStep(in: app)
 
         // The keyboard rises as the step opens and lifts Skip with it, so the tap waits for it to settle.
         app.waitForStillness()
@@ -87,11 +64,12 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     func testEnteringADisplayNameFinishesOnboarding() {
         let displayName = "Countess"
-        completeTheNameStep()
-        completeTheBirthdayStep()
+        let app = launch()
+        completeTheNameStep(in: app)
+        completeTheBirthdayStep(in: app)
 
         app.textFields[AccessibilityID.Onboarding.displayName].tapAndType(displayName)
-        advance.tap()
+        app.buttons[AccessibilityID.Onboarding.advance].tap()
         app.waitForHome(of: displayName)
     }
 }

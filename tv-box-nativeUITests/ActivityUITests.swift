@@ -35,7 +35,7 @@ final class ActivityUITests: XCTestCase {
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
         XCTAssertTrue(row.appears(timeout: UITimeout.element))
 
-        app.pullToRefresh()
+        app.pullDown()
 
         XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
         XCTAssertTrue(row.exists)
@@ -51,30 +51,18 @@ final class ActivityUITests: XCTestCase {
         tile.press(forDuration: UITimeout.longPress)
         app.buttons["Unfollow @grace"].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Nobody's Watching Right Now").appears(timeout: UITimeout.element))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
         app.buttons["Find People"].tapWhenReady()
         let linus = app.buttons[AccessibilityID.Members.row("linus")]
         XCTAssertTrue(linus.appears(timeout: UITimeout.element))
         linus.swipeLeft()
         app.tapSwipeAction("Follow")
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForLabel(containing: "Following"))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
 
         XCTAssertTrue(app.element(containing: "Nothing New Yet").appears(timeout: UITimeout.element))
         app.buttons["See Everyone"].tap()
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testWatchingNowShowsFriendsShowsAndOpensTheFullGrid() {
-        let app = openActivity()
-        let shelf = app.descendants(matching: .any)[AccessibilityID.Activity.watching]
-        XCTAssertTrue(shelf.appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "@grace · 5 of 8").exists)
-
-        app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
-
-        XCTAssertTrue(app.navigationBars["Watching Now"].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -88,7 +76,7 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
-    func testALongPressOpensTheMembersDiaryOfTheShow() {
+    func testALongPressOpensTheMembersProfileOrTheirDiaryOfTheShow() {
         let app = openActivity()
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
         XCTAssertTrue(row.appears(timeout: UITimeout.element))
@@ -96,24 +84,24 @@ final class ActivityUITests: XCTestCase {
         row.press(forDuration: UITimeout.longPress)
         app.buttons["@grace's Diary of Slow Horses"].tapWhenReady()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ShowDiary.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDiary.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.element(containing: "4.5").exists)
-    }
+        app.waitForStillness()
+        app.goBack()
 
-    @MainActor
-    func testADiaryOfAShowSomeoneOnlyRatedASeasonOfSaysNothingIsLogged() {
-        let app = openActivity()
-        let row = app.element(containing: "Grace Hopper rated Season 1 of Andor")
-        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+        app.element(containing: "Grace Hopper rated Season 1 of Andor").press(forDuration: UITimeout.longPress)
+        app.buttons["@grace's Diary of Andor"].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Nothing Logged").appears(timeout: UITimeout.element))
+        app.waitForStillness()
+        app.goBack()
 
         row.press(forDuration: UITimeout.longPress)
-        app.buttons["@grace's Diary of Andor"].tapWhenReady()
-
-        XCTAssertTrue(app.element(containing: "Nothing Logged").appears(timeout: UITimeout.element))
+        app.buttons["View @grace's Profile"].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].waitForLabel(containing: "Following"))
     }
 
     @MainActor
-    func testReactingToAFriendsEntryShowsUnderItAndTappingItTakesItBack() {
+    func testReactingToAFriendsEntryShowsUnderItAndATapOrTheMenuTakesItBack() {
         let app = openActivity()
         showEveryone(app)
         XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears(timeout: UITimeout.element))
@@ -134,39 +122,21 @@ final class ActivityUITests: XCTestCase {
 
         app.buttons["Applause, 1 reaction, including yours"].tap()
         XCTAssertTrue(app.buttons["Applause, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testTakingBackAReactionFromTheMenu() {
-        let app = openActivity()
-        let row = app.element(containing: "Grace Hopper rated Slow Horses")
-        XCTAssertTrue(row.appears(timeout: UITimeout.element))
-        row.press(forDuration: UITimeout.longPress)
-        app.buttons["Wow"].tapWhenReady()
-        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].appears(timeout: UITimeout.element))
 
         row.waitForStillness()
         row.press(forDuration: UITimeout.longPress)
-        app.buttons["Remove Reaction"].tapWhenReady()
-        XCTAssertTrue(app.buttons["Wow, 1 reaction, including yours"].disappears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testALongPressOpensTheMembersProfile() {
-        let app = openActivity()
-        let row = app.element(containing: "Grace Hopper rated Slow Horses")
-        XCTAssertTrue(row.appears(timeout: UITimeout.element))
-
+        app.buttons["Wow"].tapWhenReady()
+        let wow = app.buttons["Wow, 1 reaction, including yours"]
+        XCTAssertTrue(wow.appears(timeout: UITimeout.element))
+        row.waitForStillness()
         row.press(forDuration: UITimeout.longPress)
-        app.buttons["View @grace's Profile"].tapWhenReady()
-
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].label.contains("Following"))
+        app.buttons["Remove Reaction"].tapWhenReady()
+        XCTAssertTrue(wow.disappears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testNewActivityArrivesLive() {
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.liveActivityArgument])
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.liveActivity])
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
 
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Andor").appears(timeout: UITimeout.element))
@@ -180,7 +150,7 @@ final class ActivityUITests: XCTestCase {
         app.buttons["Following"].tapWhenReady()
         app.buttons["Find People"].tapWhenReady()
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Members.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))
     }
 
     @MainActor

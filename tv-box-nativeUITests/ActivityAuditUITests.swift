@@ -14,8 +14,7 @@ final class ActivityAuditUITests: XCTestCase {
 
     @MainActor
     func testEveryonePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
         app.buttons["Everyone"].tapWhenReady()
         // Audited where it opens, as iOS 26 flags text half scrolled past the screen's edge as clipped.
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))

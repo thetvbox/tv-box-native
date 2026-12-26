@@ -31,7 +31,7 @@ extension XCUIApplication {
     /// Taps a button once the screen is still, for one that arrives moving, like the undo toast or a page under a closing sheet.
     @MainActor
     func tapWhenSettled(_ identifier: String) {
-        let button = buttons[identifier]
+        let button = buttons[identifier].firstMatch
         XCTAssertTrue(button.appears(timeout: UITimeout.element))
         waitForStillness()
         button.tap()

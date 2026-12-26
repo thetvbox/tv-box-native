@@ -12,7 +12,7 @@ final class ProfileEmptyUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Profile.followers].tapWhenReady()
         XCTAssertTrue(app.element(containing: "No Followers Yet").appears(timeout: UITimeout.navigation))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.goBack()
 
         app.buttons[AccessibilityID.Profile.library("ratings")].tapWhenReady()
         XCTAssertTrue(app.element(containing: "No Ratings Yet").appears(timeout: UITimeout.navigation))

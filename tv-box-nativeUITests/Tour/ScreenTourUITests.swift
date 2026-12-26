@@ -80,7 +80,7 @@ final class ScreenTourUITests: XCTestCase {
         empty.waitForHome()
         capture(empty, "11-home-empty")
 
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.airingArgument])
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.airing])
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureContinueWatching(app)
@@ -91,7 +91,7 @@ final class ScreenTourUITests: XCTestCase {
         app.swipeUp(velocity: .slow)
         capture(app, "14-home-watchlist-and-lists")
         seeAll.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].appears())
+        XCTAssertTrue(app.anyElement(AccessibilityID.Watchlist.screen).appears())
         capture(app, "15-watchlist")
         back(app)
 
@@ -159,7 +159,7 @@ final class ScreenTourUITests: XCTestCase {
         app.waitForHome()
         app.openSearch()
         capture(app, "26-search")
-        app.scroll(to: app.descendants(matching: .any)[AccessibilityID.Search.leaving].firstMatch)
+        app.scroll(to: app.anyElement(AccessibilityID.Search.leaving))
         capture(app, "26a-search-charts")
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         capture(app, "26b-search-trending")
@@ -179,7 +179,7 @@ final class ScreenTourUITests: XCTestCase {
         let browse = launch(UILaunch.Scenario.watching)
         browse.waitForHome()
         browse.openSearch()
-        let drama = browse.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Drama")).firstMatch
+        let drama = browse.button(startingWith: "Drama")
         browse.scroll(to: drama)
         browse.waitForStillness()
         capture(browse, "26d-search-genres")
@@ -248,11 +248,11 @@ final class ScreenTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
         capture(app, "40-member-profile")
         app.buttons[AccessibilityID.MemberProfile.compare].tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Compare.match].waitForValue("72%"))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).waitForValue("72%"))
         capture(app, "41-compare")
         back(app)
         app.showSection("Diary")
-        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
         andor.tap()
         XCTAssertTrue(app.element(containing: "Rewatched").appears())
@@ -309,7 +309,7 @@ extension ScreenTourUITests {
         capture(app, "31a-activity-filters")
         grace.tap()
         app.buttons["Done"].tapWhenReady()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.appliedFilters].firstMatch.appears())
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.appliedFilters).appears())
         capture(app, "31b-activity-filtered")
     }
 
@@ -378,7 +378,7 @@ extension ScreenTourUITests {
 
     @MainActor
     func back(_ app: XCUIApplication) {
-        app.backButton.tap()
+        app.goBack()
     }
 
     /// Home, then a tile opening its show.

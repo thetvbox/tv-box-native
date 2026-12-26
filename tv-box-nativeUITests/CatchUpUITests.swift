@@ -29,7 +29,7 @@ final class CatchUpUITests: XCTestCase {
 
     @MainActor
     func testACatchUpThatFailsOffersToTryAgain() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, "write(prompt:instructions:)"])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, Fault.catchUp])
         app.waitForHome()
         app.openShow()
         let catchUp = app.buttons[AccessibilityID.ShowDetail.catchUp]

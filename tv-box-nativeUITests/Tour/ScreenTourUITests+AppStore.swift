@@ -14,8 +14,8 @@ extension ScreenTourUITests {
     /// The App Store's screenshots: the seeded library and friends with real TMDB artwork, showing 1.2's Picks, genres, and Smart Import.
     @MainActor
     func testAppStoreScreenshots() {
-        let live = [UILaunch.liveCatalogArgument] + style
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument])
+        let live = [UITestArgument.liveCatalog] + style
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.liveCatalog])
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureForStore(app, "1-home")
@@ -38,7 +38,7 @@ extension ScreenTourUITests {
     /// Watch Time with a year behind it, brought just under the bar.
     @MainActor
     func testAppStoreProfile() {
-        let year = [UILaunch.liveCatalogArgument, "-uitest-full-year"] + style
+        let year = [UITestArgument.liveCatalog, UITestArgument.fullYear] + style
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: year)
         XCTAssertTrue(app.anyElement(AccessibilityID.Profile.watchTimeTotals).appears(timeout: UITimeout.navigation))
         let window = app.windows.firstMatch
@@ -68,7 +68,7 @@ extension ScreenTourUITests {
     @MainActor
     private func storeSearch(_ app: XCUIApplication) {
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        app.button(startingWith: "More ").tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Search.resetPicks].appears(timeout: UITimeout.navigation))
         captureForStore(app, "2b-tune")
         app.scroll(to: app.buttons[AccessibilityID.Search.picksBasedOn].firstMatch)
@@ -83,7 +83,7 @@ extension ScreenTourUITests {
     @MainActor
     func testAppStoreImport() {
         let app = launch(
-            UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument, "-uitest-import-file", "OfflineImportName.txt"]
+            UILaunch.Scenario.watching, [UITestArgument.liveCatalog, UITestArgument.importFile, "OfflineImportName.txt"]
         )
         app.waitForHome()
         app.openSettings()
@@ -102,7 +102,7 @@ extension ScreenTourUITests {
     /// The Bear's page, leading with its artwork.
     @MainActor
     private func storeShow() {
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.liveCatalogArgument])
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.liveCatalog])
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()

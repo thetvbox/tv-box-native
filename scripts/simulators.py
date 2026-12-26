@@ -1,8 +1,8 @@
-"""Prints the identifiers of simulators for the screen tour on the smallest, a medium, or the largest iPhone the newest iOS
-runs, or its largest iPad or its foldable iPhone, one per line.
+"""Boots the simulators a run needs and prints their identifiers, one per line.
 
-Each is named "TV Box Tour <Small|Medium|Large|Ipad|Duo> n" and made the first time it's needed, then booted; a run sets its own appearance.
-Usage: tour-simulators.py <small|medium|large|ipad|duo> <how many>; shutdown-all before each size; shutdown once the tour is done.
+`pool <main simulator> <how many>` keeps clones of a simulator booted between runs, as a fresh one spends minutes settling.
+`tour <small|medium|large|ipad|duo> <how many>` makes "TV Box Tour <Size> n" on the newest iOS that runs one that size.
+`shutdown` stops the tour's simulators, and `shutdown-all` every one, as a dozen at once exhaust the Mac's process limit.
 """
 import json
 import os
@@ -18,6 +18,48 @@ MEDIUM_RANK = 2
 
 def simctl(*arguments, check=True):
     return subprocess.run(["xcrun", "simctl", *arguments], check=check, capture_output=True, text=True).stdout
+
+
+def ready(identifier):
+    """Boots a simulator that's down, turns Increased Contrast off, and removes the app, so the run installs it fresh."""
+    simctl("boot", identifier, check=False)
+    simctl("bootstatus", identifier, "-b")
+    simctl("ui", identifier, "increase_contrast", "disabled", check=False)
+    simctl("uninstall", identifier, APP, check=False)
+
+
+def ready_all(identifiers):
+    with ThreadPoolExecutor(max(len(identifiers), 1)) as executor:
+        list(executor.map(ready, identifiers))
+    return identifiers
+
+
+def runtime_version(runtime):
+    """iOS-27-0 sorts after iOS-26-4, so the newest runtime wins as with OS=latest."""
+    return tuple(int(part) for part in runtime.rsplit(".", 1)[-1].split("-")[1:] if part.isdigit())
+
+
+def available_devices():
+    listing = json.loads(simctl("list", "devices", "--json"))["devices"]
+    return [(runtime, device) for runtime, devices in listing.items() for device in devices if device.get("isAvailable", True)]
+
+
+def pool(main_name, count):
+    devices = available_devices()
+    runtime, main = max(
+        ((runtime, device) for runtime, device in devices if device["name"] == main_name), key=lambda found: runtime_version(found[0])
+    )
+    prefix = f"{main_name} UI "
+    pooled = {device["name"].removeprefix(prefix): device for found, device in devices if found == runtime and device["name"].startswith(prefix)}
+    identifiers = []
+    for number in range(1, count + 1):
+        if str(number) in pooled:
+            identifiers.append(pooled[str(number)]["udid"])
+        else:
+            # Cloning needs the main simulator shut down; the clone carries its settings, as Xcode's own clones do.
+            simctl("shutdown", main["udid"], check=False)
+            identifiers.append(simctl("clone", main["udid"], f"{prefix}{number}").strip())
+    return ready_all(identifiers)
 
 
 def phones(runtime):
@@ -74,14 +116,6 @@ def device_type(runtime, size):
     return ranked[0] if size == "small" else ranked[-1]
 
 
-def ready(identifier):
-    """Boots a tour simulator that's down, turns Increased Contrast off, and removes the app, so the tour installs it fresh."""
-    simctl("boot", identifier, check=False)
-    simctl("bootstatus", identifier, "-b")
-    simctl("ui", identifier, "increase_contrast", "disabled", check=False)
-    simctl("uninstall", identifier, APP, check=False)
-
-
 def tour_simulators(size, count):
     runtime = newest_ios_runtime(size)
     kind = device_type(runtime, size)
@@ -89,12 +123,9 @@ def tour_simulators(size, count):
     devices = json.loads(simctl("list", "devices", "--json"))["devices"].get(runtime["identifier"], [])
     existing = {device["name"]: device["udid"] for device in devices if device.get("isAvailable", True)}
     names = [f"TV Box Tour {size.title()} {number}" for number in range(1, count + 1)]
-    identifiers = [
+    return ready_all([
         existing.get(name) or simctl("create", name, kind["identifier"], runtime["identifier"]).strip() for name in names
-    ]
-    with ThreadPoolExecutor(count) as executor:
-        list(executor.map(ready, identifiers))
-    return identifiers
+    ])
 
 
 def shutdown():
@@ -105,15 +136,15 @@ def shutdown():
             simctl("shutdown", device["udid"], check=False)
 
 
-def shutdown_all():
-    """Shuts every booted simulator down, since each runs hundreds of processes and a dozen at once exhaust the Mac's limit."""
-    simctl("shutdown", "all", check=False)
-
-
 if __name__ == "__main__":
-    if sys.argv[1] == "shutdown":
+    command, *arguments = sys.argv[1:] or [""]
+    if command == "pool":
+        print("\n".join(pool(arguments[0], int(arguments[1]))))
+    elif command == "tour":
+        print("\n".join(tour_simulators(arguments[0], int(arguments[1]))))
+    elif command == "shutdown":
         shutdown()
-    elif sys.argv[1] == "shutdown-all":
-        shutdown_all()
+    elif command == "shutdown-all":
+        simctl("shutdown", "all", check=False)
     else:
-        print("\n".join(tour_simulators(sys.argv[1], int(sys.argv[2]))))
+        sys.exit(__doc__)

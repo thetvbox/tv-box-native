@@ -62,7 +62,7 @@ final class SmartImportUITests: XCTestCase {
 
     @MainActor
     func testPastedTextAndAPastedScreenshotAreReadTogether() {
-        let app = XCUIApplication.openImport(file: nil, ["-uitest-import-paste"])
+        let app = XCUIApplication.openImport(file: nil, [UITestArgument.importPaste])
         app.buttons["Paste"].firstMatch.tap()
 
         let summary = app.anyElement(AccessibilityID.ImportHistory.summary)

@@ -4,7 +4,7 @@ extension ScreenTourUITests {
     /// Import from its first screen, through the review of some notes, to the date question and the end.
     @MainActor
     func testImportHistory() {
-        let app = launch(UILaunch.Scenario.ready, ["-uitest-import-file", "OfflineImportNotes.txt"])
+        let app = launch(UILaunch.Scenario.ready, [UITestArgument.importFile, "OfflineImportNotes.txt"])
         app.waitForHome()
         app.openSettings()
         let open = app.buttons[AccessibilityID.ImportHistory.open]
@@ -31,7 +31,7 @@ extension ScreenTourUITests {
     func testImportAPoster() {
         // The first searches are slowed, so the reading screen stays up long enough to capture.
         let slow = Array(repeating: [UILaunch.slowArgument, Fault.searchShows], count: 2).flatMap(\.self)
-        let app = launch(UILaunch.Scenario.ready, ["-uitest-import-file", "OfflineImportPoster.png"] + slow)
+        let app = launch(UILaunch.Scenario.ready, [UITestArgument.importFile, "OfflineImportPoster.png"] + slow)
         app.waitForHome()
         app.openSettings()
         let open = app.buttons[AccessibilityID.ImportHistory.open]

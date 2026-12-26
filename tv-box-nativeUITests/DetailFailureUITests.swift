@@ -15,7 +15,7 @@ final class DetailFailureUITests: XCTestCase {
         app.element(containing: "Ada Lovelace").tapWhenReady()
         app.retry(AccessibilityID.MemberProfile.retry)
         app.showSection("Diary")
-        let andor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Andor")).firstMatch
+        let andor = app.button(startingWith: "Andor")
         app.scroll(to: andor)
         andor.tap()
         app.retry(AccessibilityID.ShowDiary.retry)
@@ -41,13 +41,13 @@ final class DetailFailureUITests: XCTestCase {
         app.openHomeList("Weekend Binges")
         app.retry(AccessibilityID.ListDetail.retry)
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.ListDetail.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.ListDetail.screen).appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testSearchRetriesTrendingResultsAndBrowsing() {
         // Twice, since slow typing can search for half the word first.
-        let app = UILaunch.failing(Fault.trending, Fault.search, Fault.browse, times: 2)
+        let app = UILaunch.failing(Fault.trending, Fault.searchShows, Fault.browse, times: 2)
         app.waitForHome()
 
         app.openTab("Search")
@@ -88,6 +88,6 @@ final class DetailFailureUITests: XCTestCase {
         app.buttons[AccessibilityID.Notifications.bell].firstMatch.tapWhenReady()
         app.retry(AccessibilityID.Notifications.retry)
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Notifications.list].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Notifications.list).appears(timeout: UITimeout.element))
     }
 }

@@ -6,7 +6,7 @@ final class AppLockUITests: XCTestCase {
     }
 
     @MainActor
-    func testTurningOnTheLockCoversTheAppWhenItLeavesAndConfirmsItIsYouOnReturn() {
+    func testTurningOnTheLockAsksFirstAndReturnsToWhereYouWere() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSettings()
@@ -23,7 +23,7 @@ final class AppLockUITests: XCTestCase {
 
     @MainActor
     func testWithoutAPasscodeTheLockIsOffAndSaysHowToSetOne() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.noPasscodeArgument])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UITestArgument.noPasscode])
         app.waitForHome()
         app.openSettings()
         let appLock = app.switches[AccessibilityID.Settings.appLock]
@@ -34,15 +34,13 @@ final class AppLockUITests: XCTestCase {
     }
 
     @MainActor
-    func testAPasskeyThatCannotBeMadeSaysWhy() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        app.waitForHome()
-        app.openSettings()
+    func testALockedAppStaysCoveredWhenUnlockingIsRefused() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.locked)
+        app.waitForLockScreen()
 
-        app.buttons[AccessibilityID.Settings.addPasskey].tapWhenReady()
-        XCTAssertTrue(app.alerts["Something Went Wrong"].appears(timeout: UITimeout.element))
-        app.alerts.buttons["OK"].tap()
+        app.buttons[AccessibilityID.Lock.unlock].tap()
 
-        XCTAssertTrue(app.alerts.firstMatch.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Lock.unlock].waits(for: \.isHittable, toBe: true, timeout: UITimeout.element))
+        XCTAssertFalse(app.homeScreen.exists)
     }
 }

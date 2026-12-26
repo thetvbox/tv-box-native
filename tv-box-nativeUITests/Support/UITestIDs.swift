@@ -44,15 +44,14 @@ enum Fault {
     static let showDiary = "fetchOne(userID:showID:)ShowRating"
     static let listDetail = "fetchList(id:)"
     static let trending = "trendingShows()"
-    static let search = "searchShows(query:)"
-    static let browse = "discoverShows(providerIDs:genreIDs:region:)"
+    static let browse = "discoverShows(matching:)Browse"
     static let andor = "showDetail(id:)" + andorID
-    static let andorSeason = "seasonDetail(showID:seasonNumber:)" + andorID
+    static let andorSeason = season(of: ShowID.andor)
     static let notifications = "fetchRecent(userID:limit:)Notifications"
     static let showProgress = "fetch(userID:showID:limit:)"
     static let services = "allTvProviders(region:)"
     static let watchLinks = "links(showID:region:)"
-    static let whereOriginsStreams = "watchProviders(showID:)" + String(ShowID.slowHorsesOrigins)
+    static let whereOriginsStreams = whereItStreams(ShowID.slowHorsesOrigins)
     static let episodeGroup = "fetchEpisodeAllUsers(showID:episode:)"
     static let declaredAge = "standInAge()"
     static let listMembership = "fetchMembership(userID:showID:)"
@@ -65,4 +64,15 @@ enum Fault {
     static let memberReport = "report(_:reason:details:)"
     /// Removing a show from a list of the member's rows: the watchlist, dropped, or hidden from Home.
     static let removeRow = "delete(userID:showID:)"
+    static let passkeySignIn = "beginPasskeySignIn()"
+    static let sendCode = "sendEmailOTP(email:)"
+    static let verifyCode = "verifyEmailOTP(email:code:)"
+    static let createAccount = "createAccount(_:)"
+    static let saveName = "saveName(userID:firstName:lastName:)"
+    static let savePicture = "save(_:userID:)"
+    static let catchUp = "write(prompt:instructions:)"
+    static let charts = "charts(region:)"
+
+    static func season(of show: Int) -> String { "seasonDetail(showID:seasonNumber:)\(show)" }
+    static func whereItStreams(_ show: Int) -> String { "watchProviders(showID:)\(show)" }
 }

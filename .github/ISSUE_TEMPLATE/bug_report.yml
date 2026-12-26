@@ -14,8 +14,8 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open Profile
-        2. Tap Year in Review
+        1. Open Home
+        2. Long-press a show
         3. ...
     validations:
       required: true

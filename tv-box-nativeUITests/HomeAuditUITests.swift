@@ -5,39 +5,51 @@ final class HomeAuditUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private static let watchingShow = 136_315
-
     @MainActor
-    func testSignedInHomePassesTheAudit() throws {
+    func testAnEmptyHomeAndNotificationsPassTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         try audit(app)
+        openNotifications(app)
+        try audit(app, skipping: .textClipped)
     }
 
     @MainActor
-    func testSignedInHomePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
+    func testAnEmptyHomeAndNotificationsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
         let app = UILaunch.app(
             scenario: UILaunch.Scenario.ready,
-            extraArguments: UILaunch.darkModeArguments + UILaunch.largestTextArguments
+            extraArguments: UILaunch.darkLargestArguments
         )
         app.waitForHome()
+        try audit(app)
+        openNotifications(app)
         try audit(app)
     }
 
     @MainActor
-    func testNowWatchingPassesTheAudit() throws {
+    private func openNotifications(_ app: XCUIApplication) {
+        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Notifications"].appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
+    func testNowWatchingAndYourListsPassTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
-        app.waitForHomeTile(Self.watchingShow)
+        app.waitForHomeTile(ShowID.bear)
+        try audit(app)
+
+        let lists = app.anyElement(AccessibilityID.Home.lists)
+        app.scroll(toExisting: lists)
+        app.scroll(to: lists.buttons.firstMatch)
         try audit(app)
     }
 
     @MainActor
     func testNowWatchingPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
         app.waitForHome()
-        app.waitForHomeTile(Self.watchingShow)
+        app.waitForHomeTile(ShowID.bear)
         try audit(app)
     }
 
@@ -45,19 +57,9 @@ final class HomeAuditUITests: XCTestCase {
     func testComingUpAndTheWatchlistPassTheAuditInDarkMode() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
         app.waitForHome()
-        let watchlist = app.descendants(matching: .any)[AccessibilityID.Home.watchlist].firstMatch
+        let watchlist = app.anyElement(AccessibilityID.Home.watchlist)
         app.scroll(toExisting: watchlist)
         app.scroll(to: watchlist.buttons.firstMatch)
-        try audit(app)
-    }
-
-    @MainActor
-    func testYourListsPassTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
-        let lists = app.descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
-        app.scroll(toExisting: lists)
-        app.scroll(to: lists.buttons.firstMatch)
         try audit(app)
     }
 
@@ -69,28 +71,9 @@ final class HomeAuditUITests: XCTestCase {
             let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
             app.scroll(to: seeAll)
             seeAll.tap()
-            XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Watchlist.screen].appears(timeout: UITimeout.navigation))
+            XCTAssertTrue(app.anyElement(AccessibilityID.Watchlist.screen).appears(timeout: UITimeout.navigation))
             try audit(app)
             app.terminate()
         }
-    }
-
-    @MainActor
-    func testNotificationsPassTheAudit() throws {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
-        app.waitForHome()
-        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Notifications"].appears(timeout: UITimeout.navigation))
-        try audit(app, skipping: .textClipped)
-    }
-
-    @MainActor
-    func testNotificationsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: arguments)
-        app.waitForHome()
-        app.buttons[AccessibilityID.Notifications.bell].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Notifications"].appears(timeout: UITimeout.navigation))
-        try audit(app)
     }
 }

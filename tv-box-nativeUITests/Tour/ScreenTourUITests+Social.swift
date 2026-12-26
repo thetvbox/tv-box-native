@@ -1,10 +1,21 @@
 import XCTest
 
 extension ScreenTourUITests {
+    @MainActor
+    func testStartingAShow() {
+        let app = launch(UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openShow()
+        capture(app, "19a-show-new")
+        app.buttons[AccessibilityID.ShowDetail.start].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.markNextUp).appears(timeout: UITimeout.element))
+        capture(app, "19b-show-started")
+    }
+
     /// Picks for You and its Tune sheet, then searches in plain words: one the app reads itself and one Apple Intelligence works out.
     @MainActor
     func testPicksAndPlainWords() {
-        let app = launch(UILaunch.Scenario.watching, [UILaunch.intelligenceArgument])
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.intelligence])
         app.waitForHome()
         app.openSearch()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.picks).appears())
@@ -12,7 +23,7 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Search.tunePicks].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.Choice.preview).appears())
         capture(app, "47b-search-tune")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More ")).firstMatch.tapWhenReady()
+        app.button(startingWith: "More ").tapWhenReady()
         let less = app.buttons["Less Comedy"]
         app.scroll(to: less)
         less.tap()
@@ -60,7 +71,7 @@ extension ScreenTourUITests {
     /// Search's camera: looking, the show it found, and nothing found.
     @MainActor
     func testSearchCamera() {
-        let app = launch(UILaunch.Scenario.watching, ["-uitest-camera", "OfflineImportPoster.png"])
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.camera, "OfflineImportPoster.png"])
         app.waitForHome()
         app.openSearch()
         app.buttons[AccessibilityID.Search.camera].tapWhenReady()
@@ -101,7 +112,7 @@ extension ScreenTourUITests {
     /// Watch Time with several years: this year as it opens, then all of them, and the ratings page with what is left to rate.
     @MainActor
     func testWatchTimeYears() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"] + style)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.watchYears] + style)
         let topShow = app.buttons[AccessibilityID.Profile.watchTimeTopShow]
         app.scroll(to: topShow)
         capture(app, "48a-watch-time")
@@ -117,7 +128,7 @@ extension ScreenTourUITests {
     @MainActor
     func testProfilePicture() {
         let app = UILaunch.profile(
-            scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-picture", "-uitest-pictures"] + style
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.picture, UITestArgument.pictures] + style
         )
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears())
@@ -150,7 +161,7 @@ extension ScreenTourUITests {
     @MainActor
     func testYearInReviewOutOfSeason() {
         let app = UILaunch.profile(
-            scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-full-year"] + RecapSeed.june + style
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.fullYear] + RecapSeed.june + style
         )
         capture(app, "48d-profile-in-june")
         app.scroll(to: app.buttons[AccessibilityID.Profile.watchTimeReview])

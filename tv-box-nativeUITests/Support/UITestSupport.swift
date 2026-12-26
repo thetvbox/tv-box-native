@@ -12,6 +12,10 @@ enum UITimeout {
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
     static let poll: TimeInterval = 0.1
+    /// How long a retry gets to take its button away, and then to bring it back if it fails again.
+    static let retryAnswer: TimeInterval = 1
+    /// Less than the wait before the app's own notification, so the prompt is answered first.
+    static let systemPrompt: TimeInterval = 2
     /// How long a test that may hang in the simulator's accessibility audit gets before it gives up and retries.
     static let stuckAudit: TimeInterval = 60
 }
@@ -44,44 +48,26 @@ enum UILaunch {
     static let offlineArgument = "-uitest"
     static let scenarioArgument = "-uitest-scenario"
     static let languageArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-    static let darkModeMarker = "-uitest-dark-appearance"
-    static let liveActivityArgument = "-uitest-live-activity"
-    static let localPushArgument = "-uitest-local-push"
-    static let localDigestArgument = "-uitest-local-digest"
-    static let airingArgument = "-uitest-airing"
-    static let liveCatalogArgument = "-uitest-live-catalog"
-    static let recapArgument = "-uitest-recap"
-    /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.
-    static let heavyArgument = "-uitest-heavy"
-    /// Gives the signed-in member as many too, and forty shows partway through.
-    static let heavyMineArgument = "-uitest-heavy-mine"
-    static let hideSpoilersArgument = "-uitest-hide-spoilers"
-    /// Turns on a stand-in for Apple Intelligence in Search.
-    static let intelligenceArgument = "-uitest-intelligence"
-    static let noPasscodeArgument = "-uitest-no-passcode"
-    static let ageCheckArgument = "-uitest-age-check"
-    static let minorArgument = "-uitest-minor"
     static let failArgument = "-uitest-fail"
     static let passArgument = "-uitest-pass"
     static let slowArgument = "-uitest-slow"
-    /// Keeps backgrounds and placeholders moving, which UI tests otherwise hold still for steady screenshots.
-    static let motionArgument = "-uitest-motion"
     static let goneArgument = "-uitest-gone"
     static let validCode = "123456"
     static let wrongCode = "000000"
 
-    static let darkModeArguments = [darkModeMarker]
+    static let darkModeArguments = [UITestArgument.darkAppearance]
     /// The largest of the ordinary text sizes, one step before the accessibility sizes, where rows are fullest.
     static let largerTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
     /// Gives every show, episode, list, and person a name as long as real ones get.
     static let longNamesArgument = "-uitest-long-names"
     static let largestTextArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    static let darkLargestArguments = darkModeArguments + largestTextArguments
     static let updatedArguments = ["-tvbox.whatsNewSeen", "0.9"]
 
     @MainActor
     static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        let appearance: XCUIDevice.Appearance = extraArguments.contains(darkModeMarker) ? .dark : .light
+        let appearance: XCUIDevice.Appearance = extraArguments.contains(UITestArgument.darkAppearance) ? .dark : .light
         if XCUIDevice.shared.appearance != appearance {
             // Changing it waits for the last test's app to settle, a full minute when that app was left mid-animation.
             app.terminate()
@@ -122,14 +108,14 @@ enum UILaunch {
         let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
         app.buttons[AccessibilityID.Profile.members].tap()
         app.element(containing: "Ada Lovelace").tapWhenReady()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.MemberProfile.screen].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
         return app
     }
 
     @MainActor
     static func recap(extraArguments: [String] = []) -> XCUIApplication {
-        let app = profile(scenario: Scenario.watching, extraArguments: [recapArgument] + RecapSeed.december + extraArguments)
+        let app = profile(scenario: Scenario.watching, extraArguments: [UITestArgument.recap] + RecapSeed.december + extraArguments)
         app.buttons[AccessibilityID.Recap.open].tapWhenReady()
         XCTAssertTrue(app.recapPage("opening").appears(timeout: UITimeout.element))
         return app
@@ -140,7 +126,7 @@ enum UILaunch {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
         app.openTab("Activity")
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Activity.scope].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.scope).appears(timeout: UITimeout.element))
         return app
     }
 }
@@ -158,7 +144,7 @@ enum RecapSeed {
     static var januaryAfter: [String] { today("\((Int(latestYear) ?? 0) + 1)-01-15") }
     static var june: [String] { today("\(latestYear)-06-15") }
 
-    private static func today(_ day: String) -> [String] { ["-uitest-today", day] }
+    private static func today(_ day: String) -> [String] { [UITestArgument.today, day] }
 
     private static func year(daysAgo: Double) -> String {
         String(Calendar.current.component(.year, from: Date.now.addingTimeInterval(-daysAgo * secondsPerDay)))
@@ -191,7 +177,13 @@ extension XCUIApplication {
 
     @MainActor
     func recapPage(_ chapter: String) -> XCUIElement {
-        descendants(matching: .any)[AccessibilityID.Recap.page(chapter)]
+        anyElement(AccessibilityID.Recap.page(chapter))
+    }
+
+    /// Any element by its identifier, whatever kind it is.
+    @MainActor
+    func anyElement(_ id: String) -> XCUIElement {
+        descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     @MainActor
@@ -236,14 +228,14 @@ extension XCUIApplication {
         }
         tab.tapWhenReady()
         // iOS 26 turns the Search tab into its search field once picked, so a tab that's gone has opened.
-        if tab.exists, !tab.waits(for: \.isSelected, toBe: true, timeout: UITimeout.navigation), tab.exists { tab.tap() }
+        if !UIWait.until(UITimeout.navigation, { !tab.exists || tab.isSelected }) { tab.tap() }
     }
 
     @MainActor
     func openSearch() {
         openTab("Search")
         // Placeholders hold the Top 10's place first, so wait for its posters.
-        let top = descendants(matching: .any)[AccessibilityID.Search.topChart].firstMatch
+        let top = anyElement(AccessibilityID.Search.topChart)
         XCTAssertTrue(top.buttons.firstMatch.appears(timeout: UITimeout.element))
     }
 
@@ -257,9 +249,9 @@ extension XCUIApplication {
 
     @MainActor
     func openHomeList(_ name: String) {
-        let lists = descendants(matching: .any)[AccessibilityID.Home.lists].firstMatch
+        let lists = anyElement(AccessibilityID.Home.lists)
         scroll(toExisting: lists)
-        let list = lists.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        let list = lists.button(containing: name)
         scroll(to: list)
         list.tap()
     }
@@ -267,7 +259,7 @@ extension XCUIApplication {
     @MainActor
     func openProfileList(_ name: String) {
         showSection("Lists")
-        let list = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        let list = button(startingWith: name)
         scroll(to: list)
         list.tap()
     }
@@ -294,6 +286,16 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
+    @MainActor
+    func button(startingWith text: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    @MainActor
+    func button(containing text: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
     @MainActor
     func appears(timeout: TimeInterval = UITimeout.element) -> Bool {
         UIWait.until(timeout) { exists }
@@ -367,8 +369,8 @@ extension XCUIApplication {
         while button.exists, taps < UITimeout.retries {
             button.tap()
             taps += 1
-            _ = button.disappears(timeout: UITimeout.navigation)
-            _ = button.appears(timeout: UITimeout.stillness)
+            // A try that fails again brings the button straight back; one that works keeps it away.
+            if button.disappears(timeout: UITimeout.retryAnswer), !button.appears(timeout: UITimeout.retryAnswer) { return }
         }
         XCTAssertFalse(button.exists, "\(identifier) is still showing after \(taps) retries")
     }

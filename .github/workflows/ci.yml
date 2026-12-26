@@ -17,8 +17,7 @@ concurrency:
 env:
   BUILD_DIR: ${{ github.workspace }}/.build-cache
 
-# The UI tests run on the owner's Mac (scripts/watch.sh) on iOS 18, 26 and 27, since hosted runners can't install every
-# simulator and the runs cost more minutes than they save.
+# The UI tests run on the owner's Mac, since hosted runners can't install every simulator.
 jobs:
   verify:
     runs-on: xcode-27
@@ -36,6 +35,15 @@ jobs:
 
       - name: Create local secrets from the template
         run: cp tv-box-native/Core/Secrets.example.swift.txt tv-box-native/Core/Secrets.swift
+
+      - name: Reuse the downloaded packages
+        uses: actions/cache@v6
+        with:
+          path: |
+            .build-cache/derived/SourcePackages
+            .build-cache/package/checkouts
+            .build-cache/package/repositories
+          key: packages-${{ hashFiles('Packages/TVBoxKit/Package.resolved') }}
 
       - name: Generate the Xcode project
         run: ./scripts/verify.sh generate

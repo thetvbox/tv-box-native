@@ -9,6 +9,7 @@ enum CutOffText {
     private static let ownLetters = 4
 
     /// The cut-off lines in a screenshot, leaving out those the app wrote with a "…" of its own, found in its accessibility tree.
+    @MainActor
     static func lines(in shot: XCUIScreenshot, written tree: String) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate

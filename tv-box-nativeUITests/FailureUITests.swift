@@ -23,7 +23,7 @@ final class FailureUITests: XCTestCase {
         let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.card.")).firstMatch
         XCTAssertTrue(tile.appears(timeout: UITimeout.element))
         tile.press(forDuration: UITimeout.longPress)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark S")).firstMatch.tapWhenReady()
+        app.button(startingWith: "Mark S").tapWhenReady()
 
         XCTAssertTrue(app.alerts["Couldn't Save"].appears(timeout: UITimeout.element))
         app.alerts.buttons["OK"].tap()

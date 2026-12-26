@@ -9,7 +9,7 @@ final class SearchCameraUITests: XCTestCase {
     @MainActor
     private func openCamera(seeing picture: String?, _ arguments: [String] = []) -> XCUIApplication {
         let app = UILaunch.app(
-            scenario: UILaunch.Scenario.ready, extraArguments: (picture.map { ["-uitest-camera", $0] } ?? []) + arguments
+            scenario: UILaunch.Scenario.ready, extraArguments: (picture.map { [UITestArgument.camera, $0] } ?? []) + arguments
         )
         app.waitForHome()
         app.openSearch()
@@ -31,17 +31,29 @@ final class SearchCameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPictureNamingSeveralShowsOffersTheOthersToo() {
+        let app = openCamera(seeing: "OfflineCameraNames.png")
+        app.buttons[AccessibilityID.Search.shutter].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "Or One of These").appears(timeout: UITimeout.element))
+        app.waitForStillness()
+
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search.camera.other")).firstMatch.tap()
+
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.screen).appears(timeout: UITimeout.navigation))
+    }
+
+    @MainActor
     func testTheWrongShowIsSetAsideAndTheCameraGoesOn() {
         let app = openCamera(seeing: "OfflineImportPoster.png")
 
         app.buttons[AccessibilityID.Search.shutter].tapWhenReady()
-        app.buttons[AccessibilityID.Search.keepLooking].tapWhenReady()
+        app.tapWhenSettled(AccessibilityID.Search.keepLooking)
         // The card slides away over the shutter, and a tap on the way lands on neither.
         XCTAssertTrue(app.buttons[AccessibilityID.Search.keepLooking].disappears())
         app.waitForStillness()
         app.buttons[AccessibilityID.Search.shutter].tapWhenReady()
         XCTAssertTrue(app.element(containing: "No Show Found").appears(timeout: UITimeout.element))
-        app.buttons[AccessibilityID.Search.keepLooking].tapWhenReady()
+        app.tapWhenSettled(AccessibilityID.Search.keepLooking)
         XCTAssertTrue(app.buttons[AccessibilityID.Search.shutter].appears(timeout: UITimeout.element))
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Search.camera].appears(timeout: UITimeout.element))

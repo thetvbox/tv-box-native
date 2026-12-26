@@ -15,8 +15,7 @@ final class SettingsAuditUITests: XCTestCase {
 
     @MainActor
     func testSettingsPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let arguments = UILaunch.darkModeArguments + UILaunch.largestTextArguments
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
         app.waitForHome()
         app.openSettings()
         try audit(app)

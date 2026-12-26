@@ -1,12 +1,18 @@
 import XCTest
 
+extension XCTestCase {
+    /// Performance tests run only from `verify.sh perf`, which sets this.
+    func skipUnlessTiming() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TVBOX_PERF"] == nil, "Runs only from verify.sh perf")
+    }
+}
+
 /// Times the launch and the scrolling of the longest screens, with hitches, for `verify.sh perf`.
 final class PerformanceUITests: XCTestCase {
-    private static let runSetting = "TVBOX_PERF"
     private static let scrollRounds = 5
 
     override func setUp() async throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment[Self.runSetting] == nil, "Performance tests run only from verify.sh perf")
+        try skipUnlessTiming()
         continueAfterFailure = false
     }
 
@@ -22,7 +28,7 @@ final class PerformanceUITests: XCTestCase {
 
     @MainActor
     func testScrollingHome() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.airingArgument])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.airing])
         app.waitForHome()
         measureScrolling(app.homeScreen)
     }
@@ -32,19 +38,19 @@ final class PerformanceUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openShow()
-        measureScrolling(app.descendants(matching: .any)[AccessibilityID.ShowDetail.screen].firstMatch)
+        measureScrolling(app.anyElement(AccessibilityID.ShowDetail.screen))
     }
 
     @MainActor
     func testScrollingActivity() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
-        measureScrolling(app.descendants(matching: .any)[AccessibilityID.Activity.screen].firstMatch)
+        measureScrolling(app.anyElement(AccessibilityID.Activity.screen))
     }
 
     @MainActor
     func testScrollingTheProfile() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.recapArgument] + RecapSeed.december)
-        measureScrolling(app.descendants(matching: .any)[AccessibilityID.Profile.screen].firstMatch)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.recap] + RecapSeed.december)
+        measureScrolling(app.anyElement(AccessibilityID.Profile.screen))
     }
 
     /// How long a member with ten thousand episodes takes from a tap on their name to their profile, Compare and all.
@@ -52,14 +58,14 @@ final class PerformanceUITests: XCTestCase {
     func testOpeningABigProfile() {
         let options = XCTMeasureOptions()
         options.iterationCount = Self.scrollRounds
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.heavyArgument])
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.heavy])
         app.buttons[AccessibilityID.Profile.members].tap()
         let ada = app.element(containing: "Ada Lovelace")
         XCTAssertTrue(ada.appears(timeout: UITimeout.element))
         measure(metrics: [XCTClockMetric()], options: options) {
             ada.tap()
             XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
-            app.navigationBars.buttons.firstMatch.tap()
+            app.goBack()
             XCTAssertTrue(ada.appears(timeout: UITimeout.element))
         }
     }
@@ -69,7 +75,7 @@ final class PerformanceUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openSearch()
-        measureScrolling(app.descendants(matching: .any)[AccessibilityID.Search.screen].firstMatch)
+        measureScrolling(app.anyElement(AccessibilityID.Search.screen))
     }
 
     /// Flings the screen up and back down, timing each fling and its deceleration with the frames that came late.

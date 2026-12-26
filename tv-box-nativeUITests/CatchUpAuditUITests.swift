@@ -12,6 +12,6 @@ final class CatchUpAuditUITests: XCTestCase {
 
     @MainActor
     func testCatchMeUpPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        try audit(CatchUpUITests.openCatchUp(extraArguments: UILaunch.darkModeArguments + UILaunch.largestTextArguments))
+        try audit(CatchUpUITests.openCatchUp(extraArguments: UILaunch.darkLargestArguments))
     }
 }

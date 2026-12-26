@@ -64,12 +64,12 @@ final class ShowRatingsUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openShow()
-        let season = app.descendants(matching: .any)[AccessibilityID.ShowDetail.seasonRating]
+        let season = app.anyElement(AccessibilityID.ShowDetail.seasonRating)
         app.scroll(to: season)
         season.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
         XCTAssertTrue(season.waitForValue("4 of 5 stars"))
 
-        let rating = app.descendants(matching: .any)[AccessibilityID.ShowDetail.rating]
+        let rating = app.anyElement(AccessibilityID.ShowDetail.rating)
         app.scroll(to: rating, up: false, limit: UITimeout.longPageSwipes)
         XCTAssertTrue(rating.waitForValue("Not rated, estimated at 4 of 5 stars"))
         XCTAssertTrue(app.staticTexts[AccessibilityID.ShowDetail.estimatedRating].exists)
@@ -84,12 +84,12 @@ final class ShowRatingsUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHomeTile(ShowID.bear)
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        let season = app.descendants(matching: .any).matching(identifier: AccessibilityID.ShowDetail.seasonMenu).firstMatch
+        let season = app.anyElement(AccessibilityID.ShowDetail.seasonMenu)
         app.tapMenu(season)
 
         let question = app.staticTexts["How was The Bear?"]
         app.scroll(to: question, up: false, limit: UITimeout.longPageSwipes)
-        let stars = app.descendants(matching: .any)[AccessibilityID.ShowDetail.rating]
+        let stars = app.anyElement(AccessibilityID.ShowDetail.rating)
         stars.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
 
         XCTAssertTrue(question.disappears(timeout: UITimeout.element))
@@ -99,7 +99,7 @@ final class ShowRatingsUITests: XCTestCase {
 
     @MainActor
     func testAFinishedShowIsRatedFromTheProfile() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-watch-years"])
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.watchYears])
         let rated = app.buttons[AccessibilityID.Profile.library("ratings")]
         app.scroll(to: rated)
         XCTAssertTrue(rated.label.hasSuffix("to rate"))
@@ -113,7 +113,7 @@ final class ShowRatingsUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
             .disappears(timeout: UITimeout.element))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.goBack()
         XCTAssertTrue(UIWait.until(UITimeout.element) { rated.label != before })
     }
 
@@ -130,5 +130,43 @@ final class ShowRatingsUITests: XCTestCase {
         let filters = app.buttons[AccessibilityID.Search.filters]
         XCTAssertTrue(filters.appears(timeout: UITimeout.element))
         XCTAssertTrue(filters.waitForValue("1 filter on"))
+    }
+
+    @MainActor
+    func testAShowRatedOnlyByItsSeasonsSaysSoToTheGroupAndAsksForItsOwnStarsAtTheEnd() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tapAndType("Andor")
+        app.otherElements[AccessibilityID.Search.results].button(containing: "Andor").tapWhenReady()
+        app.buttons[AccessibilityID.ShowDetail.groupScore].tapWhenReady()
+        XCTAssertTrue(app.element(containing: "From 1 season rating").appears(timeout: UITimeout.navigation))
+        app.buttons["Close"].tap()
+
+        app.openTab("Home")
+        app.buttons[AccessibilityID.Home.card(ShowID.shogun)].tapWhenReady()
+        let season = app.anyElement(AccessibilityID.ShowDetail.seasonRating)
+        app.scroll(to: season)
+        season.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
+        XCTAssertTrue(season.waitForValue("4 of 5 stars"))
+        app.chooseFromOverflowMenu("Mark All Watched")
+        app.buttons["Today"].tapWhenReady()
+        let question = app.staticTexts["How was Shōgun?"]
+        app.scroll(to: question, up: false, limit: UITimeout.longPageSwipes)
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.rating).waitForValue("Not rated, estimated at 4 of 5 stars"))
+
+        app.openTab("Profile")
+        app.showSection("Ratings")
+        app.scroll(to: app.element(containing: "From 1 season rating"))
+    }
+
+    @MainActor
+    func testManyFinishedShowsToRateShowAFewFirst() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.recap])
+        app.showSection("Ratings")
+        let all = app.button(startingWith: "Show All")
+        app.scroll(to: all)
+        all.tap()
+        XCTAssertTrue(all.disappears(timeout: UITimeout.element))
     }
 }

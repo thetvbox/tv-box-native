@@ -29,7 +29,7 @@ final class MembersUITests: XCTestCase {
         let grace = app.element(containing: "Grace Hopper")
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
 
-        app.pullToRefresh()
+        app.pullDown()
 
         XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
         XCTAssertTrue(grace.exists)

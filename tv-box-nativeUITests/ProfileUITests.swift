@@ -11,27 +11,22 @@ final class ProfileUITests: XCTestCase {
     }
 
     @MainActor
-    private func row(_ app: XCUIApplication, startingWith text: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
-    }
-
-    @MainActor
     func testTheHeaderCountsFollowersAndTappingARatingListsItsShows() {
         let app = openProfile()
 
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].label.contains("1 Follower"))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].label.contains("1 Following"))
         let thisYear = String(Calendar.current.component(.year, from: .now))
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.Profile.watchTimeTotals].label.hasPrefix(thisYear))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Profile.watchTimeTotals).label.hasPrefix(thisYear))
         let bar = app.buttons[AccessibilityID.Profile.ratingBar(4.5)]
         app.scroll(to: bar)
         bar.tap()
         XCTAssertTrue(bar.isSelected)
         app.buttons[AccessibilityID.Profile.ratingShows].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Rated 4.5"].appears(timeout: UITimeout.navigation))
-        let andor = row(app, startingWith: "Andor")
+        let andor = app.button(startingWith: "Andor")
         XCTAssertTrue(andor.appears(timeout: UITimeout.element))
-        XCTAssertFalse(row(app, startingWith: "Severance").exists)
+        XCTAssertFalse(app.button(startingWith: "Severance").exists)
         andor.tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
@@ -41,11 +36,11 @@ final class ProfileUITests: XCTestCase {
     func testTheProfileShowsTheLastFewDaysOfTheDiaryAndItsShelves() {
         let app = openProfile()
 
-        let bear = row(app, startingWith: "The Bear, Watched")
+        let bear = app.button(startingWith: "The Bear, Watched")
         app.scroll(to: bear)
         bear.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
 
         let newList = app.buttons[AccessibilityID.Profile.newListCard]
         app.scroll(to: newList)
@@ -58,7 +53,7 @@ final class ProfileUITests: XCTestCase {
         let app = openProfile()
         app.showSection("Diary")
 
-        let bear = row(app, startingWith: "The Bear, Watched Season 1, Episodes 1 to 3")
+        let bear = app.button(startingWith: "The Bear, Watched Season 1, Episodes 1 to 3")
         app.scroll(to: bear)
         bear.tap()
 
@@ -86,26 +81,26 @@ final class ProfileUITests: XCTestCase {
         app.openTab("Profile")
         app.showSection("Diary")
 
-        app.scroll(to: row(app, startingWith: "The Bear, Watched Season 1, Episode 4, Dogs"))
-        app.scroll(to: row(app, startingWith: "Shōgun, Watched Season 1, Episodes 1 and 3"))
+        app.scroll(to: app.button(startingWith: "The Bear, Watched Season 1, Episode 4, Dogs"))
+        app.scroll(to: app.button(startingWith: "Shōgun, Watched Season 1, Episodes 1 and 3"))
     }
 
     @MainActor
     func testTheStatCardsOpenFinishedAndRatingsAndAFailedRefreshKeepsTheProfile() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.profile, after: 1))
 
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Finished,")).firstMatch.tap()
+        app.button(startingWith: "Finished,").tap()
         XCTAssertTrue(app.navigationBars["Finished"].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.historyOrder].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Shows Rated,")).firstMatch.tapWhenReady()
+        app.goBack()
+        app.button(startingWith: "Shows Rated,").tapWhenReady()
         XCTAssertTrue(app.navigationBars["Ratings"].appears(timeout: UITimeout.navigation))
-        app.scroll(to: row(app, startingWith: "Severance"))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.scroll(to: app.button(startingWith: "Severance"))
+        app.goBack()
 
         app.scroll(to: app.buttons[AccessibilityID.Profile.followers], up: false)
         app.swipeDown()
-        app.pullToRefresh()
+        app.pullDown()
         XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].exists)
     }
@@ -114,24 +109,24 @@ final class ProfileUITests: XCTestCase {
     func testHistoryFiltersCanNarrowToNothingAndBeCleared() {
         let app = openProfile()
         app.showSection("Finished")
-        app.scroll(to: row(app, startingWith: "Andor"))
+        app.scroll(to: app.button(startingWith: "Andor"))
 
         app.buttons[AccessibilityID.Profile.historyFilter].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Rated,")).firstMatch.tapWhenReady()
+        app.button(startingWith: "Rated,").tapWhenReady()
         app.buttons["Not Rated"].tapWhenReady()
         app.buttons[AccessibilityID.Profile.filterDone].tap()
 
         let clear = app.buttons[AccessibilityID.Profile.clearFilters]
         app.scroll(to: clear)
         clear.tap()
-        app.scroll(to: row(app, startingWith: "Andor"))
+        app.scroll(to: app.button(startingWith: "Andor"))
     }
 
     @MainActor
-    func testRemovingAShowFromTheWatchlistCanBeUndone() {
+    func testAWatchlistShowIsRemovedWithAnUndoOrStartedWithASwipe() {
         let app = openProfile()
         app.showSection("Watchlist")
-        let slowHorses = row(app, startingWith: "Slow Horses")
+        let slowHorses = app.button(startingWith: "Slow Horses")
         app.scroll(to: slowHorses)
 
         slowHorses.swipeLeft()
@@ -140,6 +135,11 @@ final class ProfileUITests: XCTestCase {
 
         app.tapUndo()
         XCTAssertTrue(slowHorses.appears(timeout: UITimeout.element))
+
+        slowHorses.swipeRight()
+        app.tapSwipeAction("Start Watching")
+        XCTAssertTrue(slowHorses.disappears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "Added Slow Horses to Continue Watching").appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -151,7 +151,7 @@ final class ProfileUITests: XCTestCase {
         let alert = app.alerts["New List"]
         alert.textFields.firstMatch.tapAndType("Comfort Shows")
         alert.buttons["Create"].tap()
-        let list = row(app, startingWith: "Comfort Shows")
+        let list = app.button(startingWith: "Comfort Shows")
         XCTAssertTrue(list.appears(timeout: UITimeout.element))
         list.tap()
 
@@ -169,7 +169,7 @@ final class ProfileUITests: XCTestCase {
 
         ada.tap()
         app.showSection("Lists")
-        let list = row(app, startingWith: "Space and Spies")
+        let list = app.button(startingWith: "Space and Spies")
         app.scroll(to: list)
         list.tap()
         XCTAssertTrue(app.element(containing: "Andor").appears(timeout: UITimeout.element))
@@ -184,7 +184,7 @@ final class ProfileUITests: XCTestCase {
         linus.tapWhenReady()
         XCTAssertTrue(linus.waitForLabel(containing: "Following"))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].waitForLabel(containing: "2 Following"))
     }
 

@@ -7,7 +7,7 @@ final class PictureUITests: XCTestCase {
 
     @MainActor
     private func openPicture(_ arguments: [String] = []) -> XCUIApplication {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: ["-uitest-picture"] + arguments)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.picture] + arguments)
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears(timeout: UITimeout.navigation))
         return app
@@ -49,7 +49,7 @@ final class PictureUITests: XCTestCase {
 
     @MainActor
     func testAnEmojiFromTheKeyboardSitsOnAColour() {
-        let app = openPicture()
+        let app = openPicture([UITestArgument.pictures])
 
         app.buttons[AccessibilityID.Picture.memoji].tap()
         XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: UITimeout.navigation))
@@ -59,14 +59,19 @@ final class PictureUITests: XCTestCase {
         app.buttons["Teal"].tapWhenReady()
         XCTAssertTrue(app.buttons["Teal"].isSelected)
         save(app)
+
+        // Friends' own pictures stand in for their initials wherever they appear.
+        app.openTab("Activity")
+        XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testAPictureThatCannotBeSavedSaysSoAndStays() {
-        let app = openPicture([UILaunch.failArgument, "save(_:userID:)"])
+        let app = openPicture([UILaunch.slowArgument, Fault.savePicture, UILaunch.failArgument, Fault.savePicture])
 
         app.buttons[AccessibilityID.Picture.photos].tap()
-        app.buttons[AccessibilityID.Picture.save].tapWhenReady()
+        XCTAssertTrue(stage(app).appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Picture.save].tap()
 
         XCTAssertTrue(app.alerts["Couldn't Save Your Picture"].appears(timeout: UITimeout.element))
         app.alerts.buttons["OK"].tap()
@@ -96,6 +101,6 @@ final class PictureUITests: XCTestCase {
     @MainActor
     func testChoosingAPicturePassesTheAuditInDarkModeAtTheLargestTextSize() throws {
         // Its rows wrap whole; the audit calls a second line beside an icon clipped.
-        try audit(openPicture(UILaunch.darkModeArguments + UILaunch.largestTextArguments), skipping: .textClipped)
+        try audit(openPicture(UILaunch.darkLargestArguments), skipping: .textClipped)
     }
 }

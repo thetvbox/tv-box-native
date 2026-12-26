@@ -2,26 +2,29 @@ import XCTest
 
 final class SignInUITests: XCTestCase {
     private let validEmail = "a@b.co"
-    private var app: XCUIApplication!
 
-    @MainActor
     override func setUp() async throws {
         continueAfterFailure = false
-        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut)
     }
 
     @MainActor
-    private func openEmail() {
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: arguments)
+    }
+
+    @MainActor
+    private func openEmail(in app: XCUIApplication) {
         app.buttons[AccessibilityID.SignIn.email].tapWhenReady()
     }
 
     @MainActor
     func testSignInOffersAppleAPasskeyThatSaysWhyItFailedAndEmail() {
+        let app = launch()
         app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.email].exists)
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.SignIn.apple].firstMatch.exists)
-        openEmail()
+        XCTAssertTrue(app.anyElement(AccessibilityID.SignIn.apple).exists)
+        openEmail(in: app)
         XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.buttons[AccessibilityID.Form.emailSubmit].exists)
         app.buttons[AccessibilityID.SignIn.emailClose].tap()
@@ -31,14 +34,14 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testEachStepSaysItIsWorkingWhileItWaits() {
-        let calls = ["beginPasskeySignIn()", "sendEmailOTP(email:)", "verifyEmailOTP(email:code:)", "createAccount(_:)"]
-        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: calls.flatMap { [UILaunch.slowArgument, $0] })
+        let calls = [Fault.passkeySignIn, Fault.sendCode, Fault.verifyCode, Fault.createAccount]
+        let app = launch(calls.flatMap { [UILaunch.slowArgument, $0] })
         let working = app.activityIndicators.firstMatch
 
         app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].waitForValue("In progress"))
         XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
-        openEmail()
+        openEmail(in: app)
         app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
         app.buttons[AccessibilityID.Form.emailSubmit].tap()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
@@ -54,28 +57,13 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testTheWelcomeBackgroundDriftsWhenMotionIsOn() {
-        app = UILaunch.app(scenario: UILaunch.Scenario.signedOut, extraArguments: [UILaunch.motionArgument])
+        let app = launch([UITestArgument.motion])
         XCTAssertTrue(app.buttons[AccessibilityID.SignIn.passkey].appears(timeout: UITimeout.element))
     }
 
     @MainActor
-    func testNextStaysDisabledUntilTheEmailIsValidAndSaysWhyOnReturn() {
-        openEmail()
-        let email = app.textFields[AccessibilityID.Form.emailField]
-        let submit = app.buttons[AccessibilityID.Form.emailSubmit]
-        XCTAssertTrue(email.appears(timeout: UITimeout.element))
-        XCTAssertFalse(submit.isEnabled)
-
-        email.tapAndType("not-an-email\n")
-        XCTAssertFalse(submit.isEnabled)
-        XCTAssertTrue(app.element(containing: "Enter an email address like").appears(timeout: UITimeout.element))
-
-        email.clearAndTypeText(validEmail)
-        XCTAssertTrue(submit.isEnabled)
-    }
-
-    @MainActor
     func testTheTermsAndPrivacyPolicyOpenFromTheAgreementAndClose() {
+        let app = launch()
         for (link, title) in [(LegalLink.terms, "Terms of Use"), (LegalLink.privacy, "Privacy Policy")] {
             app.links[link].tapWhenReady()
             let page = app.navigationBars[title]
@@ -88,37 +76,34 @@ final class SignInUITests: XCTestCase {
     }
 
     @MainActor
-    func testACorrectEmailCodeLeadsToAccountSetup() {
-        openEmail()
-        app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
-        app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
-        app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
+    func testAnEmailAndItsCodeAreCheckedThenLeadToAccountSetup() {
+        let app = launch()
+        openEmail(in: app)
+        let email = app.textFields[AccessibilityID.Form.emailField], code = app.textFields[AccessibilityID.Form.codeField]
+        let submit = app.buttons[AccessibilityID.Form.emailSubmit], error = app.staticTexts[AccessibilityID.Form.error]
+        XCTAssertTrue(email.appears(timeout: UITimeout.element))
+        XCTAssertFalse(submit.isEnabled)
+        email.tapAndType("not-an-email\n")
+        XCTAssertFalse(submit.isEnabled)
+        XCTAssertTrue(app.element(containing: "Enter an email address like").appears(timeout: UITimeout.element))
+        email.clearAndTypeText(validEmail)
+        XCTAssertTrue(submit.isEnabled)
+        submit.tap()
+
+        code.tapAndType(UILaunch.wrongCode)
+        XCTAssertTrue(error.appears(timeout: UITimeout.element))
+        app.buttons["Resend Code"].tapWhenReady()
+        XCTAssertTrue(error.disappears(timeout: UITimeout.element))
+        app.buttons["Use a Different Email"].tapWhenReady()
+        XCTAssertTrue(email.appears(timeout: UITimeout.element))
+        email.clearAndTypeText(validEmail)
+        submit.tapWhenReady()
+
+        // As a code comes when it's pasted from a message.
+        code.tapAndType("123 456")
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
-        let note = app.descendants(matching: .any)[AccessibilityID.AccountSetup.signedInAs]
+        let note = app.anyElement(AccessibilityID.AccountSetup.signedInAs)
         app.scroll(to: note)
         XCTAssertTrue(note.label.contains(validEmail))
-    }
-
-    @MainActor
-    func testAWrongEmailCodeShowsAnErrorUntilANewCodeOrEmailIsAskedFor() {
-        openEmail()
-        app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
-        app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
-        app.textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.wrongCode)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].appears(timeout: UITimeout.element))
-
-        app.buttons["Resend Code"].tapWhenReady()
-        XCTAssertTrue(app.staticTexts[AccessibilityID.Form.error].disappears(timeout: UITimeout.element))
-        app.buttons["Use a Different Email"].tapWhenReady()
-        XCTAssertTrue(app.textFields[AccessibilityID.Form.emailField].appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testAPastedCodeWithSpacesIsAccepted() {
-        openEmail()
-        app.textFields[AccessibilityID.Form.emailField].tapAndType(validEmail)
-        app.buttons[AccessibilityID.Form.emailSubmit].tapWhenReady()
-        app.textFields[AccessibilityID.Form.codeField].tapAndType("123 456")
-        XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
     }
 }
