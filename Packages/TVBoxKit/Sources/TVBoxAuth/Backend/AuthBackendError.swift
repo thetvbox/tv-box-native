@@ -8,6 +8,7 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
     case invalidCode
     case alreadySignedInWithEmail
     case noAccountWithEmail
+    case appNotConfirmed
 
     var errorDescription: String? {
         switch self {
@@ -31,6 +32,11 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
             )
         case .noAccountWithEmail:
             String(localized: "No account uses this email. Try another, or go back and create one.", bundle: .module)
+        case .appNotConfirmed:
+            String(
+                localized: "We couldn't confirm with Apple that this is TV Box. Check your connection and try again.",
+                bundle: .module
+            )
         }
     }
 }

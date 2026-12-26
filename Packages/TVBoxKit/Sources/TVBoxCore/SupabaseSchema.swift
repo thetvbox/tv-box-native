@@ -22,6 +22,7 @@ public nonisolated enum SupabaseSchema {
         public static let passkeyRegisterVerify = "passkey-register-verify"
         public static let deleteAccount = "delete-account"
         public static let reportBug = "report-bug"
+        public static let appAttest = "app-attest"
     }
 
     public enum Column {
@@ -46,6 +47,8 @@ public nonisolated enum SupabaseSchema {
     }
 
     public static let uniqueViolationCode = "23505"
+    /// The hint on the database's refusal of an account that didn't prove it comes from the real app.
+    public static let appCheckHint = "app_check"
 }
 
 public nonisolated extension SupabaseSchema {

@@ -111,6 +111,7 @@ struct RootView: View {
         await appLock.accountChanged(ready: ready, freshSignIn: signedInThisLaunch)
         if ready {
             await environment.push.accountReady()
+            await environment.appCheck.confirm()
         } else {
             environment.push.accountEnded()
             environment.pictures.reset()

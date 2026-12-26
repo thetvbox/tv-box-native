@@ -20,6 +20,15 @@ public nonisolated enum AuthConstants {
     static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
 
+    nonisolated enum AppCheck {
+        /// How long making an account waits for Apple and the server to agree that this is the real app.
+        static let limit = Duration.seconds(limitSeconds)
+        private static let limitSeconds = 15
+        static let confirmedLoginKey = "auth.confirmedLogin"
+        static let logSubsystem = "com.thetvbox.ios.auth"
+        static let logCategory = "app-check"
+    }
+
     private static var emailPattern: Regex<Substring> { /^\S+@\S+\.\S+$/ }
     private static var usernamePattern: Regex<Substring> { /^[a-zA-Z0-9_]{3,20}$/ }
 

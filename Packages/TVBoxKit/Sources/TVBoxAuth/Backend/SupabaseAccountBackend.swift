@@ -9,12 +9,14 @@ public final class SupabaseAccountBackend: AccountBackend {
     private let linkClient: SupabaseClient
     private let edgeFunctions: EdgeFunctionClient
     private let profile: ProfileBackend
+    private let appCheck: any AppCheck
 
-    public init(client: SupabaseClient, linkClient: SupabaseClient) {
+    public init(client: SupabaseClient, linkClient: SupabaseClient, appCheck: any AppCheck) {
         self.client = client
         self.linkClient = linkClient
         edgeFunctions = EdgeFunctionClient(client: client)
         profile = SupabaseProfileBackend(client: client)
+        self.appCheck = appCheck
     }
 
     public func isUsernameAvailable(_ username: String) async throws -> Bool {
@@ -50,8 +52,11 @@ public final class SupabaseAccountBackend: AccountBackend {
             lastName: account.names.last,
             fullName: account.names.full
         )
+        await appCheck.confirm()
         do {
             try await client.from(SupabaseSchema.Table.users).insert(row).execute()
+        } catch let error as PostgrestError where error.hint == SupabaseSchema.appCheckHint {
+            throw AuthBackendError.appNotConfirmed
         } catch let error as PostgrestError where error.code == SupabaseSchema.uniqueViolationCode {
             let emailClashed = error.message.contains(SupabaseSchema.Column.email)
             throw emailClashed ? AuthBackendError.emailAlreadyRegistered : AuthBackendError.usernameTaken

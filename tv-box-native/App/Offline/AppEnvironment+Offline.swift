@@ -29,6 +29,7 @@ extension AppEnvironment {
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(UITestArgument.noPasscode)
         return AppEnvironment(
             authModel: AuthModel(backend: backend),
+            appCheck: NoAppCheck(),
             profileBackend: backend,
             appLock: AppLock(
                 authenticator: OfflineDeviceAuthenticator(canAuthenticate: hasPasscode, confirms: scenario != .locked),

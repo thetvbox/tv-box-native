@@ -11,6 +11,8 @@ import TVBoxSocial
 /// The app's long-lived services for the launch mode: real Supabase backends, or offline stubs for UI tests.
 struct AppEnvironment {
     let authModel: AuthModel
+    /// Proves to the server that this is the real app.
+    let appCheck: any AppCheck
     let profileBackend: ProfileBackend
     let appLock: AppLock
     /// Apple's age check, where the law asks apps for one.
@@ -46,10 +48,11 @@ extension AppEnvironment {
     private static func live() -> AppEnvironment {
         let factory = SupabaseClientFactory(url: Secrets.supabaseURL, key: Secrets.supabaseAnonKey)
         let client = factory.makeClient()
+        let appCheck = SupabaseAppCheck(client: client)
         let authModel = AuthModel(
             session: SupabaseSessionBackend(client: client),
             signIn: SupabaseSignInBackend(client: client),
-            account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient()),
+            account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient(), appCheck: appCheck),
             settings: SupabaseAccountSettingsBackend(client: client)
         )
         let pictures = MemberPictures(
@@ -57,6 +60,7 @@ extension AppEnvironment {
         )
         return AppEnvironment(
             authModel: authModel,
+            appCheck: appCheck,
             profileBackend: SupabaseProfileBackend(client: client),
             appLock: AppLock(authenticator: LocalDeviceAuthenticator()),
             ageGate: AgeGate(),
