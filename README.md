@@ -2,7 +2,7 @@
 
 The TV Box app for iPhone and iPad, built in SwiftUI for iOS 27 and running on iOS 18 and later. It shares its Supabase backend with the [web app](https://github.com/thetvbox/thetvbox.github.io).
 
-**Guides:** [Developer guide](docs/DEVELOPER_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](docs/IMPLEMENTATION_PLAN.md)
+**Guides:** [Developer guide](docs/DEVELOPER_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Plan and decisions](docs/IMPLEMENTATION_PLAN.md)
 
 ## Quick start
 
@@ -42,14 +42,8 @@ Pick an iPhone simulator and press **Run**. The app opens signed in, with sample
 | `./scripts/verify.sh lint` | Checks code style |
 | `./scripts/verify.sh coverage` | Runs the package tests and checks coverage |
 | `./scripts/verify.sh build` | Builds the app and its UI tests |
-| `./scripts/verify.sh ui` | Runs the UI tests on iOS 18, 26, and 27 at once (run `build` first) |
-| `./scripts/verify.sh runtimes` | Installs any missing iOS simulator the UI tests run on |
-| `./scripts/verify.sh deadcode` | Finds unused code |
-| `./scripts/verify.sh screens` | Screenshots every screen in light and dark |
-| `./scripts/verify.sh backend` | Runs the database and server tests |
-| `./scripts/verify.sh all` | Everything above except `screens` and `backend` |
 
-To run only some UI tests, list them one per line in `.verify/only-testing`, for example `tv-box-nativeUITests/HomeUITests`.
+The rest, with how to run UI tests, are in the [developer guide](docs/DEVELOPER_GUIDE.md#testing).
 
 ## Project layout
 
@@ -61,10 +55,6 @@ To run only some UI tests, list them one per line in `.verify/only-testing`, for
 | `TVBoxWidgets/`, `TVBoxNotificationService/` | Widgets and the notification extension |
 | `supabase/` | Database migrations, server functions, and their tests |
 | `scripts/` | Build, test, and release scripts |
-| `docs/` | Guides and the roadmap |
+| `docs/` | Guides, the plan, and its decisions |
 
-## Before you open a pull request
-
-1. Run `lint`, `coverage`, `build`, and the UI tests your change touches.
-2. Check the screens you changed in light and dark mode and at the largest text size.
-3. Follow [CONTRIBUTING.md](CONTRIBUTING.md).
+Ready to send a change? Follow [CONTRIBUTING.md](CONTRIBUTING.md).

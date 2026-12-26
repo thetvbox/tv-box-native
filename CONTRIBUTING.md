@@ -20,11 +20,9 @@ Nobody but the owner can push to `main`, merge into it, force-push it, or delete
 
 ## Before you open a pull request
 
-- Run `./scripts/verify.sh lint`, `coverage`, and `build`, plus the UI tests your change touches (list them in `.verify/only-testing`). UI test coverage stays at 100% and package coverage at its minimum.
+- Run `./scripts/verify.sh lint`, `coverage`, and `build`, plus the UI tests your change touches (the [developer guide](docs/DEVELOPER_GUIDE.md#testing) shows how). UI test coverage stays at 100% and package coverage at its minimum.
 - Check every screen you changed in light and dark mode and at the largest text size, and add screenshots to the pull request.
 - Don't commit `Secrets.swift`, a changed `DEVELOPMENT_TEAM`, or anything in `.verify/`.
 - Changes to `supabase/` need a test, and the owner applies them after merging.
 
-## Secrets
-
-Never commit keys, tokens, or passwords. Real keys live in `tv-box-native/Core/Secrets.swift`, which git ignores. See [`SECURITY.md`](SECURITY.md) to report a security problem privately.
+Real keys never go in a commit. [`SECURITY.md`](SECURITY.md) says how to report a security problem privately.

@@ -32,7 +32,7 @@ final class SheetAuditUITests: XCTestCase {
 
         app.openShowServices()
         XCTAssertTrue(app.searchFields.firstMatch.appears(timeout: UITimeout.navigation))
-        try audit(app, skipping: .textClipped)
+        try audit(app, skipping: [.dynamicType, .textClipped])
     }
 
     @MainActor

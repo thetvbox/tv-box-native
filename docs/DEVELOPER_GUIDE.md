@@ -14,11 +14,11 @@ How TV Box Native is put together and how to change it safely. Set up first with
 | You want to change | Look in |
 |---|---|
 | A screen's layout | `tv-box-native/Features/<Feature>/Views/` |
-| A screen's logic, model, or data loading | `Packages/TVBoxKit/Sources/TVBox<Feature>/` (`Models/`, `Backend/`, `Views/`) |
+| A screen's logic, model, or data loading | `Packages/TVBoxKit/Sources/TVBox<Feature>/` (`Models/`, `Backend/`, and folders of its own) |
 | Shared colors, type, spacing, glass, icons | `Packages/TVBoxKit/Sources/TVBoxDesignSystem/` |
 | Supabase, TMDB, Trakt, TVmaze calls and caching | `Packages/TVBoxKit/Sources/TVBoxData/` |
 | Numbers, symbols, IDs, URLs | `<Module>Constants.swift` in that module, or `<Feature>ViewConstants.swift` in the app |
-| Accessibility identifiers for UI tests | `Shared/AccessibilityID*.swift` |
+| Accessibility identifiers and launch switches for UI tests | `Shared/` |
 | How the app starts (live or sample data) | `tv-box-native/App/AppEnvironment.swift`, `TVBoxCore/LaunchMode.swift` |
 | Sample data for previews and UI tests | `tv-box-native/App/Offline/` |
 | Widgets, notification extension | `TVBoxWidgets/`, `TVBoxNotificationService/` |
@@ -46,7 +46,7 @@ The app target only wires things together and holds the feature views. Logic liv
 3. Give every control an accessibility label and an identifier from `Shared/AccessibilityID*.swift`.
 4. Add or update the UI test in `tv-box-nativeUITests/<Screen>UITests.swift`, launched with the right `-uitest-scenario`. Use `-uitest-fail <call>` or `-uitest-slow <call>` to reach error and loading states.
 5. Add the screen to `ScreenTourUITests` and look at its screenshots from `./scripts/verify.sh screens`.
-6. Record any decision in `docs/IMPLEMENTATION_PLAN.md`.
+6. Record any decision in one line in `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Testing
 
@@ -54,22 +54,31 @@ The app target only wires things together and holds the feature views. Logic liv
 |---|---|---|
 | `./scripts/verify.sh lint` | SwiftLint, strict | seconds |
 | `./scripts/verify.sh coverage` | Package tests with the coverage gate | about a minute |
-| `./scripts/verify.sh build` | Builds the app and UI tests | a few minutes |
-| `./scripts/verify.sh ui` | UI tests on a pool of simulators (needs `build` first) | about 9 minutes for all |
+| `./scripts/verify.sh build` | Builds the app and its UI tests | a few minutes, seconds when little changed |
+| `./scripts/verify.sh ui` | Every UI test once, spread over iOS 18, 26, and 27 (needs `build` first) | about 10 minutes |
+| `./scripts/verify.sh uiall` | Every UI test on all three systems, before a release | about half an hour |
+| `./scripts/verify.sh uicoverage` | After `uiall`, lists every app line no UI test reached | a minute |
+| `./scripts/verify.sh runtimes` | Installs any missing iOS simulator | once |
+| `./scripts/verify.sh screens` | Screenshots every screen in light and dark | a few minutes |
 | `./scripts/verify.sh deadcode` | Builds and runs Periphery | a few minutes |
-| `./scripts/verify.sh backend` | Database and Edge Function tests (Docker, Supabase CLI, Deno) | a few minutes |
+| `./scripts/verify.sh backend` | Database and Edge Function tests (Docker, Supabase CLI, Deno, `psql`) | a few minutes |
+| `./scripts/verify.sh all` | `lint`, `coverage`, `build`, the dead-code scan, `ui`, and `backend` | about 20 minutes |
 
-To run only some UI tests, list classes or tests one per line in `.verify/only-testing`, for example `tv-box-nativeUITests/HomeUITests`. Run only the ones your change touches; CI runs the whole suite on your pull request. The gates are in `scripts/coverage-minimums.env`: the package at 99.75%, the app at 100% under the UI tests, and the Edge Functions at 100%.
+To run only some UI tests, list classes or tests one per line in `.verify/only-testing`, for example `tv-box-nativeUITests/HomeUITests`; those run on all three systems. Run only the ones your change touches. CI runs lint, package tests, dead code, and the backend tests on your pull request; the owner runs the full UI suite before a release. The gates are in `scripts/coverage-minimums.env`: the package at 99.75%, the app at 100% under the UI tests, and the Edge Functions at 100%.
+
+UI tests sit one file per screen, with their helpers in `Support/`, the screenshots in `Tour/`, and the timings in `Performance/`.
 
 ### How the UI test runner works
 
-UI tests run at once on a pool of simulator clones named after `SIMULATOR_NAME` ("… UI 1", "… UI 2"), which `scripts/simulator-pool.py` keeps booted between runs: one per performance core and per 3 GB of memory, at most 8 (`UI_WORKERS` overrides). Each clone runs its share from the build's `.xctestrun`, so `build` must come first. `scripts/ui-shard.py` balances the shares by each test's last time (`scripts/ui-test-seconds.json`; `seed` refreshes it from this Mac). A test still running after 2 minutes fails (`UI_TEST_ALLOWANCE` overrides, in seconds), and a failed test runs once more. `UI_SHARD=2/5` runs the second of five shares, which is how CI splits the suite. `uicoverage` merges the shares' coverage and lists every app line no UI test reached, and `timings` lists the slowest tests. Build output goes to `~/Library/Caches/tv-box-native` (`BUILD_DIR` overrides), because synced folders such as `~/Documents` break code signing.
+`scripts/simulators.py` keeps a few simulators of each system booted between runs, as many as this Mac's memory and cores allow (a number in `.verify/ui-workers` overrides it). `scripts/ui-shard.py` deals the tests out by how long each took last time (`scripts/ui-test-seconds.json`; `seed` refreshes it), and gives each test to one system, a different one every day, so three days cover everything. Each simulator runs its share from the last `build`. A test still running after 2 minutes fails (`UI_TEST_ALLOWANCE`, in seconds), and a failed test runs once more. `timings` lists the slowest tests. Build output goes to `~/Library/Caches/tv-box-native` (`BUILD_DIR` overrides), because synced folders such as `~/Documents` break code signing.
 
-`backend` starts the local Supabase stack, runs the SQL tests in `supabase/tests`, then the Edge Function tests in `supabase/functions/tests` with coverage. It needs Docker, the Supabase CLI, Deno, and `psql`.
+`backend` starts the local Supabase stack, runs the SQL tests in `supabase/tests`, then the Edge Function tests in `supabase/functions/tests` with coverage.
 
 ## Backend changes
 
 There is one Supabase project, shared with the web app and real people. Changes must be additive (the web app has to keep working), and every migration ships with a test in `supabase/tests`. Only the owner applies migrations and deploys Edge Functions, after your pull request is merged.
+
+The website's repository also defines parts of this database: `season_splits`, `record_season_splits`, `send-push`, and `report-bug` live only there, so they don't exist on the local stack. Both repositories change `notify_on_show_finished`; compare with production before redefining it.
 
 ## Releases
 
