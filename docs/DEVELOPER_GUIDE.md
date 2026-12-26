@@ -82,4 +82,4 @@ The website's repository also defines parts of this database: `season_splits`, `
 
 ## Releases
 
-Only the owner archives and uploads TestFlight builds (`./scripts/verify.sh archive`, then `upload`). Builds are numbered by the time they're made, and the version is `MARKETING_VERSION` in `project.yml`.
+Only the owner archives and uploads TestFlight builds (`./scripts/verify.sh upload`, which archives the code as it is first). Builds are numbered by the time they're made, and the version is `MARKETING_VERSION` in `project.yml`.

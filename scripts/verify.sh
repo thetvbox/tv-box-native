@@ -389,8 +389,9 @@ archive() {
     permissions "$BUILD_DIR/TVBox.xcarchive/Products/Applications/$SCHEME.app/Info.plist"
 }
 
-# Uploads the last archive to App Store Connect for TestFlight, signed for distribution by Xcode's own account.
+# Archives the code as it is now and uploads it to App Store Connect for TestFlight, signed for distribution by Xcode's own account.
 upload() {
+    archive || return
     xcodebuild -exportArchive -archivePath "$BUILD_DIR/TVBox.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
         -exportPath "$BUILD_DIR/export" -allowProvisioningUpdates | pretty
 }
