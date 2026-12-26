@@ -18,7 +18,7 @@ struct ShowVisualSearch: IntentValueQuery {
             phrases = await AppVisualSearch.titles(in: image) + phrases
         }
         let asked = Array(phrases.prefix(AppVisualSearch.searchesPerLook))
-        let answers = await boundedResults(for: asked) { phrase in await Result { try await tmdb.searchShows(query: phrase) } }
+        let answers = await boundedResults(for: asked) { phrase in await Swift.Result { try await tmdb.searchShows(query: phrase) } }
         let shows = asked.compactMap { try? answers[$0]?.get() }.flatMap { $0.prefix(AppVisualSearch.resultsPerSearch) }
         // With no answer at all, the reason says more than finding nothing would.
         if shows.isEmpty, let answer = answers.values.first { _ = try answer.get() }

@@ -61,6 +61,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 - No key path to a property whose setter is newer than iOS 18.
 - `ui` runs the last build, so run `build` after changing a UI test.
 - A new permission also goes in `PERMISSION_KEYS` in `verify.sh`, or `build` can't tell its words are missing.
+- `ShowVisualSearch` compiles only for iPhones, so `build` never sees it; run `archive` after touching what it uses. In it, `Result` is App Intents' own type, so Swift's is written `Swift.Result`.
 - The Simulator has no camera, no Image Playground, and a blank emoji keyboard; test those on an iPhone.
 - `season_splits`, `record_season_splits`, `send-push`, and `report-bug` belong to the website's repository. Compare `notify_on_show_finished` with production before changing it, since both repositories do.
 
