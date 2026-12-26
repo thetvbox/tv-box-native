@@ -586,9 +586,6 @@
     "A former member" : {
 
     },
-    "A New Watch Time" : {
-
-    },
     "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
 
     },
@@ -648,9 +645,6 @@
 
     },
     "Add a Passkey" : {
-
-    },
-    "Add a photo, a Memoji, or an emoji. Tap your initials on Profile." : {
 
     },
     "Add a show to your watchlist from its page." : {
@@ -774,6 +768,9 @@
 
     },
     "Apple" : {
+
+    },
+    "Apple confirms that new accounts come from the real TV Box." : {
 
     },
     "Apple Intelligence couldn't retell this show right now." : {
@@ -1135,9 +1132,6 @@
     "delivers sign-in codes to your email address through Gmail." : {
 
     },
-    "Describe a Show" : {
-
-    },
     "Diary" : {
 
     },
@@ -1261,9 +1255,6 @@
     "Find Another Show…" : {
 
     },
-    "Find It with Your Camera" : {
-
-    },
     "Find People" : {
 
     },
@@ -1327,7 +1318,7 @@
     "Following %@" : {
 
     },
-    "Forgot the title? Say what it's about, and typos are fine too." : {
+    "Following or rating again and again tells you only once." : {
 
     },
     "Found ^[%lld show](inflect: true)" : {
@@ -1743,6 +1734,9 @@
     "More Like This" : {
 
     },
+    "More Private" : {
+
+    },
     "Morning, %@" : {
 
     },
@@ -1799,9 +1793,6 @@
 
     },
     "New Season" : {
-
-    },
-    "New Show Pages" : {
 
     },
     "New this year in %@" : {
@@ -2162,6 +2153,9 @@
     "Questions or requests about this policy or your data: %@." : {
 
     },
+    "Quieter Notifications" : {
+
+    },
     "Rate %@" : {
 
     },
@@ -2205,6 +2199,9 @@
 
     },
     "Reading your shows…" : {
+
+    },
+    "Real People Only" : {
 
     },
     "Reason" : {
@@ -2354,9 +2351,6 @@
     "Search" : {
 
     },
-    "Search by Actor" : {
-
-    },
     "Season %lld" : {
 
     },
@@ -2445,9 +2439,6 @@
 
     },
     "See shows rated %@" : {
-
-    },
-    "See your busiest months, and what else you could've done with the hours." : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2630,9 +2621,6 @@
     "Spoilers hidden. Tap to Reveal" : {
 
     },
-    "Start a show with one tap, see your next episode first, and check its scores." : {
-
-    },
     "Start Here" : {
 
     },
@@ -2694,9 +2682,6 @@
 
     },
     "Tap a year to see its months." : {
-
-    },
-    "Tap the camera in Search and point it at a poster." : {
 
     },
     "Taste Match" : {
@@ -2881,9 +2866,6 @@
 
     },
     "TVmaze" : {
-
-    },
-    "Type a name to see everything they're in, and who they played." : {
 
     },
     "Unblock" : {
@@ -3204,6 +3186,9 @@
     "your email address, username, name, and date of birth, plus a sign-in identifier from Apple or your passkey if you use either. Your date of birth confirms you're 18 or older and is never shown to anyone." : {
 
     },
+    "Your email stays hidden from everyone, and so does when you were last here." : {
+
+    },
     "Your information is kept while you have an account. Delete Account in Settings deletes your account and everything in it right away, on the website too; copies in the database's routine backups expire shortly after. Member reports are kept as long as they're needed to keep TV Box safe, and problem reports stay on GitHub until you ask for them to be removed." : {
 
     },
@@ -3214,9 +3199,6 @@
 
     },
     "Your New Picture" : {
-
-    },
-    "Your Picture" : {
 
     },
     "Your profile will say %@. You can change that in Settings." : {
