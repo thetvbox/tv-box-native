@@ -447,6 +447,16 @@ Deno.test('delete-account removes an older web account found only by its email',
   assertEquals(gone, null)
 })
 
+Deno.test('delete-account removes a login that never made an account', async () => {
+  const email = uniqueEmail('delbare')
+  const authUserId = await createAuthUser(email)
+  const { token } = await sessionToken(email)
+
+  assertEquals((await callFunction('delete-account', { confirm: 'DELETE' }, token)).status, 200)
+
+  assertEquals((await admin.auth.admin.getUserById(authUserId)).data.user, null)
+})
+
 Deno.test('delete-account refuses a call without a session or without the confirmation', async () => {
   const { user } = await createAccount('delkeep', { withAuthIdentity: true })
   const { token } = await sessionToken(user.email)

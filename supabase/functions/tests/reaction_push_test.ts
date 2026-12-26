@@ -96,6 +96,10 @@ Deno.test('reaction-push stays quiet when the reaction cannot be claimed, or is 
         assertEquals(res.status, 500)
         await res.body?.cancel()
       })
+      // Another call for the same reaction got there between the lookup and the claim.
+      await withFetch(failing('POST', '/rest/v1/reaction_pushes', '23505', 409), async () => {
+        assertEquals(await (await push({ id: reactionId })).json(), { sent: 0 })
+      })
       await admin.from('activity_reactions').update({ event_key: 'show-404' }).eq('id', reactionId)
       assertEquals(await (await push({ id: reactionId })).json(), { sent: 0 })
       assertEquals(pushes.filter((sent) => sent.url.endsWith(token)).length, 0)
