@@ -49,7 +49,8 @@ final class RecapAuditUITests: XCTestCase {
         // Asking a missing element whether it's hittable makes XCTest look for it again for seconds, so check it exists first.
         let reachedTheEnd = { startOver.exists && startOver.isHittable }
         for page in 0...UITimeout.swipes * 2 {
-            if page > 0 { app.swipeUp() }
+            // With no pages to stop at, a fling passes several at once.
+            if page > 0 { app.swipeUp(velocity: pages.isEmpty ? .fast : .default) }
             // At accessibility sizes the pages scroll freely, so a swipe has to coast to a stop before the next look.
             app.waitForStillness()
             if reachedTheEnd() {

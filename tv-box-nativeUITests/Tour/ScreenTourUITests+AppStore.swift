@@ -42,16 +42,8 @@ extension ScreenTourUITests {
         let year = [UITestArgument.liveCatalog, UITestArgument.fullYear] + style
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: year)
         XCTAssertTrue(app.anyElement(AccessibilityID.Profile.watchTimeTotals).appears(timeout: UITimeout.navigation))
-        let window = app.windows.firstMatch
         // An iPad shows the whole card already, beside the diary.
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
-                .press(
-                    forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)),
-                    withVelocity: .slow, thenHoldForDuration: 0.5
-                )
-            app.waitForStillness()
-        }
+        if UIDevice.current.userInterfaceIdiom == .phone { drag(app, from: 0.82, to: 0.42) }
         captureForStore(app, "6-profile")
     }
 
@@ -59,6 +51,8 @@ extension ScreenTourUITests {
     @MainActor
     private func storeGenres(_ app: XCUIApplication) {
         app.scroll(to: app.buttons.matching(NSPredicate(format: "label == %@", "Kids")).firstMatch, limit: UITimeout.longPageSwipes)
+        // An iPad's longer page is eased back until a whole shelf sits under the search field.
+        if UIDevice.current.userInterfaceIdiom == .pad { drag(app, from: 0.5, to: 0.62) }
         captureForStore(app, "2a-genres")
         let tune = app.buttons[AccessibilityID.Search.tunePicks]
         // Flung back up, since slow swipes don't reach the top of iPad's long page.
@@ -121,6 +115,17 @@ extension ScreenTourUITests {
         watchlist.button(containing: "Slow Horses").tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.start].appears(timeout: UITimeout.element))
         captureForStore(app, "4b-start")
+    }
+
+    /// Moves the page by exactly the distance dragged, in shares of the window's height.
+    @MainActor
+    private func drag(_ app: XCUIApplication, from start: CGFloat, to end: CGFloat) {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
+            forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+            withVelocity: .slow, thenHoldForDuration: 0.5
+        )
+        app.waitForStillness()
     }
 
     /// Lets the real artwork arrive, then keeps the screen under an App Store name.
