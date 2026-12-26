@@ -33,6 +33,9 @@ const RELEASED_KEY = concatBytes(new TextEncoder().encode('appattest'), new Uint
 /** An uncompressed P-256 public key: one byte for its form, then its two coordinates. */
 const PUBLIC_KEY_LENGTH = 65
 const MAX_STATEMENT_LENGTH = 30_000
+/** Where each detail starts in a statement's details, after the hash of the app's name. */
+const AT = { counter: 33, environment: 37, keyLength: 53, key: 55 } as const
+const HASH_LENGTH = 32
 
 /** What a statement must be about; the tests stand in for Apple with a root of their own. */
 export const expected = { root: APPLE_ROOT, appID: APP_ID, categories: RELEASED, now: () => new Date() }
@@ -44,14 +47,23 @@ export async function isGenuineApp(statement: string, keyID: string, clientDataH
   if (statement.length > MAX_STATEMENT_LENGTH) return false
   try {
     const { fmt, attStmt, authData } = decode(base64ToBytes(statement))
-    if (fmt !== 'apple-appattest') return false
+    if (fmt !== 'apple-appattest') return refused('format')
     const leaf = await certifiedByApple(attStmt.get('x5c') as Uint8Array<ArrayBuffer>[])
+    if (!leaf) return refused('certificates')
     const key = base64ToBytes(keyID)
-    return leaf !== null && (await answers(leaf, authData, clientDataHash)) && (await holds(leaf, key)) && (await isOurs(authData, key))
+    if (!(await answers(leaf, authData, clientDataHash))) return refused('challenge')
+    if (!(await holds(leaf, key))) return refused('key')
+    return (await isOurs(authData, key)) || refused('app')
   } catch (error) {
     console.error('An app statement could not be read', error)
     return false
   }
+}
+
+/** Notes which check failed, since a real device's statement can't be tried out anywhere else. */
+function refused(check: string): boolean {
+  console.error(`An app statement was refused for its ${check}`)
+  return false
 }
 
 function decode(bytes: Uint8Array<ArrayBuffer>): Statement {
@@ -88,12 +100,12 @@ async function holds(leaf: X509Certificate, key: Uint8Array): Promise<boolean> {
 /** Whether the details name this app, a new key, and a copy from TestFlight or the App Store. */
 async function isOurs(authData: Uint8Array<ArrayBuffer>, key: Uint8Array): Promise<boolean> {
   const view = new DataView(authData.buffer)
-  const keyEnd = 55 + view.getUint16(53)
+  const keyEnd = AT.key + view.getUint16(AT.keyLength)
   return (
-    sameBytes(authData.slice(0, 32), await sha256(new TextEncoder().encode(expected.appID))) &&
-    view.getUint32(33) === 0 &&
-    sameBytes(authData.slice(37, 53), RELEASED_KEY) &&
-    sameBytes(authData.slice(55, keyEnd), key) &&
+    sameBytes(authData.slice(0, HASH_LENGTH), await sha256(new TextEncoder().encode(expected.appID))) &&
+    view.getUint32(AT.counter) === 0 &&
+    sameBytes(authData.slice(AT.environment, AT.keyLength), RELEASED_KEY) &&
+    sameBytes(authData.slice(AT.key, keyEnd), key) &&
     isReleased(authData.slice(keyEnd))
   )
 }

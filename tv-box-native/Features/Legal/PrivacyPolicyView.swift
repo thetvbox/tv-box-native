@@ -127,7 +127,11 @@ struct PrivacyPolicyView: View {
             LegalBullet("Google", "delivers sign-in codes to your email address through Gmail.")
             LegalBullet(
                 "Apple",
-                "handles Sign in with Apple, passkeys, notifications, and age ranges, through iOS's own sign-in and system features."
+                """
+                handles Sign in with Apple, passkeys, notifications, and age ranges, through iOS's own sign-in and system \
+                features. To keep bots out, the app also asks Apple to confirm that it's the real TV Box on a real device; \
+                TV Box keeps only the answer and an identifier for that check.
+                """
             )
             LegalBullet(
                 "GitHub",
