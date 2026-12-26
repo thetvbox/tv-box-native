@@ -33,9 +33,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     private let state = Mutex(Answers())
     private let providerCalls = Mutex<[Int]>([])
-    private let discoverRequests = Mutex<[DiscoverRequest]>([])
     private let seasonRequests = Mutex<[Int]>([])
-    private let peopleRequests = Mutex<[String]>([])
     private let queries = Mutex<[ShowQuery]>([])
 
     public init() {}
@@ -48,18 +46,9 @@ public final class FakeTmdbService: TmdbService, Sendable {
         providerCalls.withLock { $0 }
     }
 
-    public var discoverCalls: [DiscoverRequest] {
-        discoverRequests.withLock { $0 }
-    }
-
-    /// Every plain-words query asked, in order.
+    /// Every query discover was asked, in order.
     public var queryCalls: [ShowQuery] {
         queries.withLock { $0 }
-    }
-
-    /// Every name looked for among people, in order.
-    public var peopleCalls: [String] {
-        peopleRequests.withLock { $0 }
     }
 
     public var seasonCalls: [Int] {
@@ -84,7 +73,6 @@ public final class FakeTmdbService: TmdbService, Sendable {
     }
 
     public func people(named name: String) async throws -> [TmdbPerson] {
-        peopleRequests.withLock { $0.append(name) }
         return try answer { answers in answers.people.filter { $0.name.localizedStandardContains(name) } }
     }
 
@@ -137,32 +125,15 @@ public final class FakeTmdbService: TmdbService, Sendable {
 
     public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
         queries.withLock { $0.append(query) }
-        return try answer { $0.discover?(query) ?? $0.discovered }
-    }
-
-    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
-        try answer { $0.keywords.filter { $0.name.contains(words) } }
-    }
-
-    public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        discoverRequests.withLock { $0.append(DiscoverRequest(providerIDs: providerIDs, genreIDs: genreIDs, region: region)) }
         let gate = state.withLock { answers in
             defer { answers.discoverGate = nil }
             return answers.discoverGate
         }
         await gate?.wait()
-        return try answer { $0.discovered }
+        return try answer { $0.discover?(query) ?? $0.discovered }
     }
-}
 
-public struct DiscoverRequest: Equatable, Sendable {
-    public let providerIDs: [Int]
-    public let genreIDs: [Int]
-    public let region: String
-
-    public init(providerIDs: [Int], genreIDs: [Int], region: String) {
-        self.providerIDs = providerIDs
-        self.genreIDs = genreIDs
-        self.region = region
+    public func keywords(matching words: String) async throws -> [TmdbKeyword] {
+        try answer { $0.keywords.filter { $0.name.contains(words) } }
     }
 }

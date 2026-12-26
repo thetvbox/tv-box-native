@@ -16,8 +16,9 @@ public final class FollowStore: ReadingStore {
 
     private let backend: any FollowsBackend
     private let userID: UUID
-    private var pendingFollows: [UUID: Follow] = [:]
+    private var pendingFollows: Set<UUID> = []
     private var pendingUnfollows: Set<UUID> = []
+    @ObservationIgnored private var changes = LocalChanges<UUID>()
 
     public init(backend: any FollowsBackend, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -41,13 +42,14 @@ public final class FollowStore: ReadingStore {
         phase = .loaded
     }
 
-    /// Reads both lists, keeping any follow or unfollow still on its way to the server.
+    /// Reads both lists, keeping any follow or unfollow made while the read ran.
     public func load() async {
+        let before = changes
         await read {
             async let followingRows = backend.fetchFollowing(userID: userID)
             async let followerRows = backend.fetchFollowers(userID: userID)
             let (readFollowing, readFollowers) = try await (followingRows, followerRows)
-            following = withPendingChanges(readFollowing)
+            following = changes.merging(readFollowing, into: following, since: before, by: \.followedID)
             followers = readFollowers
         }
     }
@@ -58,8 +60,12 @@ public final class FollowStore: ReadingStore {
         guard memberID != userID, !isFollowing(memberID), !pendingUnfollows.contains(memberID) else { return true }
         let draft = Follow.draft(follower: userID, followed: memberID, at: date)
         saveError = nil
-        pendingFollows[memberID] = draft
-        defer { pendingFollows[memberID] = nil }
+        pendingFollows.insert(memberID)
+        changes.begin(memberID)
+        defer {
+            pendingFollows.remove(memberID)
+            changes.end(memberID)
+        }
         following.insert(draft, at: 0)
         do {
             let stored = try await backend.follow(draft)
@@ -76,11 +82,16 @@ public final class FollowStore: ReadingStore {
     /// Unfollows a member at once; `undoMessage` offers to follow them again.
     @discardableResult
     public func unfollow(_ memberID: UUID, undoMessage: String? = nil) async -> Bool {
-        guard pendingFollows[memberID] == nil, let index = following.firstIndex(where: { $0.followedID == memberID }) else { return true }
+        guard !pendingFollows.contains(memberID),
+              let index = following.firstIndex(where: { $0.followedID == memberID }) else { return true }
         let removed = following.remove(at: index)
         saveError = nil
         pendingUnfollows.insert(memberID)
-        defer { pendingUnfollows.remove(memberID) }
+        changes.begin(memberID)
+        defer {
+            pendingUnfollows.remove(memberID)
+            changes.end(memberID)
+        }
         do {
             try await backend.unfollow(followerID: userID, followedID: memberID)
             if let undoMessage {
@@ -104,12 +115,5 @@ public final class FollowStore: ReadingStore {
 
     public func dismissSaveError() {
         saveError = nil
-    }
-
-    /// The rows just read, minus unfollows and plus follows the server hasn't confirmed yet.
-    private func withPendingChanges(_ rows: [Follow]) -> [Follow] {
-        let kept = rows.filter { !pendingUnfollows.contains($0.followedID) }
-        let unconfirmed = pendingFollows.values.filter { draft in !kept.contains { $0.followedID == draft.followedID } }
-        return unconfirmed + kept
     }
 }

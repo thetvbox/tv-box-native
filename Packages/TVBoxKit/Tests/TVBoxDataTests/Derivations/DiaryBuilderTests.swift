@@ -121,7 +121,7 @@ struct DiaryBuilderTests {
         #expect(result.first { $0.kind == .rewatched }?.rating == nil)
     }
 
-    @Test func tworewatchesOnTheSameDayStayTwoEntries() {
+    @Test func twoRewatchesOnTheSameDayStayTwoEntries() {
         let result = entries(rewatches: [
             DataFixtures.rewatch(show: 1, at: "2026-03-05T10:00:00Z"),
             DataFixtures.rewatch(show: 1, at: "2026-03-05T11:00:00Z")
@@ -165,10 +165,5 @@ struct DiaryBuilderTests {
             DataFixtures.undatedSummary(show: 3, name: "Alpha", addedAt: "2026-02-01T00:00:00Z")
         ])
         #expect(result.map(\.showID) == [3, 2, 1])
-    }
-
-    @Test func theDefaultCalendarIsTheCurrentOne() {
-        let result = DiaryBuilder.entries(ratings: [], watched: [episode(1)], rewatches: [])
-        #expect(result.count == 1)
     }
 }

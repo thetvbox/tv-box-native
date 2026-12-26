@@ -15,6 +15,11 @@ public nonisolated enum LoadPhase: Equatable, Sendable {
         self == .loaded || self == .failed
     }
 
+    /// Leaves loading after a cancelled read, unless another read has settled it since; one that began during another goes back to idle.
+    mutating func cancelRead(startedFrom before: LoadPhase) {
+        if self == .loading { self = before == .loading ? .idle : before }
+    }
+
     /// A failed read fails a screen still loading; one already showing rows keeps them.
     public mutating func fail() {
         if self != .loaded { self = .failed }

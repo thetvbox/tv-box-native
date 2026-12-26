@@ -12,17 +12,7 @@ struct LibrarySnapshotTests {
     private let other = DataFixtures.otherUserID
 
     private func makeLibrary() -> UserLibrary {
-        UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: watched,
-            ratings: ratings,
-            watchlist: FakeShowRowBackend<WatchlistItem>(),
-            started: FakeShowRowBackend<ShowStarted>(),
-            dismissed: FakeShowRowBackend<ShowDismissed>(),
-            dropped: FakeShowRowBackend<ShowDropped>(),
-            rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(),
-            follows: follows, seasonRatings: FakeSeasonRatingBackend()
-        ))
+        UserLibrary(userID: DataFixtures.userID, backends: .fakes(watched: watched, ratings: ratings, follows: follows))
     }
 
     /// Built once, since fixtures with ids draw a fresh one each time.

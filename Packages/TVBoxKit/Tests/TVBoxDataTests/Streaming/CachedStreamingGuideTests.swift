@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import Testing
 import TVBoxData
 import TVBoxTestSupport
@@ -11,15 +10,9 @@ struct CachedStreamingGuideTests {
     private static let secondsPerHour: Double = 3600
 
     /// A clock the test moves by hand.
-    private final class Clock: Sendable {
-        private let time = Mutex(Date(timeIntervalSince1970: 0))
-        var now: Date { time.withLock { $0 } }
-        func advance(hours: Double) { time.withLock { $0 += hours * CachedStreamingGuideTests.secondsPerHour } }
-    }
-
     @Test func chartsAndLinksAreReusedForAFewHoursThenReadAgain() async throws {
         let backend = FakeStreamingGuideBackend(charts: [chart], links: [7: []])
-        let clock = Clock()
+        let clock = TestClock()
         let guide = CachedStreamingGuide(backend: backend, lifetime: .seconds(Self.secondsPerHour)) { clock.now }
 
         #expect(try await guide.charts(region: "us") == [chart])
@@ -29,7 +22,7 @@ struct CachedStreamingGuideTests {
         #expect(backend.chartReads == 1)
         #expect(backend.linkReads == [7])
 
-        clock.advance(hours: 2)
+        clock.advance(by: 2 * Self.secondsPerHour)
         _ = try await guide.charts(region: "us")
         _ = try await guide.links(showID: 7, region: "us")
         #expect(backend.chartReads == 2)

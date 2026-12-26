@@ -8,9 +8,9 @@ public nonisolated enum PersonTint {
         public let name: LocalizedStringResource
         public let color: Color
 
-        init(_ asset: String, _ name: LocalizedStringResource) {
+        init(_ asset: String, _ name: String.LocalizationValue) {
             id = asset
-            self.name = name
+            self.name = LocalizedStringResource(name, bundle: .atURL(Bundle.module.bundleURL))
             color = Color(asset, bundle: .module)
         }
     }

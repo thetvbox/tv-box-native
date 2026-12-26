@@ -11,8 +11,7 @@ struct SupabaseListsBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseListsBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseListsBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseListsBackend.init(client:), answering: handler)
     }
 
     private nonisolated func listJSON(counts: String?) -> String {
@@ -122,13 +121,12 @@ struct SupabaseListsBackendTests {
 
     @Test func creatingAListPostsItsNameAndOwner() async throws {
         let (backend, server) = makeBackend { _ in .json(self.listJSON(counts: nil)) }
-        let list = try await backend.createList(userID: userID, name: "Favourites", description: "Best of")
+        let list = try await backend.createList(userID: userID, name: "Favourites")
 
         #expect(list.id == listID)
         let request = try #require(server.requests.first)
         #expect(request.method == "POST")
         #expect(request.body.contains(#""name":"Favourites""#))
-        #expect(request.body.contains(#""description":"Best of""#))
         #expect(request.body.contains(#""user_id":"#))
     }
 
@@ -162,5 +160,12 @@ struct SupabaseListsBackendTests {
         #expect(request.method == "DELETE")
         #expect(request.query.contains("list_id=eq.\(listID.uuidString)"))
         #expect(request.query.contains("show_id=eq.5"))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = makeBackend(StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetchLists(userID: userID) }
+        await #expect(throws: (any Error).self) { try await backend.createList(userID: userID, name: "Favourites") }
+        await #expect(throws: (any Error).self) { try await backend.deleteList(id: listID) }
     }
 }

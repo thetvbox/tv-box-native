@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 import Testing
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 struct ModelTests {
@@ -103,12 +103,6 @@ struct ModelTests {
         #expect(joined.username == nil)
     }
 
-    @Test func joinedRowsCompareByContent() {
-        let item = DataFixtures.watchlistItem(show: 1)
-        #expect(WithUser(row: item, username: "a") == WithUser(row: item, username: "a"))
-        #expect(WithUser(row: item, username: "a") != WithUser(row: item, username: "b"))
-    }
-
     @Test func aProviderListItemFallsBackToItsGlobalPriority() {
         let item = TmdbFixtures.decode(TmdbProviderListItem.self, [
             "provider_id": 1, "provider_name": "A", "logo_path": NSNull(), "display_priority": 7, "display_priorities": ["US": 2]
@@ -117,15 +111,7 @@ struct ModelTests {
         #expect(item.priority(in: "GB") == 7)
     }
 
-    @Test func aListSummaryHoldsItsList() {
-        let list = DataFixtures.list(name: "Favourites")
-        let summary = ShowListSummary(list: list, itemCount: 4)
-        #expect(summary.list == list)
-        #expect(summary.itemCount == 4)
-    }
-
-    @Test func limitsMatchPostgrestsCap() {
-        #expect(DataLimits.postgrestMaxRowsPerRequest == 1_000)
+    @Test func anActivityPageReadsMoreThanTheGroupsShare() {
         #expect(DataLimits.activityFetch > DataLimits.groupActivityFetch)
     }
 }

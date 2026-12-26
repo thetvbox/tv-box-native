@@ -5,7 +5,7 @@ import TVBoxData
 struct TmdbImageTests {
     @Test func buildsUrlsOnTheImageCDN() {
         #expect(TmdbImage.url("/a.jpg", size: .w500)?.absoluteString == "https://image.tmdb.org/t/p/w500/a.jpg")
-        #expect(TmdbImage.url("/a.jpg", size: .original)?.absoluteString == "https://image.tmdb.org/t/p/original/a.jpg")
+        #expect(TmdbImage.url("/a.jpg", size: .w500)?.absoluteString == "https://image.tmdb.org/t/p/w500/a.jpg")
     }
 
     @Test func aMissingPathHasNoUrl() {

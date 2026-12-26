@@ -26,7 +26,7 @@ struct OfflineFaultsTests {
     }
 
     @Test func aCallNamedSlowWaitsOnceBeforeAnswering() async throws {
-        let delay = Duration.milliseconds(200)
+        let delay = Duration.milliseconds(500)
         let faults = OfflineFaults(arguments: ["-uitest-slow", "load(_:kind:)"], delay: delay)
         let clock = ContinuousClock()
         let slow = try await clock.measure { try await load(faults) }

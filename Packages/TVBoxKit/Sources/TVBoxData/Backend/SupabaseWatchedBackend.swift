@@ -23,16 +23,18 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     }
 
     func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched] {
-        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
-            client.from(DataSchema.Table.episodeWatched)
-                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
-                .eq(DataSchema.Column.userID, value: userID)
-                .in(DataSchema.Column.showID, values: showIDs)
-                .order(DataSchema.Column.watchedAt, ascending: false)
-                .order(DataSchema.Column.seasonNumber, ascending: false)
-                .order(DataSchema.Column.episodeNumber, ascending: false)
-                .order(DataSchema.Column.showID)
-                .range(from: from, to: to)
+        try await SupabaseRows.batched(showIDs) { [client] batch in
+            try await SupabaseRows.paged(maxRows: limit) { from, to in
+                client.from(DataSchema.Table.episodeWatched)
+                    .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
+                    .eq(DataSchema.Column.userID, value: userID)
+                    .in(DataSchema.Column.showID, values: batch)
+                    .order(DataSchema.Column.watchedAt, ascending: false)
+                    .order(DataSchema.Column.seasonNumber, ascending: false)
+                    .order(DataSchema.Column.episodeNumber, ascending: false)
+                    .order(DataSchema.Column.showID)
+                    .range(from: from, to: to)
+            }
         }
     }
 
@@ -74,11 +76,10 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     /// Sends the history in batches, so a long import never makes a request the server rejects.
     func importEpisodes(_ rows: [EpisodeWatched]) async throws -> Int {
         var added = 0
-        for start in stride(from: 0, to: rows.count, by: DataLimits.episodesPerImportRequest) {
-            let batch = try rows[start..<min(start + DataLimits.episodesPerImportRequest, rows.count)].map {
-                try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns)
-            }
-            let count: Int = try await client.rpc(DataSchema.RPC.importWatchedEpisodes, params: ImportParams(rows: batch)).execute().value
+        for batch in rows.chunked(by: DataLimits.episodesPerImportRequest) {
+            let payloads = try batch.map { try SupabaseRows.payload(of: $0, nullable: DataSchema.episodeNullableColumns) }
+            let params = ImportParams(rows: payloads)
+            let count: Int = try await client.rpc(DataSchema.RPC.importWatchedEpisodes, params: params).execute().value
             added += count
         }
         return added
@@ -86,8 +87,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
 
     /// Deletes the episodes in batches, so a long list never makes a URL the server rejects.
     func delete(userID: UUID, showID: Int, episodes: [EpisodeKey]) async throws {
-        for start in stride(from: 0, to: episodes.count, by: DataLimits.episodesPerDeleteRequest) {
-            let batch = episodes[start ..< min(start + DataLimits.episodesPerDeleteRequest, episodes.count)]
+        for batch in episodes.chunked(by: DataLimits.episodesPerDeleteRequest) {
             let match = batch
                 .map { "and(\(DataSchema.Column.seasonNumber).eq.\($0.season),\(DataSchema.Column.episodeNumber).eq.\($0.episode))" }
                 .joined(separator: ",")
@@ -101,9 +101,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     }
 
     func fetchShowSummaries(userID: UUID) async throws -> [ShowWatchSummary] {
-        try await SupabaseRows.rows(
-            client.from(DataSchema.Table.watchSummary).select().eq(DataSchema.Column.userID, value: userID)
-        )
+        try await fetchTotals(from: DataSchema.Table.watchSummary, userID: userID)
     }
 
     /// Every member's per-show totals, one row per member and show, for the group feeds.
@@ -118,9 +116,18 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
     }
 
     func fetchUndatedSummaries(userID: UUID) async throws -> [UndatedShowWatchSummary] {
-        try await SupabaseRows.rows(
-            client.from(DataSchema.Table.undatedSummary).select().eq(DataSchema.Column.userID, value: userID)
-        )
+        try await fetchTotals(from: DataSchema.Table.undatedSummary, userID: userID)
+    }
+
+    /// One member's totals from a summary view, a row per show.
+    private func fetchTotals<Row: Decodable & Sendable>(from view: String, userID: UUID) async throws -> [Row] {
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
+            client.from(view)
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
+                .eq(DataSchema.Column.userID, value: userID)
+                .order(DataSchema.Column.showID)
+                .range(from: from, to: to)
+        }
     }
 }
 

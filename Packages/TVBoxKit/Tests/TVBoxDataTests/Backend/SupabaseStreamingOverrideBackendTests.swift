@@ -10,8 +10,7 @@ struct SupabaseStreamingOverrideBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseStreamingOverrideBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseStreamingOverrideBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseStreamingOverrideBackend.init(client:), answering: handler)
     }
 
     private nonisolated func overrideJSON(show: Int, provider: String = "Netflix") -> String {
@@ -79,5 +78,11 @@ struct SupabaseStreamingOverrideBackendTests {
         let body = try #require(server.requests.first?.body)
         #expect(body.contains(#""provider_id":null"#))
         #expect(body.contains(#""provider_logo_path":null"#))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = makeBackend(StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetch(showID: 3) }
+        await #expect(throws: (any Error).self) { try await backend.fetch(showIDs: [1, 2]) }
     }
 }

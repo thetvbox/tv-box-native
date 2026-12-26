@@ -106,7 +106,7 @@ let package = Package(
         .testTarget(name: "TVBoxDataTests", dependencies: ["TVBoxData", "TVBoxCore", "TVBoxTestSupport", supabase]),
         .testTarget(name: "TVBoxOnboardingTests", dependencies: ["TVBoxOnboarding", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxAuthTests", dependencies: ["TVBoxAuth", "TVBoxOnboarding", "TVBoxTestSupport"]),
-        .testTarget(name: "TVBoxShellTests", dependencies: ["TVBoxShell"]),
+        .testTarget(name: "TVBoxShellTests", dependencies: ["TVBoxShell", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxNotificationsTests", dependencies: ["TVBoxNotifications", "TVBoxData", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxShowDetailTests", dependencies: ["TVBoxShowDetail", "TVBoxData", "TVBoxCore", "TVBoxTestSupport"]),
         .testTarget(name: "TVBoxSearchTests", dependencies: ["TVBoxSearch", "TVBoxData", "TVBoxTestSupport"]),

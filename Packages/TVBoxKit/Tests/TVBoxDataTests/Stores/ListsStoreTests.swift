@@ -34,7 +34,7 @@ struct ListsStoreTests {
         let (store, backend) = makeStore()
         backend.membership = [list.id]
         await store.loadMembership(showID: 1)
-        #expect(store.membership == [list.id])
+        #expect(store.isMember(showID: show.id, ofList: list.id))
     }
 
     @Test func aFailedMembershipLoadReportsTheError() async {
@@ -48,7 +48,7 @@ struct ListsStoreTests {
         let (store, _) = makeStore()
         await store.load()
 
-        let created = await store.create(name: "Comfort", description: nil)
+        let created = await store.create(name: "Comfort")
 
         #expect(created?.name == "Comfort")
         #expect(store.lists.first?.list.name == "Comfort")
@@ -59,7 +59,7 @@ struct ListsStoreTests {
     @Test func aFailedCreateReturnsNil() async {
         let (store, backend) = makeStore()
         backend.failure = TestError()
-        #expect(await store.create(name: "Comfort", description: nil) == nil)
+        #expect(await store.create(name: "Comfort") == nil)
         #expect(store.errorMessage == DataError.message(for: TestError()))
         #expect(store.lists.isEmpty)
     }
@@ -92,7 +92,7 @@ struct ListsStoreTests {
         let toggled = await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
 
         #expect(toggled)
-        #expect(store.membership == [list.id])
+        #expect(store.isMember(showID: show.id, ofList: list.id))
         #expect(store.lists.first?.itemCount == 3)
         #expect(backend.addedShows.map(\.showID) == [1])
     }
@@ -105,7 +105,7 @@ struct ListsStoreTests {
 
         await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
 
-        #expect(store.membership.isEmpty)
+        #expect(!store.isMember(showID: show.id, ofList: list.id))
         #expect(store.lists.first?.itemCount == 1)
         #expect(backend.removedShows == [1])
     }
@@ -136,7 +136,7 @@ struct ListsStoreTests {
         let toggled = await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0))
 
         #expect(!toggled)
-        #expect(store.membership.isEmpty)
+        #expect(!store.isMember(showID: show.id, ofList: list.id))
         #expect(store.lists.first?.itemCount == 2)
         #expect(store.errorMessage == DataError.message(for: TestError()))
     }
@@ -155,7 +155,7 @@ struct ListsStoreTests {
         #expect(store.errorMessage == nil)
         #expect(backend.addedShows.count == 1)
         #expect(backend.removedShows.isEmpty)
-        #expect(store.membership == [list.id])
+        #expect(store.isMember(showID: show.id, ofList: list.id))
         #expect(store.lists.first?.itemCount == 3)
     }
 
@@ -167,11 +167,11 @@ struct ListsStoreTests {
 
         await store.toggle(show: show, onList: list.id, at: Date(timeIntervalSince1970: 0), undoMessage: "Removed")
         #expect(store.undo.current?.message == "Removed")
-        #expect(store.membership.isEmpty)
+        #expect(!store.isMember(showID: show.id, ofList: list.id))
 
         await store.undo.perform()
 
-        #expect(store.membership == [list.id])
+        #expect(store.isMember(showID: show.id, ofList: list.id))
         #expect(store.lists.first?.itemCount == 2)
         #expect(backend.addedShows.map(\.showID) == [1])
     }
@@ -217,7 +217,7 @@ struct ListsStoreTests {
         await store.toggle(show: show, onList: list.id, at: date)
         await store.undo.perform()
 
-        #expect(store.membership == [list.id])
+        #expect(store.isMember(showID: show.id, ofList: list.id))
         #expect(backend.removedShows == [1])
         #expect(backend.addedShows.count == 1)
     }
@@ -243,5 +243,12 @@ struct ListsStoreTests {
 
         #expect(store.lists.first?.itemCount == 2)
         #expect(store.lists.first?.coverPosterPaths == ["/a.jpg"])
+    }
+
+    @Test func aMembershipReadCutShortSaysNothingWentWrong() async {
+        let (store, backend) = makeStore()
+        backend.failure = CancellationError()
+        await store.loadMembership(showID: 1)
+        #expect(store.errorMessage == nil)
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 struct SeasonSplitsTests {
@@ -45,13 +45,19 @@ struct SeasonSplitsTests {
         #expect(SeasonSplits.detect(tmdbSeasons: [season(1, 0), season(2, 10)], streamerSeasonSizes: [5, 5]).isEmpty)
     }
 
+    /// The TMDB season and episode a streamer one is cut from.
+    private func tmdbKey(_ key: EpisodeKey, splits: [SeasonSplit]) -> EpisodeKey {
+        let part = SeasonSplits.part(forDisplaySeason: key.season, splits: splits)
+        return EpisodeKey(season: part.tmdbSeason, episode: key.episode + part.episodeOffset)
+    }
+
     @Test func mapsSplitPartsAndLaterSeasonsBothWays() {
         let cases = [(1, 1, 1, 1), (1, 5, 1, 5), (1, 6, 2, 1), (1, 10, 2, 5), (2, 3, 3, 3), (3, 8, 4, 8)]
         for (tmdbSeason, tmdbEpisode, season, episode) in cases {
             let tmdb = EpisodeKey(season: tmdbSeason, episode: tmdbEpisode)
             let display = EpisodeKey(season: season, episode: episode)
             #expect(SeasonSplits.toDisplay(tmdb, splits: lupin) == display)
-            #expect(SeasonSplits.toTmdb(display, splits: lupin) == tmdb)
+            #expect(tmdbKey(display, splits: lupin) == tmdb)
         }
     }
 
@@ -62,13 +68,13 @@ struct SeasonSplitsTests {
     @Test func leavesSeasonsBeforeASplitAndEverythingWithoutSplitsAlone() {
         let later = [SeasonSplit(tmdbSeason: 2, partSizes: [3, 4])]
         #expect(SeasonSplits.toDisplay(EpisodeKey(season: 1, episode: 9), splits: later) == EpisodeKey(season: 1, episode: 9))
-        #expect(SeasonSplits.toTmdb(EpisodeKey(season: 3, episode: 4), splits: []) == EpisodeKey(season: 3, episode: 4))
+        #expect(tmdbKey(EpisodeKey(season: 3, episode: 4), splits: []) == EpisodeKey(season: 3, episode: 4))
     }
 
     @Test func handlesTwoSplitsInAnyOrder() {
         let splits = [SeasonSplit(tmdbSeason: 3, partSizes: [2, 2, 2])] + lupin
         #expect(SeasonSplits.toDisplay(EpisodeKey(season: 3, episode: 5), splits: splits) == EpisodeKey(season: 6, episode: 1))
-        #expect(SeasonSplits.toTmdb(EpisodeKey(season: 6, episode: 1), splits: splits) == EpisodeKey(season: 3, episode: 5))
+        #expect(tmdbKey(EpisodeKey(season: 6, episode: 1), splits: splits) == EpisodeKey(season: 3, episode: 5))
         #expect(SeasonSplits.part(forDisplaySeason: 7, splits: splits) == SeasonPart(tmdbSeason: 4, episodeOffset: 0, size: nil))
     }
 

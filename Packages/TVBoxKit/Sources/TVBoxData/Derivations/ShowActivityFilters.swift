@@ -2,7 +2,7 @@ import Foundation
 
 /// How the history list is ordered.
 public nonisolated enum HistorySort: Sendable {
-    case recent, rating, finished, name, platform
+    case recent, rating, finished, name
 }
 
 /// Picks and orders the subsets of a user's show activity the app displays.
@@ -26,7 +26,7 @@ public nonisolated enum ShowActivityFilters {
         case .rating: entries.sorted { ($0.rating ?? -1) > ($1.rating ?? -1) }
         case .name: entries.sorted { $0.showName.localizedCompare($1.showName) == .orderedAscending }
         case .finished: entries.sorted(by: finishedOrder)
-        case .recent, .platform: entries.sorted { recentDate($0) > recentDate($1) }
+        case .recent: entries.sorted { recentDate($0) > recentDate($1) }
         }
     }
 

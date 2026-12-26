@@ -11,7 +11,7 @@ extension ReadingStore {
         succeeded ? nil : errorMessage ?? DataError.unknownFailure
     }
 
-    /// Runs a read from loading to loaded, or to failed keeping why; a cancelled read goes back to where it started.
+    /// Runs a read from loading to loaded, or to failed keeping why; a cancelled read goes back to where things stood.
     func read(_ apply: () async throws -> Void) async {
         let before = phase
         phase = .loading
@@ -20,7 +20,7 @@ extension ReadingStore {
             try await apply()
             phase = .loaded
         } catch where DataError.isCancellation(error) {
-            phase = before
+            phase.cancelRead(startedFrom: before)
         } catch {
             errorMessage = DataError.message(for: error)
             phase = .failed

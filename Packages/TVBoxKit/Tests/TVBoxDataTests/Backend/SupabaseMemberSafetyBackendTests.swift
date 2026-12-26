@@ -57,4 +57,11 @@ struct SupabaseMemberSafetyBackendTests {
         #expect(request.body.contains("Rude list names"))
         #expect(!request.body.contains(userID.uuidString))
     }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = StubServer.backend(SupabaseMemberSafetyBackend.init(client:), answering: StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetchBlocked(by: userID) }
+        await #expect(throws: (any Error).self) { try await backend.block(otherID, by: userID) }
+        await #expect(throws: (any Error).self) { try await backend.unblock(otherID, by: userID) }
+    }
 }

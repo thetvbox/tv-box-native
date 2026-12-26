@@ -12,8 +12,7 @@ public nonisolated protocol TmdbService: Sendable {
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders
     /// Every streaming service in the region, most popular there first.
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem]
-    func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary]
-    /// Shows matching a plain-words search's filters, most popular first.
+    /// Shows matching a search in words or a page of filters, most popular first.
     func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary]
     /// TMDB's keywords holding the words, such as "horror" and "folk horror" for "horror".
     func keywords(matching words: String) async throws -> [TmdbKeyword]

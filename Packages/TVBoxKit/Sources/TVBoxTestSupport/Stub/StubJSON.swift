@@ -35,7 +35,7 @@ public enum StubJSON {
     }
 
     public static func appUser(username: String = "ada") -> String {
-        #"{"id":"\#(userID.uuidString)","email":"\#(email)","username":"\#(username)","first_name":"Ada","last_name":"Lovelace","#
+        #"{"id":"\#(userID.uuidString)","username":"\#(username)","first_name":"Ada","last_name":"Lovelace","#
             + #""preferred_name":null,"avatar_path":null,"created_at":"\#(timestamp)","profile_completed_at":"\#(timestamp)"}"#
     }
 

@@ -19,13 +19,14 @@ public nonisolated final class SupabaseSeasonSplitBackend: SeasonSplitBackend {
     }
 
     public func fetch(showIDs: [Int]) async throws -> [Int: [SeasonSplit]] {
-        guard !showIDs.isEmpty else { return [:] }
-        let rows: [ShowSeasonSplit] = try await SupabaseRows.rows(
-            client.from(DataSchema.Table.seasonSplits)
-                .select(DataSchema.Select.showSeasonSplit)
-                .in(DataSchema.Column.showID, values: showIDs)
-                .order(DataSchema.Column.tmdbSeason)
-        )
+        let rows: [ShowSeasonSplit] = try await SupabaseRows.batched(showIDs) { [client] batch in
+            try await SupabaseRows.rows(
+                client.from(DataSchema.Table.seasonSplits)
+                    .select(DataSchema.Select.showSeasonSplit)
+                    .in(DataSchema.Column.showID, values: batch)
+                    .order(DataSchema.Column.tmdbSeason)
+            )
+        }
         return Dictionary(grouping: rows, by: \.showID).mapValues { $0.map(\.split) }
     }
 

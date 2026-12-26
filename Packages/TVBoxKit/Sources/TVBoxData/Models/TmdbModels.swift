@@ -45,7 +45,7 @@ public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, S
 
     /// The year it began, when TMDB knows it.
     public var firstYear: Int? {
-        firstAirDate.flatMap { Int($0.prefix(DataLimits.yearDigits)) }
+        AirDates.year(of: firstAirDate)
     }
 }
 
@@ -80,6 +80,11 @@ public nonisolated struct TmdbSeasonSummary: Decodable, Identifiable, Equatable,
         case episodeCount = "episode_count"
         case posterPath = "poster_path"
         case airDate = "air_date"
+    }
+
+    /// Extras TMDB keeps apart from the show's own seasons.
+    public var isSpecials: Bool {
+        seasonNumber == DataLimits.specialsSeason
     }
 }
 
@@ -133,6 +138,11 @@ public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Se
     /// No more of it is coming, as against a show between seasons.
     public var hasEnded: Bool {
         status.map(TmdbAPI.endedNames.contains) ?? false
+    }
+
+    /// The year it began, when TMDB knows it.
+    public var firstYear: Int? {
+        AirDates.year(of: firstAirDate)
     }
 
     public var ref: ShowRef {
@@ -192,12 +202,9 @@ public nonisolated struct TmdbWatchProvider: Decodable, Equatable, Sendable {
 }
 
 public nonisolated struct TmdbWatchProviderRegion: Decodable, Equatable, Sendable {
-    public let link: String?
     public let flatrate: [TmdbWatchProvider]?
     public let free: [TmdbWatchProvider]?
     public let ads: [TmdbWatchProvider]?
-    public let rent: [TmdbWatchProvider]?
-    public let buy: [TmdbWatchProvider]?
 }
 
 public nonisolated struct TmdbWatchProviders: Decodable, Equatable, Sendable {

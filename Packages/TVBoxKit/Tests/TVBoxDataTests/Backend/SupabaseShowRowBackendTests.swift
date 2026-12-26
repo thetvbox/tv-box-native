@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import TVBoxCore
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 @MainActor
@@ -11,8 +11,7 @@ struct SupabaseShowRowBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseShowRowBackend<WatchlistItem>, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseShowRowBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseShowRowBackend<WatchlistItem>.init(client:), answering: handler)
     }
 
     private nonisolated func itemJSON(show: Int) -> String {
@@ -66,7 +65,7 @@ struct SupabaseShowRowBackendTests {
         #expect(query.contains("show_id=in.(3,4)"))
     }
 
-    @Test func fetchingEveryUsersRowsPagesThroughTheGroup() async throws {
+    @Test func everyUsersRowsAreReadNewestFirst() async throws {
         let (backend, server) = makeBackend { _ in .page([self.itemJSON(show: 1), self.itemJSON(show: 2)], total: 2) }
         let rows = try await backend.fetchAllUsers()
 
@@ -114,12 +113,25 @@ struct SupabaseShowRowBackendTests {
     }
 
     @Test func aServerErrorSurfaces() async {
-        let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
+        let (backend, _) = makeBackend(StubServer.failure)
         await #expect(throws: (any Error).self) { try await backend.fetch(userID: userID) }
     }
 
     @Test func anUnreadableRowSurfacesAsAnUnreadableResponse() async {
         let (backend, _) = makeBackend { _ in .page([#"{"nonsense":1}"#], total: 1) }
         await #expect(throws: DataError.unreadableResponse) { try await backend.fetch(userID: userID) }
+    }
+
+    @Test func rowsPastTheServersCapComeFromAFurtherPage() async throws {
+        let cap = DataLimits.postgrestMaxRowsPerRequest, total = cap + 1
+        let (backend, server) = makeBackend { request in
+            let from = request.query.contains("offset=\(cap)") ? cap : 0
+            return .page((from..<min(from + cap, total)).map { self.itemJSON(show: $0) }, from: from, total: total)
+        }
+
+        let rows = try await backend.fetch(userID: userID, limit: total)
+
+        #expect(rows.map(\.showID) == Array(0..<total))
+        #expect(server.requests.count == 2)
     }
 }

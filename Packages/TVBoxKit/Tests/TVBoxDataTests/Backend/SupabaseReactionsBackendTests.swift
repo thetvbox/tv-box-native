@@ -11,8 +11,7 @@ struct SupabaseReactionsBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseReactionsBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseReactionsBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseReactionsBackend.init(client:), answering: handler)
     }
 
     private nonisolated func reactionJSON(emoji: String) -> String {
@@ -51,5 +50,12 @@ struct SupabaseReactionsBackendTests {
         #expect(request.query.contains("event_user_id=eq.\(adaID.uuidString)"))
         #expect(request.query.contains("event_key=eq.show-1"))
         #expect(request.query.contains("user_id=eq.\(userID.uuidString)"))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = makeBackend(StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetchAll(limit: 50) }
+        let love = ActivityReaction(target: ReactionTarget(userID: adaID, key: "show-1"), userID: userID, emoji: .heart)
+        await #expect(throws: (any Error).self) { try await backend.react(love) }
     }
 }

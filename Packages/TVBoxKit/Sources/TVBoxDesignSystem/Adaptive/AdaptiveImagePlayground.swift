@@ -2,14 +2,18 @@ import ImagePlayground
 import SwiftUI
 
 public extension View {
-    /// Apple's Image Playground sheet, handing back the file it made; before iOS 18.1 it never opens.
+    /// Apple's Image Playground, loaded while the page it opens from is on screen so it slides up at once; before iOS 18.1 it never opens.
     @ViewBuilder
     func adaptiveImagePlayground(isPresented: Binding<Bool>, onCreate: @escaping (URL) -> Void) -> some View {
-        if #available(iOS 18.1, macOS 15.1, *) {
-            imagePlaygroundSheet(isPresented: isPresented, onCompletion: onCreate)
+        #if os(iOS)
+        if #available(iOS 18.1, *) {
+            background { ImagePlaygroundAnchor(isPresented: isPresented, onCreate: onCreate).accessibilityHidden(true) }
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 }
 

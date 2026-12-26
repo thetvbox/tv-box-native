@@ -9,7 +9,6 @@ public nonisolated extension AppUser {
     ) -> AppUser {
         AppUser(
             id: CoreConstants.sampleUserID,
-            email: "jordan@example.com",
             username: SampleNames.username("jordan"),
             firstName: firstName,
             lastName: lastName,

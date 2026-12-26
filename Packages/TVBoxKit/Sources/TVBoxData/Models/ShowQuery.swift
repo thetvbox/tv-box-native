@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a search in plain words asks TMDB's discover for; every part is optional and they all have to hold.
+/// What a search in plain words, or a page of filters, asks TMDB's discover for; every part is optional and they all have to hold.
 public nonisolated struct ShowQuery: Equatable, Hashable, Sendable {
     /// Genres the show must all have.
     public var genreIDs: [Int] = []
@@ -36,10 +36,23 @@ public nonisolated struct ShowQuery: Equatable, Hashable, Sendable {
 
     public init() {}
 
+    /// Every show on any of some services and in any of some genres, however few have rated it.
+    public static func browse(providerIDs: [Int], genreIDs: [Int], region: String) -> ShowQuery {
+        var query = ShowQuery()
+        query.providerIDs = providerIDs
+        query.anyGenreIDs = genreIDs
+        query.region = region
+        query.fewestVotes = 0
+        return query
+    }
+
+    /// Whether this is a page of filters rather than a search in words.
+    public var isBrowse: Bool { fewestVotes == 0 }
+
     /// TMDB's discover parameters for the query, most popular first.
     var parameters: [String: String] {
-        var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult,
-                      TmdbAPI.Param.voteCountAtLeast: String(fewestVotes)]
+        var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
+        if fewestVotes > 0 { params[TmdbAPI.Param.voteCountAtLeast] = String(fewestVotes) }
         params[TmdbAPI.Param.withGenres] = genreIDs.isEmpty ? TmdbAPI.anyOf(anyGenreIDs) : TmdbAPI.allOf(genreIDs)
         params[TmdbAPI.Param.withoutGenres] = TmdbAPI.allOf(excludedGenreIDs)
         params[TmdbAPI.Param.withKeywords] = keywordGroups.count == 1

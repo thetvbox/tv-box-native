@@ -10,8 +10,7 @@ struct SupabaseSeasonRatingBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseSeasonRatingBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseSeasonRatingBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseSeasonRatingBackend.init(client:), answering: handler)
     }
 
     private nonisolated func ratingJSON(show: Int = 1, season: Int = 1) -> String {
@@ -71,5 +70,11 @@ struct SupabaseSeasonRatingBackendTests {
         #expect(request.method == "DELETE")
         #expect(request.query.contains("season_number=eq.3"))
         #expect(request.query.contains("show_id=eq.1"))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = makeBackend(StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetch(userID: userID) }
+        await #expect(throws: (any Error).self) { try await backend.fetchForShows(showIDs: [1]) }
     }
 }

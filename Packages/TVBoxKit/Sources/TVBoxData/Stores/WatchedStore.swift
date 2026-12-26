@@ -13,8 +13,7 @@ public final class WatchedStore {
     public private(set) var phaseByShow: [Int: LoadPhase] = [:]
     public private(set) var errorMessage: String?
     public private(set) var summariesPhase: LoadPhase = .idle
-    /// Counts changes made to each show here, so a read that overlapped one doesn't wipe it out.
-    @ObservationIgnored private var writes: [Int: Int] = [:]
+    @ObservationIgnored private var changes = LocalChanges<Int>()
     private var fetchedSummaries: [ShowWatchSummary] = [] {
         didSet {
             fetchedByShow = Dictionary(fetchedSummaries.map { ($0.showID, $0) }) { first, _ in first }
@@ -47,6 +46,11 @@ public final class WatchedStore {
 
     public func phase(forShow showID: Int) -> LoadPhase {
         phaseByShow[showID] ?? .idle
+    }
+
+    /// Whether the member has watched any of a show, from its episodes where they're loaded, else the server's totals.
+    public func hasStarted(showID: Int) -> Bool {
+        episodesByShow[showID].map { !$0.isEmpty } ?? (fetchedByShow[showID] != nil)
     }
 
     public func watchedKeys(forShow showID: Int) -> Set<EpisodeKey> {
@@ -89,11 +93,14 @@ public final class WatchedStore {
 
     /// Reads the server's per-show watch totals.
     public func loadSummaries() async {
+        let before = summariesPhase
         summariesPhase = .loading
         do {
             let fresh = try await backend.fetchShowSummaries(userID: userID)
             if fresh != fetchedSummaries { fetchedSummaries = fresh }
             summariesPhase = .loaded
+        } catch where DataError.isCancellation(error) {
+            summariesPhase.cancelRead(startedFrom: before)
         } catch {
             errorMessage = DataError.message(for: error)
             summariesPhase = .failed
@@ -101,44 +108,36 @@ public final class WatchedStore {
     }
 
     public func load(showID: Int) async {
-        let before = phaseByShow[showID]
+        let before = phase(forShow: showID)
         phaseByShow[showID] = .loading
         errorMessage = nil
-        let generation = writes[showID]
+        let earlier = changes
         do {
             let fetched = try await backend.fetch(userID: userID, showID: showID)
-            if writes[showID] == generation { place([showID: fetched]) }
+            if !changes.overlap(showID, since: earlier) { place([showID: fetched]) }
             phaseByShow[showID] = .loaded
         } catch where DataError.isCancellation(error) {
-            phaseByShow[showID] = before
+            phaseByShow[showID, default: .idle].cancelRead(startedFrom: before)
         } catch {
             errorMessage = DataError.message(for: error)
             phaseByShow[showID] = .failed
         }
     }
 
-    /// Reads several shows' episodes in one request, or a few when there are many, and shows them all at once.
+    /// Reads several shows' episodes together and shows them all at once.
     public func load(showIDs: [Int]) async {
         guard !showIDs.isEmpty else { return }
         let before = phaseByShow
-        let generations = writes
+        let earlier = changes
         phaseByShow.merge(showIDs.map { ($0, .loading) }) { _, new in new }
         errorMessage = nil
-        let (backend, userID) = (backend, userID)
-        let requests = stride(from: 0, to: showIDs.count, by: DataLimits.showsPerEpisodeRequest).map { start in
-            Array(showIDs[start..<min(start + DataLimits.showsPerEpisodeRequest, showIDs.count)])
-        }
         do {
-            var fetched: [Int: [EpisodeWatched]] = [:]
-            for request in requests {
-                let rows = try await backend.fetch(userID: userID, showIDs: request)
-                let byShow = Dictionary(grouping: rows, by: \.showID)
-                for id in request where writes[id] == generations[id] { fetched[id] = byShow[id] ?? [] }
-            }
-            place(fetched)
+            let byShow = Dictionary(grouping: try await backend.fetch(userID: userID, showIDs: showIDs), by: \.showID)
+            let unchanged = showIDs.filter { !changes.overlap($0, since: earlier) }
+            place(Dictionary(unchanged.map { ($0, byShow[$0] ?? []) }) { first, _ in first })
             phaseByShow.merge(showIDs.map { ($0, .loaded) }) { _, new in new }
         } catch where DataError.isCancellation(error) {
-            for id in showIDs { phaseByShow[id] = before[id] }
+            for id in showIDs { phaseByShow[id, default: .idle].cancelRead(startedFrom: before[id] ?? .idle) }
         } catch {
             errorMessage = DataError.message(for: error)
             phaseByShow.merge(showIDs.map { ($0, .failed) }) { _, new in new }
@@ -205,7 +204,8 @@ public final class WatchedStore {
         let affected = Set(deletes).union(upserts.map(\.key))
         let previous = episodes(forShow: showID).filter { affected.contains($0.key) }
         errorMessage = nil
-        writes[showID, default: 0] += 1
+        changes.begin(showID)
+        defer { changes.end(showID) }
         place([showID: upserts + episodes(forShow: showID).filter { !affected.contains($0.key) }])
         var saved = false
         do {

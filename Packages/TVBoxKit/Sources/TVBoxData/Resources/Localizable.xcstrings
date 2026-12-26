@@ -2,9 +2,12 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Couldn't undo. %@" : {},
+    "Removed %@ from Watchlist" : {},
     "Season %lld" : {},
     "Something went wrong. Try again." : {},
+    "That didn't save. Try again." : {},
     "That item couldn't be found." : {},
+    "That name isn't allowed. Try another." : {},
     "The response couldn't be read. Try again." : {},
     "The server couldn't be reached. Try again." : {},
     "The server couldn't complete the request (%lld). Try again." : {},

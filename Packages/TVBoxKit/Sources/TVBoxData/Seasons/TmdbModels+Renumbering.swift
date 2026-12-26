@@ -30,7 +30,7 @@ extension TmdbShowDetail {
             backdropPath: backdropPath,
             firstAirDate: firstAirDate,
             genres: genres,
-            numberOfSeasons: seasons.filter { $0.seasonNumber > 0 }.count,
+            numberOfSeasons: seasons.count { !$0.isSpecials },
             numberOfEpisodes: numberOfEpisodes,
             status: status,
             originCountry: originCountry,

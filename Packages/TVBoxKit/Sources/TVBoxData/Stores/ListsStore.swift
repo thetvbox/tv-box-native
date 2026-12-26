@@ -1,12 +1,14 @@
 import Foundation
 import Observation
+import TVBoxCore
 
-/// One user's lists, plus which of them contain the show being looked at.
+/// One user's lists, plus which of them hold the shows being looked at.
 @MainActor
 @Observable
 public final class ListsStore: ReadingStore {
     public private(set) var lists: [ShowListSummary] = []
-    public private(set) var membership: Set<UUID> = []
+    /// The lists each show is on, for every show whose page is open.
+    private var membership: [Int: Set<UUID>] = [:]
     public internal(set) var phase: LoadPhase = .idle
     public internal(set) var errorMessage: String?
 
@@ -14,7 +16,8 @@ public final class ListsStore: ReadingStore {
 
     private let backend: any ListsBackend
     private let userID: UUID
-    private var pendingToggles: Set<UUID> = []
+    private var pendingToggles: Set<ListPlace> = []
+    @ObservationIgnored private var changes = LocalChanges<UUID>()
 
     public init(backend: any ListsBackend, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -22,8 +25,13 @@ public final class ListsStore: ReadingStore {
         self.undo = undo
     }
 
+    /// Reads the lists, keeping any changed here while the read ran.
     public func load() async {
-        await read { lists = try await backend.fetchLists(userID: userID) }
+        let before = changes
+        await read {
+            let fetched = try await backend.fetchLists(userID: userID)
+            lists = changes.merging(fetched, into: lists, since: before, by: \.list.id)
+        }
     }
 
     /// Shows lists kept from last time before anything is read; the next read replaces them.
@@ -33,20 +41,30 @@ public final class ListsStore: ReadingStore {
         phase = .loaded
     }
 
+    public func isMember(showID: Int, ofList listID: UUID) -> Bool {
+        membership[showID]?.contains(listID) ?? false
+    }
+
+    /// Reads which lists hold a show.
     public func loadMembership(showID: Int) async {
         errorMessage = nil
         do {
-            membership = try await backend.fetchMembership(userID: userID, showID: showID)
+            membership[showID] = try await backend.fetchMembership(userID: userID, showID: showID)
+        } catch where DataError.isCancellation(error) {
+            return
         } catch {
             errorMessage = DataError.message(for: error)
         }
     }
 
+    /// Starts a new list, its name without the spaces around it; nil when it couldn't be saved.
     @discardableResult
-    public func create(name: String, description: String?) async -> ShowList? {
+    public func create(name: String) async -> ShowList? {
         errorMessage = nil
         do {
-            let list = try await backend.createList(userID: userID, name: name, description: description)
+            let list = try await backend.createList(userID: userID, name: name.trimmed)
+            changes.begin(list.id)
+            defer { changes.end(list.id) }
             lists.insert(ShowListSummary(list: list, itemCount: 0), at: 0)
             return list
         } catch {
@@ -61,6 +79,8 @@ public final class ListsStore: ReadingStore {
         let index = lists.firstIndex { $0.list.id == id }
         let removed = index.map { lists[$0] }
         errorMessage = nil
+        changes.begin(id)
+        defer { changes.end(id) }
         if let index { lists.remove(at: index) }
         do {
             try await backend.deleteList(id: id)
@@ -76,11 +96,14 @@ public final class ListsStore: ReadingStore {
     @discardableResult
     public func toggle(show: ShowRef, onList listID: UUID, at date: Date, undoMessage: String? = nil) async -> Bool {
         // A second tap while the first saves is ignored, not a failure to report.
-        guard pendingToggles.insert(listID).inserted else { return true }
-        defer { pendingToggles.remove(listID) }
-        let wasMember = membership.contains(listID)
+        let place = ListPlace(showID: show.id, listID: listID)
+        guard pendingToggles.insert(place).inserted else { return true }
+        defer { pendingToggles.remove(place) }
+        let wasMember = isMember(showID: show.id, ofList: listID)
         errorMessage = nil
-        setMembership(!wasMember, ofList: listID)
+        changes.begin(listID)
+        defer { changes.end(listID) }
+        setMembership(!wasMember, at: place)
         do {
             if wasMember {
                 try await backend.removeShow(listID: listID, showID: show.id)
@@ -95,7 +118,7 @@ public final class ListsStore: ReadingStore {
             }
             return true
         } catch {
-            setMembership(wasMember, ofList: listID)
+            setMembership(wasMember, at: place)
             errorMessage = DataError.message(for: error)
             return false
         }
@@ -103,13 +126,17 @@ public final class ListsStore: ReadingStore {
 
     /// Adds the show back to a list it was removed from, unless it is already back.
     private func putBack(show: ShowRef, onList listID: UUID, at date: Date) async -> Bool {
-        guard !membership.contains(listID) else { return true }
+        guard !isMember(showID: show.id, ofList: listID) else { return true }
         return await toggle(show: show, onList: listID, at: date)
     }
 
-    private func setMembership(_ isMember: Bool, ofList listID: UUID) {
-        if isMember { membership.insert(listID) } else { membership.remove(listID) }
-        adjustCount(of: listID, by: isMember ? 1 : -1)
+    private func setMembership(_ isMember: Bool, at place: ListPlace) {
+        if isMember {
+            membership[place.showID, default: []].insert(place.listID)
+        } else {
+            membership[place.showID]?.remove(place.listID)
+        }
+        adjustCount(of: place.listID, by: isMember ? 1 : -1)
     }
 
     private func adjustCount(of listID: UUID, by delta: Int) {
@@ -128,4 +155,10 @@ public final class ListsStore: ReadingStore {
             return ShowListSummary(list: summary.list, itemCount: items.count, coverPosterPaths: Array(covers))
         }
     }
+}
+
+/// One show on one list.
+private nonisolated struct ListPlace: Hashable {
+    let showID: Int
+    let listID: UUID
 }

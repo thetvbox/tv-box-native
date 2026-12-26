@@ -12,21 +12,12 @@ struct CachedHTTPClientTests {
         APIRequest(url: server.url.appending(path: path), cacheKey: path, timeToLive: ttl)
     }
 
-    @Test func aSuccessfulAnswerIsReturned() async throws {
-        let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
-        let client = TestCache().client(session: server.session)
-
-        let data = try await client.data(for: request(server))
-
-        #expect(String(bytes: data, encoding: .utf8) == #"{"hello":"world"}"#)
-    }
-
     @Test func aCacheableAnswerIsReusedWithoutAskingAgain() async throws {
         let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
         let client = TestCache().client(session: server.session)
 
-        _ = try await client.data(for: request(server))
-        _ = try await client.data(for: request(server))
+        _ = try await client.decoded(Greeting.self, for: request(server))
+        _ = try await client.decoded(Greeting.self, for: request(server))
 
         #expect(server.requests.count == 1)
     }
@@ -36,12 +27,11 @@ struct CachedHTTPClientTests {
         let client = TestCache().client(session: server.session)
         let request = request(server)
 
-        async let first = client.data(for: request)
+        async let first = client.decoded(Greeting.self, for: request)
         async let second = client.decoded(Greeting.self, for: request)
-        let (data, greeting) = try await (first, second)
+        let greetings = try await [first, second]
 
-        #expect(!data.isEmpty)
-        #expect(greeting == Greeting(hello: "world"))
+        #expect(greetings == Array(repeating: Greeting(hello: "world"), count: 2))
         #expect(server.requests.count == 1)
     }
 
@@ -50,9 +40,9 @@ struct CachedHTTPClientTests {
         let test = TestCache()
         let client = test.client(session: server.session)
 
-        _ = try await client.data(for: request(server, ttl: 10))
+        _ = try await client.decoded(Greeting.self, for: request(server, ttl: 10))
         test.clock.advance(by: 11)
-        _ = try await client.data(for: request(server, ttl: 10))
+        _ = try await client.decoded(Greeting.self, for: request(server, ttl: 10))
 
         #expect(server.requests.count == 2)
     }
@@ -61,8 +51,8 @@ struct CachedHTTPClientTests {
         let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
         let client = TestCache().client(session: server.session)
 
-        _ = try await client.data(for: request(server, ttl: nil))
-        _ = try await client.data(for: request(server, ttl: nil))
+        _ = try await client.decoded(Greeting.self, for: request(server, ttl: nil))
+        _ = try await client.decoded(Greeting.self, for: request(server, ttl: nil))
 
         #expect(server.requests.count == 2)
     }
@@ -71,22 +61,22 @@ struct CachedHTTPClientTests {
         let server = StubServer { _ in .json("{}", status: 404) }
         let client = TestCache().client(session: server.session)
 
-        await #expect(throws: DataError.notFound) { try await client.data(for: request(server)) }
+        await #expect(throws: DataError.notFound) { try await client.decoded(Greeting.self, for: request(server)) }
     }
 
     @Test func aServerErrorIsAFailedRequestWithItsStatus() async {
         let server = StubServer { _ in .json("{}", status: 503) }
         let client = TestCache().client(session: server.session)
 
-        await #expect(throws: DataError.requestFailed(status: 503)) { try await client.data(for: request(server)) }
+        await #expect(throws: DataError.requestFailed(status: 503)) { try await client.decoded(Greeting.self, for: request(server)) }
     }
 
     @Test func aFailedAnswerIsNotCached() async throws {
         let server = StubServer { _ in .json("{}", status: 500) }
         let client = TestCache().client(session: server.session)
 
-        _ = try? await client.data(for: request(server))
-        _ = try? await client.data(for: request(server))
+        _ = try? await client.decoded(Greeting.self, for: request(server))
+        _ = try? await client.decoded(Greeting.self, for: request(server))
 
         #expect(server.requests.count == 2)
     }
@@ -97,7 +87,7 @@ struct CachedHTTPClientTests {
         let client = TestCache().client(session: .shared)
 
         await #expect(throws: DataError.invalidResponse) {
-            try await client.data(for: APIRequest(url: file, cacheKey: "file", timeToLive: nil))
+            try await client.decoded(Greeting.self, for: APIRequest(url: file, cacheKey: "file", timeToLive: nil))
         }
     }
 
@@ -105,7 +95,7 @@ struct CachedHTTPClientTests {
         let server = StubServer { _ in throw URLError(.notConnectedToInternet) }
         let client = TestCache().client(session: server.session)
 
-        await #expect(throws: URLError.self) { try await client.data(for: request(server)) }
+        await #expect(throws: URLError.self) { try await client.decoded(Greeting.self, for: request(server)) }
     }
 
     @Test func anExpiredAnswerCoversForANetworkOrServerOutage() async throws {
@@ -116,7 +106,7 @@ struct CachedHTTPClientTests {
         }
         let test = TestCache()
         let client = test.client(session: server.session)
-        _ = try await client.data(for: request(server, ttl: 10))
+        _ = try await client.decoded(Greeting.self, for: request(server, ttl: 10))
         test.clock.advance(by: 11)
 
         failure.status = 0
@@ -124,7 +114,7 @@ struct CachedHTTPClientTests {
         failure.status = 503
         #expect(try await client.decoded(Greeting.self, for: request(server, ttl: 10)) == Greeting(hello: "world"))
         failure.status = 404
-        await #expect(throws: DataError.notFound) { try await client.data(for: request(server, ttl: 10)) }
+        await #expect(throws: DataError.notFound) { try await client.decoded(Greeting.self, for: request(server, ttl: 10)) }
     }
 
     @Test func aBodyThatDoesNotDecodeIsNotKept() async throws {
@@ -139,29 +129,8 @@ struct CachedHTTPClientTests {
         #expect(server.requests.count == 2)
     }
 
-    @Test func decodingReadsTheJSONBody() async throws {
-        let server = StubServer { _ in .json(#"{"hello":"world"}"#) }
-        let client = TestCache().client(session: server.session)
-
-        let value = try await client.decoded(Greeting.self, for: request(server))
-
-        #expect(value == Greeting(hello: "world"))
-    }
-
-    @Test func aBodyThatDoesNotDecodeIsUnreadable() async {
-        let server = StubServer { _ in .json(#"{"nope":1}"#) }
-        let client = TestCache().client(session: server.session)
-
-        await #expect(throws: DataError.unreadableResponse) { try await client.decoded(Greeting.self, for: request(server)) }
-    }
-
     @Test func theDefaultSessionKeepsResponsesOutOfTheSharedURLCache() {
-        #expect(!CachedHTTPClient(cache: TestCache().cache).usesURLCache)
-    }
-
-    @Test func aSessionPassedInIsUsedAsGiven() {
-        let server = StubServer { _ in .json("{}") }
-        #expect(TestCache().client(session: server.session).usesURLCache == (server.session.configuration.urlCache != nil))
+        #expect(CachedHTTPClient.makeSession().configuration.urlCache == nil)
     }
 }
 

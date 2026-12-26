@@ -1,19 +1,14 @@
 import Foundation
 
 /// One page of rows and, when the server reported it, how many rows match in total.
-public nonisolated struct Page<Row: Sendable>: Sendable {
-    public let rows: [Row]
-    public let totalCount: Int?
-
-    public init(rows: [Row], totalCount: Int?) {
-        self.rows = rows
-        self.totalCount = totalCount
-    }
+nonisolated struct Page<Row: Sendable>: Sendable {
+    let rows: [Row]
+    let totalCount: Int?
 }
 
 /// Reads past PostgREST's per-request row cap by fetching the remaining pages in parallel.
-public nonisolated enum Pagination {
-    public static func fetchAll<Row: Sendable>(
+nonisolated enum Pagination {
+    static func fetchAll<Row: Sendable>(
         maxRows: Int,
         pageSize: Int = DataLimits.postgrestMaxRowsPerRequest,
         fetchPage: @escaping @Sendable (_ from: Int, _ to: Int) async throws -> Page<Row>

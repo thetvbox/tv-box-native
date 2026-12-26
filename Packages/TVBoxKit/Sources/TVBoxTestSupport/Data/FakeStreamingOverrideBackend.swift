@@ -26,7 +26,7 @@ public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unch
 
     public func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride {
         if let failure { throw failure }
-        let value = DataFixtures.streamingOverride(show: showID, provider: provider.name, by: updatedBy)
+        let value = DataFixtures.streamingOverride(show: showID, provider: provider.name)
         overrides[showID] = value
         return value
     }

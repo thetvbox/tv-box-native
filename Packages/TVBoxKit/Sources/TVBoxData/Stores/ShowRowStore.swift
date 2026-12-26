@@ -22,8 +22,7 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
 
     private let backend: any ShowRowBackend<Row>
     private let userID: UUID
-    /// Counts changes made here, so a read that overlapped one doesn't wipe it out.
-    @ObservationIgnored private var writes = 0
+    @ObservationIgnored private var changes = LocalChanges<Int>()
 
     public init(backend: any ShowRowBackend<Row>, userID: UUID, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -50,12 +49,12 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         phase = .loaded
     }
 
-    /// Reads the rows, keeping what's here instead when a change was made while the read ran.
+    /// Reads the rows, keeping any changed here while the read ran.
     public func load() async {
-        let before = writes
+        let before = changes
         await read {
             let fetched = try await backend.fetch(userID: userID)
-            if writes == before { rows = fetched }
+            rows = changes.merging(fetched, into: rows, since: before, by: \.showID)
         }
     }
 
@@ -78,7 +77,8 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         guard let index = rows.firstIndex(where: { $0.showID == showID }) else { return nil }
         let removed = rows[index]
         errorMessage = nil
-        writes += 1
+        changes.begin(showID)
+        defer { changes.end(showID) }
         rows = rows.filter { $0.showID != showID }
         do {
             try await backend.delete(userID: userID, showID: showID)
@@ -100,7 +100,8 @@ public final class ShowRowStore<Row: TrackedShowRow>: ReadingStore {
         let previous = previousIndex.map { rows[$0] }
         let index = position ?? 0
         errorMessage = nil
-        writes += 1
+        changes.begin(row.showID)
+        defer { changes.end(row.showID) }
         rows = placing(row, at: index)
         do {
             let stored = try await backend.upsert(row)

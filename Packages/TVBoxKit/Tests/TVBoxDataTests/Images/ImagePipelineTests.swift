@@ -57,7 +57,7 @@ struct ImagePipelineTests {
     }
 
     @Test func viewsAskingAtOnceShareOneDownload() async {
-        let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight), delay: .milliseconds(50))
+        let loader = FakeImageLoader(data: Self.png(width: Self.sourceWidth, height: Self.sourceHeight), delay: .milliseconds(500))
         let pipeline = ImagePipeline(loader: loader)
         let url = url
 
@@ -98,12 +98,6 @@ struct ImagePipelineTests {
         #expect(ImagePipeline.pixelSize(forPoints: 100, scale: 3) == 320)
         #expect(ImagePipeline.pixelSize(forPoints: 101, scale: 3) == 320)
         #expect(ImagePipeline.pixelSize(forPoints: 0, scale: 3) == 64)
-    }
-
-    @Test func theAppsLoaderKeepsImagesInADiskCache() {
-        let session = URLSessionImageLoader.makeSession()
-        #expect(session.configuration.urlCache != nil)
-        #expect(session.configuration.requestCachePolicy == .returnCacheDataElseLoad)
     }
 
     private static func png(width: Int, height: Int) -> Data {

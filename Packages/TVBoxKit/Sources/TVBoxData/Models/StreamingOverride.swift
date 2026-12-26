@@ -7,8 +7,6 @@ public nonisolated struct StreamingOverride: Codable, Identifiable, Equatable, S
     public let providerID: Int?
     public let providerName: String
     public let providerLogoPath: String?
-    public let updatedBy: UUID?
-    public let updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -16,7 +14,5 @@ public nonisolated struct StreamingOverride: Codable, Identifiable, Equatable, S
         case providerID = "provider_id"
         case providerName = "provider_name"
         case providerLogoPath = "provider_logo_path"
-        case updatedBy = "updated_by"
-        case updatedAt = "updated_at"
     }
 }

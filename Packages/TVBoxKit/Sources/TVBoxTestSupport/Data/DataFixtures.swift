@@ -156,9 +156,7 @@ public enum DataFixtures {
             "id": id.uuidString,
             "user_id": user.uuidString,
             "name": name,
-            "description": description as Any? ?? NSNull(),
-            "created_at": defaultDate,
-            "updated_at": defaultDate
+            "description": description as Any? ?? NSNull()
         ]
     }
 
@@ -170,19 +168,17 @@ public enum DataFixtures {
         ["id": UUID().uuidString, "list_id": list.uuidString, "added_at": at].merging(show(id, name)) { first, _ in first }
     }
 
-    public static func streamingOverride(show id: Int, provider: String = "Netflix", by: UUID? = userID) -> StreamingOverride {
-        decode(StreamingOverride.self, overrideFields(show: id, provider: provider, by: by))
+    public static func streamingOverride(show id: Int, provider: String = "Netflix") -> StreamingOverride {
+        decode(StreamingOverride.self, overrideFields(show: id, provider: provider))
     }
 
-    public static func overrideFields(show id: Int, provider: String = "Netflix", by: UUID? = userID) -> [String: Any] {
+    public static func overrideFields(show id: Int, provider: String = "Netflix") -> [String: Any] {
         [
             "id": UUID().uuidString,
             "show_id": id,
             "provider_id": streamerID,
             "provider_name": provider,
-            "provider_logo_path": "/logo.jpg",
-            "updated_by": by?.uuidString as Any? ?? NSNull(),
-            "updated_at": defaultDate
+            "provider_logo_path": "/logo.jpg"
         ]
     }
 
@@ -191,7 +187,7 @@ public enum DataFixtures {
     ) -> Member {
         decode(Member.self, [
             "id": id.uuidString, "username": username, "first_name": firstName as Any? ?? NSNull(), "last_name": NSNull(),
-            "preferred_name": displayName as Any? ?? NSNull(), "avatar_path": picture as Any? ?? NSNull(), "created_at": defaultDate
+            "preferred_name": displayName as Any? ?? NSNull(), "avatar_path": picture as Any? ?? NSNull()
         ])
     }
 

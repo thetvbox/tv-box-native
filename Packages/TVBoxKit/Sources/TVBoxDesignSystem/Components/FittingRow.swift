@@ -39,14 +39,16 @@ public struct FittingRow: Layout {
     private func shares(of width: CGFloat, natural: [CGFloat]) -> [CGFloat]? {
         let room = width - spacing * CGFloat(max(natural.count - 1, 0))
         guard natural.reduce(0, +) <= room + Self.rounding else { return nil }
-        var wide: Set<Int> = []
-        while true {
-            let left = room - wide.reduce(0) { $0 + natural[$1] }
-            let share = left / CGFloat(max(natural.count - wide.count, 1))
-            let wider = natural.indices.filter { !wide.contains($0) && natural[$0] > share }
-            if wider.isEmpty { return natural.indices.map { wide.contains($0) ? natural[$0] : share } }
-            wide.formUnion(wider)
-        }
+        return shares(of: room, natural: natural, keeping: [])
+    }
+
+    /// Shares out what the `wide` ones leave, and again whenever that makes another one too wide for its share.
+    private func shares(of room: CGFloat, natural: [CGFloat], keeping wide: Set<Int>) -> [CGFloat] {
+        let left = room - wide.reduce(0) { $0 + natural[$1] }
+        let share = left / CGFloat(max(natural.count - wide.count, 1))
+        let wider = natural.indices.filter { !wide.contains($0) && natural[$0] > share }
+        guard wider.isEmpty else { return shares(of: room, natural: natural, keeping: wide.union(wider)) }
+        return natural.indices.map { wide.contains($0) ? natural[$0] : share }
     }
 
     private func heights(of subviews: Subviews, widths: [CGFloat]) -> [CGFloat] {

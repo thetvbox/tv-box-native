@@ -50,8 +50,16 @@ public nonisolated final class ExpiringDiskCache: Sendable {
         }
     }
 
-    public func removeAll() {
-        removeFile(at: directory)
+    /// Removes answers too old for any use, which nothing asked for again would otherwise leave behind.
+    @concurrent
+    public func prune() async {
+        let oldest = now().addingTimeInterval(-NetworkConstants.TimeToLive.month - NetworkConstants.staleGrace)
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+        let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
+        for file in files ?? [] {
+            guard let changed = try? file.resourceValues(forKeys: keys).contentModificationDate, changed < oldest else { continue }
+            removeFile(at: file)
+        }
     }
 
     private func fileURL(for key: String) -> URL {

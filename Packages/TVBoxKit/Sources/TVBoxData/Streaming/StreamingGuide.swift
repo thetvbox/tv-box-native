@@ -46,10 +46,7 @@ public nonisolated struct ChartShow: Decodable, Equatable, Sendable {
 
     /// The day as a date at the start of that day where the member is, or nil when it isn't known.
     public var day: Date? {
-        guard let date else { return nil }
-        let parts = date.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == DataLimits.calendarDateParts, let year = parts.first, let day = parts.last else { return nil }
-        return Calendar.current.date(from: DateComponents(year: year, month: parts[1], day: day))
+        date.flatMap { AirDates.day($0) }
     }
 }
 

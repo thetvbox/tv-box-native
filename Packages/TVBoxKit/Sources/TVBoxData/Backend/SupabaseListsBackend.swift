@@ -56,13 +56,15 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
     }
 
     func fetchItems(listID: UUID) async throws -> [ShowListItem] {
-        try await SupabaseRows.rows(
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
             client.from(DataSchema.Table.showListItems)
-                .select()
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(DataSchema.Column.listID, value: listID)
                 .order(DataSchema.Column.position, ascending: true, nullsFirst: true)
                 .order(DataSchema.Column.addedAt, ascending: false)
-        )
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
     }
 
     func fetchMembership(userID: UUID, showID: Int) async throws -> Set<UUID> {
@@ -75,10 +77,10 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
         return Set(rows.map(\.listID))
     }
 
-    func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+    func createList(userID: UUID, name: String) async throws -> ShowList {
         try await SupabaseRows.row(
             client.from(DataSchema.Table.showLists)
-                .insert(NewList(userID: userID, name: name, description: description))
+                .insert(NewList(userID: userID, name: name))
                 .select()
         )
     }
@@ -115,11 +117,10 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
 private nonisolated struct NewList: Encodable {
     let userID: UUID
     let name: String
-    let description: String?
 
     enum CodingKeys: String, CodingKey {
         case userID = "user_id"
-        case name, description
+        case name
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 
 /// TMDB over HTTP with an API key, an English language default, and cached answers.
 public nonisolated final class TmdbClient: TmdbService {
@@ -17,7 +18,7 @@ public nonisolated final class TmdbClient: TmdbService {
     }
 
     public func searchShows(query: String) async throws -> [TmdbShowSummary] {
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
+        guard !query.trimmed.isEmpty else { return [] }
         let params = [
             TmdbAPI.Param.query: query,
             TmdbAPI.Param.includeAdult: TmdbAPI.notAdult,
@@ -71,24 +72,9 @@ public nonisolated final class TmdbClient: TmdbService {
         return page.results.sorted { $0.priority(in: region) < $1.priority(in: region) }
     }
 
-    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
-        try await discover(query.parameters)
-    }
-
-    /// The most popular shows streaming free on any of the providers in the region and in any of the genres.
-    public func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        var params = [TmdbAPI.Param.sortBy: TmdbAPI.byPopularity, TmdbAPI.Param.includeAdult: TmdbAPI.notAdult]
-        if !providerIDs.isEmpty {
-            params[TmdbAPI.Param.withWatchProviders] = TmdbAPI.anyOf(providerIDs)
-            params[TmdbAPI.Param.watchRegion] = region
-            params[TmdbAPI.Param.withMonetizationTypes] = TmdbAPI.freeToWatch
-        }
-        if !genreIDs.isEmpty { params[TmdbAPI.Param.withGenres] = TmdbAPI.anyOf(genreIDs) }
-        return try await discover(params)
-    }
-
     /// The first pages of a discover, read together and joined in order, one entry per show.
-    private func discover(_ filters: [String: String]) async throws -> [TmdbShowSummary] {
+    public func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
+        let filters = query.parameters
         let shows = try await withThrowingTaskGroup(of: (Int, [TmdbShowSummary]).self) { group in
             for page in 1 ... DataLimits.discoverPageCount {
                 var params = filters

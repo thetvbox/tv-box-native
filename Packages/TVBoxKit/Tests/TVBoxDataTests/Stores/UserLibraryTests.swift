@@ -9,17 +9,7 @@ struct UserLibraryTests {
     private let watchlist = FakeShowRowBackend<WatchlistItem>()
 
     private func makeLibrary() -> UserLibrary {
-        UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: FakeWatchedBackend(),
-            ratings: ratings,
-            watchlist: watchlist,
-            started: FakeShowRowBackend<ShowStarted>(),
-            dismissed: FakeShowRowBackend<ShowDismissed>(),
-            dropped: FakeShowRowBackend<ShowDropped>(),
-            rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(),
-            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
-        ))
+        UserLibrary(userID: DataFixtures.userID, backends: .fakes(ratings: ratings, watchlist: watchlist))
     }
 
     @Test func everyStoreSharesTheLibrarysUndo() {
@@ -43,12 +33,54 @@ struct UserLibraryTests {
         #expect(library.dismissed.phase == .loaded)
         #expect(library.dropped.phase == .loaded)
         #expect(library.rewatches.phase == .loaded)
+        #expect(library.statusError == DataError.message(for: TestError()))
 
         watchlist.failure = nil
         ratings.failure = TestError()
         await library.loadStatuses()
         #expect(library.watchlist.phase == .loaded)
         #expect(library.ratings.phase == .loaded)
+        #expect(library.statusError == nil)
+    }
+
+    @Test func aShowIsSavedForLaterThenTakenOffWithAnUndo() async {
+        let library = makeLibrary()
+        let show = ShowRef(id: 4, name: "Severance", posterPath: nil)
+
+        await library.toggleWatchlist(show)
+        #expect(library.watchlist.contains(showID: 4))
+        await library.toggleWatchlist(show)
+        #expect(!library.watchlist.contains(showID: 4))
+        #expect(library.undo.current?.message == "Removed Severance from Watchlist")
+
+        await library.undo.perform()
+        #expect(library.watchlist.contains(showID: 4))
+    }
+
+    @Test func onlyAShowNotStartedOrTakenBackOutCanBeStarted() async {
+        let watched = FakeWatchedBackend()
+        watched.summaries = [DataFixtures.showSummary(show: 5, name: "Andor", watched: 1, total: 12)]
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .fakes(watched: watched))
+        await library.loadStatuses()
+        await library.watched.loadSummaries()
+        #expect(library.canStart(showID: 4))
+        #expect(!library.canStart(showID: 5), "it's under way")
+
+        #expect(await library.startWatching(ShowRef(id: 4, name: "Severance", posterPath: nil)))
+        #expect(!library.canStart(showID: 4))
+        await library.dismissed.save(DataFixtures.dismissed(show: 4))
+        #expect(library.canStart(showID: 4))
+    }
+
+    @Test func aStartOrSaveThatFailsIsSaidOnceForBoth() async {
+        watchlist.failure = TestError()
+        let library = makeLibrary()
+
+        await library.saveForLater(ShowRef(id: 4, name: "Severance", posterPath: nil))
+        #expect(library.shelfError != nil)
+
+        library.dismissShelfError()
+        #expect(library.shelfError == nil)
     }
 
     @Test func reloadingReadsEveryStatusAgain() async {
@@ -70,10 +102,8 @@ struct UserLibraryTests {
         watchlist.rows = [DataFixtures.watchlistItem(show: 4), DataFixtures.watchlistItem(show: 5)]
         dismissed.rows = [DataFixtures.dismissed(show: 4)]
         dropped.rows = [DataFixtures.dropped(show: 4)]
-        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: started,
-            dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
-            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .fakes(
+            ratings: ratings, watchlist: watchlist, started: started, dismissed: dismissed, dropped: dropped
         ))
         await library.loadStatuses()
 
@@ -89,11 +119,7 @@ struct UserLibraryTests {
         let dropped = FakeShowRowBackend<ShowDropped>()
         watchlist.rows = [DataFixtures.watchlistItem(show: 5), DataFixtures.watchlistItem(show: 4), DataFixtures.watchlistItem(show: 6)]
         dropped.rows = [DataFixtures.dropped(show: 4)]
-        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
-            dismissed: FakeShowRowBackend(), dropped: dropped, rewatches: FakeRewatchBackend(), lists: FakeListsBackend(),
-            follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
-        ))
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .fakes(ratings: ratings, watchlist: watchlist, dropped: dropped))
         await library.loadStatuses()
         var markUndone = false
         library.undo.offer("Marked") { markUndone = true; return nil }
@@ -110,11 +136,7 @@ struct UserLibraryTests {
 
     @Test func resumingWithoutAnOfferToJoinOffersNothing() async {
         watchlist.rows = [DataFixtures.watchlistItem(show: 4)]
-        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: FakeWatchedBackend(), ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend(),
-            dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
-        ))
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .fakes(ratings: ratings, watchlist: watchlist))
         await library.loadStatuses()
         library.undo.offer("Something else") { nil }
         let unrelated = library.undo.current?.id

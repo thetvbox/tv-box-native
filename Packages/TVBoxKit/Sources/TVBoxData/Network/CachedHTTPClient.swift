@@ -14,18 +14,9 @@ public nonisolated final class CachedHTTPClient: Sendable {
         return URLSession(configuration: configuration)
     }
 
-    var usesURLCache: Bool { session.configuration.urlCache != nil }
-
     public init(session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache) {
         self.session = session
         self.cache = cache
-    }
-
-    @concurrent
-    public func data(for request: APIRequest) async throws -> Data {
-        let answer = try await fetch(request)
-        if answer.isFresh { remember(answer.data, for: request) }
-        return answer.data
     }
 
     /// Fetches a request and decodes its JSON body, keeping it for next time only once it decodes.
@@ -61,13 +52,7 @@ public nonisolated final class CachedHTTPClient: Sendable {
     private static func download(_ request: APIRequest, with session: URLSession) async throws -> Data {
         var asked = URLRequest(url: request.url)
         for (name, value) in request.headers { asked.setValue(value, forHTTPHeaderField: name) }
-        let (data, response) = try await session.data(for: asked)
-        guard let http = response as? HTTPURLResponse else { throw DataError.invalidResponse }
-        guard NetworkConstants.successStatuses.contains(http.statusCode) else {
-            let status = http.statusCode
-            throw status == NetworkConstants.notFoundStatus ? DataError.notFound : DataError.requestFailed(status: status)
-        }
-        return data
+        return try await session.successfulData(for: asked)
     }
 
     private func remember(_ data: Data, for request: APIRequest) {
@@ -75,12 +60,12 @@ public nonisolated final class CachedHTTPClient: Sendable {
         cache.store(data, forKey: request.cacheKey, timeToLive: timeToLive)
     }
 
-    /// A dropped connection or a server error, which an older answer can cover; a missing page or cancelled read can't.
+    /// A dropped connection, a server error, or too many requests, which an older answer can cover; a missing page can't.
     private static func isOutage(_ error: any Error) -> Bool {
         if DataError.isCancellation(error) { return false }
         if error is URLError { return true }
-        if case DataError.requestFailed(let status) = error { return status >= NetworkConstants.serverErrorStatus }
-        return false
+        guard case DataError.requestFailed(let status) = error else { return false }
+        return status >= NetworkConstants.serverErrorStatus || status == NetworkConstants.tooManyRequestsStatus
     }
 }
 

@@ -25,11 +25,13 @@ nonisolated struct MemberRowsIndex {
     }
 
     private mutating func update(_ userID: UUID, username: String?, _ change: (inout MemberRows) -> Void) {
-        if members[userID] == nil { order.append(userID) }
-        var member = members[userID] ?? MemberRows()
-        member.username = username ?? member.username ?? usernames[userID]
-        change(&member)
-        members[userID] = member
+        if members[userID] == nil {
+            order.append(userID)
+            members[userID] = MemberRows(username: usernames[userID])
+        }
+        if let username { members[userID]?.username = username }
+        // Changed in place, since a copy would copy every row gathered so far.
+        change(&members[userID, default: MemberRows()])
     }
 
     mutating func add(_ rating: WithUser<ShowRating>) {

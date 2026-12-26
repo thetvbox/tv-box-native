@@ -39,7 +39,7 @@ public nonisolated enum DiaryBuilder {
                 DiaryEntry(
                     id: "watched-undated-\(summary.showID)",
                     kind: .watched,
-                    show: ShowRef(id: summary.showID, name: summary.showName, posterPath: summary.showPosterPath),
+                    show: summary.show,
                     at: nil,
                     episodeCount: summary.episodeCount,
                     episodes: undatedEpisodes(summary)
@@ -73,7 +73,7 @@ public nonisolated enum DiaryBuilder {
             entry: DiaryEntry(
                 id: "watched-\(key.showID)-\(Int(key.day.timeIntervalSince1970))",
                 kind: .watched,
-                show: ShowRef(id: latest.showID, name: latest.showName, posterPath: latest.showPosterPath),
+                show: latest.show,
                 at: latest.watchedAt,
                 episodeCount: rows.count,
                 episodes: rows.count == 1 ? .single(latest.key, name: latest.episodeName) : multiEpisodes(rows)
@@ -104,7 +104,7 @@ public nonisolated enum DiaryBuilder {
             entry: DiaryEntry(
                 id: "rewatched-\(rewatch.id.uuidString)",
                 kind: .rewatched,
-                show: ShowRef(id: rewatch.showID, name: rewatch.showName, posterPath: rewatch.showPosterPath),
+                show: rewatch.show,
                 at: rewatch.rewatchedAt
             )
         )
@@ -116,7 +116,7 @@ public nonisolated enum DiaryBuilder {
             entry: DiaryEntry(
                 id: "rated-\(rating.id.uuidString)",
                 kind: .rated,
-                show: ShowRef(id: rating.showID, name: rating.showName, posterPath: rating.showPosterPath),
+                show: rating.show,
                 at: rating.ratedAt,
                 rating: rating.rating
             )

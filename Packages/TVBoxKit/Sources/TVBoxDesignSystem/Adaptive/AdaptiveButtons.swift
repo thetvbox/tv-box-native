@@ -48,6 +48,7 @@ public struct BadgedToolbarButton: View {
                     .overlay(alignment: .topTrailing) { countBadge }
             }
             .accessibilityLabel(Text(title))
+            .accessibilityValue(number > 0 ? Text(number, format: .number) : Text(verbatim: ""))
         }
     }
 

@@ -20,3 +20,13 @@ public struct Shelf<Content: View>: View {
         .pageScrollMargins()
     }
 }
+
+#Preview {
+    Shelf {
+        ForEach(PersonTint.choices) { choice in
+            RoundedRectangle(cornerRadius: Metrics.cardCornerRadius)
+                .fill(PersonTint.gradient(choice.color))
+                .frame(width: Metrics.controlHeight, height: Metrics.controlHeight)
+        }
+    }
+}

@@ -15,7 +15,15 @@ public nonisolated enum AirDates {
     }
 
     private static func today(_ now: Date, calendar: Calendar) -> [Int] {
-        dateFields.map { calendar.component($0, from: now) }
+        let gregorian = gregorian(like: calendar)
+        return dateFields.map { gregorian.component($0, from: now) }
+    }
+
+    /// The calendar TMDB writes its dates in, in the viewer's time zone.
+    private static func gregorian(like calendar: Calendar) -> Calendar {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian
     }
 
     private static func parts(of dateString: String) -> [Int]? {
@@ -25,7 +33,12 @@ public nonisolated enum AirDates {
 
     /// The start of a `yyyy-MM-dd` day on the viewer's calendar, or nil when the text isn't a date.
     public static func day(_ dateString: String, calendar: Calendar = .current) -> Date? {
-        parts(of: dateString).flatMap { calendar.date(from: components(for: $0)) }
+        parts(of: dateString).flatMap { gregorian(like: calendar).date(from: components(for: $0)) }
+    }
+
+    /// The year a `yyyy-MM-dd` day is in, or nil when there's no date.
+    public static func year(of dateString: String?) -> Int? {
+        dateString.flatMap { Int($0.prefix(DataLimits.yearDigits)) }
     }
 
     private static func components(for parts: [Int]) -> DateComponents {

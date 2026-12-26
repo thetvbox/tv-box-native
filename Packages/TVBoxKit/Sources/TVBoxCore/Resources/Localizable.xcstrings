@@ -1,9 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Something went wrong. Try again." : {
-
-    }
+    "Something went wrong. Try again." : {},
+    "You're offline. Check your connection and try again." : {}
   },
   "version" : "1.0"
 }

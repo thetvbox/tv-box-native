@@ -29,14 +29,14 @@ struct RewatchStoreTests {
         #expect(store.errorMessage == DataError.message(for: TestError()))
     }
 
-    @Test func addingLogsARewatchAtTheTop() async {
+    @Test func addingLogsARewatchInItsPlaceByDate() async {
         let (store, backend) = makeStore(rewatches: [DataFixtures.rewatch(show: 2)])
         await store.load()
 
         let added = await store.add(show: show, at: Date(timeIntervalSince1970: 0))
 
         #expect(added)
-        #expect(store.rewatches.map(\.showID) == [1, 2])
+        #expect(store.rewatches.map(\.showID) == [2, 1], "it was finished before the other")
         #expect(backend.inserted.count == 1)
         #expect(store.undo.current == nil)
     }

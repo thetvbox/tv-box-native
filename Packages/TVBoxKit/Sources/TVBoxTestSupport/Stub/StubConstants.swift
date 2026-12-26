@@ -9,4 +9,6 @@ enum StubConstants {
     static let contentTypeHeader = "Content-Type"
     static let authorizationHeader = "Authorization"
     static let jsonContentType = "application/json"
+    static let serverError = 500
+    static let clockStart: TimeInterval = 1_000_000
 }

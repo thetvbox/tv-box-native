@@ -21,12 +21,14 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
     }
 
     public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
-        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
-            client.from(DataSchema.Table.seasonRatings)
-                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
-                .in(DataSchema.Column.showID, values: showIDs)
-                .order(DataSchema.Column.id)
-                .range(from: from, to: to)
+        try await SupabaseRows.batched(showIDs) { [client] batch in
+            try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { from, to in
+                client.from(DataSchema.Table.seasonRatings)
+                    .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
+                    .in(DataSchema.Column.showID, values: batch)
+                    .order(DataSchema.Column.id)
+                    .range(from: from, to: to)
+            }
         }
     }
 

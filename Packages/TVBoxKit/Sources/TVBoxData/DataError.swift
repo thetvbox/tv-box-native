@@ -22,6 +22,11 @@ public nonisolated enum DataError: LocalizedError, Equatable {
         String(localized: "Something went wrong. Try again.", bundle: .module)
     }
 
+    /// The message for a change that didn't save when nothing says why.
+    public static var unsavedChange: String {
+        String(localized: "That didn't save. Try again.", bundle: .module)
+    }
+
     /// Offline only when the connection is the problem; a slow or unreachable server says so instead.
     private static func message(for code: URLError.Code) -> String {
         switch code {

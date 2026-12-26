@@ -21,8 +21,7 @@ public final class SeasonRatingStore: ReadingStore {
 
     private let backend: any SeasonRatingBackend
     private let userID: UUID
-    /// Counts changes made here, so a read that overlapped one doesn't wipe it out.
-    @ObservationIgnored private var writes = 0
+    @ObservationIgnored private var changes = LocalChanges<SeasonKey>()
 
     public init(backend: any SeasonRatingBackend, userID: UUID) {
         self.backend = backend
@@ -41,12 +40,12 @@ public final class SeasonRatingStore: ReadingStore {
         phase = .loaded
     }
 
-    /// Reads the ratings, keeping what's here instead when a change was made while the read ran.
+    /// Reads the ratings, keeping any changed here while the read ran.
     public func load() async {
-        let before = writes
+        let before = changes
         await read {
             let fetched = try await backend.fetch(userID: userID)
-            if writes == before { rows = fetched }
+            rows = changes.merging(fetched, into: rows, since: before) { SeasonKey(showID: $0.showID, season: $0.seasonNumber) }
         }
     }
 
@@ -71,8 +70,10 @@ public final class SeasonRatingStore: ReadingStore {
         showID: Int, season: Int, to rating: SeasonRating?, saving: @Sendable () async throws -> SeasonRating?
     ) async -> Bool {
         let previous = byShow[showID]?[season]
+        let key = SeasonKey(showID: showID, season: season)
         errorMessage = nil
-        writes += 1
+        changes.begin(key)
+        defer { changes.end(key) }
         place(rating, showID: showID, season: season)
         do {
             place(try await saving(), showID: showID, season: season)
@@ -87,4 +88,10 @@ public final class SeasonRatingStore: ReadingStore {
     private func place(_ rating: SeasonRating?, showID: Int, season: Int) {
         rows = [rating].compactMap { $0 } + rows.filter { $0.showID != showID || $0.seasonNumber != season }
     }
+}
+
+/// One season of one show.
+private nonisolated struct SeasonKey: Hashable {
+    let showID: Int
+    let season: Int
 }

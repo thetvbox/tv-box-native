@@ -10,8 +10,7 @@ struct SupabaseRewatchBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseRewatchBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseRewatchBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseRewatchBackend.init(client:), answering: handler)
     }
 
     private nonisolated func rewatchJSON(show: Int = 1) -> String {
@@ -36,7 +35,7 @@ struct SupabaseRewatchBackendTests {
         #expect(request.query.contains("order=rewatched_at.desc"))
     }
 
-    @Test func fetchingRecentPagesThroughTheUsersRewatches() async throws {
+    @Test func recentRewatchesAreTheMembersOwn() async throws {
         let (backend, server) = makeBackend { _ in .page([self.rewatchJSON()], total: 1) }
         let rows = try await backend.fetchRecent(userID: userID)
 
@@ -65,5 +64,12 @@ struct SupabaseRewatchBackendTests {
         let request = try #require(server.requests.first)
         #expect(request.method == "DELETE")
         #expect(request.query.contains("id=eq.\(id.uuidString)"))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (backend, _) = makeBackend(StubServer.failure)
+        await #expect(throws: (any Error).self) { try await backend.fetch(userID: userID, showID: 1) }
+        await #expect(throws: (any Error).self) { try await backend.fetchRecent(userID: userID) }
+        await #expect(throws: (any Error).self) { try await backend.delete(id: UUID()) }
     }
 }

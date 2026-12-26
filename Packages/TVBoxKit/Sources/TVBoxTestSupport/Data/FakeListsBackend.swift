@@ -40,9 +40,9 @@ public final class FakeListsBackend: ListsBackend, @unchecked Sendable {
         return membership
     }
 
-    public func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+    public func createList(userID: UUID, name: String) async throws -> ShowList {
         if let failure { throw failure }
-        return created ?? DataFixtures.list(user: userID, name: name, description: description)
+        return created ?? DataFixtures.list(user: userID, name: name)
     }
 
     public func deleteList(id: UUID) async throws {

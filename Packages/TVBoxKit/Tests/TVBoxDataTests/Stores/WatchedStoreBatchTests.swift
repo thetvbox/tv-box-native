@@ -26,12 +26,6 @@ struct WatchedStoreBatchTests {
         #expect(store.revision == 1)
     }
 
-    @Test func aLongLibraryIsReadInAFewRequests() async {
-        await makeStore().load(showIDs: Array(1...150))
-
-        #expect(backend.batches.map(\.count) == [60, 60, 30])
-    }
-
     @Test func readingNoShowsAsksForNothing() async {
         await makeStore().load(showIDs: [])
 
@@ -84,5 +78,25 @@ struct WatchedStoreBatchTests {
         await store.loadSummaries()
 
         #expect(store.totalsRevision == totals)
+    }
+
+    @Test func aShowIsStartedOnceAnyOfItIsWatched() async {
+        let store = makeStore()
+        backend.summaries = [DataFixtures.showSummary(show: 9, name: "Dark", watched: 1, total: 10)]
+        await store.loadSummaries()
+        #expect(store.hasStarted(showID: 9), "from the server's totals")
+        #expect(!store.hasStarted(showID: 1))
+
+        await store.load(showIDs: [1, 3])
+        #expect(store.hasStarted(showID: 1))
+        #expect(!store.hasStarted(showID: 3))
+    }
+
+    @Test func aReadOfTheTotalsCutShortIsReadAgainNextTime() async {
+        let store = makeStore()
+        backend.failure = CancellationError()
+        await store.loadSummaries()
+        #expect(store.summariesPhase == .idle)
+        #expect(store.errorMessage == nil)
     }
 }

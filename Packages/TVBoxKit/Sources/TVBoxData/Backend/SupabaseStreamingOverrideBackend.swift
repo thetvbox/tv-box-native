@@ -19,10 +19,11 @@ public nonisolated final class SupabaseStreamingOverrideBackend: StreamingOverri
     }
 
     public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
-        guard !showIDs.isEmpty else { return [:] }
-        let rows: [StreamingOverride] = try await SupabaseRows.rows(
-            client.from(DataSchema.Table.streamingOverrides).select().in(DataSchema.Column.showID, values: showIDs)
-        )
+        let rows: [StreamingOverride] = try await SupabaseRows.batched(showIDs) { [client] batch in
+            try await SupabaseRows.rows(
+                client.from(DataSchema.Table.streamingOverrides).select().in(DataSchema.Column.showID, values: batch)
+            )
+        }
         return Dictionary(rows.map { ($0.showID, $0) }, uniquingKeysWith: { first, _ in first })
     }
 

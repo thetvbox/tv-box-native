@@ -8,8 +8,7 @@ struct SupabaseSeasonSplitBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseSeasonSplitBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseSeasonSplitBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseSeasonSplitBackend.init(client:), answering: handler)
     }
 
     @Test func fetchingAShowReadsItsSplitsInSeasonOrder() async throws {
@@ -54,7 +53,7 @@ struct SupabaseSeasonSplitBackendTests {
     }
 
     @Test func aServerErrorSurfaces() async {
-        let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
+        let (backend, _) = makeBackend(StubServer.failure)
         await #expect(throws: (any Error).self) { try await backend.fetch(showID: 7) }
         await #expect(throws: (any Error).self) { try await backend.record(showID: 7, splits: []) }
     }

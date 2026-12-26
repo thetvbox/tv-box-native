@@ -32,12 +32,11 @@ public struct GlassActionButton: View {
         Group {
             switch style {
             case .prominent:
-                Button(action: action) { label }.prominentActionStyle().tint(Palette.prominentFill)
+                Button(action: action) { label }.prominentActionStyle()
             case .regular:
                 // The audit compares the button's fill with the page behind it, so a pale or clear fill fails even with dark text.
                 Button(action: action) { label.foregroundStyle(Palette.secondaryFillLabel) }
-                    .prominentActionStyle()
-                    .tint(Palette.secondaryFill)
+                    .prominentActionStyle(fill: Palette.secondaryFill)
             }
         }
         .disabled(isBusy)

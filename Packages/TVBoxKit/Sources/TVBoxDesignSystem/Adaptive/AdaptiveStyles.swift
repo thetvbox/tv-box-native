@@ -3,20 +3,20 @@ import SwiftUI
 /// The one place the app reaches past iOS 18: Liquid Glass and newer system touches from iOS 26, iOS 18's own look before.
 public extension View {
     /// A filled action button: prominent Liquid Glass, or iOS 18's filled capsule.
-    @ViewBuilder func prominentActionStyle() -> some View {
+    @ViewBuilder func prominentActionStyle(fill: Color = Palette.prominentFill) -> some View {
         if #available(iOS 26, *) {
-            buttonStyle(.glassProminent)
+            buttonStyle(.glassProminent).tint(fill)
         } else {
-            buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+            buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(fill)
         }
     }
 
-    /// A quieter action button beside a prominent one: Liquid Glass, or iOS 18's tinted capsule.
-    @ViewBuilder func secondaryActionStyle() -> some View {
+    /// A quieter action button beside a prominent one, a circle for a glyph alone: Liquid Glass, or iOS 18's tint.
+    @ViewBuilder func secondaryActionStyle(shape: ButtonBorderShape = .capsule) -> some View {
         if #available(iOS 26, *) {
-            buttonStyle(.glass)
+            buttonStyle(.glass).buttonBorderShape(shape)
         } else {
-            buttonStyle(.bordered).buttonBorderShape(.capsule)
+            buttonStyle(.bordered).buttonBorderShape(shape)
         }
     }
 

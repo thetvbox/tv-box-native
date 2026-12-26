@@ -33,4 +33,18 @@ public final class StubServer: Sendable {
     public func makeClient() -> SupabaseClient {
         SupabaseClientFactory(url: url, key: StubConstants.apiKey, session: session).makeEphemeralClient()
     }
+
+    /// A backend talking to a stubbed Supabase, and the server that recorded what it asked.
+    public static func backend<Backend>(
+        _ make: (SupabaseClient) -> Backend,
+        answering handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
+    ) -> (Backend, StubServer) {
+        let server = StubServer(handler: handler)
+        return (make(server.makeClient()), server)
+    }
+
+    /// What Supabase answers when something breaks there.
+    public static let failure: @Sendable (RecordedRequest) throws -> StubResponse = { _ in
+        .json(#"{"message":"nope"}"#, status: StubConstants.serverError)
+    }
 }

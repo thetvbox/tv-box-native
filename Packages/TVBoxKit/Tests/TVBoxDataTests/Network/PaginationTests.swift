@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
-import TVBoxData
+@testable import TVBoxData
 
 struct PaginationTests {
     private func page(_ range: Range<Int>, total: Int?) -> Page<Int> {

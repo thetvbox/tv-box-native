@@ -40,12 +40,14 @@ nonisolated final class SupabaseFollowsBackend: FollowsBackend {
     }
 
     private func fetch(where column: String, is userID: UUID) async throws -> [Follow] {
-        try await SupabaseRows.rows(
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
             client.from(DataSchema.Table.follows)
-                .select()
+                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
                 .eq(column, value: userID)
                 .order(DataSchema.Column.createdAt, ascending: false)
-        )
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
     }
 }
 
@@ -58,10 +60,12 @@ public nonisolated final class SupabaseMembersBackend: MembersBackend {
     }
 
     public func fetchAll() async throws -> [Member] {
-        try await SupabaseRows.rows(
+        try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
             client.from(DataSchema.Table.users)
-                .select(DataSchema.Select.member)
+                .select(DataSchema.Select.member, count: SupabaseRows.countOption(from: from))
                 .order(DataSchema.Column.username, ascending: true)
-        )
+                .order(DataSchema.Column.id)
+                .range(from: from, to: to)
+        }
     }
 }

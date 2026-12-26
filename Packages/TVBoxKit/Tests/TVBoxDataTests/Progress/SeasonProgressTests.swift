@@ -4,8 +4,10 @@ import TVBoxData
 import TVBoxTestSupport
 
 struct SeasonProgressTests {
-    private func seasons(_ counts: [Int: Int]) -> [TmdbSeasonSummary] {
-        counts.map { TmdbFixtures.seasonSummary(number: $0.key, episodes: $0.value) }
+    /// The seasons the app tracks of a show with these episode counts, in the order written.
+    private func seasons(_ counts: KeyValuePairs<Int, Int>) -> [TmdbSeasonSummary] {
+        let summaries = counts.map { TmdbFixtures.seasonSummary(number: $0.key, episodes: $0.value) }
+        return TmdbFixtures.showDetail(id: 1, seasons: summaries).trackedSeasons
     }
 
     @Test func countsWatchedEpisodesPerSeason() {

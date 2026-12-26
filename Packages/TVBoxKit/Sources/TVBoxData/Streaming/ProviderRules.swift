@@ -1,9 +1,9 @@
 import Foundation
 
 /// Picks the provider that best answers "where do I watch this" from TMDB's availability lists.
-public nonisolated enum ProviderRules {
-    /// Providers deduped across flatrate, rent, and buy lists, in TMDB's display priority order.
-    public static func deduped(_ providers: [TmdbWatchProvider]) -> [TmdbWatchProvider] {
+nonisolated enum ProviderRules {
+    /// The providers in the lists given, each once, in TMDB's display priority order.
+    static func deduped(_ providers: [TmdbWatchProvider]) -> [TmdbWatchProvider] {
         var seen = Set<Int>()
         return providers
             .filter { seen.insert($0.providerID).inserted }
@@ -11,7 +11,7 @@ public nonisolated enum ProviderRules {
     }
 
     /// True for reseller channels, live-TV bundles, and cable-network apps, which say little about where a show lives.
-    public static func isLowSignal(_ providerName: String) -> Bool {
+    static func isLowSignal(_ providerName: String) -> Bool {
         let name = providerName.trimmingCharacters(in: .whitespaces)
         return matches(name, resellerPattern) || matches(name, liveTVPattern) || matches(name, cablePattern)
     }
@@ -22,14 +22,14 @@ public nonisolated enum ProviderRules {
     }
 
     /// The single best "free to you" provider: subscription first, then free or ad-supported.
-    public static func bestFree(in region: TmdbWatchProviderRegion?) -> TmdbWatchProvider? {
+    static func bestFree(in region: TmdbWatchProviderRegion?) -> TmdbWatchProvider? {
         guard let region else { return nil }
         if let direct = pickDirect(deduped(region.flatrate ?? [])) { return direct }
         return pickDirect(deduped((region.free ?? []) + (region.ads ?? [])))
     }
 
     /// Every direct subscription or free service a show streams on in a region, each once whatever its plans, in priority order.
-    public static func services(in region: TmdbWatchProviderRegion?) -> [ResolvedProvider] {
+    static func services(in region: TmdbWatchProviderRegion?) -> [ResolvedProvider] {
         guard let region else { return [] }
         var seen = Set<String>()
         return deduped((region.flatrate ?? []) + (region.free ?? []) + (region.ads ?? []))

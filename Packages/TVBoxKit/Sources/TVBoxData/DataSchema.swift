@@ -44,15 +44,11 @@ nonisolated enum DataSchema {
         static let createdAt = "created_at"
         static let eventUserID = "event_user_id"
         static let eventKey = "event_key"
-        static let showName = "show_name"
         static let showPosterPath = "show_poster_path"
         static let showTotalEpisodes = "show_total_episodes"
         static let episodeName = "episode_name"
         static let runtimeMinutes = "runtime_minutes"
         static let seasonName = "season_name"
-        static let providerID = "provider_id"
-        static let providerLogoPath = "provider_logo_path"
-        static let users = "users"
         static let username = "username"
         static let avatarPath = "avatar_path"
         static let tmdbSeason = "tmdb_season"
@@ -72,7 +68,7 @@ nonisolated enum DataSchema {
         static let listOwnerFilter = "show_lists.user_id"
         static let seasonSplit = "tmdb_season, part_sizes"
         static let showSeasonSplit = "show_id, tmdb_season, part_sizes"
-        static let member = "id, username, first_name, last_name, preferred_name, avatar_path, created_at"
+        static let member = "id, username, first_name, last_name, preferred_name, avatar_path"
     }
 
     /// The Realtime channel the group feed listens on, and the tables whose changes it hears.

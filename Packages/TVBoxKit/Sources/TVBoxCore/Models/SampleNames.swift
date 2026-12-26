@@ -2,7 +2,6 @@ import Foundation
 
 /// The offline app's names, made as long as real ones get when a UI test asks, to check that nothing on screen is cut off.
 public nonisolated enum SampleNames {
-    static let longArgument = "-uitest-long-names"
     private static let longPerson = "-Alexandria"
     private static let longUsername = "_watches_everything"
     private static let longList = " with the Whole Family"
@@ -10,7 +9,7 @@ public nonisolated enum SampleNames {
     private static let longEpisode = " and the Night That Changed Everything"
 
     /// True when the app was launched with long names.
-    public static let areLong = ProcessInfo.processInfo.arguments.contains(longArgument)
+    public static let areLong = ProcessInfo.processInfo.arguments.contains(CoreConstants.uiTestLongNamesArgument)
 
     public static func person(_ name: String, long: Bool = areLong) -> String { long ? name + longPerson : name }
 

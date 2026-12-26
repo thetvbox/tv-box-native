@@ -121,7 +121,49 @@ public final class UserLibrary {
         }
     }
 
-    /// New progress puts a show back in Now Watching, off the watchlist and dropped; undoing the mark `offer` puts those back too.
+    /// Saves a show to the watchlist.
+    @discardableResult
+    public func saveForLater(_ show: ShowRef, at date: Date = .now) async -> Bool {
+        await watchlist.save(WatchlistItem.draft(userID: userID, show: show, at: date))
+    }
+
+    /// Takes a show off the watchlist, with an undo.
+    @discardableResult
+    public func removeFromWatchlist(_ show: ShowRef) async -> Bool {
+        let message = String(localized: "Removed \(show.name) from Watchlist", bundle: .module)
+        return await watchlist.remove(showID: show.id, undoMessage: message)
+    }
+
+    /// Saves a show for later, or takes it off again.
+    public func toggleWatchlist(_ show: ShowRef) async {
+        if watchlist.contains(showID: show.id) { await removeFromWatchlist(show) } else { await saveForLater(show) }
+    }
+
+    /// Whether there's a show here to start: none of it watched, and not in Continue Watching already.
+    public func canStart(showID: Int) -> Bool {
+        guard !watched.hasStarted(showID: showID) else { return false }
+        return !started.contains(showID: showID) || dismissed.contains(showID: showID) || dropped.contains(showID: showID)
+    }
+
+    /// Puts a show in Continue Watching from its first episode, and off the watchlist, with an undo for both.
+    @discardableResult
+    public func startWatching(_ show: ShowRef, totalEpisodes: Int? = nil, at date: Date = .now) async -> Bool {
+        let row = ShowStarted.draft(userID: userID, show: show, totalEpisodes: totalEpisodes, at: date)
+        let message = String(localized: "Added \(show.name) to Continue Watching", bundle: .module)
+        guard await started.save(row, undoMessage: message) else { return false }
+        await resumeWatching(showID: show.id, joiningUndo: undo.current?.id)
+        return true
+    }
+
+    /// Why starting a show or saving one for later didn't work, for a page that offers both.
+    public var shelfError: String? { started.errorMessage ?? watchlist.errorMessage }
+
+    public func dismissShelfError() {
+        started.dismissError()
+        watchlist.dismissError()
+    }
+
+    /// New progress puts a show back in Continue Watching, off the watchlist and dropped; undoing the mark `offer` puts those back too.
     public func resumeWatching(showID: Int, joiningUndo offer: UUID? = nil) async {
         var restores: [UndoReversal] = []
         if let restore = await watchlist.removeRestorably(showID: showID) { restores.append(restore) }
@@ -136,6 +178,16 @@ public final class UserLibrary {
             }
             return failure
         })
+    }
+
+    /// Why any per-show status couldn't be read, or nil when all of them were.
+    public var statusError: String? {
+        let stores: [(phase: LoadPhase, message: String?)] = [
+            (ratings.phase, ratings.errorMessage), (watchlist.phase, watchlist.errorMessage), (started.phase, started.errorMessage),
+            (dismissed.phase, dismissed.errorMessage), (dropped.phase, dropped.errorMessage), (rewatches.phase, rewatches.errorMessage),
+            (seasonRatings.phase, seasonRatings.errorMessage)
+        ]
+        return stores.first { $0.phase == .failed }.map { $0.message ?? DataError.unknownFailure }
     }
 
     private func pendingStatusLoads(includingLoaded: Bool = false) -> [@Sendable () async -> Void] {

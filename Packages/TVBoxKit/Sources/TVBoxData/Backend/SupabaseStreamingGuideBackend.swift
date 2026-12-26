@@ -2,7 +2,7 @@ import Foundation
 import Supabase
 import TVBoxCore
 
-/// Asks the streaming-guide Edge Function, which keeps the Streaming Availability API's key and a daily cache on the server.
+/// Asks the streaming-guide Edge Function, which keeps the Streaming Availability API's key and its answers on the server.
 public nonisolated struct SupabaseStreamingGuideBackend: StreamingGuideBackend {
     private let functions: EdgeFunctionClient
 

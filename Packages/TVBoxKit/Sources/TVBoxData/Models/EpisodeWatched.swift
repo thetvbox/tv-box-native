@@ -54,6 +54,11 @@ public nonisolated struct EpisodeWatched: Codable, Identifiable, Equatable, Send
         EpisodeKey(season: seasonNumber, episode: episodeNumber)
     }
 
+    /// The day it was watched, or nil when nobody remembers.
+    public var day: Date? {
+        watchedAtUnknown ? nil : watchedAt
+    }
+
     /// Stored as `watched_at` when the real date is not known.
     public static let unknownDate = Date(timeIntervalSince1970: 0)
 

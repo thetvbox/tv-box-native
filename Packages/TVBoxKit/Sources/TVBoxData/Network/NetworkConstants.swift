@@ -4,10 +4,11 @@ import Foundation
 nonisolated enum NetworkConstants {
     static let successStatuses = 200..<300
     static let notFoundStatus = 404
+    static let tooManyRequestsStatus = 429
     static let serverErrorStatus = 500
     /// How long past its expiry an answer is kept to show when the network is down.
     static let staleGrace: TimeInterval = 604_800
-    static let cacheFileExtension = "json"
+    static let cacheFileExtension = "cache"
     static let cacheDirectoryName = "TVBoxData"
     static let unreachablePath = "/dev/null"
     static let cacheKeySeparator = "|"
@@ -15,7 +16,7 @@ nonisolated enum NetworkConstants {
     nonisolated enum TimeToLive {
         static let sixHours: TimeInterval = 21_600
         static let twelveHours: TimeInterval = 43_200
-        static let day: TimeInterval = 86_400
+        static let day = DataLimits.secondsPerDay
         static let week: TimeInterval = 604_800
         static let month: TimeInterval = 2_592_000
         static let trending = sixHours
@@ -33,18 +34,6 @@ nonisolated enum NetworkConstants {
         static let tvmazeShowID = month
         static let logo = month
     }
-}
-
-/// Sizes of the image caches, and how finely requested sizes are rounded.
-public nonisolated enum ImageConstants {
-    public static let memoryCostLimit = memoryMegabytes * bytesPerMegabyte
-    static let diskCapacity = diskMegabytes * bytesPerMegabyte
-    static let diskDirectoryName = "TVBoxImages"
-    static let pixelStep = 64
-    static let keySeparator = "#"
-    private static let memoryMegabytes = 64
-    private static let diskMegabytes = 256
-    private static let bytesPerMegabyte = 1_048_576
 }
 
 nonisolated enum TmdbAPI {

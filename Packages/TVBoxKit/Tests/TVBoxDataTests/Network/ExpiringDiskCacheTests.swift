@@ -66,22 +66,6 @@ struct ExpiringDiskCacheTests {
         #expect(test.cache.value(forKey: "key") == nil)
     }
 
-    @Test func removingEverythingEmptiesTheCache() {
-        let test = TestCache()
-        test.cache.store(payload, forKey: "key", timeToLive: 60)
-
-        test.cache.removeAll()
-
-        #expect(test.cache.value(forKey: "key") == nil)
-        #expect(!FileManager.default.fileExists(atPath: test.directory.path))
-    }
-
-    @Test func removingFromACacheThatNeverWroteIsHarmless() {
-        let test = TestCache()
-        test.cache.removeAll()
-        #expect(test.cache.value(forKey: "key") == nil)
-    }
-
     @Test func aWriteThatFailsLeavesTheCacheEmpty() throws {
         let blocker = FileManager.default.temporaryDirectory.appending(path: "tvbox-blocker-\(UUID().uuidString)")
         try Data("file".utf8).write(to: blocker)
@@ -99,5 +83,26 @@ struct ExpiringDiskCacheTests {
         #expect(cache.value(forKey: key) == payload)
         let directory = URL.cachesDirectory.appending(path: NetworkConstants.cacheDirectoryName)
         #expect(FileManager.default.fileExists(atPath: directory.path()))
+    }
+
+    @Test func pruningRemovesOnlyWhatIsTooOldForAnyUse() async throws {
+        let test = TestCache()
+        test.clock.move(to: .now)
+        test.cache.store(payload, forKey: "old", timeToLive: 60)
+        let old = try #require(FileManager.default.contentsOfDirectory(at: test.directory, includingPropertiesForKeys: nil).first)
+        let longAgo = Date.now.addingTimeInterval(-2 * NetworkConstants.TimeToLive.month - NetworkConstants.staleGrace)
+        try FileManager.default.setAttributes([.modificationDate: longAgo], ofItemAtPath: old.path())
+        test.cache.store(payload, forKey: "new", timeToLive: 60)
+
+        await test.cache.prune()
+
+        #expect(test.cache.staleValue(forKey: "old") == nil)
+        #expect(test.cache.value(forKey: "new") == payload)
+    }
+
+    @Test func pruningAFolderThatIsNotThereDoesNothing() async {
+        let missing = FileManager.default.temporaryDirectory.appending(path: "tvbox-missing-\(UUID().uuidString)")
+        await ExpiringDiskCache(directory: missing).prune()
+        #expect(!FileManager.default.fileExists(atPath: missing.path()))
     }
 }

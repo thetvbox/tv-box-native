@@ -82,7 +82,6 @@ struct ShowActivityFiltersTests {
             watched: [DataFixtures.episode(show: 2, at: "2026-04-01T00:00:00Z", total: 1)]
         )
         #expect(ShowActivityFilters.sortHistory(activities, by: .recent).map(\.showID) == [2, 1])
-        #expect(ShowActivityFilters.sortHistory(activities, by: .platform).map(\.showID) == [2, 1])
     }
 
     @Test func recentPutsEntriesWithNoDateLast() {

@@ -57,8 +57,12 @@ struct TvmazeClientTests {
         #expect(server.requests.isEmpty)
     }
 
-    @Test func theDefaultInitialiserTargetsTheRealService() {
-        _ = TvmazeClient(http: CachedHTTPClient(cache: TestCache().cache))
+    @Test func theDefaultInitialiserTargetsTheRealService() async {
+        let server = StubServer(host: "api.tvmaze.com") { _ in .json("{}", status: 404) }
+
+        _ = await TvmazeClient(http: TestCache().client(session: server.session)).correctedAirDates(imdbID: "tt1")
+
+        #expect(server.requests.first?.path == "/lookup/shows")
     }
 
     @Test func aShowTvmazeDoesNotKnowIsNotLookedUpAgain() async {

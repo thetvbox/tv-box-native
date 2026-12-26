@@ -4,7 +4,7 @@ import TVBoxData
 public enum TmdbFixtures {
     public static let dramaGenre = 18
     private static let idStride = 1_000
-    private static let usualRating = 8.0
+    public static let usualRating = 8.0
 
     public static func decode<Value: Decodable>(_ type: Value.Type, _ fields: Any) -> Value {
         guard let data = try? JSONSerialization.data(withJSONObject: fields) else { preconditionFailure("Fixture is not valid JSON") }
@@ -13,6 +13,25 @@ public enum TmdbFixtures {
         } catch {
             preconditionFailure("Fixture does not decode as \(type): \(error)")
         }
+    }
+
+    /// A show as TMDB's lists hold it.
+    public static func showSummary(
+        _ id: Int,
+        _ name: String = "Show",
+        genres: [Int]? = [],
+        poster: String? = "/poster.jpg",
+        backdrop: String? = nil,
+        firstAired: String? = "2022-01-01",
+        language: String? = nil,
+        country: String? = nil,
+        score: Double = usualRating
+    ) -> TmdbShowSummary {
+        decode(TmdbShowSummary.self, [
+            "id": id, "name": name, "poster_path": poster as Any? ?? NSNull(), "backdrop_path": backdrop as Any? ?? NSNull(),
+            "first_air_date": firstAired as Any? ?? NSNull(), "vote_average": score, "genre_ids": genres as Any? ?? NSNull(),
+            "original_language": language as Any? ?? NSNull(), "origin_country": country.map { [$0] } as Any? ?? NSNull()
+        ])
     }
 
     public static func episode(season: Int = 1, number: Int, airDate: String?, runtime: Int? = 45, name: String? = nil) -> TmdbEpisode {
@@ -92,16 +111,12 @@ public enum TmdbFixtures {
     public static func region(
         flatrate: [[String: Any]]? = nil,
         free: [[String: Any]]? = nil,
-        ads: [[String: Any]]? = nil,
-        rent: [[String: Any]]? = nil,
-        buy: [[String: Any]]? = nil
+        ads: [[String: Any]]? = nil
     ) -> TmdbWatchProviderRegion {
-        var fields: [String: Any] = ["link": NSNull()]
+        var fields: [String: Any] = [:]
         fields["flatrate"] = flatrate
         fields["free"] = free
         fields["ads"] = ads
-        fields["rent"] = rent
-        fields["buy"] = buy
         return decode(TmdbWatchProviderRegion.self, fields)
     }
 

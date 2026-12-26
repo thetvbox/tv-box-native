@@ -24,6 +24,8 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public private(set) var completedPasskeyChallengeIDs: [String] = []
     public private(set) var checkedUsernames: [String] = []
     public private(set) var createdAccounts: [NewAccount] = []
+    public private(set) var sentSignInCodes: [String] = []
+    public private(set) var verifiedSignInCodes: [String] = []
     public private(set) var sentLinkCodes: [String] = []
     public private(set) var linkedAccounts: [String] = []
     public private(set) var appleSignIns: [String] = []
@@ -53,10 +55,12 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
 
     public func sendEmailOTP(email: String) async throws {
         if let signInError { throw signInError }
+        sentSignInCodes.append(email)
     }
 
     public func verifyEmailOTP(email: String, code: String) async throws {
         if let signInError { throw signInError }
+        verifiedSignInCodes.append("\(email):\(code)")
     }
 
     public func isUsernameAvailable(_ username: String) async throws -> Bool {

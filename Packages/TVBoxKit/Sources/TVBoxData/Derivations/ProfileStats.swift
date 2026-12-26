@@ -36,7 +36,7 @@ public nonisolated struct RatingDistribution: Equatable, Sendable {
             return RatingBucket(rating: rating, shows: (byRating[rating] ?? []).sorted { $0.ratedAt > $1.ratedAt })
         }
         filled = buckets.filter { !$0.shows.isEmpty }
-        average = ratings.isEmpty ? nil : ratings.reduce(0) { $0 + $1.rating } / Double(ratings.count)
+        average = RatedShows.average(of: ratings.map(\.rating))
     }
 
     public var isEmpty: Bool {

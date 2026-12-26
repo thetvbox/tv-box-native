@@ -11,8 +11,7 @@ struct SupabaseWatchedBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseWatchedBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseWatchedBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseWatchedBackend.init(client:), answering: handler)
     }
 
     private nonisolated func episodeJSON(show: Int = 1, season: Int = 1, episode: Int = 1) -> String {
@@ -28,6 +27,14 @@ struct SupabaseWatchedBackendTests {
         #expect(request.path == "/rest/v1/episode_watched")
         #expect(request.query.contains("show_id=eq.1"))
         #expect(request.decodedQuery.contains("order=watched_at.desc.nullslast,season_number.desc.nullslast,episode_number.desc.nullslast"))
+    }
+
+    @Test func aLongLibraryIsReadInAFewRequests() async throws {
+        let (backend, server) = makeBackend { _ in .page([self.episodeJSON()], total: 1) }
+
+        _ = try await backend.fetch(userID: userID, showIDs: Array(1...(2 * DataLimits.showsPerRequest + 1)), limit: 10)
+
+        #expect(server.requests.count == 3)
     }
 
     @Test func everyonesWatchOfOneEpisodeComesWithTheirUsernames() async throws {
@@ -58,7 +65,7 @@ struct SupabaseWatchedBackendTests {
         #expect(server.requests.first?.query.contains("watched_at_unknown") == false)
     }
 
-    @Test func everyMembersShowTotalsArePagedInAStableOrder() async throws {
+    @Test func everyMembersShowTotalsAreReadInAStableOrder() async throws {
         let summary = DataFixtures.json([
             "user_id": userID.uuidString, "show_id": 1, "show_name": "Show", "show_poster_path": NSNull(), "watched_count": 3,
             "total_episodes": 10, "last_watched_at": DataFixtures.defaultDate, "last_watched_at_unknown": false, "runtime_minutes_sum": 120
@@ -139,7 +146,7 @@ struct SupabaseWatchedBackendTests {
     }
 
     @Test func aServerErrorSurfaces() async {
-        let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
+        let (backend, _) = makeBackend(StubServer.failure)
         await #expect(throws: (any Error).self) { try await backend.fetch(userID: userID, showID: 1) }
     }
 

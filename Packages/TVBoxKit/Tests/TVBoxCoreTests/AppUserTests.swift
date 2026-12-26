@@ -32,7 +32,7 @@ struct AppUserTests {
 
     @Test func decodesTheDatabaseColumnNames() throws {
         let json = """
-        {"id":"\(UUID().uuidString)","email":"a@b.co","username":"ab","first_name":"A","last_name":"B",
+        {"id":"\(UUID().uuidString)","username":"ab","first_name":"A","last_name":"B",
         "preferred_name":"AB","avatar_path":null,"created_at":"2026-10-24T00:00:00Z","profile_completed_at":null}
         """
         let decoder = JSONDecoder()

@@ -26,6 +26,7 @@ struct DataErrorTests {
         #expect(DataError.message(for: DataError.notFound) == DataError.notFound.errorDescription)
         #expect(DataError.message(for: URLError(.notConnectedToInternet)) != DataError.message(for: TestError()))
         #expect(!DataError.message(for: TestError()).isEmpty)
+        #expect(DataError.unsavedChange != DataError.unknownFailure)
     }
 
     @Test func onlyAMissingConnectionSaysOffline() {

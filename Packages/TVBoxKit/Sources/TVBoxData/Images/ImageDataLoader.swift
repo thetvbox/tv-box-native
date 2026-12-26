@@ -27,11 +27,6 @@ public nonisolated final class URLSessionImageLoader: ImageDataLoader {
 
     @concurrent
     public func data(for url: URL) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
-        guard let http = response as? HTTPURLResponse else { throw DataError.invalidResponse }
-        guard NetworkConstants.successStatuses.contains(http.statusCode) else {
-            throw http.statusCode == NetworkConstants.notFoundStatus ? DataError.notFound : DataError.requestFailed(status: http.statusCode)
-        }
-        return data
+        try await session.successfulData(for: URLRequest(url: url))
     }
 }

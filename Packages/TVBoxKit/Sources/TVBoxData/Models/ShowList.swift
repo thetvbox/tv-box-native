@@ -6,16 +6,12 @@ public nonisolated struct ShowList: Codable, Identifiable, Equatable, Sendable {
     public let userID: UUID
     public let name: String
     public let description: String?
-    public let createdAt: Date
-    public let updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
         case id
         case userID = "user_id"
         case name
         case description
-        case createdAt = "created_at"
-        case updatedAt = "updated_at"
     }
 }
 

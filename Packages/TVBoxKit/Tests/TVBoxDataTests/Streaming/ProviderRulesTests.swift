@@ -1,5 +1,5 @@
 import Testing
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 struct ProviderRulesTests {

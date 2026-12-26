@@ -12,6 +12,7 @@ nonisolated enum CoreConstants {
     static let uiTestPassArgument = "-uitest-pass"
     static let uiTestSlowArgument = "-uitest-slow"
     static let uiTestGoneArgument = "-uitest-gone"
+    static let uiTestLongNamesArgument = "-uitest-long-names"
     static let uiTestSlowSeconds = 2
     static let sampleUserID = UUID(uuidString: "5A3B1C2D-0000-4000-8000-0000000000A1") ?? UUID()
 }

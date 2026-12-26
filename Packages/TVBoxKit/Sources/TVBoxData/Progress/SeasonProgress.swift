@@ -38,15 +38,12 @@ public nonisolated enum SeasonProgressCalculator {
         rows.reduce(into: [:]) { counts, row in counts[row.seasonNumber, default: 0] += 1 }
     }
 
-    /// Segments for every real season; the current one is the first not fully watched, else the last.
+    /// Segments for the seasons the app tracks, in order; the current one is the first not fully watched, else the last.
     public static func compute(seasons: [TmdbSeasonSummary], watchedBySeason: [Int: Int]) -> SeasonProgress? {
-        let segments = seasons
-            .filter { $0.seasonNumber > 0 && $0.episodeCount > 0 }
-            .sorted { $0.seasonNumber < $1.seasonNumber }
-            .map { season in
-                let watched = min(watchedBySeason[season.seasonNumber] ?? 0, season.episodeCount)
-                return SeasonSegment(seasonNumber: season.seasonNumber, watched: watched, total: season.episodeCount)
-            }
+        let segments = seasons.map { season in
+            let watched = min(watchedBySeason[season.seasonNumber] ?? 0, season.episodeCount)
+            return SeasonSegment(seasonNumber: season.seasonNumber, watched: watched, total: season.episodeCount)
+        }
         guard let current = segments.first(where: { $0.watched < $0.total }) ?? segments.last else { return nil }
         return SeasonProgress(
             segments: segments,

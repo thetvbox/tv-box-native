@@ -18,7 +18,7 @@ public nonisolated enum CryptoNonce {
     }
 
     public static func sha256(_ input: String) -> String {
-        SHA256.hash(data: Data(input.utf8)).map { String(format: CoreConstants.hexByteFormat, $0) }.joined()
+        SHA256.hash(data: Data(input.utf8)).hexString
     }
 
     private static func randomBytes(count: Int) -> [UInt8] {

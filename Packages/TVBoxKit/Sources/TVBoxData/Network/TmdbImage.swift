@@ -3,7 +3,7 @@ import Foundation
 /// Builds image URLs on TMDB's image CDN.
 public nonisolated enum TmdbImage {
     public enum Size: String, Sendable {
-        case w92, w154, w185, w300, w342, w500, w780, w1280, original
+        case w92, w154, w185, w300, w342, w500, w780, w1280
     }
 
     public static func url(_ path: String?, size: Size) -> URL? {

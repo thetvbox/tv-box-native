@@ -22,15 +22,16 @@ struct GroupChangesBackendTests {
 
     @Test(.timeLimit(.minutes(1)))
     func listeningStopsAndLetsGoOfTheChannelWhenTheReaderStops() async {
-        let server = StubServer { _ in .json("[]") }
-        let backend = SupabaseGroupChangesBackend(client: server.makeClient())
+        let client = StubServer { _ in .json("[]") }.makeClient()
+        let changes = SupabaseGroupChangesBackend(client: client).changes()
+        #expect(client.channels.count == 1)
 
         let reader = Task {
-            for await _ in backend.changes() {}
+            for await _ in changes {}
         }
         reader.cancel()
         await reader.value
 
-        #expect(reader.isCancelled)
+        while !client.channels.isEmpty { await Task.yield() }
     }
 }

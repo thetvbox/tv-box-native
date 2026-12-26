@@ -41,7 +41,7 @@ public nonisolated enum SupabaseSchema {
         public static let secondaryAccessToken = "secondary_access_token"
 
         public static let userSelectList = [
-            id, email, username, firstName, lastName, preferredName, avatarPath, createdAt, profileCompletedAt
+            id, username, firstName, lastName, preferredName, avatarPath, createdAt, profileCompletedAt
         ].joined(separator: ",")
     }
 

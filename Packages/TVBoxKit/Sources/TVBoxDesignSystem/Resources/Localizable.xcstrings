@@ -1,0 +1,20 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@\n%@" : {},
+    "Blue" : {},
+    "Cancel" : {},
+    "Close" : {},
+    "Done" : {},
+    "Green" : {},
+    "In progress" : {},
+    "Indigo" : {},
+    "More" : {},
+    "Orange" : {},
+    "Pink" : {},
+    "Purple" : {},
+    "Red" : {},
+    "Teal" : {}
+  },
+  "version" : "1.0"
+}

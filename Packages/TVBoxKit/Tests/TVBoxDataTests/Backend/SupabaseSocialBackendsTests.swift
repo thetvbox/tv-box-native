@@ -63,7 +63,7 @@ struct SupabaseSocialBackendsTests {
         #expect(request.query.contains("followed_id=eq.\(otherID.uuidString)"))
     }
 
-    @Test func everyFollowIsPagedNewestFirst() async throws {
+    @Test func everyFollowIsReadNewestFirst() async throws {
         let rows = [followJSON(follower: userID, followed: otherID), followJSON(follower: otherID, followed: userID)]
         let server = StubServer { _ in .page(rows, total: 2) }
         let backend = SupabaseFollowsBackend(client: server.makeClient())
@@ -92,5 +92,13 @@ struct SupabaseSocialBackendsTests {
         #expect(request.path == "/rest/v1/users")
         #expect(!request.query.contains("email"))
         #expect(request.query.contains("order=username.asc"))
+    }
+
+    @Test func aServerErrorSurfaces() async {
+        let (follows, _) = StubServer.backend(SupabaseFollowsBackend.init(client:), answering: StubServer.failure)
+        let (members, _) = StubServer.backend(SupabaseMembersBackend.init(client:), answering: StubServer.failure)
+        await #expect(throws: (any Error).self) { try await follows.fetchFollowing(userID: userID) }
+        await #expect(throws: (any Error).self) { try await follows.follow(Follow.draft(follower: userID, followed: otherID, at: .now)) }
+        await #expect(throws: (any Error).self) { try await members.fetchAll() }
     }
 }
