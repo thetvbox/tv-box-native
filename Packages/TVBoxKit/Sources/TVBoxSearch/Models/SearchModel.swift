@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import os
+import TVBoxCore
 import TVBoxData
 
 /// Search: services' own charts and the week's trending shows until the member types, then shows by title or by what was asked for.
@@ -61,7 +62,7 @@ public final class SearchModel {
     @ObservationIgnored var searches = 0
     @ObservationIgnored private var inFlight: Task<SearchFindings, Never>?
     /// The search fully answered and still on screen, so coming back to the tab doesn't look it all up again.
-    @ObservationIgnored private var answered: String?
+    @ObservationIgnored var answered: String?
     @ObservationIgnored private var latestBrowse: [String] = []
 
     public init(
@@ -143,7 +144,7 @@ public final class SearchModel {
         } catch {
             logger.error("Streaming services failed to load: \(error.localizedDescription, privacy: .public)")
         }
-        facetsRead = true
+        if !Task.isCancelled { facetsRead = true }
     }
 
     /// What picks draw on, once trending, the charts, and the services have all come back or given up; nil until then.
@@ -217,7 +218,7 @@ public final class SearchModel {
 
     /// Learns where each show on screen streams, for the service filters and the badges on the posters.
     public func resolvePlatforms() async {
-        let missing = (pool + titleMatches).map(\.id).filter { platformNames[$0] == nil }
+        let missing = (pool + titleMatches + (understood?.guesses ?? [])).map(\.id).filter { platformNames[$0] == nil }
         guard !missing.isEmpty else { return }
         let found = await services.streaming.lookup(missing, region: services.region)
         guard !Task.isCancelled else { return }
@@ -246,14 +247,17 @@ public final class SearchModel {
         let tmdb = services.tmdb
         let region = services.region
         let answer = await Task {
-            try await tmdb.discoverShows(providerIDs: request.providerIDs, genreIDs: request.genreIDs, region: region)
+            try await tmdb.discoverShows(
+                matching: .browse(providerIDs: request.providerIDs, genreIDs: request.genreIDs, region: region)
+            )
         }.result
         guard key == latestBrowse else { return }
         switch answer {
         case .success(let found):
             browsed = found
             browsePhase = .loaded
-        case .failure:
+        case .failure(let error):
+            errorMessage = DataError.message(for: error)
             browsed = []
             browsePhase = .failed
         }
@@ -261,7 +265,7 @@ public final class SearchModel {
 
     /// Searches once typing pauses; only the newest search's answer lands, even if the view's task is cancelled while TMDB answers.
     public func search(_ text: String) async {
-        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = text.trimmed
         guard query != answered else { return }
         answered = nil
         searches += 1

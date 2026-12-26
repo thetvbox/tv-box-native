@@ -16,7 +16,7 @@ nonisolated enum AuthBackendError: LocalizedError, Equatable {
             String(localized: "That username is taken. Try another.", bundle: .module)
         case .emailAlreadyRegistered:
             String(
-                localized: "An account with this email already exists. Choose “I already have an account” to link it.",
+                localized: "An account with this email already exists. Choose “I Already Have an Account” to link it.",
                 bundle: .module
             )
         case .invalidUsername:

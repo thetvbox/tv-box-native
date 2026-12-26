@@ -1,9 +1,10 @@
 import Foundation
+import TVBoxCore
 
 /// Validation rules and tunables scoped to the Auth feature.
 public nonisolated enum AuthConstants {
     public static let otpLength = 6
-    public static let appleNonceLength = 32
+    static let appleNonceLength = 32
     public static let usernameCheckDebounce: Duration = .milliseconds(usernameCheckDebounceMilliseconds)
     private static let usernameCheckDebounceMilliseconds = 350
 
@@ -18,7 +19,6 @@ public nonisolated enum AuthConstants {
     static let reportTitleLimit = 200
     static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
-    static let offlineCodes: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost]
 
     private static var emailPattern: Regex<Substring> { /^\S+@\S+\.\S+$/ }
     private static var usernamePattern: Regex<Substring> { /^[a-zA-Z0-9_]{3,20}$/ }
@@ -34,7 +34,7 @@ public nonisolated enum AuthConstants {
 
     /// The address without the spaces autofill and pasting leave around it, in lowercase, as accounts store it.
     public static func normalizedEmail(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        value.trimmed.lowercased()
     }
 
     public static func isValidUsername(_ value: String) -> Bool {

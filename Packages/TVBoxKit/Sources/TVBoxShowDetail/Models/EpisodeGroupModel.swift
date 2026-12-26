@@ -46,7 +46,7 @@ public nonisolated struct GroupWatch: Identifiable, Equatable, Comparable, Senda
     init(_ watch: WithUser<EpisodeWatched>) {
         id = watch.row.userID
         username = watch.username ?? String(localized: "Someone", bundle: .module)
-        watchedAt = watch.row.watchedAtUnknown ? nil : watch.row.watchedAt
+        watchedAt = watch.row.day
     }
 
     /// Dated watches first, newest first, then the undated ones by name.

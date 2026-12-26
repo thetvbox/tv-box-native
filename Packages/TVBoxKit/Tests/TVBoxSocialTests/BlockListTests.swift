@@ -71,4 +71,15 @@ struct BlockListTests {
         #expect(backend.reports.map(\.details) == ["Same list over and over", nil])
         #expect(backend.reports.map(\.reason) == [.spam, .other])
     }
+
+    @Test func aReadCutShortIsReadAgainNextTime() async {
+        let backend = FakeMemberSafetyBackend(blocked: [otherID])
+        backend.failure = CancellationError()
+        let list = BlockList(backend: backend, userID: userID)
+
+        await list.load()
+
+        #expect(list.phase == .idle)
+        #expect(list.loadError == nil)
+    }
 }

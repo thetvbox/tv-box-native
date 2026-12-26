@@ -95,7 +95,7 @@ struct SearchFilteringTests {
         await model.browse([.platform("Hulu"), .genre(comedy)])
 
         #expect(model.browsePhase == .loaded)
-        #expect(tmdb.discoverCalls == [DiscoverRequest(providerIDs: [15], genreIDs: [35], region: "US")])
+        #expect(tmdb.queryCalls == [.browse(providerIDs: [15], genreIDs: [35], region: "US")])
         #expect(model.pool.map(\.id) == [1, 2, 3])
         #expect(model.shows(filteredBy: [.genre(comedy)]).map(\.name) == ["The Bear"])
 
@@ -112,7 +112,7 @@ struct SearchFilteringTests {
 
         #expect(model.browsePhase == .loaded)
         #expect(model.browsed.isEmpty)
-        #expect(tmdb.discoverCalls.isEmpty)
+        #expect(tmdb.queryCalls.isEmpty)
     }
 
     @Test func aFailedBrowseSaysSo() async {

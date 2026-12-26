@@ -1,13 +1,12 @@
 import Foundation
 import Testing
 import TVBoxSearch
+import TVBoxTestSupport
 
 @MainActor
 struct RecentSearchesTests {
-    private let defaults: UserDefaults = {
-        let name = "recent-searches-\(UUID().uuidString)"
-        return UserDefaults(suiteName: name) ?? .standard
-    }()
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     private let userID = UUID()
 

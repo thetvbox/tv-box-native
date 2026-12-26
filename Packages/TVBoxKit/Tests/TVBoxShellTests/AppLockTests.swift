@@ -3,13 +3,14 @@ import Synchronization
 import SwiftUI
 import Testing
 import TVBoxShell
+import TVBoxTestSupport
 
 @MainActor
 struct AppLockTests {
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
+
     private func defaults(lockOn: Bool) -> UserDefaults {
-        let suite = "app-lock-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
         defaults.set(lockOn, forKey: ShellConstants.appLockKey)
         return defaults
     }
@@ -122,13 +123,14 @@ struct AppLockTests {
     }
 
     @Test func aPromptAnsweredAfterSigningOutLeavesTheAppUnlocked() async {
-        let gate = CountingAuthenticator(canAuthenticate: true, confirms: false, waits: true)
-        let appLock = AppLock(authenticator: gate, defaults: defaults(lockOn: true))
+        let gate = AsyncGate()
+        let authenticator = CountingAuthenticator(canAuthenticate: true, confirms: false, gate: gate)
+        let appLock = AppLock(authenticator: authenticator, defaults: defaults(lockOn: true))
         await appLock.accountChanged(ready: true, freshSignIn: false)
         async let prompt: Void = appLock.unlock()
-        await gate.waitForPrompt()
+        await gate.arrival()
         await appLock.accountChanged(ready: false, freshSignIn: false)
-        gate.answer()
+        await gate.open()
         await prompt
         #expect(appLock.state == .unlocked)
     }
@@ -214,54 +216,20 @@ private final class CountingAuthenticator: DeviceAuthenticator {
     let canAuthenticate: Bool
     let biometry = Biometry.faceID
     private let confirms: Bool
-    private let waits: Bool
-    private let state = Mutex(PromptState())
+    private let gate: AsyncGate?
+    private let asked = Mutex(0)
 
-    private struct PromptState {
-        var prompts = 0
-        var pending: CheckedContinuation<Void, Never>?
-        var asked: CheckedContinuation<Void, Never>?
-    }
-
-    init(canAuthenticate: Bool, confirms: Bool, waits: Bool = false) {
+    init(canAuthenticate: Bool, confirms: Bool, gate: AsyncGate? = nil) {
         self.canAuthenticate = canAuthenticate
         self.confirms = confirms
-        self.waits = waits
+        self.gate = gate
     }
 
-    var prompts: Int {
-        state.withLock { $0.prompts }
-    }
+    var prompts: Int { asked.withLock { $0 } }
 
     func authenticate(reason: String) async -> Bool {
-        state.withLock { $0.prompts += 1 }
-        guard waits else { return confirms }
-        await withCheckedContinuation { continuation in
-            let asked = state.withLock { prompt in
-                prompt.pending = continuation
-                defer { prompt.asked = nil }
-                return prompt.asked
-            }
-            asked?.resume()
-        }
+        asked.withLock { $0 += 1 }
+        await gate?.wait()
         return confirms
-    }
-
-    func waitForPrompt() async {
-        await withCheckedContinuation { continuation in
-            let alreadyAsked = state.withLock { prompt in
-                if prompt.pending != nil { return true }
-                prompt.asked = continuation
-                return false
-            }
-            if alreadyAsked { continuation.resume() }
-        }
-    }
-
-    func answer() {
-        state.withLock { prompt in
-            defer { prompt.pending = nil }
-            return prompt.pending
-        }?.resume()
     }
 }

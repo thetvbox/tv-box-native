@@ -182,4 +182,14 @@ struct ShowDetailLoadingTests {
         #expect(model.realSeasons.map(\.seasonNumber) == [1, 2])
         #expect(model.phase == .loaded)
     }
+
+    @Test func ratingsCutShortSayNothingWentWrong() async {
+        let harness = ShowDetailHarness()
+        harness.ratings.failure = CancellationError()
+        harness.seasonRatings.failure = CancellationError()
+
+        let model = await harness.loadedModel()
+
+        #expect(model.groupRatings == GroupRatings())
+    }
 }

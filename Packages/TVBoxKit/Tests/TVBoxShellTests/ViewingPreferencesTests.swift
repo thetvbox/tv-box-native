@@ -1,24 +1,20 @@
 import Foundation
 import Testing
 @testable import TVBoxShell
+import TVBoxTestSupport
 
 @MainActor
 struct ViewingPreferencesTests {
-    private func freshDefaults() -> UserDefaults {
-        let suite = "viewing-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     @Test func showsSpoilersAndReportsOnShakeUntilToldOtherwise() {
-        let preferences = ViewingPreferences(defaults: freshDefaults())
+        let preferences = ViewingPreferences(defaults: defaults)
         #expect(!preferences.hidesSpoilers)
         #expect(preferences.reportsOnShake)
     }
 
     @Test func remembersBothChoicesOnThisDevice() {
-        let defaults = freshDefaults()
         let preferences = ViewingPreferences(defaults: defaults)
         preferences.setHidesSpoilers(true)
         preferences.setReportsOnShake(false)

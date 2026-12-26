@@ -18,14 +18,13 @@ struct ActivityModelTests {
     private let seasonRatings = FakeSeasonRatingBackend()
     private let tmdb = FakeTmdbService()
     private let changes = FakeGroupChangesBackend()
-    private let defaults: UserDefaults
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     private static let drama = (id: 18, name: "Drama")
     private static let comedy = (id: 35, name: "Comedy")
 
     init() {
-        let suite = "ActivityModelTests.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suite) ?? .standard
         membersBackend.members = [
             DataFixtures.member(id: me, username: "me"),
             DataFixtures.member(id: adaID, username: "ada", firstName: "Ada"),
@@ -54,14 +53,12 @@ struct ActivityModelTests {
     }
 
     private func makeModel(sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> ActivityModel {
-        let library = LibraryBackends(
-            watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: started,
-            dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: followsBackend, seasonRatings: FakeSeasonRatingBackend()
+        let library = LibraryBackends.fakes(
+            watched: watched, ratings: ratings, started: started, follows: followsBackend, seasonRatings: seasonRatings
         )
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(
-            library: library, seasonRatings: seasonRatings, members: membersBackend, changes: changes, catalog: catalog,
+            library: library, members: membersBackend, changes: changes, catalog: catalog,
             reactions: FakeReactionsBackend()
         )
         let now = now
@@ -160,7 +157,7 @@ struct ActivityModelTests {
     }
 
     @Test func theBadgeCountsWhatOthersDidSinceTheLastVisitAndAVisitMarksItNew() async {
-        defaults.set(DataFixtures.date("2026-06-01T07:00:00Z"), forKey: "activity.lastSeen.\(me.uuidString)")
+        defaults.set(DataFixtures.date("2026-06-01T07:00:00Z"), forKey: ActivityConstants.lastSeenKey(for: me))
         let model = await loadedModel()
         model.choose(.everyone)
 
@@ -172,7 +169,7 @@ struct ActivityModelTests {
 
         #expect(model.newCount == 0)
         #expect(newest.map(model.isNew) == true)
-        #expect(defaults.object(forKey: "activity.lastSeen.\(me.uuidString)") as? Date == now)
+        #expect(defaults.object(forKey: ActivityConstants.lastSeenKey(for: me)) as? Date == now)
     }
 
     @Test func aFirstVisitBeforeAnythingWasSeenMarksOnlyWhatArrivesAfterIt() async {
@@ -188,7 +185,7 @@ struct ActivityModelTests {
         let model = await loadedModel()
 
         #expect(model.newCount == 0)
-        #expect(defaults.object(forKey: "activity.lastSeen.\(me.uuidString)") as? Date == now)
+        #expect(defaults.object(forKey: ActivityConstants.lastSeenKey(for: me)) as? Date == now)
     }
 
     @Test func aFailedFirstLoadOffersTryAgainAndALaterFailureKeepsTheFeed() async {
@@ -248,12 +245,12 @@ struct ActivityModelTests {
         let model = await loadedModel()
         model.beginVisit()
         let following = Task { await model.followChanges() }
-        while changes.listeners == 0 { await Task.yield() }
+        #expect(await eventually { changes.listeners > 0 })
 
         ratings.rows.append(DataFixtures.showRating(user: graceID, show: 9, name: "Bluey", rating: 5, at: "2026-06-01T13:00:00Z"))
         changes.send()
         changes.send()
-        for _ in 0..<1_000 where !showNames(model).contains("Bluey") { await Task.yield() }
+        #expect(await eventually { showNames(model).contains("Bluey") })
 
         #expect(showNames(model) == ["Bluey", "Andor"])
         #expect(model.days.first?.items.first.map(model.isNew) == true)
@@ -265,7 +262,7 @@ struct ActivityModelTests {
         let model = makeModel { _ in throw CancellationError() }
         await model.load()
         let following = Task { await model.followChanges() }
-        while changes.listeners == 0 { await Task.yield() }
+        #expect(await eventually { changes.listeners > 0 })
 
         ratings.rows.append(DataFixtures.showRating(user: graceID, show: 9, name: "Bluey", rating: 5, at: "2026-06-01T11:00:00Z"))
         changes.send()
@@ -286,15 +283,6 @@ struct ActivityModelTests {
         #expect(!model.isFiltering)
         #expect(model.days.isEmpty)
         #expect(model.isEmptyInScope)
-    }
-
-    @Test func aFirstLoadWithoutFollowsFailsInsteadOfClaimingYouFollowNobody() async {
-        followsBackend.failure = TestError()
-        let model = await loadedModel()
-
-        #expect(model.phase == .failed)
-        #expect(model.loadError != nil)
-        #expect(model.scope == .following)
     }
 }
 
@@ -369,6 +357,7 @@ extension ActivityModelTests {
 
         #expect(model.phase == .failed)
         #expect(model.loadError != nil)
+        #expect(model.scope == .following, "it doesn't claim you follow nobody")
     }
 
     @Test func aMemberListedTwiceStillLoadsTheFeed() async {

@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxData
 
 /// Reads the episodes TV Time's GDPR export lists as watched, from its `tracking-prod-records-v2.csv`.
 nonisolated enum TVTimeHistory {
@@ -26,7 +27,7 @@ nonisolated enum TVTimeHistory {
             season: season,
             episode: episode,
             watchedAt: filledIn ? nil : date(row[Column.updatedAt]) ?? date(row[Column.createdAt]),
-            runtimeMinutes: row[Column.runtime].flatMap { Int($0) }.map { $0 / ImportConstants.secondsPerMinute }
+            runtimeMinutes: row[Column.runtime].flatMap { Int($0) }.map { $0 / DataLimits.secondsPerMinute }
         )
     }
 

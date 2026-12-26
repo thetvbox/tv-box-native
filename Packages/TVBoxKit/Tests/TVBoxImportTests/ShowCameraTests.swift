@@ -24,7 +24,7 @@ struct ShowCameraTests {
 
     init() {
         let shows = [(1, "Severance", "/s.jpg"), (2, "Silo", "/silo.jpg"), (3, "Dark", "/dark.jpg")].map { id, name, poster in
-            TmdbFixtures.decode(TmdbShowSummary.self, ["id": id, "name": name, "poster_path": poster, "vote_average": 8])
+            TmdbFixtures.showSummary(id, name, poster: poster)
         }
         tmdb.configure { answers in
             answers.search = { words in shows.filter { $0.name.localizedCaseInsensitiveContains(words) } }

@@ -22,7 +22,7 @@ public nonisolated struct WatchTimeTotal: Equatable, Sendable {
 
     /// Whole hours, rounded to the nearest.
     public var hours: Int {
-        Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded())
+        WatchHours.rounded(minutes: minutes)
     }
 }
 
@@ -38,7 +38,7 @@ public nonisolated struct MostWatchedShow: Equatable, Sendable {
 
     /// Whole hours, rounded to the nearest but never none.
     public var hours: Int {
-        max(Int((Double(minutes) / Double(DataLimits.minutesPerHour)).rounded()), 1)
+        max(WatchHours.rounded(minutes: minutes), 1)
     }
 }
 
@@ -101,7 +101,7 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
     }
 
     private static func monthly(_ episodes: [EpisodeWatched], calendar: Calendar) -> [Int] {
-        var minutes = Array(repeating: 0, count: ProfileConstants.monthsPerYear)
+        var minutes = Array(repeating: 0, count: DataLimits.monthsPerYear)
         for episode in episodes { minutes[calendar.component(.month, from: episode.watchedAt) - 1] += episode.runtimeMinutes ?? 0 }
         return minutes
     }
@@ -112,7 +112,7 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
     ) -> [WatchTimeScope: MostWatchedShow] {
         var leaders: [WatchTimeScope: MostWatchedShow] = [:]
         let shows = summaries.map { summary in
-            let ref = ShowRef(id: summary.showID, name: summary.showName, posterPath: summary.showPosterPath)
+            let ref = summary.show
             return MostWatchedShow(show: ref, minutes: summary.runtimeMinutesSum)
         }
         leaders[.allTime] = leader(of: shows)
@@ -122,7 +122,7 @@ public nonisolated struct WatchTimeBreakdown: Equatable, Sendable {
                 guard let episode = episodes.first else { return nil }
                 let minutes = episodes.reduce(0) { $0 + ($1.runtimeMinutes ?? 0) }
                 dated[episode.showID, default: 0] += minutes
-                let ref = ShowRef(id: episode.showID, name: episode.showName, posterPath: episode.showPosterPath)
+                let ref = episode.show
                 return MostWatchedShow(show: ref, minutes: minutes)
             }
             leaders[.year(year)] = leader(of: shows)

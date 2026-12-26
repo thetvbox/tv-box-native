@@ -6,11 +6,13 @@ public nonisolated enum RecapBuilder {
     /// Every year with a dated watch, rating, or rewatch, newest first.
     public static func years(in source: RecapSource, calendar: Calendar) -> [Int] {
         let dates = source.ratings.map(\.ratedAt) + source.watched.map(\.watchedAt) + source.rewatches.map(\.rewatchedAt)
-        return Set(dates.map { calendar.component(.year, from: $0) }).sorted(by: >)
+        var periods = CalendarPeriods(of: .year, calendar: calendar)
+        return Set(dates.map { periods.start(for: $0) }).map { calendar.component(.year, from: $0) }.sorted(by: >)
     }
 
     public static func recap(year: Int, from source: RecapSource, calendar: Calendar) -> YearRecap {
-        let inYear: (Date) -> Bool = { calendar.component(.year, from: $0) == year }
+        let span = calendar.date(from: DateComponents(year: year)).flatMap { calendar.dateInterval(of: .year, for: $0) }
+        let inYear: (Date) -> Bool = { date in span.map { $0.start <= date && date < $0.end } ?? false }
         let watched = source.watched.filter { inYear($0.watchedAt) }
         let shows = ranked(watched)
         return YearRecap(
@@ -48,20 +50,10 @@ public nonisolated enum RecapBuilder {
     }
 
     private static func episodesByMonth(_ watched: [EpisodeWatched], calendar: Calendar) -> [Int] {
-        var counts = Array(repeating: 0, count: RecapConstants.monthsInYear)
+        var counts = Array(repeating: 0, count: DataLimits.monthsPerYear)
         for row in watched {
             counts[calendar.component(.month, from: row.watchedAt) - 1] += 1
         }
         return counts
     }
 }
-
-/// A row that names the show it belongs to.
-nonisolated protocol ShowNamedRow {
-    var showID: Int { get }
-    var showName: String { get }
-    var showPosterPath: String? { get }
-}
-
-nonisolated extension EpisodeWatched: ShowNamedRow {}
-nonisolated extension ShowRewatch: ShowNamedRow {}

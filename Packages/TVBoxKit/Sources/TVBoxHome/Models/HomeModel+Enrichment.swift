@@ -45,7 +45,7 @@ extension HomeModel {
         let unresolved = ids.filter { !readings.resolvedProviders.contains($0) }
         async let episodes: Void = library.watched.load(showIDs: unread)
         async let streaming: Void = loadProviders(unresolved)
-        await loadShows(readable.filter { readings.details[$0] == nil })
+        await loadShows(readable.filter { known.shows.contains($0) || readings.details[$0] == nil })
         // A refresh reads the corrections again in place, so cards keep their dates until the new ones arrive.
         let uncorrected = ids.filter { known.corrections.contains($0) || readings.corrections[$0] == nil }
         let correctable = uncorrected.compactMap { readings.details[$0] }
@@ -65,7 +65,7 @@ extension HomeModel {
         let loaded = await services.catalog.showDetails(ids: ids)
         var updated = readings
         updated.details.merge(loaded) { _, new in new }
-        updated.failedShows.formUnion(ids.filter { loaded[$0] == nil })
+        updated.failedShows.formUnion(ids.filter { updated.details[$0] == nil })
         readings = updated
     }
 

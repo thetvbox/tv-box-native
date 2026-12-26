@@ -4,16 +4,19 @@ import TVBoxIntents
 
 /// What Siri, Shortcuts, Spotlight, and the widgets read from Home and do through it.
 extension HomeModel {
-    /// The episodes out and waiting, reading the library and its seasons first when Home hasn't yet.
-    public func waitingEpisodes() async -> [WaitingEpisode] {
+    /// The episodes out and waiting, reading the library and its seasons first when Home hasn't yet, or why they can't be read.
+    public func waitingEpisodes() async throws -> [WaitingEpisode] {
         await load()
         await enrich()
+        guard let episodesWaiting else { throw WatchNextError.loadFailed(message: loadError ?? DataError.unknownFailure) }
         return episodesWaiting
     }
 
-    /// The episodes out and waiting as Home stands now, for the widgets.
-    public var episodesWaiting: [WaitingEpisode] {
-        content.waiting
+    /// The episodes out and waiting as Home stands now, or nil until it can tell, so the widgets never say caught up too soon.
+    public var episodesWaiting: [WaitingEpisode]? {
+        guard phase == .loaded, !isSettling else { return nil }
+        let waiting = content.waiting
+        return waiting.isEmpty && cards.contains(where: \.failedToLoad) ? nil : waiting
     }
 
     /// The shows watched to their last episode, or nil until Home has read the library.
@@ -23,7 +26,7 @@ extension HomeModel {
 
     /// Marks a show's waiting episode watched for Siri or a widget, saying what comes next, or why it couldn't.
     public func logNextEpisode(of show: ShowEntity) async throws -> MarkedEpisode {
-        _ = await waitingEpisodes()
+        _ = try await waitingEpisodes()
         guard let card = cards.first(where: { $0.id == show.id }), let episode = card.readyEpisode else {
             throw WatchNextError.nothingWaiting(showName: show.name)
         }
@@ -43,7 +46,7 @@ extension HomeModel {
         } catch DataError.notFound {
             throw WatchNextError.noSuchEpisode(showName: show.name, season: season, number: number)
         } catch {
-            throw WatchNextError.saveFailed(message: DataError.message(for: error))
+            throw WatchNextError.loadFailed(message: DataError.message(for: error))
         }
         guard let episode else { throw WatchNextError.noSuchEpisode(showName: detail.name, season: season, number: number) }
         let saved = await library.watched.mark(
@@ -62,15 +65,14 @@ extension HomeModel {
     public func showEntity(id: Int) async -> ShowEntity? {
         if let tracked = trackedShows.first(where: { $0.id == id }) { return tracked }
         guard let detail = try? await services.catalog.showDetail(id: id) else { return nil }
-        return ShowEntity(id: detail.id, name: detail.name, posterPath: detail.posterPath)
+        return ShowEntity(detail.ref)
     }
 
     /// Saves a show to the watchlist for Siri; false when it was there already.
     public func addToWatchlist(_ show: ShowEntity) async throws -> Bool {
         await load()
         guard !library.watchlist.contains(showID: show.id) else { return false }
-        let ref = ShowRef(id: show.id, name: show.name, posterPath: show.posterPath)
-        guard await library.watchlist.save(WatchlistItem.draft(userID: library.userID, show: ref, at: services.now())) else {
+        guard await library.saveForLater(show.ref, at: services.now()) else {
             throw WatchNextError.saveFailed(message: library.watchlist.errorMessage ?? DataError.unknownFailure)
         }
         return true

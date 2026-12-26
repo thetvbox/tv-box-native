@@ -3,7 +3,7 @@
   "strings" : {
     "Couldn't load every season's episodes. Try again." : {},
     "Dropped %@" : {},
-    "Marked %lld episodes watched" : {},
+    "Marked ^[%lld episode](inflect: true) watched" : {},
     "Nothing's aired yet, so there's nothing to mark watched." : {},
     "Rating removed" : {},
     "Removed from %@" : {},
@@ -13,8 +13,7 @@
     "Rewatch logged" : {},
     "Some of this show didn't load." : {},
     "Someone" : {},
-    "That didn't save. Try again." : {},
-    "Unmarked %lld episodes" : {},
+    "Unmarked ^[%lld episode](inflect: true)" : {},
     "Unmarked S%lld, E%lld" : {}
   },
   "version" : "1.0"

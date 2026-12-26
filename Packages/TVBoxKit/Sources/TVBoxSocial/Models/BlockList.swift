@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxCore
 import TVBoxData
 
 /// The members the signed-in member has blocked, shared by every profile and Settings, and the reports they file.
@@ -28,6 +29,8 @@ public final class BlockList {
             blocked = Set(try await backend.fetchBlocked(by: userID))
             loadError = nil
             phase = .loaded
+        } catch where DataError.isCancellation(error) {
+            phase = .idle
         } catch {
             loadError = DataError.message(for: error)
             phase.fail()
@@ -52,7 +55,7 @@ public final class BlockList {
     /// Files a report for the developer to review, with whatever the member added, trimmed to what the database holds.
     @discardableResult
     public func report(_ memberID: UUID, reason: MemberReportReason, details: String) async -> Bool {
-        let trimmed = String(details.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SocialConstants.reportDetailsLimit))
+        let trimmed = details.trimmed(to: SocialConstants.reportDetailsLimit)
         return await save { backend, _ in
             try await backend.report(memberID, reason: reason, details: trimmed.isEmpty ? nil : trimmed)
         } then: { _ in }

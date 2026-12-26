@@ -17,7 +17,7 @@ nonisolated struct PhraseReading: Equatable, Sendable {
 
     /// Whether someone was named.
     var namesSomeone: Bool {
-        terms.contains { if case .person = $0 { true } else { false } }
+        terms.contains(where: \.isPerson)
     }
 
     /// Every word was understood and there is something to search by.
@@ -62,7 +62,8 @@ nonisolated struct PhraseReader: Sendable {
     }
 
     func read(_ text: String) -> PhraseReading {
-        var scan = Scan(words: text.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "–" || $0 == "/" }).map(String.init))
+        let words = text.split { $0.isWhitespace || $0 == "-" || $0 == "–" || $0 == "/" }
+        var scan = PhraseScan(words: words.map(String.init))
         scan.takeMakers()
         scan.takeLike()
         while !scan.isDone { step(&scan) }
@@ -74,7 +75,7 @@ nonisolated struct PhraseReader: Sendable {
     }
 
     /// Reads the longest phrase starting at the next word, else notes the word as one that wasn't understood.
-    private func step(_ scan: inout Scan) {
+    private func step(_ scan: inout PhraseScan) {
         for length in stride(from: PhraseConstants.longestPhrase, through: 1, by: -1) {
             guard let phrase = scan.phrase(length) else { continue }
             if let terms = terms(for: phrase, after: scan.previous) {
@@ -132,7 +133,7 @@ nonisolated struct PhraseReader: Sendable {
     }
 
     /// Forgives a slip of the thumb ("horor") and a last word still being typed ("horror mov"), once the rest reads like a request.
-    private func secondLook(_ scan: inout Scan) {
+    private func secondLook(_ scan: inout PhraseScan) {
         guard scan.isAsking || !scan.terms.isEmpty else { return }
         for index in scan.left {
             let word = scan.keys[index]
@@ -145,7 +146,7 @@ nonisolated struct PhraseReader: Sendable {
         }
     }
 
-    private func reading(from scan: Scan) -> PhraseReading {
+    private func reading(from scan: PhraseScan) -> PhraseReading {
         var terms = scan.terms
         // A decade or year named outright beats "old" or "new" beside it.
         if let years = scan.years {
@@ -173,35 +174,4 @@ nonisolated struct PhraseReader: Sendable {
     }
 
     private static let knownWords = (Array(SearchVocabulary.meanings.keys) + Array(SearchVocabulary.filler)).sorted()
-}
-
-nonisolated enum PhraseConstants {
-    static let longestPhrase = 4
-    static let onWord = "on"
-    static let bestScore = 8.0
-    static let lastClassicYear = 1_999
-    static let earliestYear = 1_940
-    static let yearsInDecade = 10
-    /// "90s" is three characters; "1990s" says its century itself.
-    static let shortDecadeLength = 3
-    static let thisCentury = 2_000
-    static let yearsInCentury = 100
-    static let pair = 2
-    static let shortestTypo = 5
-    static let shortestStart = 2
-    /// Known words too close to other everyday ones to guess at, as "night" is to "light".
-    static let neverMeant: Set<String> = ["light", "happy", "chill"]
-    static let likeWord = "like"
-    static let similarWords = ["similar", "to"]
-    /// Words that end the name of a show after "like".
-    static let endsLike: Set<String> = ["but", "except", "without", "only", "on"]
-    static let makerWords: Set<String> = [
-        "creator", "creators", "maker", "makers", "writer", "writers", "people", "team", "showrunner", "director", "directors"
-    ]
-    static let afterMaker: Set<String> = ["of", "behind"]
-    static let sinceWords: Set<String> = ["since", "after"]
-    static let beforeWords: Set<String> = ["before", "until"]
-    static let minuteWords: Set<String> = ["minute", "minutes", "min", "mins"]
-    static let firstNamedDecade = 1_950
-    static let decadeNames = ["fifties", "sixties", "seventies", "eighties", "nineties"]
 }

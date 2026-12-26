@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 import TVBoxData
 
 extension ShowDetailModel {
@@ -25,9 +26,8 @@ extension ShowDetailModel {
 
     /// Makes a new list with the show already on it.
     public func createList(named name: String) async {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        guard let list = await library.lists.create(name: trimmed, description: nil) else {
+        guard !name.trimmed.isEmpty else { return }
+        guard let list = await library.lists.create(name: name) else {
             report(false, library.lists.errorMessage)
             return
         }

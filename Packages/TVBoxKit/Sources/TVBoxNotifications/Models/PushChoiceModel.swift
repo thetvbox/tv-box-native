@@ -26,12 +26,13 @@ public final class PushChoiceModel {
     public func set(_ on: Bool, userID: UUID) async {
         let previous = isOn
         flips += 1
+        let mine = flips
         isOn = on
         errorMessage = nil
         do {
             try await backend.set(on: on, userID: userID)
         } catch {
-            isOn = previous
+            if flips == mine { isOn = previous }
             errorMessage = DataError.message(for: error)
         }
     }

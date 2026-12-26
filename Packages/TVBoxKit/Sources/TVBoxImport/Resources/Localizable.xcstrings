@@ -10,6 +10,9 @@
     "TV Box couldn't load the seasons of %@. Try again." : {
 
     },
+    "TV Box couldn't look up the shows in that. Check your connection and try again." : {
+
+    },
     "TV Box couldn't read anything in that. Try another file or a clearer screenshot." : {
 
     }

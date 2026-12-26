@@ -8,12 +8,8 @@ import TVBoxTestSupport
 struct SearchModelTests {
     private let tmdb = FakeTmdbService()
     private let shows = [
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": 1, "name": "Severance", "poster_path": NSNull(), "first_air_date": "2022-02-18", "vote_average": 8.4
-        ]),
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": 2, "name": "The Bear", "poster_path": "/bear.jpg", "first_air_date": NSNull(), "vote_average": 8.1
-        ])
+        TmdbFixtures.showSummary(1, "Severance", poster: nil, firstAired: "2022-02-18", score: 8.4),
+        TmdbFixtures.showSummary(2, "The Bear", poster: "/bear.jpg", firstAired: nil, score: 8.1)
     ]
 
     private func makeModel(sleep: @escaping SearchModel.Sleeper = { _ in }) -> SearchModel {
@@ -81,14 +77,15 @@ struct SearchModelTests {
 
     @Test func aSearchWaitsForTypingToPauseOnTheRealClock() async {
         tmdb.configure { $0.shows = shows }
-        let defaults = UserDefaults(suiteName: "search-\(UUID().uuidString)") ?? .standard
         let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())
         let services = SearchServices(tmdb: tmdb, streaming: streaming, guide: FakeStreamingGuideBackend(), region: "US")
-        let model = SearchModel(services: services, recents: RecentSearches(defaults: defaults, userID: UUID()))
+        let recents = RecentSearches(defaults: TestDefaults().values, userID: UUID()), pause = Duration.milliseconds(20)
+        let model = SearchModel(services: services, recents: recents, pause: pause)
 
-        await model.search("sev")
+        let waited = await ContinuousClock().measure { await model.search("sev") }
 
         #expect(model.resultsPhase == .loaded)
+        #expect(waited >= pause)
     }
 
     @Test func aSearchCancelledOnTheWayBackLeavesNoError() async {

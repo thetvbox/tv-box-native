@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxCore
 
 /// Reporting a problem from Settings or a shake: a title and what happened, sent with the app's version and the device.
 @MainActor
@@ -25,7 +26,7 @@ public final class ProblemReportModel {
 
     /// True once both a title and what happened are written.
     public var canSend: Bool {
-        !trimmed(title).isEmpty && !trimmed(details).isEmpty && !isSending
+        !title.trimmed.isEmpty && !details.trimmed.isEmpty && !isSending
     }
 
     /// Sends the report, keeping what was written if it doesn't go through.
@@ -35,8 +36,8 @@ public final class ProblemReportModel {
         errorMessage = nil
         defer { isSending = false }
         let report = ProblemReport(
-            title: String(trimmed(title).prefix(AuthConstants.reportTitleLimit)),
-            description: String(trimmed(details).prefix(AuthConstants.reportDescriptionLimit)),
+            title: String(title.trimmed.prefix(AuthConstants.reportTitleLimit)),
+            description: String(details.trimmed.prefix(AuthConstants.reportDescriptionLimit)),
             username: username,
             page: AuthConstants.reportPage,
             appVersion: appVersion,
@@ -51,9 +52,5 @@ public final class ProblemReportModel {
 
     public func dismissError() {
         errorMessage = nil
-    }
-
-    private func trimmed(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

@@ -18,7 +18,8 @@ struct PicksHarness {
     let watched = FakeWatchedBackend()
     let dismissed = FakeShowRowBackend<ShowDismissed>()
     let dropped = FakeShowRowBackend<ShowDropped>()
-    let defaults = UserDefaults(suiteName: "picks-\(UUID().uuidString)") ?? .standard
+    let suite = TestDefaults()
+    var defaults: UserDefaults { suite.values }
 
     var services: SearchServices {
         SearchServices(
@@ -28,11 +29,8 @@ struct PicksHarness {
     }
 
     func library() -> UserLibrary {
-        UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: watched, ratings: ratings, watchlist: watchlist, started: FakeShowRowBackend<ShowStarted>(),
-            dismissed: dismissed, dropped: dropped,
-            rewatches: FakeRewatchBackend(), lists: FakeListsBackend(), follows: FakeFollowsBackend(),
-            seasonRatings: FakeSeasonRatingBackend()
+        UserLibrary(userID: DataFixtures.userID, backends: .fakes(
+            watched: watched, ratings: ratings, watchlist: watchlist, dismissed: dismissed, dropped: dropped
         ))
     }
 
@@ -65,8 +63,5 @@ struct PicksHarness {
 func listed(
     _ id: Int, _ name: String, genres: [Int] = [80], began: String? = "2026-01-10", language: String = "en"
 ) -> TmdbShowSummary {
-    TmdbFixtures.decode(TmdbShowSummary.self, [
-        "id": id, "name": name, "poster_path": "/p.jpg", "first_air_date": began as Any? ?? NSNull(), "vote_average": 8,
-        "genre_ids": genres, "original_language": language
-    ])
+    TmdbFixtures.showSummary(id, name, genres: genres, poster: "/p.jpg", firstAired: began, language: language)
 }

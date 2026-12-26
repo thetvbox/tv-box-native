@@ -5,7 +5,12 @@ import TVBoxData
 public extension ImportModel {
     /// Reads a show's episodes again as one of the other shows its name could mean.
     func choose(_ alternative: ShowRef, for show: ReviewedShow) async {
-        guard let review, var chosen = await resolver.review(show.claims, asShow: alternative.id) else { return }
+        guard var chosen = await resolver.review(show.claims, asShow: alternative.id) else {
+            problem = String(localized: "TV Box couldn't load \(alternative.name). Try again.", bundle: .module)
+            return
+        }
+        // Taken after the wait, so anything changed or started over meanwhile stands.
+        guard case let .reviewing(review) = phase else { return }
         chosen.isPictured = show.isPictured
         phase = .reviewing(review.replacing(show.id, with: chosen))
     }
@@ -21,7 +26,7 @@ public extension ImportModel {
     /// Brings in every aired episode of these seasons and no others, keeping dates already read, or nothing unless all of them loaded.
     func setSeasons(_ seasons: Set<Int>, of show: ReviewedShow) async {
         await prepareSeasons(of: show)
-        guard let review else { return }
+        guard case let .reviewing(review) = phase else { return }
         let loaded = everyEpisode[show.id, default: [:]]
         guard seasons.isSubset(of: loaded.keys) else {
             problem = String(localized: "TV Box couldn't load the seasons of \(show.show.name). Try again.", bundle: .module)
@@ -63,12 +68,13 @@ public extension ImportModel {
 
     /// Adds a show found by hand, with whatever was watched under the name it stands for.
     func add(_ show: ShowRef, for name: MissingShow? = nil) async {
-        guard let match = await resolver.matcher.matched(id: show.id), let review else {
+        guard let match = await resolver.matcher.matched(id: show.id) else {
             problem = String(localized: "TV Box couldn't load \(show.name). Try again.", bundle: .module)
             return
         }
         let claims = name?.claims ?? [WatchClaim(title: show.name, span: .unspecified)]
         let read = await resolver.review(claims, as: match)
+        guard case let .reviewing(review) = phase else { return }
         phase = .reviewing(review.adding(read.with(episodes: read.episodes + (name?.episodes ?? [])), for: name))
     }
 

@@ -18,7 +18,9 @@ struct UpNextSnippet: View {
                     }
                     ProgressView(value: episode.progress)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("\(episode.showName), season \(episode.season), episode \(episode.number)", bundle: .module))
+                .accessibilityValue(Text(episode.progress, format: .percent.precision(.fractionLength(0))))
             }
         }
         .padding()

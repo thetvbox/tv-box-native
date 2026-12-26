@@ -10,14 +10,13 @@ struct ShowDetailNextUpTests {
         let model = await ShowDetailHarness().loadedModel()
 
         #expect(model.nextUp?.key == EpisodeKey(season: 1, episode: 1))
-        guard case let .watch(episode, isFirst) = model.step else { return #expect(Bool(false), "an episode is out") }
+        guard case let .watch(episode) = model.step else { return #expect(Bool(false), "an episode is out") }
         #expect(episode.key == EpisodeKey(season: 1, episode: 1))
-        #expect(isFirst)
         #expect(model.canMarkSeason)
         #expect(model.selectedSegment?.watched == 0)
         #expect(!model.isUnderWay)
 
-        await model.toggleNowWatching()
+        await model.startWatching()
 
         #expect(model.isUnderWay, "started, though nothing is watched yet")
     }
@@ -60,11 +59,20 @@ struct ShowDetailNextUpTests {
         #expect(day == nil)
     }
 
-    @Test func aSeasonThatCannotBeReadStopsLookingForTheNextEpisode() async {
+    @Test func aSeasonThatCannotBeReadSaysSoAndIsReadAgainOnRequest() async {
         let harness = ShowDetailHarness()
-        harness.tmdb.configure { $0.seasons[ShowDetailHarness.showID] = [:] }
+        var seasons: [Int: TmdbSeasonDetail]?
+        harness.tmdb.configure { answers in
+            seasons = answers.seasons[ShowDetailHarness.showID]
+            answers.seasons[ShowDetailHarness.showID] = [:]
+        }
+        let model = await harness.loadedModel()
+        #expect(model.step == .unavailable)
 
-        #expect(await harness.loadedModel().step == .caughtUp)
+        harness.tmdb.configure { $0.seasons[ShowDetailHarness.showID] = seasons }
+        await model.readSeasonInProgress()
+
+        #expect(model.step != .unavailable)
     }
 
     @Test func aShowAllWatchedIsFinishedOnlyOnceItHasEnded() async {
@@ -81,6 +89,17 @@ struct ShowDetailNextUpTests {
         }
         for episode in 1...3 { ended.watch(season: 1, episode: episode) }
         #expect(await ended.loadedModel().step == .finished)
+    }
+
+    @Test func aShowWithNothingOutYetIsKeptForLaterRatherThanStarted() async {
+        let harness = ShowDetailHarness()
+        harness.tmdb.configure { answers in
+            answers.seasons[ShowDetailHarness.showID]?[1] = TmdbFixtures.seasonDetail(season: 1, episodes: [
+                TmdbFixtures.episode(season: 1, number: 1, airDate: "2030-01-01")
+            ])
+        }
+
+        #expect(await harness.loadedModel().startOffer == .saveForLater)
     }
 
     @Test func aShowNotReadYetHasNothingToWatch() {

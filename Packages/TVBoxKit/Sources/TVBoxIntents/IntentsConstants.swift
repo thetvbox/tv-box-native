@@ -3,7 +3,7 @@ import Foundation
 /// Where the app and its widgets share what's up next, and the names the system knows them by.
 public enum IntentsConstants {
     /// The App Group the app and its widget extension share.
-    public static let appGroup = "group.com.thetvbox.ios"
+    static let appGroup = "group.com.thetvbox.ios"
     public static let continueWatchingKind = "com.thetvbox.ios.continue-watching"
     public static let logNextControlKind = "com.thetvbox.ios.log-next-episode"
     static let snapshotFile = "up-next.json"
@@ -16,5 +16,4 @@ public enum IntentsConstants {
     static let logSubsystem = "com.thetvbox.ios.intents"
     static let logCategory = "glance"
     static let okStatus = 200
-    static let minutesPerHour = 60
 }

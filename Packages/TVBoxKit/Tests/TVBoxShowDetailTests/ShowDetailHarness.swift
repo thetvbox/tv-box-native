@@ -36,10 +36,9 @@ final class ShowDetailHarness {
         ]
     ])
     let user = AppUser.sample()
-    lazy var library = UserLibrary(userID: user.id, backends: LibraryBackends(
-        watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: rewatches, lists: lists, follows: FakeFollowsBackend(),
-        seasonRatings: seasonRatings
+    lazy var library = UserLibrary(userID: user.id, backends: .fakes(
+        watched: watched, ratings: ratings, watchlist: watchlist, started: started, dismissed: dismissed, dropped: dropped,
+        rewatches: rewatches, lists: lists, seasonRatings: seasonRatings
     ))
 
     init(

@@ -16,35 +16,3 @@ public nonisolated struct ActivityDay: Identifiable, Equatable, Sendable {
         return days + [ActivityDay(day: nil, items: undated)]
     }
 }
-
-/// Someone the feed can be narrowed to, and how many of the feed's items and watching tiles are theirs.
-public nonisolated struct ActivityPerson: Identifiable, Equatable, Sendable {
-    public let member: Member
-    public let count: Int
-
-    public var id: UUID { member.id }
-}
-
-/// A genre the Now Watching shelf can be narrowed to, and how many of its shows have it.
-public nonisolated struct ActivityGenre: Identifiable, Equatable, Sendable {
-    public let genre: TmdbGenre
-    public let count: Int
-
-    public var id: Int { genre.id }
-}
-
-public nonisolated extension ActivityFeedItem {
-    /// The member who did it: who rated or finished the show, or who followed someone.
-    var actorID: UUID {
-        switch self {
-        case .show(let event): event.userID
-        case .follow(let event): event.followerID
-        }
-    }
-
-    /// Finished on a day nobody remembers.
-    var isUndated: Bool {
-        if case .show(let event) = self { return event.atUnknown }
-        return false
-    }
-}

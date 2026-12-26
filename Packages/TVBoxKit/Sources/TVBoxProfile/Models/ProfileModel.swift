@@ -22,7 +22,10 @@ public final class ProfileModel {
     @ObservationIgnored private(set) var datedWatched: [EpisodeWatched] = []
     @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
     @ObservationIgnored private var refreshedAt: Date?
+    /// The library as it stood when the diary was last read.
+    @ObservationIgnored private var readRevisions: [Int] = []
     @ObservationIgnored private var historyCache: (revisions: [Int], shows: [ShowActivity])?
+    @ObservationIgnored private var unratedCache: (revisions: [Int], shows: [ShowActivity])?
     /// Every rated show as last worked out, kept until a show's or a season's rating changes.
     @ObservationIgnored private var ratedCache: (revisions: [Int], shows: RatedShows)?
     /// The stats and rating chart as last worked out, kept until ratings or watches change.
@@ -67,8 +70,12 @@ public final class ProfileModel {
 
     /// Finished shows still without a rating, latest first, for Profile to ask about.
     public var unrated: [ShowActivity] {
+        let revisions = historyRevisions
+        if let cached = unratedCache, cached.revisions == revisions { return cached.shows }
         let known = Set(rated.rows.map(\.showID))
-        return ShowActivityFilters.sortHistory(history.filter { !known.contains($0.showID) }, by: .finished)
+        let shows = ShowActivityFilters.sortHistory(history.filter { !known.contains($0.showID) }, by: .finished)
+        unratedCache = (revisions, shows)
+        return shows
     }
 
     /// The counts and the rating chart, worked out again only after a rating or a watch changes.
@@ -103,9 +110,7 @@ public final class ProfileModel {
 
     /// Shows the member is done with, finished or rated without tracking, worked out again only after a rating, watch, or start changes.
     public var history: [ShowActivity] {
-        let revisions = [
-            library.ratings.revision, library.seasonRatings.revision, library.watched.totalsRevision, library.started.revision
-        ]
+        let revisions = historyRevisions
         if let cached = historyCache, cached.revisions == revisions { return cached.shows }
         // Rating a season says nothing about being done with the show, so those stars only join shows with episodes watched.
         let tracked = Set(library.watched.summaries.map(\.showID))
@@ -117,6 +122,10 @@ public final class ProfileModel {
         ))
         historyCache = (revisions, shows)
         return shows
+    }
+
+    private var historyRevisions: [Int] {
+        [library.ratings.revision, library.seasonRatings.revision, library.watched.totalsRevision, library.started.revision]
     }
 
     public var watchlist: [WatchlistItem] { library.watchlist.rows }
@@ -173,10 +182,16 @@ public final class ProfileModel {
         today = services.now()
     }
 
-    /// Reads a profile already on screen again in place when it was last read a while ago, so going back to it is instant and current.
+    /// Reads a profile already on screen again in place when it was read a while ago, or when something in its diary changed since.
     public func refreshIfStale(now: Date = .now) async {
-        guard phase == .loaded, let refreshedAt, now.timeIntervalSince(refreshedAt) > ProfileConstants.staleAfterSeconds else { return }
-        await refresh()
+        guard phase == .loaded, let refreshedAt else { return }
+        let isOld = now.timeIntervalSince(refreshedAt) > ProfileConstants.staleAfterSeconds
+        if isOld || readRevisions != diaryRevisions { await refresh() }
+    }
+
+    /// Goes up with every rating, watch, or rewatch, which the diary and the year's Watch Time are read apart from.
+    private var diaryRevisions: [Int] {
+        [library.ratings.revision, library.watched.revision, library.rewatches.rewatches.count]
     }
 
     /// Reads the profile again; pull to refresh lands here.
@@ -193,9 +208,16 @@ public final class ProfileModel {
             group.addTask { await self.library.follows.load() }
         }
         let (dated, undated) = await (diaryRows, undatedRead)
+        guard !Task.isCancelled else {
+            if phase == .loading { phase = .idle }
+            refreshedAt = .distantPast
+            return
+        }
         if let message = baseLoadError ?? dated.error ?? undated.error {
             loadError = message
             phase.fail()
+            // Rows kept from last launch are still old, so coming back to the page reads again.
+            refreshedAt = refreshedAt ?? .distantPast
             return
         }
         datedWatched = dated.rows
@@ -205,23 +227,19 @@ public final class ProfileModel {
         undatedDiary = DiaryBuilder.undatedEntries(undated.rows)
         phase = .loaded
         refreshedAt = .now
+        readRevisions = diaryRevisions
         if detailsPhase == .loaded { detailsPhase = .idle }
         await loadProviders()
     }
 
     private var baseLoadError: String? {
-        let stores: [(LoadPhase, String?)] = [
-            (library.ratings.phase, library.ratings.errorMessage),
+        if let message = library.statusError { return message }
+        let stores: [(phase: LoadPhase, message: String?)] = [
             (library.watched.summariesPhase, library.watched.errorMessage),
-            (library.watchlist.phase, library.watchlist.errorMessage),
-            (library.started.phase, library.started.errorMessage),
-            (library.dropped.phase, library.dropped.errorMessage),
             (library.follows.phase, library.follows.errorMessage),
-            (library.rewatches.phase, library.rewatches.errorMessage),
             (library.lists.phase, library.lists.errorMessage)
         ]
-        guard let failed = stores.first(where: { $0.0 == .failed }) else { return nil }
-        return failed.1 ?? DataError.message(for: DataError.unreadableResponse)
+        return stores.first { $0.phase == .failed }.map { $0.message ?? DataError.unknownFailure }
     }
 
     private nonisolated static func read<Row: Sendable>(_ fetch: @Sendable () async throws -> [Row]) async -> Fetched<Row> {

@@ -61,6 +61,7 @@ extension ShowDetailModel {
         partError = nil
         await withDiscardingTaskGroup { group in
             group.addTask { await self.loadProgress() }
+            group.addTask { await self.loadStatuses() }
             group.addTask { await self.loadRatings() }
             group.addTask { await self.loadStreaming() }
         }
@@ -89,13 +90,13 @@ extension ShowDetailModel {
     }
 
     func loadSeason(_ number: Int) async {
-        seasonError = nil
+        seasonErrors[number] = nil
         do {
             seasonDetails[number] = try await services.catalog.seasonDetail(showID: showID, seasonNumber: number)
         } catch where DataError.isCancellation(error) {
             return
         } catch {
-            seasonError = DataError.message(for: error)
+            seasonErrors[number] = DataError.message(for: error)
         }
     }
 
@@ -117,6 +118,7 @@ extension ShowDetailModel {
 
     private func loadStatuses() async {
         await library.loadStatuses()
+        if let message = library.statusError { notePartFailure(message) }
     }
 
     private func loadLogo() async {

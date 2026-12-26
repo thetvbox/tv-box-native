@@ -24,9 +24,7 @@ struct SmartImportTests {
     private nonisolated static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func summary(_ id: Int, _ name: String, year: String = "2022") -> TmdbShowSummary {
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": id, "name": name, "poster_path": NSNull(), "first_air_date": "\(year)-01-01", "vote_average": 8.0, "genre_ids": [Int]()
-        ])
+        TmdbFixtures.showSummary(id, name, poster: nil, firstAired: "\(year)-01-01")
     }
 
     /// Severance with two seasons (the second's last episode still to air), Silo, and an older show also called Silo.

@@ -35,9 +35,10 @@ nonisolated struct HomeReadings {
 
 /// What Home had before a refresh, to read again; anything that arrives while it runs is new enough.
 nonisolated struct HomeReread {
-    static let nothing = HomeReread(episodes: [], corrections: [], seasons: [])
+    static let nothing = HomeReread(episodes: [], shows: [], corrections: [], seasons: [])
 
     let episodes: Set<Int>
+    let shows: Set<Int>
     let corrections: Set<Int>
     let seasons: Set<SeasonKey>
 }
@@ -85,8 +86,8 @@ nonisolated struct TrackedShows {
 
     init(revisions: [Int], activity: [ShowActivity], watchlist: [WatchlistItem]) {
         self.revisions = revisions
-        let known = activity.map { ShowEntity(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
-        let saved = watchlist.map { ShowEntity(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
+        let known = activity.map { ShowEntity($0.show) }
+        let saved = watchlist.map { ShowEntity($0.show) }
         var seen = Set<Int>()
         shows = (known + saved).filter { seen.insert($0.id).inserted }
     }

@@ -76,7 +76,7 @@ nonisolated enum HistoryFiltering {
 
     /// The decade a show first aired in, such as 2010 for 2014.
     static func decade(_ show: TmdbShowDetail) -> Int? {
-        guard let year = show.firstAirDate.flatMap({ Int($0.prefix(ProfileConstants.yearLength)) }) else { return nil }
+        guard let year = show.firstYear else { return nil }
         return year - year % ProfileConstants.decadeLength
     }
 

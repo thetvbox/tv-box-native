@@ -240,7 +240,7 @@ struct AccountSetupModelTests {
         model.username = "valid_name"
 
         let check = Task { await model.checkAvailability() }
-        while backend.checkedUsernames.isEmpty { await Task.yield() }
+        await gate.arrival()
         check.cancel()
         await gate.open()
         await check.value

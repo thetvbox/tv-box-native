@@ -5,10 +5,7 @@ import TVBoxTestSupport
 
 enum SearchFixtures {
     static func show(_ id: Int, _ name: String, genres: [Int]?, poster: String? = "/poster.jpg") -> TmdbShowSummary {
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": id, "name": name, "poster_path": poster as Any? ?? NSNull(), "first_air_date": "2022-02-18",
-            "vote_average": 8.4, "genre_ids": genres as Any? ?? NSNull()
-        ])
+        TmdbFixtures.showSummary(id, name, genres: genres, poster: poster, firstAired: "2022-02-18", score: 8.4)
     }
 
     static func genre(_ id: Int, _ name: String) -> TmdbGenre {
@@ -36,8 +33,7 @@ enum SearchFixtures {
     ) -> SearchModel {
         let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())
         let services = SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: "US")
-        let defaults = UserDefaults(suiteName: "search-\(UUID().uuidString)") ?? .standard
-        let recents = RecentSearches(defaults: defaults, userID: UUID())
+        let recents = RecentSearches(defaults: TestDefaults().values, userID: UUID())
         return SearchModel(services: services, recents: recents, interpreter: interpreter, pause: .zero, sleep: sleep)
     }
 }

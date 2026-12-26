@@ -23,8 +23,7 @@ public struct UpNextStore: Sendable {
     public func save(_ snapshot: UpNextSnapshot) throws {
         let trimmed = UpNextSnapshot(
             episodes: Array(snapshot.episodes.prefix(IntentsConstants.glanceLimit)),
-            isSignedIn: snapshot.isSignedIn,
-            updated: snapshot.updated
+            isSignedIn: snapshot.isSignedIn
         )
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Self.encoder.encode(trimmed).write(to: snapshotURL, options: .atomic)
@@ -32,20 +31,33 @@ public struct UpNextStore: Sendable {
 
     /// Where a show's poster is kept for the widgets.
     public func posterURL(showID: Int) -> URL {
-        folder.appending(path: IntentsConstants.postersFolder)
+        postersFolder
             .appending(path: String(showID))
             .appendingPathExtension(IntentsConstants.posterExtension)
     }
 
     /// Keeps a show's poster; the widgets can't fetch images themselves.
-    public func savePoster(_ data: Data, showID: Int) throws {
+    func savePoster(_ data: Data, showID: Int) throws {
         let url = posterURL(showID: showID)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
     }
 
-    public func hasPoster(showID: Int) -> Bool {
+    func hasPoster(showID: Int) -> Bool {
         FileManager.default.fileExists(atPath: posterURL(showID: showID).path(percentEncoded: false))
+    }
+
+    /// Removes posters no widget shows any more, which is all of them once signed out.
+    func removePosters(except shows: Set<Int>) {
+        let kept = Set(shows.map { posterURL(showID: $0).lastPathComponent })
+        let posters = try? FileManager.default.contentsOfDirectory(at: postersFolder, includingPropertiesForKeys: nil)
+        for poster in posters ?? [] where !kept.contains(poster.lastPathComponent) {
+            try? FileManager.default.removeItem(at: poster)
+        }
+    }
+
+    private var postersFolder: URL {
+        folder.appending(path: IntentsConstants.postersFolder)
     }
 
     private var snapshotURL: URL {

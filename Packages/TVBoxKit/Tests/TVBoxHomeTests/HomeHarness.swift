@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import TVBoxData
 import TVBoxHome
 import TVBoxTestSupport
@@ -20,12 +19,11 @@ final class HomeHarness {
     let started = FakeShowRowBackend<ShowStarted>()
     let dismissed = FakeShowRowBackend<ShowDismissed>()
     let dropped = FakeShowRowBackend<ShowDropped>()
-    let clock = Clock(now: HomeHarness.today)
+    let clock = TestClock(HomeHarness.today)
     let userID = DataFixtures.userID
-    lazy var library = UserLibrary(userID: userID, backends: LibraryBackends(
-        watched: watched, ratings: ratings, watchlist: watchlist, started: started,
-        dismissed: dismissed, dropped: dropped, rewatches: FakeRewatchBackend(), lists: lists, follows: FakeFollowsBackend(),
-        seasonRatings: FakeSeasonRatingBackend()
+    lazy var library = UserLibrary(userID: userID, backends: .fakes(
+        watched: watched, ratings: ratings, watchlist: watchlist, started: started, dismissed: dismissed, dropped: dropped,
+        lists: lists
     ))
 
     init() {
@@ -118,20 +116,4 @@ final class HomeHarness {
     static let bearTwo = TmdbFixtures.seasonDetail(season: 2, episodes: [
         TmdbFixtures.episode(season: 2, number: 1, airDate: "2023-06-22")
     ])
-}
-
-final class Clock: Sendable {
-    private let current: Mutex<Date>
-
-    init(now: Date) {
-        current = Mutex(now)
-    }
-
-    var now: Date {
-        current.withLock { $0 }
-    }
-
-    func advance(by seconds: TimeInterval) {
-        current.withLock { $0 += seconds }
-    }
 }

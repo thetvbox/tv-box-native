@@ -5,6 +5,7 @@ import ImageIO
 nonisolated struct DocumentReader: Sendable {
     let vision: any DocumentVision
 
+    @concurrent
     func read(_ input: ImportInput) async -> ImportDocument {
         switch input {
         case let .text(text): return Self.classify(text)
@@ -24,7 +25,7 @@ nonisolated struct DocumentReader: Sendable {
         if let text = TextDecoding.string(from: data), !text.hasPrefix(FileSignature.rtf) {
             if let history = KnownHistory.read(text: text, data: data) { return .history(history) }
             if let rows = JSONTable.rows(from: data) { return .table(rows) }
-            return Self.classify(HTMLText.isHTML(text) ? HTMLText.plain(text) : text)
+            return HTMLText.isHTML(text) ? Self.classify(HTMLText.plain(text)) : Self.tableOrText(text)
         }
         return Self.classify(await vision.text(previewing: data, named: name))
     }
@@ -46,6 +47,10 @@ nonisolated struct DocumentReader: Sendable {
     /// A tracker's history, a table when most lines split into the same number of fields, or else plain text.
     static func classify(_ text: String) -> ImportDocument {
         if let history = KnownHistory.read(text: text, data: Data(text.utf8)) { return .history(history) }
+        return tableOrText(text)
+    }
+
+    private static func tableOrText(_ text: String) -> ImportDocument {
         for separator in FileSignature.separators {
             let records = CSVTable(text: text, separator: separator).records.filter { $0.contains { !$0.isEmpty } }
             guard records.count >= ImportConstants.fewestTableRows, let width = records.first?.count,

@@ -35,26 +35,34 @@ public struct UpNextPublisher: Sendable {
     }
 
     /// Saves what the widgets can show, comparing only that much so changes further down the list don't redraw them.
-    public func publish(_ episodes: [WaitingEpisode], isSignedIn: Bool, now: Date = .now) async {
-        let shown = Array(episodes.prefix(IntentsConstants.glanceLimit))
-        let current = store.load()
-        guard current.episodes != shown || current.isSignedIn != isSignedIn else { return }
-        for episode in shown where !store.hasPoster(showID: episode.showID) {
-            if let url = TmdbImage.poster(episode.posterPath), let data = await fetchPoster(url) {
-                do {
-                    try store.savePoster(data, showID: episode.showID)
-                } catch {
-                    Self.logger.error("A widget poster wasn't saved: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-        }
+    public func publish(_ episodes: [WaitingEpisode], isSignedIn: Bool) async {
+        let snapshot = UpNextSnapshot(episodes: Array(episodes.prefix(IntentsConstants.glanceLimit)), isSignedIn: isSignedIn)
+        let isNew = store.load() != snapshot
+        let gotPosters = await fetchPosters(for: snapshot.episodes)
+        guard isNew || gotPosters, !Task.isCancelled else { return }
         do {
-            try store.save(UpNextSnapshot(episodes: shown, isSignedIn: isSignedIn, updated: now))
+            try store.save(snapshot)
         } catch {
             Self.logger.error("The widget snapshot wasn't saved: \(error.localizedDescription, privacy: .public)")
             return
         }
+        store.removePosters(except: Set(snapshot.episodes.map(\.showID)))
         reloadWidgets()
+    }
+
+    /// Keeps the posters still missing; true when at least one arrived.
+    private func fetchPosters(for episodes: [WaitingEpisode]) async -> Bool {
+        var arrived = false
+        for episode in episodes where !store.hasPoster(showID: episode.showID) {
+            guard let url = TmdbImage.poster(episode.posterPath), let data = await fetchPoster(url) else { continue }
+            do {
+                try store.savePoster(data, showID: episode.showID)
+                arrived = true
+            } catch {
+                Self.logger.error("A widget poster wasn't saved: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return arrived
     }
 
     private static let logger = Logger(subsystem: IntentsConstants.logSubsystem, category: IntentsConstants.logCategory)

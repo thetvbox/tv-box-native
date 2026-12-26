@@ -20,7 +20,7 @@ public nonisolated struct HomeServices: Sendable {
         groupRatings: GroupRatingsBook,
         region: String,
         now: @escaping @Sendable () -> Date = { .now },
-        calendar: Calendar = .current
+        calendar: Calendar = .autoupdatingCurrent
     ) {
         self.catalog = catalog
         self.tvmaze = tvmaze

@@ -9,13 +9,10 @@ struct ProfileRestoreTests {
     private let tmdb = FakeTmdbService()
     private let watched = FakeWatchedBackend()
     private let ratings = FakeShowRowBackend<ShowRating>()
+    private let watchlist = FakeShowRowBackend<WatchlistItem>()
 
     private func makeModel(readKept: (@Sendable () async -> LibrarySnapshot?)? = nil) -> ProfileModel {
-        let library = UserLibrary(userID: DataFixtures.userID, backends: LibraryBackends(
-            watched: watched, ratings: ratings, watchlist: FakeShowRowBackend<WatchlistItem>(), started: FakeShowRowBackend<ShowStarted>(),
-            dismissed: FakeShowRowBackend<ShowDismissed>(), dropped: FakeShowRowBackend<ShowDropped>(), rewatches: FakeRewatchBackend(),
-            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
-        ))
+        let library = UserLibrary(userID: DataFixtures.userID, backends: .fakes(watched: watched, ratings: ratings, watchlist: watchlist))
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ProfileServices(
             watched: watched, catalog: catalog,
@@ -77,5 +74,29 @@ struct ProfileRestoreTests {
         await model.load()
 
         #expect(model.phase == .failed)
+    }
+
+    @Test func aSavedShowIsStartedFromTheProfile() async {
+        watchlist.rows = [DataFixtures.watchlistItem(show: 50, name: "Slow Horses")]
+        let model = makeModel()
+        await model.load()
+        let horses = ShowRef(id: 50, name: "Slow Horses", posterPath: nil)
+        #expect(model.canStart(horses))
+
+        await model.startWatching(horses)
+
+        #expect(!model.canStart(horses))
+        #expect(model.watchlist.isEmpty)
+    }
+
+    @Test func aRefreshCutShortReadsAgainNextTime() async {
+        let model = makeModel()
+        let reading = Task { await model.load() }
+        reading.cancel()
+        await reading.value
+        #expect(model.phase == .idle)
+
+        await model.load()
+        #expect(model.phase == .loaded)
     }
 }

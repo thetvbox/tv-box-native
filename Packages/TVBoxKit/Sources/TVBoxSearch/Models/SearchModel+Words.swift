@@ -41,7 +41,7 @@ extension SearchModel {
     var peopleFinder: PeopleFinder { PeopleFinder(tmdb: services.tmdb) }
 
     private static var currentYear: Int {
-        Calendar.current.component(.year, from: .now)
+        Calendar.localGregorian.component(.year, from: .now)
     }
 
     private func read(_ query: String, people: [String: TmdbPerson] = [:]) -> PhraseReading {
@@ -109,7 +109,7 @@ extension SearchModel {
     /// The same words read again knowing who some of them name, keeping a show's makers found the first time.
     private func rereading(_ query: String, after first: PhraseReading, naming people: [String: TmdbPerson]) -> PhraseReading {
         var reading = read(query, people: people)
-        reading.terms = first.terms.filter { if case .person = $0 { true } else { false } } + reading.terms
+        reading.terms = first.terms.filter(\.isPerson) + reading.terms
         return reading
     }
 
@@ -153,7 +153,7 @@ extension SearchModel {
 
     /// Takes one thing off what was understood and searches again; with nothing left, the titles are all there is.
     public func remove(_ term: SearchTerm) async {
-        guard let current = understood else { return }
+        guard resultsPhase == .loaded, let current = understood else { return }
         let left = current.terms.filter { $0 != term }
         searches += 1
         let search = searches
@@ -176,6 +176,7 @@ extension SearchModel {
             return
         } catch {
             guard search == searches else { return }
+            answered = nil
             errorMessage = DataError.message(for: error)
             resultsPhase = .failed
         }

@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Any Year" : {},
+    "as %@" : {},
+    "as themselves" : {},
+    "Before %@" : {},
+    "Episodes under %lld min" : {},
+    "Finished" : {},
+    "From %@" : {},
+    "Horror" : {},
+    "In %@" : {},
+    "Like %@" : {},
+    "Miniseries" : {},
+    "No %@" : {},
+    "On %@" : {},
+    "Rated %@+" : {},
+    "Romance" : {},
+    "Since %@" : {},
+    "Suggesting Less Like %@" : {},
+    "Suggesting More Like %@" : {},
+    "Thriller" : {},
+    "Won't Suggest %@ Again" : {}
   },
   "version" : "1.0"
 }

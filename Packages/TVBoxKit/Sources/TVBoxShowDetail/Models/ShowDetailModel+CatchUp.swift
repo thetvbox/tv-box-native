@@ -9,7 +9,7 @@ extension ShowDetailModel {
 
     /// The furthest episode watched, which is where the retelling stops.
     public var lastWatched: EpisodeKey? {
-        watchedKeys.max { ($0.season, $0.episode) < ($1.season, $1.episode) }
+        watchedKeys.max()
     }
 
     /// A retelling up to the last watched episode, from the summaries of the most recent ones watched.
@@ -25,8 +25,8 @@ extension ShowDetailModel {
         let seasons = Set(watched.map(\.season)).sorted(by: >).prefix(ShowDetailConstants.catchUpSeasons)
         let episodes = try await loadSeasons(Array(seasons.reversed()))
             .flatMap(\.episodes)
-            .filter { watched.contains(EpisodeKey(season: $0.seasonNumber, episode: $0.episodeNumber)) }
-            .sorted { ($0.seasonNumber, $0.episodeNumber) < ($1.seasonNumber, $1.episodeNumber) }
+            .filter { watched.contains($0.key) }
+            .sorted { $0.key < $1.key }
         return Array(episodes.suffix(ShowDetailConstants.catchUpEpisodes))
     }
 }

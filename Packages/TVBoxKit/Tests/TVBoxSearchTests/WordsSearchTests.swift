@@ -234,10 +234,9 @@ struct WordsSearchTests {
     }
 
     @Test func aSummaryIsCheckedAgainstEverythingItSays() {
-        let show = TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": 1, "name": "Dark", "first_air_date": "2017-12-01", "vote_average": 8.4, "genre_ids": [80],
-            "origin_country": ["DE"], "original_language": "de"
-        ])
+        let show = TmdbFixtures.showSummary(
+            1, "Dark", genres: [80], firstAired: "2017-12-01", language: "de", country: "DE", score: 8.4
+        )
         let undated = SearchFixtures.show(2, "Undated", genres: nil)
         #expect(ShowQuery { $0.originCountry = "DE" }.allows(show))
         #expect(!ShowQuery { $0.originCountry = "GB" }.allows(show))
@@ -248,7 +247,7 @@ struct WordsSearchTests {
         #expect(!ShowQuery { $0.genreIDs = [35] }.allows(undated))
         #expect(ShowQuery { $0.firstYear = 2_015 }.allows(show))
         #expect(!ShowQuery { $0.lastYear = 2_015 }.allows(show))
-        let dateless = TmdbFixtures.decode(TmdbShowSummary.self, ["id": 3, "name": "Someday", "vote_average": 0])
+        let dateless = TmdbFixtures.showSummary(3, "Someday", firstAired: nil, score: 0)
         #expect(!ShowQuery { $0.firstYear = 2_015 }.allows(dateless))
     }
 
@@ -273,15 +272,14 @@ struct WordsSearchTests {
     @Test func aChipTakenOffWhenTMDBCantAnswerSaysSo() async {
         configure(found: [show(30, "Found")])
         let model = model()
-        await model.search("crime comedy")
+        await model.search("crime comedy horror")
 
         tmdb.configure { $0.thrown = CancellationError() }
         await model.remove(.genre(comedy))
         #expect(model.resultsPhase == .loaded)
 
         tmdb.configure { $0.thrown = nil; $0.failure = .notFound }
-        await model.search("crime")
-        await model.remove(.genre(comedy))
+        await model.remove(.theme("horror"))
         #expect(model.resultsPhase == .failed)
         #expect(model.errorMessage != nil)
     }

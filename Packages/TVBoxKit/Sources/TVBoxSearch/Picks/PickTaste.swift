@@ -44,15 +44,15 @@ extension UserLibrary {
             signals[show.id, default: TasteSignal(show: show, weight: 0)].weight += weight
         }
         for summary in watched.summaries {
-            let days = now.timeIntervalSince(summary.lastWatchedAt) / PicksConstants.secondsPerDay
+            let days = now.timeIntervalSince(summary.lastWatchedAt) / DataLimits.secondsPerDay
             let faded = summary.lastWatchedAtUnknown ? 0 : pow(PicksConstants.half, days / PicksConstants.halfLifeDays)
             let recency = max(faded, PicksConstants.oldestCounts)
             let amount = min(Double(summary.watchedCount) / PicksConstants.fullyWatched, 1)
-            add(ShowRef(id: summary.showID, name: summary.showName, posterPath: summary.showPosterPath), recency * amount)
+            add(summary.show, recency * amount)
         }
         for rating in ratings.rows {
             let liking = (rating.rating - PicksConstants.middleRating) / PicksConstants.middleRating
-            add(ShowRef(id: rating.showID, name: rating.showName, posterPath: rating.showPosterPath), liking)
+            add(rating.show, liking)
         }
         for drop in dropped.rows where signals[drop.showID] != nil { signals[drop.showID]?.weight = PicksConstants.droppedWeight }
         for id in tuning.ignored { signals[id] = nil }

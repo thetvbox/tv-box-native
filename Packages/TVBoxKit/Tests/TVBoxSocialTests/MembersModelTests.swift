@@ -156,4 +156,25 @@ struct MembersModelTests {
 
         #expect(await model.lookUp(ada.id) == nil)
     }
+
+    @Test func aReadCutShortIsReadAgainNextTime() async {
+        backend.failure = CancellationError()
+        let (model, _) = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .idle)
+        #expect(model.loadError == nil)
+    }
+
+    @Test func aFollowIsTurnedOnThenOffAgain() async {
+        backend.members = [ada]
+        let (model, _) = makeModel()
+        await model.load()
+
+        await model.toggleFollow(ada)
+        #expect(model.isFollowing(ada))
+        await model.toggleFollow(ada)
+        #expect(!model.isFollowing(ada))
+    }
 }

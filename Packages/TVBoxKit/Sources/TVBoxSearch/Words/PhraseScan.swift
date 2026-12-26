@@ -1,13 +1,15 @@
 import Foundation
 
 /// A search's words as they're read one after another: what has been understood, and what is left.
-nonisolated struct Scan {
+nonisolated struct PhraseScan {
     /// The words as typed, for the name of a show.
     let raw: [String]
     let keys: [String]
     private(set) var terms: [SearchTerm] = []
     /// Where the words that weren't understood are.
     private(set) var left: [Int] = []
+    /// The ones among them that came after "not" or "without".
+    private var leftOut: Set<Int> = []
     private(set) var isAsking = false
     var asksForFilms = false
     /// Set by "not" or "without" until the next genre or theme, which is then one to leave out.
@@ -74,6 +76,7 @@ nonisolated struct Scan {
 
     mutating func leave() {
         left.append(position)
+        if isNegated { leftOut.insert(position) }
         isNegated = false
         position += 1
     }
@@ -81,6 +84,7 @@ nonisolated struct Scan {
     /// Takes a word left behind as understood after all.
     mutating func settle(_ index: Int, as found: [SearchTerm]) {
         left.removeAll { $0 == index }
+        isNegated = leftOut.contains(index)
         add(found)
     }
 
@@ -113,12 +117,12 @@ nonisolated struct Scan {
     }
 
     /// The name that starts at a word and runs up to a "but" or the like, and the words around it.
-    private func splitting(from first: Int, naming start: Int) -> (name: String, rest: Scan)? {
+    private func splitting(from first: Int, naming start: Int) -> (name: String, rest: PhraseScan)? {
         guard start < keys.count else { return nil }
         let stop = keys[start...].firstIndex { PhraseConstants.endsLike.contains($0) } ?? keys.count
         guard start < stop else { return nil }
         let name = raw[start..<stop].joined(separator: " ").trimmingCharacters(in: .punctuationCharacters)
-        return (name, Scan(words: Array(raw[..<first]) + Array(raw[stop...])))
+        return (name, PhraseScan(words: Array(raw[..<first]) + Array(raw[stop...])))
     }
 
     private func startsLike(at index: Int) -> Bool {

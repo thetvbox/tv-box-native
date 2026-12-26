@@ -81,7 +81,8 @@ struct ReadingTests {
             .episodes(season: 1, first: 2, last: 2), .episodes(season: 1, first: 3, last: 4), .season(2),
             .episodes(season: 1, first: 5, last: 5), .unspecified
         ])
-        #expect(claims[1].watchedAt == Date(timeIntervalSince1970: 1_678_838_400))
+        #expect(claims[1].watchedAt.map { Calendar.localGregorian.dateComponents([.year, .month, .day, .hour], from: $0) }
+            == DateComponents(year: 2023, month: 3, day: 15, hour: 0), "a day alone stays that day wherever the member is")
     }
 
     @Test func aColumnOfCodesIsFoundByWhatsInIt() throws {
@@ -94,14 +95,17 @@ struct ReadingTests {
         #expect(TableReader.columns(of: []) == nil)
     }
 
-    @Test func datesAreReadInEveryUsualWay() {
+    @Test func datesAreReadInEveryUsualWay() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(DateText.parse("2026-07-11", now: now) != nil)
         #expect(DateText.parse("2026-07-11 10:41:08", now: now) == Date(timeIntervalSince1970: 1_783_766_468))
-        #expect(DateText.parse("2026-07-11T10:41:08.500Z", now: now) != nil)
-        #expect(DateText.parse("2026-07-11T10:41:08+02:00", now: now) != nil)
-        #expect(DateText.parse("March 3, 2025", now: now) != nil)
-        #expect(DateText.parse("45000", now: now) != nil)
+        #expect(DateText.parse("2026-07-11T10:41:08.500Z", now: now) == Date(timeIntervalSince1970: 1_783_766_468.5))
+        #expect(DateText.parse("2026-07-11T10:41:08+02:00", now: now) == Date(timeIntervalSince1970: 1_783_759_268))
+        let words = try #require(DateText.parse("March 3, 2025", now: now))
+        #expect(Calendar.current.dateComponents([.year, .month, .day], from: words) == DateComponents(year: 2025, month: 3, day: 3))
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        #expect(DateText.parse("2023-03-15", now: now, timeZone: newYork) == Date(timeIntervalSince1970: 1_678_852_800))
+        #expect(DateText.parse("45000", now: now, timeZone: newYork) == Date(timeIntervalSince1970: 1_678_852_800))
         #expect(DateText.parse("12", now: now) == nil)
         #expect(DateText.parse("2099-01-01", now: now) == nil)
         #expect(DateText.parse("  ", now: now) == nil)

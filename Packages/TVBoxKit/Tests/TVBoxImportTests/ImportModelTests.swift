@@ -21,9 +21,7 @@ struct ImportModelTests {
     """
 
     private func show(_ id: Int, _ name: String) -> TmdbShowSummary {
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": id, "name": name, "poster_path": NSNull(), "first_air_date": "2022-02-18", "vote_average": 8.0, "genre_ids": [Int]()
-        ])
+        TmdbFixtures.showSummary(id, name, poster: nil, firstAired: "2022-02-18")
     }
 
     private func makeModel(refreshed: @escaping @MainActor () async -> Void = {}) -> ImportModel {
@@ -135,5 +133,27 @@ struct ImportModelTests {
         guard case let .reviewing(review) = model.phase else { Issue.record("Expected a review"); return }
         #expect(review.shows.count == 1)
         #expect(review.shows.first?.episodes.count == 2)
+    }
+
+    @Test func aHistoryTMDBCantBeAskedAboutSaysSoRatherThanThatNothingWasFound() async {
+        let model = makeModel()
+        tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
+
+        await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
+
+        #expect(model.phase == .unreadable(.couldNotReach))
+        #expect(Set([ImportError.couldNotReach, .noEpisodes, .unrecognizedFile].map(\.message)).count == 3)
+    }
+
+    @Test func anotherShowThatCantBeLoadedSaysSoAndLeavesTheReviewAlone() async throws {
+        let model = makeModel()
+        await model.read([.file(name: "history.json", data: Data(Self.history.utf8))])
+        let review = try #require(model.review)
+        tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
+
+        await model.choose(ShowRef(id: 1, name: "Shrinking Violets", posterPath: nil), for: try #require(review.shows.first))
+
+        #expect(model.review == review)
+        #expect(model.problem != nil)
     }
 }

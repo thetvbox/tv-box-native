@@ -1,16 +1,15 @@
 import Foundation
 import Testing
 import TVBoxShell
+import TVBoxTestSupport
 
 @MainActor
 struct AgeGateTests {
-    private func freshDefaults() -> UserDefaults {
-        let suite = "AgeGateTests.\(UUID().uuidString)"
-        return UserDefaults(suiteName: suite) ?? .standard
-    }
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     @Test func whereNoCheckIsRequiredEveryoneIsLetIn() async {
-        let gate = AgeGate(defaults: freshDefaults())
+        let gate = AgeGate(defaults: defaults)
 
         await gate.verify(isRequired: { false }, declaredAge: { .minor })
 
@@ -18,7 +17,7 @@ struct AgeGateTests {
     }
 
     @Test func whenAppleCannotSayWhetherACheckIsRequiredTheBirthdayStands() async {
-        let gate = AgeGate(defaults: freshDefaults())
+        let gate = AgeGate(defaults: defaults)
 
         await gate.verify(isRequired: { throw URLError(.timedOut) }, declaredAge: { .minor })
 
@@ -26,7 +25,6 @@ struct AgeGateTests {
     }
 
     @Test func anAdultIsLetInAndNotAskedAgainOnThisDevice() async {
-        let defaults = freshDefaults()
         let gate = AgeGate(defaults: defaults)
         await gate.verify(isRequired: { true }, declaredAge: { .adult })
         #expect(gate.state == .allowed)
@@ -37,17 +35,17 @@ struct AgeGateTests {
     }
 
     @Test func aMinorOrSomeoneWhoWontShareIsKeptOut() async {
-        let minor = AgeGate(defaults: freshDefaults())
+        let minor = AgeGate(defaults: defaults)
         await minor.verify(isRequired: { true }, declaredAge: { .minor })
         #expect(minor.state == .underage)
 
-        let declined = AgeGate(defaults: freshDefaults())
+        let declined = AgeGate(defaults: defaults)
         await declined.verify(isRequired: { true }, declaredAge: { .declined })
         #expect(declined.state == .underage)
     }
 
     @Test func onceLetInLaterChecksAskAppleNothing() async {
-        let gate = AgeGate(defaults: freshDefaults())
+        let gate = AgeGate(defaults: defaults)
         await gate.verify(isRequired: { false }, declaredAge: { .minor })
         var asked = false
 
@@ -58,14 +56,13 @@ struct AgeGateTests {
     }
 
     @Test func aRememberedAdultStartsInWithoutWaiting() async {
-        let defaults = freshDefaults()
         await AgeGate(defaults: defaults).verify(isRequired: { true }, declaredAge: { .adult })
 
         #expect(AgeGate(defaults: defaults).state == .allowed)
     }
 
     @Test func aCheckThatFailsCanBeTriedAgain() async {
-        let gate = AgeGate(defaults: freshDefaults())
+        let gate = AgeGate(defaults: defaults)
 
         await gate.verify(isRequired: { true }, declaredAge: { throw URLError(.timedOut) })
         #expect(gate.state == .failed)

@@ -26,6 +26,9 @@ public final class ShowDiaryModel {
     public private(set) var rewatches: [ShowRewatch] = []
     /// The viewer's own episodes of the show, to tell what they haven't reached yet; nil on their own diary.
     private var viewerWatched: Set<EpisodeKey>?
+    /// The furthest of them, or the first episode before any.
+    private var viewerFurthest = ShowDiaryModel.firstEpisode
+    private static let firstEpisode = EpisodeKey(season: 1, episode: 1)
 
     @ObservationIgnored private let memberID: UUID
     @ObservationIgnored private let showID: Int
@@ -43,7 +46,7 @@ public final class ShowDiaryModel {
     /// True for an episode past the furthest one the viewer has watched, whose name could give the story away.
     public func mightSpoil(_ episode: EpisodeWatched) -> Bool {
         guard let viewerWatched, !viewerWatched.contains(episode.key) else { return false }
-        return episode.key > viewerWatched.max() ?? EpisodeKey(season: 1, episode: 1)
+        return episode.key > viewerFurthest
     }
 
     /// Nothing watched, rated, or rewatched.
@@ -67,7 +70,10 @@ public final class ShowDiaryModel {
             self.episodes = Self.newestFirst(read.1)
             self.rewatches = read.2.sorted { $0.rewatchedAt > $1.rewatchedAt }
             viewerWatched = read.3
+            viewerFurthest = read.3?.max() ?? Self.firstEpisode
             phase = .loaded
+        } catch where DataError.isCancellation(error) {
+            phase = .idle
         } catch {
             loadError = DataError.message(for: error)
             phase = .failed

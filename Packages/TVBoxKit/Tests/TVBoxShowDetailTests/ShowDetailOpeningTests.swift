@@ -67,4 +67,13 @@ struct ShowDetailOpeningTests {
 
         #expect(harness.tmdb.seasonCalls.count == calls)
     }
+
+    @Test func aShowKnownBeforeItsEpisodesLeadsWithWhatItsFirstDaySays() async throws {
+        let harness = ShowDetailHarness()
+        _ = try await harness.catalog.showDetail(id: ShowDetailHarness.showID)
+        let model = harness.model()
+
+        #expect(model.step == .loading)
+        #expect(model.startOffer == .startWatching)
+    }
 }

@@ -6,15 +6,23 @@ import TVBoxData
 extension ShowDetailModel {
     /// Where the show streams, and whether the group set that by hand.
     func loadStreaming() async {
-        async let resolved = services.streaming.platforms(for: [showID], region: services.region)
+        async let answered = readProvider()
         do {
             streamingOverride = try await services.overrides.fetch(showID: showID)
         } catch {
             logger.error("Streaming override failed to load: \(error.localizedDescription, privacy: .public)")
             notePartFailure(DataError.message(for: error))
         }
-        provider = await resolved[showID]
+        if await !answered { notePartFailure(nil) }
         providerRead = true
+    }
+
+    /// Reads the service from TMDB, keeping the one already known when TMDB can't be asked; false when it couldn't.
+    private func readProvider() async -> Bool {
+        let found = await services.streaming.lookup([showID], region: services.region)
+        guard found.names[showID] != nil else { return false }
+        provider = found.badges[showID]
+        return true
     }
 
     /// The links that open the show in a streaming app; when they can't be read the page simply offers none.
@@ -86,6 +94,6 @@ extension ShowDetailModel {
 
     private func refreshProvider() async {
         await services.streaming.invalidate(showID: showID)
-        provider = await services.streaming.platforms(for: [showID], region: services.region)[showID]
+        if await !readProvider() { notePartFailure(nil) }
     }
 }

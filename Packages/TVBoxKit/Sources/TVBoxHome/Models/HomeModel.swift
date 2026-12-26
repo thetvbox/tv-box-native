@@ -182,6 +182,7 @@ public final class HomeModel {
         loadError = nil
         let known = HomeReread(
             episodes: Set(nowWatching.map(\.showID).filter(library.watched.isLoaded)),
+            shows: Set(readings.details.keys),
             corrections: Set(readings.corrections.keys),
             seasons: Set(readings.seasons.keys)
         )
@@ -190,9 +191,16 @@ public final class HomeModel {
             group.addTask { await self.library.watched.loadSummaries() }
             group.addTask { await self.library.lists.load() }
         }
+        guard !Task.isCancelled else {
+            if phase == .loading { phase = .idle }
+            refreshedAt = .distantPast
+            return
+        }
         if let message = baseLoadError {
             loadError = message
             phase.fail()
+            // Rows kept from last launch are still old, so coming back to the app reads again.
+            refreshedAt = refreshedAt ?? .distantPast
             return
         }
         phase = .loaded
@@ -203,15 +211,8 @@ public final class HomeModel {
     }
 
     private var baseLoadError: String? {
-        let phases = [
-            library.ratings.phase, library.watchlist.phase, library.started.phase, library.dismissed.phase, library.dropped.phase
-        ]
-        guard phases.contains(.failed) || library.watched.summariesPhase == .failed else { return nil }
-        let messages = [
-            library.watched.errorMessage, library.started.errorMessage, library.ratings.errorMessage, library.watchlist.errorMessage,
-            library.dismissed.errorMessage, library.dropped.errorMessage
-        ]
-        return messages.compactMap { $0 }.first ?? DataError.unknownFailure
+        guard library.watched.summariesPhase != .failed else { return library.watched.errorMessage ?? DataError.unknownFailure }
+        return library.statusError
     }
 
     public func dismissSaveError() {

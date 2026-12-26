@@ -15,9 +15,9 @@ nonisolated struct ZipArchive {
         self.entries = entries
     }
 
-    /// Every file's path inside the archive, in name order.
+    /// Every file's path inside the archive, in name order, without the hidden twins Finder adds.
     var paths: [String] {
-        entries.keys.sorted()
+        entries.keys.filter { !$0.hasPrefix(Zip.finderFolder) }.sorted()
     }
 
     /// A file's contents, inflated, or nil when it isn't there or can't be read.
@@ -83,6 +83,7 @@ nonisolated struct ZipArchive {
     /// Raw DEFLATE, which Compression's zlib algorithm reads without a header.
     private static func inflate(_ compressed: Data, size: Int) -> Data? {
         guard size > 0 else { return Data() }
+        guard size <= compressed.count * Zip.mostExpansion else { return nil }
         let source = [UInt8](compressed)
         var output = [UInt8](repeating: 0, count: size)
         let written = compression_decode_buffer(&output, size, source, source.count, nil, COMPRESSION_ZLIB)
@@ -111,6 +112,9 @@ private nonisolated enum Zip {
     static let directoryOffsetField = 16
     static let stored: UInt16 = 0
     static let deflated: UInt16 = 8
+    /// DEFLATE can't grow data further than this, so a bigger claim is a damaged or hostile file.
+    static let mostExpansion = 1_032
+    static let finderFolder = "__MACOSX/"
 }
 
 private nonisolated extension Data {

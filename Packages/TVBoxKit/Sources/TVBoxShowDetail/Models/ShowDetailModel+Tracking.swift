@@ -3,21 +3,21 @@ import TVBoxCore
 import TVBoxData
 
 extension ShowDetailModel {
-    /// Starts the show, hides it from Now Watching, or puts it back, depending on where it is now.
-    public func toggleNowWatching() async {
+    /// Puts the show in Continue Watching from its first episode, with an undo.
+    public func startWatching() async {
         guard let show else { return }
-        let tracking = tracking
+        let started = await library.startWatching(show.ref, totalEpisodes: show.numberOfEpisodes, at: services.now())
+        confirm(report(started, library.started.errorMessage))
+    }
+
+    /// Hides a show under way from Continue Watching with an undo, or puts it back.
+    public func toggleNowWatching() async {
         if tracking.isNowWatching {
             let hidden = ShowDismissed.draft(userID: user.id, showID: showID, at: services.now())
             let message = String(localized: "Removed from Continue Watching", bundle: .module)
             confirm(report(await library.dismissed.save(hidden, undoMessage: message), library.dismissed.errorMessage))
-        } else if tracking.isDismissed {
-            confirm(report(await library.dismissed.remove(showID: showID), library.dismissed.errorMessage))
         } else {
-            let started = ShowStarted.draft(userID: user.id, show: show.ref, totalEpisodes: show.numberOfEpisodes, at: services.now())
-            let succeeded = await library.started.save(started)
-            confirm(report(succeeded, library.started.errorMessage))
-            if succeeded { await library.resumeWatching(showID: showID) }
+            confirm(report(await library.dismissed.remove(showID: showID), library.dismissed.errorMessage))
         }
     }
 
@@ -53,7 +53,7 @@ extension ShowDetailModel {
     @discardableResult
     func report(_ succeeded: Bool, _ message: String?) -> Bool {
         guard !succeeded else { return true }
-        errorMessage = message ?? String(localized: "That didn't save. Try again.", bundle: .module)
+        errorMessage = message ?? DataError.unsavedChange
         return false
     }
 }

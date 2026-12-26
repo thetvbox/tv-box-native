@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import TVBoxData
 
 /// Which stretch of the member's diary Siri totals: this year, last year, or everything.
 public enum WatchTimePeriod: String, AppEnum, Sendable {
@@ -15,7 +16,7 @@ public enum WatchTimePeriod: String, AppEnum, Sendable {
     ]
 
     /// The calendar year the period covers, or nil for all time.
-    public func year(now: Date, calendar: Calendar = .current) -> Int? {
+    public func year(now: Date, calendar: Calendar = .localGregorian) -> Int? {
         let current = calendar.component(.year, from: now)
         switch self {
         case .thisYear: return current
@@ -39,6 +40,6 @@ public struct WatchTimeSummary: Equatable, Sendable {
 
     /// Whole hours, rounded, as the profile shows them.
     var hours: Int {
-        Int((Double(minutes) / Double(IntentsConstants.minutesPerHour)).rounded())
+        WatchHours.rounded(minutes: minutes)
     }
 }

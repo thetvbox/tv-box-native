@@ -62,7 +62,7 @@ public final class PushModel {
 
     /// Saves the token APNs gave this phone for the signed-in member.
     public func received(deviceToken data: Data) async {
-        let token = data.map { String(format: NotificationsConstants.hexByteFormat, $0) }.joined()
+        let token = data.hexString
         deviceToken = token
         guard signedIn else { return }
         do {

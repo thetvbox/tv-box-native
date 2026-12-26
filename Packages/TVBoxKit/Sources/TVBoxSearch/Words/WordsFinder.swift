@@ -28,8 +28,9 @@ nonisolated struct WordsFinder: Sendable {
     /// What leftover words are about, by TMDB's keywords: a run whole when TMDB knows it, else the parts of it that it knows.
     func themes(in leftovers: [String]) async -> ReadThemes {
         var read = ReadThemes()
+        let known = await knownThemes(among: leftovers)
         for run in leftovers {
-            if await !keywords(for: run).isEmpty {
+            if known.contains(run) {
                 read.found.append(.theme(run))
                 continue
             }
@@ -43,21 +44,33 @@ nonisolated struct WordsFinder: Sendable {
             var place = 0
             while place < words.count {
                 let pair = words[place...].prefix(PhraseConstants.pair)
-                if pair.count == PhraseConstants.pair, await !keywords(for: pair.joined(separator: " ")).isEmpty {
+                if pair.count == PhraseConstants.pair, known.contains(pair.joined(separator: " ")) {
                     read.found.append(.theme(pair.joined(separator: " ")))
                     place += PhraseConstants.pair
                 } else if SearchVocabulary.plain.contains(words[place]) {
                     place += 1
                 } else {
                     let word = words[place]
-                    let isTelling = word.count >= WordsConstants.shortestTheme
-                    if isTelling, await !keywords(for: word).isEmpty { read.found.append(.theme(word)) } else { missed.append(word) }
+                    if known.contains(word) { read.found.append(.theme(word)) } else { missed.append(word) }
                     place += 1
                 }
             }
             if !missed.isEmpty { read.unknown.append(missed.joined(separator: " ")) }
         }
         return read
+    }
+
+    /// Which runs, neighboring pairs, and words by themselves TMDB has a keyword for, all looked up at once.
+    private func knownThemes(among leftovers: [String]) async -> Set<String> {
+        let asked = leftovers.reduce(into: Set<String>()) { asked, run in
+            let words = run.split(separator: " ").map(String.init)
+            asked.insert(run)
+            asked.formUnion(zip(words, words.dropFirst()).map { "\($0) \($1)" })
+            guard words.count > 1 else { return }
+            asked.formUnion(words.filter { $0.count >= WordsConstants.shortestTheme && !SearchVocabulary.plain.contains($0) })
+        }
+        let found = await boundedResults(for: Array(asked)) { words in await keywords(for: words).isEmpty ? nil : words }
+        return Set(found.keys)
     }
 
     /// The people TMDB credits with creating a show.
@@ -127,10 +140,11 @@ nonisolated struct WordsFinder: Sendable {
 
     /// The shows everyone named was in or made, best known first, with what the first of them did on each.
     private func shows(with people: [TmdbPerson], matching query: ShowQuery) async throws -> FoundShows {
-        var credits: [PersonShows] = []
-        for person in people {
-            credits.append(PersonShows(try await tmdb.tvCredits(personID: person.id), of: person))
+        let tmdb = tmdb
+        let read = await boundedResults(for: people) { person in
+            await Result { PersonShows(try await tmdb.tvCredits(personID: person.id), of: person) }
         }
+        let credits = try people.compactMap { try read[$0]?.get() }
         guard let first = credits.first else { return FoundShows() }
         let others = credits.dropFirst().map { Set($0.shows.map(\.id)) }
         let shared = first.shows.filter { show in others.allSatisfy { $0.contains(show.id) } && query.allows(show) }
@@ -167,16 +181,17 @@ nonisolated struct WordsFinder: Sendable {
         if talk.isDisjoint(with: query.genreIDs) { query.excludedGenreIDs += talk.sorted() }
         guard query.keywordGroups.count > 1 else { return try await tmdb.discoverShows(matching: query) }
         var shared = try await tmdb.discoverShows(matching: query)
-        var ids: Set<Int>?
-        var themed: [TmdbShowSummary] = []
-        for group in query.keywordGroups {
-            var one = query
+        let tmdb = tmdb
+        let alone = query
+        let read = await boundedResults(for: query.keywordGroups) { group in
+            var one = alone
             one.keywordGroups = [group]
-            themed = try await tmdb.discoverShows(matching: one)
-            ids = ids?.intersection(themed.map(\.id)) ?? Set(themed.map(\.id))
+            return await Result { try await tmdb.discoverShows(matching: one) }
         }
+        let themed = try query.keywordGroups.compactMap { try read[$0]?.get() }
         let known = Set(shared.map(\.id))
-        shared += themed.filter { ids?.contains($0.id) == true && !known.contains($0.id) }
+        let everywhere = themed.map { Set($0.map(\.id)) }
+        shared += (themed.last ?? []).filter { show in !known.contains(show.id) && everywhere.allSatisfy { $0.contains(show.id) } }
         return shared
     }
 
@@ -275,29 +290,4 @@ nonisolated extension ShowQuery {
         guard let began = show.firstYear else { return false }
         return began >= firstYear ?? .min && began <= lastYear ?? .max
     }
-}
-
-nonisolated enum WordsConstants {
-    /// Enough recommendations to fill a phone's screen without topping them up.
-    static let enoughSimilar = 9
-    static let votesWhenKnown = 200
-    static let sharedGenres = 2
-    static let mostKeywords = 20
-    static let plural = "s"
-    static let shortestPlural = 3
-    /// Shorter words by themselves say too little to be what a show is about.
-    static let shortestTheme = 4
-    static let mostGuessedShows = 8
-    /// This many themes at once is a story being told rather than a list of wishes.
-    static let themesInAStory = 3
-    /// Letting go of more than this leaves shows nobody asked for.
-    static let mostLetGo = 2
-    static let phraseWeight = 2.0
-    static let mostNearest = 12
-    /// How much of a misspelt word is searched for, since its start is usually right.
-    static let trustedShare = 0.6
-    /// Fewer words than this are a name, so Apple Intelligence isn't asked about them.
-    static let fewestWordsToAsk = 2
-    static let titleShelf = 10
-    static let thinkingPauseMilliseconds = 450
 }

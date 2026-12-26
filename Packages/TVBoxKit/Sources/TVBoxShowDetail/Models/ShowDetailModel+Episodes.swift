@@ -43,7 +43,8 @@ extension ShowDetailModel {
     public func unmarkSeason() async {
         guard let selectedSeason else { return }
         let keys = watchedKeys.filter { $0.season == selectedSeason }
-        await unmark(Array(keys), undoMessage: String(localized: "Unmarked \(keys.count) episodes", bundle: .module))
+        let message = AttributedString(localized: "Unmarked ^[\(keys.count) episode](inflect: true)", bundle: .module)
+        await unmark(Array(keys), undoMessage: String(message.characters))
     }
 
     /// Marks every aired episode of every season watched.
@@ -62,8 +63,9 @@ extension ShowDetailModel {
 
     /// What a bulk mark covers: an undated episode counts only once something after it aired, as TMDB lists unaired ones undated.
     func airedForBulk(_ episodes: [TmdbEpisode]) -> [TmdbEpisode] {
-        let ordered = episodes.sorted { ($0.seasonNumber, $0.episodeNumber) < ($1.seasonNumber, $1.episodeNumber) }
-        guard ordered.contains(where: { airDate(of: $0) != nil }) else { return ordered }
+        let ordered = episodes.sorted { $0.key < $1.key }
+        let hasDates = realSeasons.contains { $0.airDate != nil } || ordered.contains { airDate(of: $0) != nil }
+        guard hasDates else { return ordered }
         let lastAired = ordered.lastIndex { airDate(of: $0) != nil && hasAired($0) }
         return ordered.indices.filter { index in
             let episode = ordered[index]
@@ -80,19 +82,15 @@ extension ShowDetailModel {
         }
     }
 
-    /// The seasons' episodes, reading the ones not loaded yet side by side, in the order asked.
+    /// The seasons' episodes, reading the ones not loaded yet a few at a time, in the order asked.
     func loadSeasons(_ numbers: [Int]) async throws -> [TmdbSeasonDetail] {
         let missing = numbers.filter { seasonDetails[$0] == nil }
         let catalog = services.catalog
         let showID = showID
-        try await withThrowingTaskGroup(of: (Int, TmdbSeasonDetail).self) { group in
-            for number in missing {
-                group.addTask { (number, try await catalog.seasonDetail(showID: showID, seasonNumber: number)) }
-            }
-            for try await (number, detail) in group {
-                seasonDetails[number] = detail
-            }
+        let read = await boundedResults(for: missing) { number in
+            await Result { try await catalog.seasonDetail(showID: showID, seasonNumber: number) }
         }
+        for (number, detail) in read { seasonDetails[number] = try detail.get() }
         return numbers.compactMap { seasonDetails[$0] }
     }
 
@@ -107,7 +105,8 @@ extension ShowDetailModel {
         let watched = watchedKeys
         let fresh = aired.filter { !watched.contains($0.key) }
         guard aired.isEmpty || !fresh.isEmpty else { return }
-        await mark(fresh, on: date, undoMessage: String(localized: "Marked \(fresh.count) episodes watched", bundle: .module))
+        let message = AttributedString(localized: "Marked ^[\(fresh.count) episode](inflect: true) watched", bundle: .module)
+        await mark(fresh, on: date, undoMessage: String(message.characters))
     }
 
     private func mark(_ episodes: [TmdbEpisode], on date: WatchDate, undoMessage: String?) async {

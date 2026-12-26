@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reports "signed out" and rejects every sign-in; used by previews and UI tests.
+/// Reports "signed out" and rejects every sign-in; used by previews.
 public nonisolated struct UnconfiguredAuthBackend: AuthBackend {
     public init() {}
 

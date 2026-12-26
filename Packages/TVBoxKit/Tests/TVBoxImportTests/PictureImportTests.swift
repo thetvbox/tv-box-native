@@ -22,10 +22,7 @@ struct PictureImportTests {
     ]
 
     private func summary(_ id: Int, _ name: String, poster: String?) -> TmdbShowSummary {
-        TmdbFixtures.decode(TmdbShowSummary.self, [
-            "id": id, "name": name, "poster_path": poster as Any? ?? NSNull(), "first_air_date": "2018-09-09", "vote_average": 8.0,
-            "genre_ids": [Int]()
-        ])
+        TmdbFixtures.showSummary(id, name, poster: poster, firstAired: "2018-09-09")
     }
 
     private func season(_ number: Int, poster: String?) -> TmdbSeasonSummary {

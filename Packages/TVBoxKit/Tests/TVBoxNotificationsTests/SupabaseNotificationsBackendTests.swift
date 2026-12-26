@@ -10,8 +10,7 @@ struct SupabaseNotificationsBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseNotificationsBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseNotificationsBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseNotificationsBackend.init(client:), answering: handler)
     }
 
     private nonisolated static func row(kind: String = "show_rated") -> String {
@@ -89,7 +88,7 @@ struct SupabaseNotificationsBackendTests {
     }
 
     @Test func aServerErrorSurfaces() async {
-        let (backend, _) = makeBackend { _ in .json(#"{"message":"nope"}"#, status: 500) }
+        let (backend, _) = makeBackend(StubServer.failure)
         await #expect(throws: (any Error).self) { try await backend.fetchRecent(userID: userID, limit: 1) }
         await #expect(throws: (any Error).self) { try await backend.unseenCount(userID: userID) }
     }

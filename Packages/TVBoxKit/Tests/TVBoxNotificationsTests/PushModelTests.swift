@@ -8,25 +8,20 @@ import TVBoxTestSupport
 struct PushModelTests {
     private let token = Data([0x0a, 0xff, 0x00, 0x42])
 
-    private func freshDefaults() -> UserDefaults {
-        let suite = "push-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     private func makeModel(
         _ permission: FakePermission,
         devices: FakeDevices = FakeDevices(),
-        registrar: FakeRegistrar = FakeRegistrar(),
-        defaults: UserDefaults? = nil
+        registrar: FakeRegistrar = FakeRegistrar()
     ) -> PushModel {
         PushModel(
             permission: permission,
             devices: devices,
             registrar: registrar,
             environment: .sandbox,
-            defaults: defaults ?? freshDefaults()
+            defaults: defaults
         )
     }
 
@@ -54,18 +49,16 @@ struct PushModelTests {
     }
 
     @Test func aMemberOnQuietDeliveryIsAskedOnceAndNeverAgain() async {
-        let defaults = freshDefaults()
         let declined = FakePermission(status: .provisional, answersAlerts: .provisional)
-        await makeModel(declined, defaults: defaults).accountReady()
-        await makeModel(declined, defaults: defaults).accountReady()
+        await makeModel(declined).accountReady()
+        await makeModel(declined).accountReady()
 
         #expect(declined.alertRequests == 1)
     }
 
     @Test func settingsCanShowThePromptToSomeoneWhoHasNotAnswered() async {
         let permission = FakePermission(status: .provisional, answersAlerts: .provisional)
-        let defaults = freshDefaults()
-        let model = makeModel(permission, defaults: defaults)
+        let model = makeModel(permission)
         await model.accountReady()
         permission.answer = .notDetermined
 

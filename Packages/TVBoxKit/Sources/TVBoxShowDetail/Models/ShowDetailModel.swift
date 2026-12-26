@@ -14,7 +14,8 @@ public final class ShowDetailModel {
     public internal(set) var loadError: String?
     public internal(set) var selectedSeason: Int?
     public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:]
-    public internal(set) var seasonError: String?
+    /// Why each season that didn't load didn't, by its number.
+    var seasonErrors: [Int: String] = [:]
     /// What the critics' sites make of it, filling in as each service answers.
     public internal(set) var externalRatings: ExternalRatings?
     /// Whether Trakt has answered once, or the scores were known already, so a missing score means there is none.
@@ -90,6 +91,11 @@ public final class ShowDetailModel {
 
     public var selectedSeasonDetail: TmdbSeasonDetail? {
         selectedSeason.flatMap { seasonDetails[$0] }
+    }
+
+    /// Why the season on screen didn't load.
+    public var seasonError: String? {
+        selectedSeason.flatMap { seasonErrors[$0] }
     }
 
     public var watchedKeys: Set<EpisodeKey> {
@@ -168,7 +174,7 @@ public final class ShowDetailModel {
     }
 
     public func isOnList(_ listID: UUID) -> Bool {
-        library.lists.membership.contains(listID)
+        library.lists.isMember(showID: showID, ofList: listID)
     }
 
     public func dismissError() {

@@ -32,6 +32,8 @@ public final class ImportModel {
     /// Every aired episode of the shows whose seasons are being chosen, by show and season.
     @ObservationIgnored var everyEpisode: [Int: [Int: [ImportedEpisode]]] = [:]
     @ObservationIgnored private let library: ImportLibrary
+    /// Episodes a save added before its watchlist part failed, which trying again won't find new.
+    @ObservationIgnored private var alreadyAdded = 0
 
     public init(
         userID: UUID,
@@ -52,17 +54,26 @@ public final class ImportModel {
     /// Reads everything brought at once, such as several screenshots, and ends on the review, or on why nothing came of it.
     public func read(_ inputs: [ImportInput]) async {
         pictures = inputs.compactMap(\.picture)
+        alreadyAdded = 0
         phase = .reading(found: [])
         var gathered = Gathered()
-        for input in inputs { await gather(await documents.read(input), into: &gathered) }
+        for input in inputs {
+            await gather(await documents.read(input), into: &gathered)
+            guard !Task.isCancelled else { return }
+        }
         let resolved = await resolver.resolve(claims: gathered.claims, known: gathered.history) { [weak self] show in
             await self?.found(show)
         }
+        guard !Task.isCancelled else { return }
         let review = ImportReview(
             source: gathered.source, shows: ClaimResolver.merged(gathered.pictured + resolved.shows), missing: resolved.missing,
             leftOut: gathered.leftOut
         )
-        phase = review.isEmpty ? .unreadable(gathered.readAnything ? .noEpisodes : .unrecognizedFile) : .reviewing(review)
+        if review.shows.isEmpty, resolved.lookupFailed {
+            phase = .unreadable(.couldNotReach)
+        } else {
+            phase = review.isEmpty ? .unreadable(gathered.readAnything ? .noEpisodes : .unrecognizedFile) : .reviewing(review)
+        }
     }
 
     /// Adds what one document holds: a tracker's history, the show a picture is of, or what it says was watched.
@@ -104,9 +115,9 @@ public final class ImportModel {
         phase = .importing(review)
         do {
             let rows = review.rows(userID: userID, undated: undated)
-            let added = rows.isEmpty ? 0 : try await library.watched.importEpisodes(rows)
+            if !rows.isEmpty { alreadyAdded += try await library.watched.importEpisodes(rows) }
             for show in review.forLater { try await library.saveForLater(show.show) }
-            phase = .finished(ImportOutcome(added: added, shows: review.shows.map(\.show), saved: review.forLater.map(\.show)))
+            phase = .finished(ImportOutcome(added: alreadyAdded, shows: review.shows.map(\.show), saved: review.forLater.map(\.show)))
         } catch {
             phase = .failedToSave(review, message: DataError.message(for: error))
             return
@@ -205,28 +216,5 @@ public nonisolated struct ImportReading: Sendable {
         self.vision = vision
         self.interpreter = interpreter
         self.now = now
-    }
-}
-
-extension ImportDocument {
-    /// True when nothing at all could be read, such as a blank screenshot.
-    nonisolated var isEmpty: Bool {
-        switch self {
-        case .history: false
-        case let .table(rows): rows.allSatisfy { $0.allSatisfy(\.isEmpty) }
-        case let .text(text): text.allSatisfy(\.isWhitespace)
-        case let .picture(picture): picture.text.words.isEmpty && picture.text.lines.isEmpty
-        }
-    }
-}
-
-extension ImportInput {
-    /// The picture itself, for one brought as a photo, a screenshot, or an image file.
-    nonisolated var picture: Data? {
-        switch self {
-        case let .image(data): data
-        case let .file(_, data): FileSignature.isImage(data) ? data : nil
-        case .text: nil
-        }
     }
 }

@@ -46,13 +46,12 @@ public nonisolated struct YearRecap: Equatable, Sendable {
         rewatches.reduce(0) { $0 + $1.count }
     }
 
-    /// Whole hours, rounded to the nearest.
     public var hoursWatched: Int {
-        Int((Double(minutesWatched) / Double(DataLimits.minutesPerHour)).rounded())
+        WatchHours.rounded(minutes: minutesWatched)
     }
 
     public var averageRating: Double? {
-        ratings.isEmpty ? nil : ratings.map(\.rating).reduce(0, +) / Double(ratings.count)
+        RatedShows.average(of: ratings.map(\.rating))
     }
 
     public var topRated: ShowRating? {

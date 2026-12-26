@@ -29,9 +29,7 @@ extension ProfileModel {
             watched: datedWatched,
             rewatches: library.rewatches.rewatches
         )
-        let recap = RecapModel(source: source)
-        if let year { recap.select(year) }
-        return recap
+        return RecapModel(source: source, opening: year)
     }
 
     private func hasActivity(in year: Int) -> Bool {

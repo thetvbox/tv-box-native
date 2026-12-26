@@ -8,14 +8,6 @@ import TVBoxTestSupport
 
 @MainActor
 struct AuthModelTests {
-    private static let assertion = PasskeyAssertion(
-        credentialID: Data([1]),
-        clientDataJSON: Data([2]),
-        authenticatorData: Data([3]),
-        signature: Data([4]),
-        userHandle: Data([5])
-    )
-
     @Test func appleSignInWithATokenSignsInAndResolvesTheAccount() async {
         let backend = FakeAuthBackend()
         let model = AuthModel(backend: backend)
@@ -130,7 +122,7 @@ struct AuthModelTests {
         backend.resolution = .account(user)
         let model = AuthModel(backend: backend)
 
-        await model.signInWithPasskey { _ in Self.assertion }
+        await model.signInWithPasskey { _ in .sample }
 
         #expect(backend.completedPasskeyChallengeIDs == ["challenge-1"])
         #expect(model.phase == .ready(user))
@@ -160,7 +152,7 @@ struct AuthModelTests {
         backend.signInError = BackendError.server("Passkey not recognized.")
         let model = AuthModel(backend: backend)
 
-        await model.signInWithPasskey { _ in Self.assertion }
+        await model.signInWithPasskey { _ in .sample }
 
         #expect(model.signInError == "Passkey not recognized.")
     }
@@ -171,7 +163,7 @@ struct AuthModelTests {
         backend.resolution = .account(user)
         let model = AuthModel(backend: backend)
 
-        await model.offerSavedPasskey { _ in Self.assertion }
+        await model.offerSavedPasskey { _ in .sample }
 
         #expect(model.phase == .ready(user))
     }
@@ -185,15 +177,17 @@ struct AuthModelTests {
 
         backend.signInError = TestError()
         let unreachable = AuthModel(backend: backend)
-        await unreachable.offerSavedPasskey { _ in Self.assertion }
+        await unreachable.offerSavedPasskey { _ in .sample }
         #expect(unreachable.signInError == nil)
         #expect(backend.completedPasskeyChallengeIDs.isEmpty)
     }
 
     @Test func emailOTPSendSuccessReturnsTrue() async {
-        let model = AuthModel(backend: FakeAuthBackend())
+        let backend = FakeAuthBackend()
+        let model = AuthModel(backend: backend)
         let sent = await model.sendEmailOTP(email: "a@b.co")
         #expect(sent)
+        #expect(backend.sentSignInCodes == ["a@b.co"])
         #expect(model.signInError == nil)
     }
 
@@ -212,7 +206,22 @@ struct AuthModelTests {
         backend.resolution = .account(user)
         let model = AuthModel(backend: backend)
         await model.verifyEmailOTP(email: "a@b.co", code: "123456")
+        #expect(backend.verifiedSignInCodes == ["a@b.co:123456"])
         #expect(model.phase == .ready(user))
+    }
+
+    @Test func theLaunchReadsTheSessionOnceHoweverManyAskWhoIsSignedIn() async {
+        let user = AppUser.sample()
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(user)
+        let model = AuthModel(backend: backend)
+
+        async let first = model.signedInUser()
+        async let second = model.signedInUser()
+
+        #expect(await [first, second] == [user, user])
+        await model.signOut()
+        #expect(await model.signedInUser() == nil)
     }
 
     @Test func verifyEmailOTPFailureKeepsPhaseAndSurfacesError() async {
@@ -273,7 +282,7 @@ extension AuthModelTests {
         }
         await model.offerSavedPasskey { _ in
             offers += 1
-            return Self.assertion
+            return .sample
         }
 
         #expect(offers == 1)

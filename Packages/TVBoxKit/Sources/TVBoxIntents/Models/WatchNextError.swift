@@ -5,6 +5,7 @@ public enum WatchNextError: Error, Equatable, CustomLocalizedStringResourceConve
     case signedOut
     case nothingWaiting(showName: String)
     case noSuchEpisode(showName: String, season: Int, number: Int)
+    case loadFailed(message: String)
     case saveFailed(message: String)
 
     public var localizedStringResource: LocalizedStringResource {
@@ -15,6 +16,8 @@ public enum WatchNextError: Error, Equatable, CustomLocalizedStringResourceConve
             LocalizedStringResource("There's no episode of \(showName) out and waiting.", bundle: IntentsText.bundle)
         case .noSuchEpisode(let showName, let season, let number):
             LocalizedStringResource("\(showName) has no season \(season), episode \(number).", bundle: IntentsText.bundle)
+        case .loadFailed(let message):
+            LocalizedStringResource("Couldn't read your shows: \(message)", bundle: IntentsText.bundle)
         case .saveFailed(let message):
             LocalizedStringResource("Couldn't save that: \(message)", bundle: IntentsText.bundle)
         }

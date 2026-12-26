@@ -2,17 +2,18 @@ import Foundation
 
 /// Rows of a separated-values file by their header's names; quoted fields hold separators, quotes, and line breaks.
 nonisolated struct CSVTable {
-    let header: [String]
-    let rows: [[String: String]]
+    var header: [String] { records.first ?? [] }
     /// Every record as read, the header first.
     let records: [[String]]
 
     init(text: String, separator: Character = ",") {
-        let all = Self.records(in: text, separator: separator)
-        records = all
-        header = all.first ?? []
+        records = Self.records(in: text, separator: separator)
+    }
+
+    /// Each record under the header, by column name.
+    var rows: [[String: String]] {
         let names = header
-        rows = all.dropFirst().map { fields in
+        return records.dropFirst().map { fields in
             Dictionary(zip(names, fields), uniquingKeysWith: { first, _ in first })
         }
     }

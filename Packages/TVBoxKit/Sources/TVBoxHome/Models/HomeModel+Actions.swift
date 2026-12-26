@@ -33,7 +33,7 @@ extension HomeModel {
         return true
     }
 
-    /// Takes a show out of Now Watching until the member watches more of it, with an undo.
+    /// Takes a show out of Continue Watching until the member watches more of it, with an undo.
     public func hide(showID: Int) async {
         let hidden = ShowDismissed.draft(userID: library.userID, showID: showID, at: services.now())
         let message = String(localized: "Removed from Continue Watching", bundle: .module)
@@ -44,15 +44,22 @@ extension HomeModel {
     }
 
     /// Takes a show off the watchlist, with an undo.
-    public func removeFromWatchlist(showID: Int) async {
-        let message = String(localized: "Removed from Watchlist", bundle: .module)
-        guard await library.watchlist.remove(showID: showID, undoMessage: message) else {
-            report(library.watchlist.errorMessage)
-            return
-        }
+    public func removeFromWatchlist(_ show: ShowRef) async {
+        if !(await library.removeFromWatchlist(show)) { report(library.watchlist.errorMessage) }
+    }
+
+    /// Whether a saved show has yet to be started.
+    public func canStart(_ show: ShowRef) -> Bool {
+        library.canStart(showID: show.id)
+    }
+
+    /// Moves a saved show to Continue Watching with an undo, and reads its first episode for its card.
+    public func startWatching(_ show: ShowRef) async {
+        guard await library.startWatching(show, at: services.now()) else { return report(library.started.errorMessage) }
+        await enrich()
     }
 
     private func report(_ message: String?) {
-        saveError = message ?? String(localized: "That didn't save. Try again.", bundle: .module)
+        saveError = message ?? DataError.unsavedChange
     }
 }

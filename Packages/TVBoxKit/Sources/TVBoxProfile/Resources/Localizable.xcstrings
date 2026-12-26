@@ -3,9 +3,10 @@
   "strings" : {
     "Picked %@ back up" : {},
     "Rated" : {},
-    "Removed %@ from Watchlist" : {},
+    "Rated %@" : {},
     "Rewatched" : {},
-    "That didn't save. Try again." : {},
+    "Watched ^[%lld episode](inflect: true)" : {},
+    "Watched ^[%lld episode](inflect: true) of Season %lld" : {},
     "Watched S%lld, E%@" : {},
     "Watched S%lld, E%lld" : {},
     "Watched S%lld, E%lld · %@" : {},
@@ -15,9 +16,7 @@
     "Watched Season %lld, Episodes %@" : {},
     "Watched Season %lld, Episodes %lld to %lld" : {},
     "Watched Seasons %lld to %lld" : {},
-    "Watched Seasons %lld–%lld" : {},
-    "Watched ^[%lld episode](inflect: true)" : {},
-    "Watched ^[%lld episode](inflect: true) of Season %lld" : {}
+    "Watched Seasons %lld–%lld" : {}
   },
   "version" : "1.0"
 }

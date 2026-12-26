@@ -8,7 +8,8 @@ import os
 public final class NotificationsModel {
     public private(set) var unseenCount = 0
     public private(set) var items: [AppNotification] = []
-    public private(set) var isLoading = false
+    /// Whether the list has been read, so an empty one can say so rather than wait.
+    public private(set) var hasLoaded = false
     public private(set) var errorMessage: String?
     /// Why clearing or deleting didn't go through; the notifications are back on the list.
     public private(set) var changeError: String?
@@ -29,7 +30,7 @@ public final class NotificationsModel {
 
     /// The list split into days, newest first.
     public var days: [NotificationDay] {
-        NotificationDay.group(items, calendar: .current, now: now())
+        NotificationDay.group(items, calendar: .current)
     }
 
     /// Re-reads the unseen count; an answer that arrives after the list was opened is dropped.
@@ -47,12 +48,18 @@ public final class NotificationsModel {
     /// Loads the list, then marks everything seen and clears notifications seen long ago; a list already shown stays if a reload fails.
     public func open(userID: UUID) async {
         generation += 1
-        isLoading = true
+        let asked = generation
         errorMessage = nil
-        defer { isLoading = false }
+        refreshError = nil
         do {
-            items = try await backend.fetchRecent(userID: userID, limit: NotificationsConstants.fetchLimit)
+            let recent = try await backend.fetchRecent(userID: userID, limit: NotificationsConstants.fetchLimit)
+            guard asked == generation else { return }
+            items = recent
+            hasLoaded = true
+        } catch where error is CancellationError || (error as? URLError)?.code == .cancelled {
+            return
         } catch {
+            guard asked == generation else { return }
             logger.error("Loading notifications failed: \(error.localizedDescription, privacy: .public)")
             let message = String(localized: "Couldn't load your notifications. Try again.", bundle: .module)
             if items.isEmpty { errorMessage = message } else { refreshError = message }
@@ -66,9 +73,9 @@ public final class NotificationsModel {
         do {
             let openedAt = now()
             try await backend.markAllSeen(userID: userID, at: openedAt)
+            await show(count: 0)
             let staleBefore = openedAt.addingTimeInterval(-NotificationsConstants.staleSeenInterval)
             try await backend.deleteSeen(userID: userID, before: staleBefore)
-            await show(count: 0)
         } catch {
             logger.error("Marking notifications seen failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -76,12 +83,13 @@ public final class NotificationsModel {
 
     /// Deletes one notification, putting it back if the server didn't hear.
     public func delete(_ notification: AppNotification, userID: UUID) async {
-        let before = items
-        items.removeAll { $0.id == notification.id }
+        guard let index = items.firstIndex(where: { $0.id == notification.id }) else { return }
+        items.remove(at: index)
         do {
             try await backend.delete(userID: userID, ids: [notification.id])
         } catch {
-            undoChange(to: before, error)
+            items.insert(notification, at: min(index, items.count))
+            reportFailedChange(error)
         }
     }
 
@@ -93,7 +101,8 @@ public final class NotificationsModel {
             try await backend.deleteAll(userID: userID)
             await show(count: 0)
         } catch {
-            undoChange(to: before, error)
+            items = before
+            reportFailedChange(error)
         }
     }
 
@@ -105,9 +114,8 @@ public final class NotificationsModel {
         refreshError = nil
     }
 
-    private func undoChange(to items: [AppNotification], _ error: any Error) {
+    private func reportFailedChange(_ error: any Error) {
         logger.error("Clearing notifications failed: \(error.localizedDescription, privacy: .public)")
-        self.items = items
         changeError = String(localized: "Couldn't clear that. Check your connection and try again.", bundle: .module)
     }
 
@@ -115,7 +123,10 @@ public final class NotificationsModel {
     public func reset() async {
         generation += 1
         items = []
+        hasLoaded = false
         errorMessage = nil
+        changeError = nil
+        refreshError = nil
         await show(count: 0)
     }
 
@@ -123,11 +134,4 @@ public final class NotificationsModel {
         unseenCount = count
         await badge.setCount(count)
     }
-}
-
-/// Logger names of the notifications module.
-nonisolated enum NotificationsLog {
-    static let subsystem = "com.thetvbox.ios.notifications"
-    static let category = "notifications"
-    static let pushCategory = "push"
 }

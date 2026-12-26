@@ -11,6 +11,7 @@ nonisolated struct ClaimReader: Sendable {
     /// Apple Intelligence where the device has it; nil reads with the rules alone.
     let interpreter: (any HistoryInterpreter)?
 
+    @concurrent
     func read(_ document: ImportDocument) async -> ClaimReading {
         switch document {
         case .history, .picture: return ClaimReading()
@@ -46,7 +47,7 @@ nonisolated struct ClaimReader: Sendable {
         return read + rules.filter { !covered.contains(TitleKey($0.title)) }.map { $0.span == .unspecified ? $0.guessed : $0 }
     }
 
-    /// Whole lines, a few thousand characters at a time, so each chunk and its answer fit the on-device model.
+    /// Whole lines, up to `chunkCharacters` at a time, so each chunk and its answer fit the on-device model.
     static func chunks(of text: String) -> [String] {
         var chunks: [String] = []
         var current = ""
@@ -59,35 +60,6 @@ nonisolated struct ClaimReader: Sendable {
         }
         if !current.isEmpty { chunks.append(current) }
         return chunks
-    }
-}
-
-/// A show's name reduced to its letters and digits, so "Shōgun", "SHOGUN" and "shogun." compare equal.
-nonisolated struct TitleKey: Hashable, Sendable {
-    let words: [String]
-
-    init(_ text: String) {
-        words = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-            .replacing(/&/, with: " and ")
-            .split { !$0.isLetter && !$0.isNumber }
-            .map(String.init)
-    }
-
-    /// The key without a leading "the", which trackers and people drop as often as they keep.
-    var withoutArticle: [String] {
-        words.first == ImportConstants.article ? Array(words.dropFirst()) : words
-    }
-
-    /// Whether another title's words all appear here, in order and side by side.
-    func contains(_ other: TitleKey) -> Bool {
-        let needle = other.withoutArticle
-        guard !needle.isEmpty, needle.count <= words.count else { return false }
-        return (0 ... words.count - needle.count).contains { Array(words[$0 ..< $0 + needle.count]) == needle }
-    }
-
-    /// Whether two names mean the same show, allowing a slip or two in reading them.
-    func isLike(_ other: TitleKey) -> Bool {
-        withoutArticle == other.withoutArticle || similarity(to: other) >= ImportConstants.closeName
     }
 }
 

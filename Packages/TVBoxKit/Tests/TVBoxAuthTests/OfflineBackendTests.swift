@@ -45,13 +45,9 @@ struct OfflineBackendTests {
 
     @Test func passkeysAreNotAvailableOffline() async {
         let backend = OfflineBackend(scenario: .signedOut)
-        let empty = Data()
-        let assertion = PasskeyAssertion(
-            credentialID: empty, clientDataJSON: empty, authenticatorData: empty, signature: empty, userHandle: empty
-        )
         await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.beginPasskeySignIn() }
         await #expect(throws: AuthBackendError.notConfigured) {
-            try await backend.completePasskeySignIn(challengeID: "c", assertion: assertion)
+            try await backend.completePasskeySignIn(challengeID: "c", assertion: .sample)
         }
     }
 

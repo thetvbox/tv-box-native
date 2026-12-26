@@ -5,6 +5,8 @@ import TVBoxData
 nonisolated struct Resolution: Sendable {
     var shows: [ReviewedShow] = []
     var missing: [MissingShow] = []
+    /// Whether TMDB couldn't be asked about some of them.
+    var lookupFailed = false
 }
 
 /// Finds the shows that were read on TMDB and keeps only what's relevant: stray lines that aren't shows never reach the review.
@@ -13,15 +15,17 @@ nonisolated struct ClaimResolver: Sendable {
     let speller: EpisodeSpeller
 
     /// A show's claims, found on TMDB; the `found` closure hears each show as soon as it's matched.
+    @concurrent
     func resolve(
         claims: [WatchClaim],
         known: ImportedHistory?,
         found: @escaping @Sendable (ShowRef) async -> Void
     ) async -> Resolution {
         let groups = Self.grouped(claims)
-        let matches = await boundedResults(for: Array(groups.indices)) { index in
-            await matcher.match(ImportedShowID(tmdb: nil, tvdb: nil, title: groups[index].title), year: groups[index].year)
+        let lookups = await boundedResults(for: Array(groups.indices)) { index in
+            await matcher.lookUp(ImportedShowID(tmdb: nil, tvdb: nil, title: groups[index].title), year: groups[index].year)
         }
+        let matches = lookups.compactMapValues(\.match)
         let isList = Self.isList(groups, matches: matches)
         // One name brought alone was meant, so it may be spelled a little wrong, as a list's may.
         let mayBeClose = isList || groups.count == 1
@@ -34,6 +38,7 @@ nonisolated struct ClaimResolver: Sendable {
             return await review(groups[index].claims, as: match)
         }
         var resolution = await resolveKnown(known, found: found)
+        resolution.lookupFailed = resolution.lookupFailed || lookups.values.contains(where: \.isFailure)
         resolution.shows = Self.merged(resolution.shows + kept.compactMap { reviewed[$0] })
         resolution.missing += groups.indices.filter { matches[$0] == nil && groups[$0].isWorthFinding(inList: isList) }.map {
             MissingShow(title: groups[$0].title, claims: groups[$0].claims)
@@ -61,9 +66,10 @@ nonisolated struct ClaimResolver: Sendable {
     private func resolveKnown(_ history: ImportedHistory?, found: @escaping @Sendable (ShowRef) async -> Void) async -> Resolution {
         var resolution = Resolution()
         guard let history else { return resolution }
-        let matches = await matcher.match(history.shows.map(\.id))
+        let lookups = await boundedResults(for: history.shows.map(\.id)) { show in await matcher.lookUp(show) }
+        resolution.lookupFailed = lookups.values.contains(where: \.isFailure)
         for imported in history.shows {
-            guard let match = matches[imported.id] else {
+            guard let match = lookups[imported.id]?.match else {
                 resolution.missing.append(MissingShow(title: imported.id.title, episodes: imported.episodes))
                 continue
             }

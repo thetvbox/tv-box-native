@@ -141,4 +141,12 @@ struct CatchUpTests {
         for try await draft in NoCatchUpWriter().write(prompt: "", instructions: "") { drafts.append(draft) }
         #expect(drafts.isEmpty)
     }
+
+    @Test func aRetellingClosedWhileItReadsSaysNothing() async {
+        let catchUp = CatchUpModel(showName: "Severance", overview: nil, writer: FakeCatchUpWriter()) { throw CancellationError() }
+
+        await catchUp.write()
+
+        #expect(catchUp.phase == .reading)
+    }
 }

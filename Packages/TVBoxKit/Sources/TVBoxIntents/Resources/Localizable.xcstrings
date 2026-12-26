@@ -2,8 +2,14 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ has no season %lld, episode %lld." : {},
+    "%@ is already on your watchlist." : {},
     "%@, season %lld, episode %lld" : {},
+    "^[%lld episode](inflect: true)" : {},
+    "^[%lld hour](inflect: true)" : {},
+    "Added %@ to your watchlist." : {},
+    "Couldn't read your shows: %@" : {},
     "Couldn't save that: %@" : {},
+    "In %@ you watched %@, about %@." : {},
     "Marked %@ S%lld E%lld watched. Next up is S%lld E%lld." : {},
     "Marked %@ S%lld E%lld watched. You're caught up." : {},
     "Marked %@ season %lld, episode %lld watched. Next up is season %lld, episode %lld." : {},
@@ -12,7 +18,10 @@
     "Open TV Box and sign in first." : {},
     "S%lld E%lld" : {},
     "There's no episode of %@ out and waiting." : {},
-    "Up next: %@." : {}
+    "Up next: %@." : {},
+    "You haven't logged any episodes in %@." : {},
+    "You haven't logged any episodes yet." : {},
+    "You've watched %@, about %@." : {}
   },
   "version" : "1.0"
 }

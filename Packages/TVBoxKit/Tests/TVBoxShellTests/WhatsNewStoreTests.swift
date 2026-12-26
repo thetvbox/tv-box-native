@@ -1,18 +1,14 @@
 import Foundation
 import Testing
 @testable import TVBoxShell
+import TVBoxTestSupport
 
 @MainActor
 struct WhatsNewStoreTests {
-    private func freshDefaults() -> UserDefaults {
-        let suite = "whats-new-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     @Test func aFreshInstallRemembersTheNotesWithoutShowingThem() {
-        let defaults = freshDefaults()
         let store = WhatsNewStore(notesVersion: "1.1", defaults: defaults)
         store.appeared()
         #expect(!store.isShowing)
@@ -20,7 +16,6 @@ struct WhatsNewStoreTests {
     }
 
     @Test func anUpdateWithNewNotesShowsThemOnce() {
-        let defaults = freshDefaults()
         defaults.set("1.0", forKey: ShellConstants.whatsNewKey)
 
         let store = WhatsNewStore(notesVersion: "1.1", defaults: defaults)
@@ -35,7 +30,6 @@ struct WhatsNewStoreTests {
     }
 
     @Test func notesClosedByQuittingAreOfferedAgain() {
-        let defaults = freshDefaults()
         defaults.set("1.0", forKey: ShellConstants.whatsNewKey)
         WhatsNewStore(notesVersion: "1.1", defaults: defaults).appeared()
 

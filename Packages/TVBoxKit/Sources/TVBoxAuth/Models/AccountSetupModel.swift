@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxCore
 import TVBoxOnboarding
 
 /// Drives the one setup screen a new sign-in gets: a username, a name, and a birthday, or linking an existing account instead.
@@ -35,7 +36,7 @@ public final class AccountSetupModel {
 
     /// The username free and a name given; a birthday not yet picked is pointed out on Create, since its row already shows a date.
     public var canCreate: Bool {
-        availability == .available && !trimmed(firstName).isEmpty && !trimmed(lastName).isEmpty && !isBusy
+        availability == .available && !firstName.trimmed.isEmpty && !lastName.trimmed.isEmpty && !isBusy
     }
 
     /// Learns which sign-in this is, filling in a name Apple shared when nothing's been typed yet.
@@ -65,6 +66,7 @@ public final class AccountSetupModel {
         do {
             try await Task.sleep(for: debounce)
             let available = try await backend.isUsernameAvailable(username)
+            guard !Task.isCancelled else { return }
             availability = available ? .available : .taken
         } catch {
             guard !Task.isCancelled else { return }
@@ -118,23 +120,14 @@ public final class AccountSetupModel {
     }
 
     private var newAccount: NewAccount {
-        let display = trimmed(displayName, limit: OnboardingConstants.maxDisplayNameLength)
+        let display = displayName.trimmed(to: OnboardingConstants.maxDisplayNameLength)
         return NewAccount(
             username: username,
-            firstName: trimmed(firstName, limit: OnboardingConstants.maxNameLength),
-            lastName: trimmed(lastName, limit: OnboardingConstants.maxNameLength),
+            firstName: firstName.trimmed(to: OnboardingConstants.maxNameLength),
+            lastName: lastName.trimmed(to: OnboardingConstants.maxNameLength),
             displayName: display.isEmpty ? nil : display,
             birthday: birthday
         )
-    }
-
-    private func trimmed(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    /// Trimmed and cut off at the limit, so a stored name never exceeds it.
-    private func trimmed(_ value: String, limit: Int) -> String {
-        trimmed(String(trimmed(value).prefix(limit)))
     }
 
     /// Runs a backend action while tracking busy state and errors.

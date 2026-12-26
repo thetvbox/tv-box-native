@@ -13,8 +13,9 @@ public nonisolated enum HistoryOrder: Hashable, Sendable, CaseIterable {
 
 /// Finished shows streaming on one service, or on none.
 public nonisolated struct ServiceGroup: Identifiable, Equatable, Sendable {
-    public let provider: ResolvedProvider?
+    /// The service by the name people call it.
+    public let service: String?
     public let shows: [ShowActivity]
 
-    public var id: String { provider?.name ?? "" }
+    public var id: String { service ?? "" }
 }

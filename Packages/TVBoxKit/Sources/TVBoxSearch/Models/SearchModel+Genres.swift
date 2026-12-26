@@ -8,7 +8,7 @@ public extension SearchModel {
         let region = services.region
         let watchable = topServices.map(\.providerID)
         let popular = await boundedResults(for: genres.map(\.id)) { id in
-            try? await tmdb.discoverShows(providerIDs: watchable, genreIDs: [id], region: region)
+            try? await tmdb.discoverShows(matching: .browse(providerIDs: watchable, genreIDs: [id], region: region))
         }
         guard !Task.isCancelled else { return }
         var used = Set<String>()

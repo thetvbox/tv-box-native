@@ -6,16 +6,36 @@ import TVBoxTestSupport
 
 @MainActor
 struct ShowDetailTrackingTests {
-    @Test func startingAShowPutsItInNowWatchingAndPicksItBackUp() async {
+    @Test func startingAShowPutsItInContinueWatchingOffTheWatchlistWithAnUndoForBoth() async {
         let harness = ShowDetailHarness()
+        harness.watchlist.rows = [DataFixtures.watchlistItem(user: harness.user.id, show: ShowDetailHarness.showID)]
         harness.dropped.rows = [DataFixtures.dropped(user: harness.user.id, show: ShowDetailHarness.showID)]
         let model = await harness.loadedModel()
+        #expect(model.startOffer == .startWatching)
 
-        await model.toggleNowWatching()
+        await model.startWatching()
 
         #expect(harness.started.upserted.first?.showTotalEpisodes == 5)
-        #expect(model.tracking.isStarted)
-        #expect(!model.tracking.isDropped)
+        #expect(model.startOffer == nil)
+        #expect(model.tracking.isNowWatching)
+        #expect(!model.isOnWatchlist)
+        #expect(harness.library.undo.current?.message == "Added Severance to Continue Watching")
+
+        await harness.library.undo.perform()
+        #expect(model.startOffer == .startWatching)
+        #expect(model.isOnWatchlist)
+        #expect(model.tracking.isDropped)
+    }
+
+    @Test func aShowTakenOffContinueWatchingUnwatchedCanBeStartedAgain() async {
+        let harness = ShowDetailHarness()
+        let model = await harness.loadedModel()
+        await model.startWatching()
+        await model.toggleNowWatching()
+        #expect(model.startOffer == .startWatching)
+
+        await model.startWatching()
+
         #expect(model.tracking.isNowWatching)
     }
 
@@ -39,7 +59,7 @@ struct ShowDetailTrackingTests {
         let model = await harness.loadedModel()
         harness.started.failure = TestError()
 
-        await model.toggleNowWatching()
+        await model.startWatching()
 
         #expect(!model.tracking.isStarted)
         #expect(model.errorMessage != nil)

@@ -5,8 +5,6 @@ nonisolated enum NotificationsConstants {
     static let fetchLimit = 30
     static let staleSeenInterval: TimeInterval = 86_400
     static let alertsRequestedKey = "tvbox.notifications.alertsRequested"
-    static let hexByteFormat = "%02x"
-    static let previousDay = -1
     static let offlineFaultKind = "Notifications"
     static let posterExtension = "jpg"
     static let posterAttachment = "poster"
@@ -55,4 +53,11 @@ nonisolated enum NotificationsConstants {
         static let tokenParam = "p_token"
         static let environmentParam = "p_environment"
     }
+}
+
+/// Logger names of the notifications module.
+nonisolated enum NotificationsLog {
+    static let subsystem = "com.thetvbox.ios.notifications"
+    static let category = "notifications"
+    static let pushCategory = "push"
 }

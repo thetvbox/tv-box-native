@@ -29,13 +29,7 @@ nonisolated enum EpisodePatterns {
 
     /// The spans in a line and the stretch of text that named them.
     fileprivate static func found(in text: String) -> (spans: [WatchClaim.Span], range: Range<String.Index>)? {
-        if let match = text.firstMatch(of: Pattern.episodes) {
-            let season = Int(match.1) ?? 1
-            let first = Int(match.2) ?? 1
-            let last = match.3.flatMap { Int($0) }.map { max($0, first) } ?? first
-            return ([.episodes(season: season, first: first, last: last)], match.range)
-        }
-        if let match = text.firstMatch(of: Pattern.crossed) {
+        if let match = text.firstMatch(of: Pattern.episodes) ?? text.firstMatch(of: Pattern.crossed) {
             let season = Int(match.1) ?? 1
             let first = Int(match.2) ?? 1
             let last = match.3.flatMap { Int($0) }.map { max($0, first) } ?? first

@@ -14,20 +14,20 @@ struct NotificationDayTests {
         )
     }
 
-    @Test func groupsIntoTodayYesterdayAndEarlierDaysNewestFirst() {
+    @Test func groupsByDayNewestFirst() {
         let earlierToday = notification(hoursAgo: 2)
         let latest = notification(hoursAgo: 0)
         let yesterday = notification(hoursAgo: 30)
         let lastWeek = notification(hoursAgo: 24 * 6)
 
-        let days = NotificationDay.group([earlierToday, yesterday, lastWeek, latest], calendar: calendar, now: now)
+        let days = NotificationDay.group([earlierToday, yesterday, lastWeek, latest], calendar: calendar)
 
-        #expect(days.map(\.label) == [.today, .yesterday, .date(calendar.startOfDay(for: lastWeek.createdAt))])
+        #expect(days.map(\.start) == [now, yesterday.createdAt, lastWeek.createdAt].map(calendar.startOfDay))
         #expect(days.first?.items == [latest, earlierToday])
         #expect(days.first?.id == calendar.startOfDay(for: now))
     }
 
     @Test func nothingMakesNoSections() {
-        #expect(NotificationDay.group([], calendar: calendar, now: now).isEmpty)
+        #expect(NotificationDay.group([], calendar: calendar).isEmpty)
     }
 }

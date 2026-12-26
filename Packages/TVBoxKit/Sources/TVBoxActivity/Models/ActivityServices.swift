@@ -17,7 +17,6 @@ public nonisolated struct ActivityServices: Sendable {
 
     public init(
         library: LibraryBackends,
-        seasonRatings: any SeasonRatingBackend,
         members: any MembersBackend,
         changes: any GroupChangesBackend,
         catalog: ShowCatalog,
@@ -25,7 +24,7 @@ public nonisolated struct ActivityServices: Sendable {
     ) {
         ratings = library.ratings
         watched = library.watched
-        self.seasonRatings = seasonRatings
+        seasonRatings = library.seasonRatings
         started = library.started
         dismissed = library.dismissed
         dropped = library.dropped

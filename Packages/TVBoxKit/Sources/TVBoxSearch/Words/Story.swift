@@ -26,9 +26,3 @@ nonisolated struct Story: Sendable {
         })
     }
 }
-
-nonisolated enum StoryConstants {
-    static let shortestWord = 4
-    static let stem = 5
-    static let enoughShared = 2
-}

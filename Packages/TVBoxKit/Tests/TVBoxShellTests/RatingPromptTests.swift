@@ -1,17 +1,13 @@
 import Foundation
 import Testing
 @testable import TVBoxShell
+import TVBoxTestSupport
 
 @MainActor
 struct RatingPromptTests {
     private static let start = Date(timeIntervalSince1970: 1_800_000_000)
-    private let defaults: UserDefaults
-
-    init() {
-        let suite = "rating-\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-    }
+    private let suite = TestDefaults()
+    private var defaults: UserDefaults { suite.values }
 
     private func prompt(version: String = "1.2", day: Double) -> RatingPrompt {
         RatingPrompt(version: version, defaults: defaults) { Self.start.addingTimeInterval(day * 86_400) }

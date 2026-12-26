@@ -44,7 +44,7 @@ public final class OnboardingModel {
     public var canContinue: Bool {
         guard !isSaving else { return false }
         switch currentStep {
-        case .name: return !trimmed(firstName).isEmpty && !trimmed(lastName).isEmpty
+        case .name: return !firstName.trimmed.isEmpty && !lastName.trimmed.isEmpty
         case .birthday: return hasPickedBirthday
         case .displayName: return true
         }
@@ -56,6 +56,7 @@ public final class OnboardingModel {
     }
 
     public func advance() async {
+        guard canContinue else { return }
         await moveOn { try await saveCurrentStep() }
     }
 
@@ -93,7 +94,7 @@ public final class OnboardingModel {
     private static func message(for error: any Error) -> String {
         if let error = error as? OnboardingError, let message = error.errorDescription { return message }
         if let error = error as? BackendError, let message = error.errorDescription { return message }
-        if error is URLError { return String(localized: "You're offline. Check your connection and try again.", bundle: .module) }
+        if let message = OfflineMessage.text(for: error) { return message }
         if SupabaseSchema.isObjectionable(error) { return String(localized: "That name isn't allowed. Try another.", bundle: .module) }
         return String(localized: "Couldn't save your profile. Try again.", bundle: .module)
     }
@@ -101,24 +102,15 @@ public final class OnboardingModel {
     private func saveCurrentStep() async throws {
         switch currentStep {
         case .name:
-            let first = trimmed(firstName, limit: OnboardingConstants.maxNameLength)
-            let last = trimmed(lastName, limit: OnboardingConstants.maxNameLength)
+            let first = firstName.trimmed(to: OnboardingConstants.maxNameLength)
+            let last = lastName.trimmed(to: OnboardingConstants.maxNameLength)
             try await backend.saveName(userID: user.id, firstName: first, lastName: last)
         case .birthday:
             guard BirthdayRules.isOldEnough(birthday) else { throw OnboardingError.underMinimumAge }
             try await backend.saveBirthday(userID: user.id, date: birthday)
         case .displayName:
-            let name = trimmed(displayName, limit: OnboardingConstants.maxDisplayNameLength)
+            let name = displayName.trimmed(to: OnboardingConstants.maxDisplayNameLength)
             try await backend.saveDisplayName(userID: user.id, displayName: name.isEmpty ? nil : name)
         }
-    }
-
-    private func trimmed(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    /// Trimmed and cut off at the limit, so a stored name never exceeds it.
-    private func trimmed(_ value: String, limit: Int) -> String {
-        trimmed(String(trimmed(value).prefix(limit)))
     }
 }

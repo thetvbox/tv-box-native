@@ -1,4 +1,5 @@
 import Foundation
+import TVBoxCore
 import TVBoxData
 
 extension ProfileModel {
@@ -16,13 +17,10 @@ extension ProfileModel {
     /// The filtered finished shows grouped by where they stream, services by name and shows not streaming last.
     public func historyByService(filteredBy filter: HistoryFilter) -> [ServiceGroup] {
         let shows = history(filteredBy: filter, order: .recent)
-        let grouped = Dictionary(grouping: shows) { providers[$0.showID]?.name ?? "" }
+        let grouped = Dictionary(grouping: shows) { providers[$0.showID].map { ServiceName.short($0.name) } ?? "" }
         return grouped.keys
             .sorted { lhs, rhs in lhs.isEmpty != rhs.isEmpty ? !lhs.isEmpty : lhs.localizedStandardCompare(rhs) == .orderedAscending }
-            .map { name in
-                let shows = grouped[name] ?? []
-                return ServiceGroup(provider: shows.first.flatMap { providers[$0.showID] }, shows: shows)
-            }
+            .map { ServiceGroup(service: $0.isEmpty ? nil : $0, shows: grouped[$0] ?? []) }
     }
 
     /// Every choice the history filters can offer for the finished shows.
@@ -31,9 +29,18 @@ extension ProfileModel {
     }
 
     /// Takes a show off the watchlist, with an undo.
-    public func removeFromWatchlist(showID: Int, name: String) async {
-        let message = String(localized: "Removed \(name) from Watchlist", bundle: .module)
-        if !(await library.watchlist.remove(showID: showID, undoMessage: message)) { report(library.watchlist.errorMessage) }
+    public func removeFromWatchlist(_ show: ShowRef) async {
+        if !(await library.removeFromWatchlist(show)) { report(library.watchlist.errorMessage) }
+    }
+
+    /// Whether a saved show has yet to be started.
+    public func canStart(_ show: ShowRef) -> Bool {
+        library.canStart(showID: show.id)
+    }
+
+    /// Moves a saved show to Continue Watching, with an undo.
+    public func startWatching(_ show: ShowRef) async {
+        if !(await library.startWatching(show)) { report(library.started.errorMessage) }
     }
 
     /// Picks a dropped show back up, with an undo.
@@ -44,8 +51,7 @@ extension ProfileModel {
 
     /// Rates a finished show from the profile, with an undo, since it leaves the list of shows to rate at once.
     public func rate(_ show: ShowActivity, rating: Double) async {
-        let ref = ShowRef(id: show.showID, name: show.showName, posterPath: show.showPosterPath)
-        let row = ShowRating.draft(userID: library.userID, show: ref, rating: rating, at: .now)
+        let row = ShowRating.draft(userID: library.userID, show: show.show, rating: rating, at: .now)
         let message = String(localized: "Rated \(show.showName)", bundle: .module)
         if !(await library.ratings.save(row, undoMessage: message)) { report(library.ratings.errorMessage) }
     }
@@ -53,9 +59,8 @@ extension ProfileModel {
     /// Starts a new, empty list.
     @discardableResult
     public func createList(named name: String) async -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
-        guard await library.lists.create(name: trimmed, description: nil) != nil else {
+        guard !name.trimmed.isEmpty else { return false }
+        guard await library.lists.create(name: name) != nil else {
             report(library.lists.errorMessage)
             return false
         }
@@ -63,6 +68,6 @@ extension ProfileModel {
     }
 
     func report(_ message: String?) {
-        saveError = message ?? String(localized: "That didn't save. Try again.", bundle: .module)
+        saveError = message ?? DataError.unsavedChange
     }
 }

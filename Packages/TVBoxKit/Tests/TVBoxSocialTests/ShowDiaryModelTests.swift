@@ -12,11 +12,7 @@ struct ShowDiaryModelTests {
     private let rewatches = FakeRewatchBackend()
 
     private func makeModel(viewer: UUID? = nil) -> ShowDiaryModel {
-        let library = LibraryBackends(
-            watched: watched, ratings: ratings, watchlist: FakeShowRowBackend(), started: FakeShowRowBackend(),
-            dismissed: FakeShowRowBackend(), dropped: FakeShowRowBackend(), rewatches: rewatches,
-            lists: FakeListsBackend(), follows: FakeFollowsBackend(), seasonRatings: FakeSeasonRatingBackend()
-        )
+        let library = LibraryBackends.fakes(watched: watched, ratings: ratings, rewatches: rewatches)
         return ShowDiaryModel(memberID: ada, showID: 7, viewerID: viewer, backends: ShowDiaryBackends(library: library))
     }
 
@@ -98,5 +94,15 @@ struct ShowDiaryModelTests {
 
         #expect(!own.episodes.contains(where: own.mightSpoil))
         #expect(!unknown.episodes.contains(where: unknown.mightSpoil))
+    }
+
+    @Test func aReadCutShortIsReadAgainNextTime() async {
+        watched.failure = CancellationError()
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .idle)
+        #expect(model.loadError == nil)
     }
 }

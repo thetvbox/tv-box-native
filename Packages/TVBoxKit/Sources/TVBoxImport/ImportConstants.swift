@@ -9,7 +9,6 @@ nonisolated enum ImportConstants {
     static let tvTimeTrue = "true"
     /// Turns TV Time's UTC time without a zone into an ISO 8601 one.
     static let utcSuffix = "Z"
-    static let secondsPerMinute = 60
     static let microsecondsPerSecond = 1_000_000.0
     static let traktEpisodeType = "episode"
     static let openingBrackets: Set<Character> = ["[", "{"]
@@ -55,6 +54,8 @@ nonisolated enum ImportConstants {
     static let notTV = ["movie", "film", "short", "book", "game", "music", "podcast", "anime film", "concert"]
     /// Small words left around a show's name once its episodes and date are taken out, as in "S1E2 of Andor on May 3".
     static let connectors: Set<String> = ["on", "at", "in", "of", "from", "-", "and", "&"]
+    /// How long the camera waits between looks: often enough to feel instant, and seldom enough to leave the phone cool.
+    static let glancePauseMilliseconds = 600
     static let htmlMarkers = ["<html", "<body", "<table", "<!doctype html"]
 
     /// How a poster is recognized.

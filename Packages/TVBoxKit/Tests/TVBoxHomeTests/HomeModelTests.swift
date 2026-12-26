@@ -150,9 +150,9 @@ struct HomeModelTests {
         let model = await harness.loadedModel()
         #expect(model.watchlist.map(\.showName) == ["Slow Horses"])
 
-        await model.removeFromWatchlist(showID: 50)
+        await model.removeFromWatchlist(ShowRef(id: 50, name: "Slow Horses", posterPath: nil))
         #expect(model.watchlist.isEmpty)
-        #expect(model.undo.current?.message == "Removed from Watchlist")
+        #expect(model.undo.current?.message == "Removed Slow Horses from Watchlist")
 
         await model.undo.perform()
         #expect(model.watchlist.map(\.showID) == [50])
@@ -163,7 +163,7 @@ struct HomeModelTests {
         let model = await harness.loadedModel()
         harness.watchlist.failure = TestError()
 
-        await model.removeFromWatchlist(showID: 50)
+        await model.removeFromWatchlist(ShowRef(id: 50, name: "Slow Horses", posterPath: nil))
 
         #expect(model.saveError != nil)
         #expect(model.watchlist.count == 1)
@@ -255,6 +255,40 @@ struct HomeModelTests {
         #expect(Greeting(hour: 18) == .evening)
         #expect(harness.model().greeting == .afternoon)
         #expect(Greeting.current(now: HomeHarness.today, calendar: HomeHarness.calendar) == .afternoon)
+    }
+
+    @Test func aSavedShowIsStartedFromTheWatchlistAndItsFirstEpisodeWaits() async throws {
+        harness.watchlist.rows = [DataFixtures.watchlistItem(show: 60, name: "Slow Horses")]
+        harness.tmdb.configure { answers in
+            answers.details[60] = TmdbFixtures.showDetail(
+                id: 60, name: "Slow Horses", seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 1)], episodes: 1
+            )
+            answers.seasons[60] = [1: TmdbFixtures.seasonDetail(episodes: [TmdbFixtures.episode(number: 1, airDate: "2022-04-01")])]
+        }
+        let model = await harness.loadedModel()
+        let horses = try #require(model.watchlist.first?.show)
+        #expect(model.canStart(horses))
+
+        await model.startWatching(horses)
+
+        #expect(model.watchlist.isEmpty)
+        #expect(!model.canStart(horses))
+        #expect(model.cards.first { $0.id == 60 }?.readyEpisode?.episodeNumber == 1)
+
+        harness.started.failure = TestError()
+        await model.startWatching(ShowRef(id: 61, name: "Silo", posterPath: nil))
+        #expect(model.saveError != nil)
+    }
+
+    @Test func aRefreshCutShortKeepsTheShowsAndSaysNothing() async {
+        let model = await harness.loadedModel()
+        let refresh = Task { await model.refresh() }
+        refresh.cancel()
+        await refresh.value
+
+        #expect(model.phase == .loaded)
+        #expect(model.loadError == nil)
+        #expect(!model.cards.isEmpty)
     }
 }
 

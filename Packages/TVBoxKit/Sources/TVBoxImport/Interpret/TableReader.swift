@@ -62,9 +62,8 @@ nonisolated enum TableReader {
     }
 
     private static func firstIndex(in header: [String], matching names: Names.Match) -> Int? {
-        header.firstIndex { name in
-            if names.exact.contains(name) { return true }
-            return names.containing.contains { name.contains($0) } && !names.excluding.contains { name.contains($0) }
+        header.firstIndex(where: names.exact.contains) ?? header.firstIndex { name in
+            names.containing.contains { name.contains($0) } && !names.excluding.contains { name.contains($0) }
         }
     }
 }
@@ -84,7 +83,7 @@ private nonisolated enum Names {
     static let episode = Match(exact: ["e", "ep", "episode", "ep no", "episode no"], containing: ["episode number", "episode no", "ep no"],
                                excluding: ["title", "name", "count"])
     static let date = Match(exact: ["date", "watched", "when", "day"], containing: ["date", "watched at", "watched on", "time"],
-                            excluding: ["air", "release", "created", "premiere"])
+                            excluding: ["air", "release", "created", "premiere", "runtime", "times"])
     static let kind = Match(exact: ["type", "kind", "category", "media"], containing: ["title type", "media type"], excluding: [])
 }
 

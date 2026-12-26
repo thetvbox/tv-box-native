@@ -19,6 +19,7 @@ public final class AuthModel {
     private let settings: AccountSettingsBackend
     private var appleSignIn = AppleSignInCoordinator()
     private var offeredSavedPasskey = false
+    @ObservationIgnored private var launching: Task<Void, Never>?
 
     public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend, settings: AccountSettingsBackend) {
         self.session = session
@@ -111,6 +112,23 @@ public final class AuthModel {
         } catch {
             phase = .accountError(message: AuthErrorMessage.message(for: error))
         }
+    }
+
+    /// Resolves the session once at launch, whether a screen, a push button, or Siri asks first; later askers wait for the same answer.
+    public func resolveAtLaunch() async {
+        if let launching { return await launching.value }
+        guard phase == .loading else { return }
+        let launch = Task { await resolveAccount() }
+        launching = launch
+        await launch.value
+        launching = nil
+    }
+
+    /// The member, once the session has been read; nil while nobody is signed in and set up.
+    public func signedInUser() async -> AppUser? {
+        await resolveAtLaunch()
+        guard case .ready(let user) = phase else { return nil }
+        return user
     }
 
     public func makeAccountSetupModel() -> AccountSetupModel {

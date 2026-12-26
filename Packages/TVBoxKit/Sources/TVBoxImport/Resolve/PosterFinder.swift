@@ -39,7 +39,7 @@ nonisolated struct PosterFinder: Sendable {
         let own = { (show: TmdbShowSummary) in show.posterPath.flatMap { distances[$0] } ?? .infinity }
         for show in shows.sorted(by: { own($0) < own($1) }).prefix(ImportConstants.Poster.closeLooks) {
             guard let match = await matcher.matched(id: show.id) else { continue }
-            let posters = match.seasons.filter { $0.seasonNumber > 0 && $0.posterPath != nil }
+            let posters = match.seasons.filter { !$0.isSpecials && $0.posterPath != nil }
             let bySeason = await vision.distances(from: data, to: posters.compactMap(\.posterPath))
             let near = { (season: TmdbSeasonSummary) in season.posterPath.flatMap { bySeason[$0] } ?? .infinity }
             let season = posters.min { near($0) < near($1) }

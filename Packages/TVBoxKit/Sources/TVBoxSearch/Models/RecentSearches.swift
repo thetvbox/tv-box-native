@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxCore
 
 /// The member's last few searches on this device, newest first.
 @MainActor
@@ -18,7 +19,7 @@ public final class RecentSearches {
 
     /// Puts a search at the top, once, keeping only the latest few.
     public func remember(_ query: String) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = query.trimmed
         guard !trimmed.isEmpty else { return }
         let others = queries.filter { $0.localizedCaseInsensitiveCompare(trimmed) != .orderedSame }
         queries = Array(([trimmed] + others).prefix(SearchConstants.recentLimit))

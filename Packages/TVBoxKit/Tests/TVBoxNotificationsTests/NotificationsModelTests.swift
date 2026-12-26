@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 @testable import TVBoxNotifications
+import TVBoxTestSupport
 
 @MainActor
 struct NotificationsModelTests {
@@ -27,7 +28,7 @@ struct NotificationsModelTests {
         let backend = FakeNotificationsBackend(unseen: 2)
         let model = makeModel(backend)
         await model.refreshCount(userID: userID)
-        backend.fails = true
+        backend.failure = TestError()
 
         await model.refreshCount(userID: userID)
 
@@ -48,7 +49,7 @@ struct NotificationsModelTests {
         #expect(backend.seenAt == openedAt)
         #expect(backend.deletedBefore == openedAt.addingTimeInterval(-NotificationsConstants.staleSeenInterval))
         #expect(backend.fetchLimit == NotificationsConstants.fetchLimit)
-        #expect(!model.isLoading)
+        #expect(model.hasLoaded)
         #expect(model.errorMessage == nil)
     }
 
@@ -56,13 +57,13 @@ struct NotificationsModelTests {
         let backend = FakeNotificationsBackend(unseen: 2)
         let model = makeModel(backend)
         await model.refreshCount(userID: userID)
-        backend.fails = true
+        backend.failure = TestError()
 
         await model.open(userID: userID)
 
         #expect(model.errorMessage != nil)
         #expect(model.unseenCount == 2)
-        #expect(!model.isLoading)
+        #expect(!model.hasLoaded)
     }
 
     @Test func aListThatCannotBeMarkedSeenStillShowsAndKeepsItsDots() async {
@@ -82,7 +83,7 @@ struct NotificationsModelTests {
         let backend = FakeNotificationsBackend(unseen: 0, items: [notification()])
         let model = makeModel(backend)
         await model.open(userID: userID)
-        backend.fails = true
+        backend.failure = TestError()
 
         await model.open(userID: userID)
 
@@ -94,13 +95,14 @@ struct NotificationsModelTests {
     }
 
     @Test func aCountThatArrivesAfterOpeningIsDropped() async {
-        let backend = FakeNotificationsBackend(unseen: 4, holdsCount: true)
+        let gate = AsyncGate()
+        let backend = FakeNotificationsBackend(unseen: 4, countGate: gate)
         let model = makeModel(backend)
 
         async let refresh: Void = model.refreshCount(userID: userID)
-        await backend.waitForCountRequest()
+        await gate.arrival()
         await model.open(userID: userID)
-        backend.releaseCount()
+        await gate.open()
         await refresh
 
         #expect(model.unseenCount == 0)
@@ -174,34 +176,43 @@ struct NotificationsModelTests {
     private func notification() -> AppNotification {
         AppNotification(id: UUID(), userID: userID, actorID: UUID(), actorUsername: "ada", kind: .follow, createdAt: openedAt)
     }
+
+    @Test func aReadCutShortSaysNothingWentWrong() async {
+        let backend = FakeNotificationsBackend(unseen: 1)
+        backend.failure = CancellationError()
+        let model = makeModel(backend)
+
+        await model.open(userID: userID)
+
+        #expect(!model.hasLoaded)
+        #expect(model.errorMessage == nil)
+    }
 }
 
 private final class FakeNotificationsBackend: NotificationsBackend {
     private struct State {
         var unseen: Int
         var items: [AppNotification]
-        var fails = false
+        var failure: (any Error)?
         var markFails = false
         var seenAt: Date?
         var deletedBefore: Date?
         var deletedIDs: [UUID] = []
         var deletesFail = false
         var fetchLimit: Int?
-        var heldCount: CheckedContinuation<Void, Never>?
-        var countAsked: CheckedContinuation<Void, Never>?
     }
 
     private let state: Mutex<State>
-    private let holdsCount: Bool
+    private let countGate: AsyncGate?
 
-    init(unseen: Int, items: [AppNotification] = [], holdsCount: Bool = false) {
+    init(unseen: Int, items: [AppNotification] = [], countGate: AsyncGate? = nil) {
         state = Mutex(State(unseen: unseen, items: items))
-        self.holdsCount = holdsCount
+        self.countGate = countGate
     }
 
-    var fails: Bool {
-        get { state.withLock { $0.fails } }
-        set { state.withLock { $0.fails = newValue } }
+    var failure: (any Error)? {
+        get { state.withLock { $0.failure } }
+        set { state.withLock { $0.failure = newValue } }
     }
 
     var markFails: Bool {
@@ -221,33 +232,23 @@ private final class FakeNotificationsBackend: NotificationsBackend {
 
     func fetchRecent(userID: UUID, limit: Int) async throws -> [AppNotification] {
         try state.withLock { state in
-            if state.fails { throw TestFailure.offline }
+            if let failure = state.failure { throw failure }
             state.fetchLimit = limit
             return state.items
         }
     }
 
     func unseenCount(userID: UUID) async throws -> Int {
-        if holdsCount {
-            await withCheckedContinuation { continuation in
-                let asked = state.withLock { state in
-                    state.heldCount = continuation
-                    let waiting = state.countAsked
-                    state.countAsked = nil
-                    return waiting
-                }
-                asked?.resume()
-            }
-        }
+        await countGate?.wait()
         return try state.withLock { state in
-            if state.fails { throw TestFailure.offline }
+            if let failure = state.failure { throw failure }
             return state.unseen
         }
     }
 
     func markAllSeen(userID: UUID, at date: Date) async throws {
         try state.withLock { state in
-            if state.markFails { throw TestFailure.offline }
+            if state.markFails { throw TestError() }
             state.seenAt = date
         }
     }
@@ -258,7 +259,7 @@ private final class FakeNotificationsBackend: NotificationsBackend {
 
     func delete(userID: UUID, ids: [UUID]) async throws {
         try state.withLock { state in
-            if state.deletesFail { throw TestFailure.offline }
+            if state.deletesFail { throw TestError() }
             state.deletedIDs += ids
             state.items.removeAll { ids.contains($0.id) }
         }
@@ -266,30 +267,10 @@ private final class FakeNotificationsBackend: NotificationsBackend {
 
     func deleteAll(userID: UUID) async throws {
         try state.withLock { state in
-            if state.deletesFail { throw TestFailure.offline }
+            if state.deletesFail { throw TestError() }
             state.deletedIDs += state.items.map(\.id)
             state.items = []
         }
-    }
-
-    func waitForCountRequest() async {
-        await withCheckedContinuation { continuation in
-            let alreadyHeld = state.withLock { state in
-                guard state.heldCount == nil else { return true }
-                state.countAsked = continuation
-                return false
-            }
-            if alreadyHeld { continuation.resume() }
-        }
-    }
-
-    func releaseCount() {
-        let held = state.withLock { state in
-            let waiting = state.heldCount
-            state.heldCount = nil
-            return waiting
-        }
-        held?.resume()
     }
 }
 
@@ -303,8 +284,4 @@ private final class FakeBadge: AppBadge {
     func setCount(_ count: Int) async {
         recorded.withLock { $0.append(count) }
     }
-}
-
-private enum TestFailure: Error {
-    case offline
 }

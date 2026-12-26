@@ -56,7 +56,7 @@ struct ListDetailModelTests {
         await model.refresh()
         #expect(model.phase == .loaded)
         #expect(model.items.count == 3)
-        #expect(model.loadError == nil)
+        #expect(model.loadError != nil, "the page says why it isn't up to date")
     }
 
     @Test func refreshingBeforeALoadLoads() async {
@@ -192,5 +192,21 @@ struct ListDetailModelTests {
         lists.failure = nil
         await model.load()
         #expect(model.phase == .loaded)
+    }
+
+    @Test func aReadCutShortIsReadAgainNextTimeAndLeavesALoadedListAlone() async {
+        let lists = backend()
+        lists.failure = CancellationError()
+        let (model, _) = makeModel(backend: lists)
+        await model.load()
+        #expect(model.phase == .idle)
+
+        lists.failure = nil
+        await model.load()
+        lists.failure = CancellationError()
+        await model.refresh()
+
+        #expect(model.phase == .loaded)
+        #expect(model.loadError == nil)
     }
 }

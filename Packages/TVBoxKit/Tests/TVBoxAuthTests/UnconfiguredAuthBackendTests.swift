@@ -21,11 +21,7 @@ struct UnconfiguredAuthBackendTests {
             try await backend.signInWithApple(idToken: "t", rawNonce: "n", fullName: nil)
         }
         await #expect(throws: AuthBackendError.notConfigured) {
-            let empty = Data()
-            let assertion = PasskeyAssertion(
-                credentialID: empty, clientDataJSON: empty, authenticatorData: empty, signature: empty, userHandle: empty
-            )
-            try await backend.completePasskeySignIn(challengeID: "c", assertion: assertion)
+            try await backend.completePasskeySignIn(challengeID: "c", assertion: .sample)
         }
     }
 

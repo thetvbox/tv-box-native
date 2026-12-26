@@ -7,19 +7,10 @@ import TVBoxTestSupport
 @MainActor
 struct SupabaseSignInBackendTests {
     private let challengeJSON = #"{"options":{"challenge":"AQID"},"challenge_id":"challenge-1"}"#
-    private let assertion = PasskeyAssertion(
-        credentialID: Data([1]),
-        clientDataJSON: Data([2]),
-        authenticatorData: Data([3]),
-        signature: Data([4]),
-        userHandle: Data([5])
-    )
-
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseSignInBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseSignInBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseSignInBackend.init(client:), answering: handler)
     }
 
     @Test func emailCodeIsRequestedFromAuth() async throws {
@@ -99,7 +90,7 @@ struct SupabaseSignInBackendTests {
         }
         let client = server.makeClient()
 
-        try await SupabaseSignInBackend(client: client).completePasskeySignIn(challengeID: "challenge-1", assertion: assertion)
+        try await SupabaseSignInBackend(client: client).completePasskeySignIn(challengeID: "challenge-1", assertion: .sample)
 
         let verify = try #require(server.requests(forPath: "/functions/v1/passkey-login-verify").first)
         #expect(verify.body.contains(#""challenge_id":"challenge-1""#))
@@ -113,7 +104,7 @@ struct SupabaseSignInBackendTests {
     @Test func aRejectedPasskeyAssertionIsThrown() async {
         let (backend, _) = makeBackend { _ in .json(#"{"error":"invalid assertion"}"#, status: 401) }
         await #expect(throws: BackendError.server("invalid assertion")) {
-            try await backend.completePasskeySignIn(challengeID: "challenge-1", assertion: assertion)
+            try await backend.completePasskeySignIn(challengeID: "challenge-1", assertion: .sample)
         }
     }
 }

@@ -18,7 +18,7 @@ public nonisolated enum PickHeat: Equatable, Sendable {
     case chart(place: Int, service: String)
     case arriving(service: String)
     case trending
-    /// It began this year or last.
+    /// It began within the last year.
     case new
 }
 

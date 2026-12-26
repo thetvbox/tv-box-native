@@ -8,9 +8,7 @@ nonisolated enum AuthErrorMessage {
         if let error = error as? AuthError, let message = message(for: error.errorCode) {
             return message
         }
-        if let error = error as? URLError, AuthConstants.offlineCodes.contains(error.code) {
-            return String(localized: "You're offline. Check your connection and try again.", bundle: .module)
-        }
+        if let message = OfflineMessage.text(for: error) { return message }
         if SupabaseSchema.isObjectionable(error) {
             return String(localized: "That username isn't allowed. Try another.", bundle: .module)
         }

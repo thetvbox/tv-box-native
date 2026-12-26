@@ -47,6 +47,9 @@ public final class CompareModel {
             comparison = RatingComparison(mine: myRatings, theirs: theirRatings)
             mineRated = Self.newest(myRatings)
             theirsRated = Self.newest(theirRatings)
+        } catch where DataError.isCancellation(error) {
+            phase = .idle
+            return
         } catch {
             loadError = DataError.message(for: error)
             phase = .failed

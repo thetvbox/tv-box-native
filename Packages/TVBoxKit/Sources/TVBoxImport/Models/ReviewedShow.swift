@@ -41,7 +41,7 @@ public nonisolated struct ReviewedShow: Identifiable, Equatable, Sendable {
         alternatives = match.alternatives
         isUncertain = !match.isExact
         seasons = match.seasons.filter { season in
-            season.seasonNumber > 0 && season.episodeCount > 0 && season.airDate.map { !AirDates.isFuture($0) } ?? false
+            !season.isSpecials && season.episodeCount > 0 && season.airDate.map { !AirDates.isFuture($0) } ?? false
         }.map { ReviewedSeason(number: $0.seasonNumber, posterPath: $0.posterPath, episodeCount: $0.episodeCount) }
     }
 

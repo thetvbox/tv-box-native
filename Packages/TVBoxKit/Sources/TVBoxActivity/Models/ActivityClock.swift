@@ -7,7 +7,7 @@ public nonisolated struct ActivityClock: Sendable {
     let sleep: @Sendable (Duration) async throws -> Void
 
     public init(
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         now: @escaping @Sendable () -> Date = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {

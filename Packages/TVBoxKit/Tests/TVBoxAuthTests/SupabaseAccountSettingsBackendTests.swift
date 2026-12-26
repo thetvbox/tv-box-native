@@ -12,8 +12,7 @@ struct SupabaseAccountSettingsBackendTests {
     private func makeBackend(
         _ handler: @escaping @Sendable (RecordedRequest) throws -> StubResponse
     ) -> (SupabaseAccountSettingsBackend, StubServer) {
-        let server = StubServer(handler: handler)
-        return (SupabaseAccountSettingsBackend(client: server.makeClient()), server)
+        StubServer.backend(SupabaseAccountSettingsBackend.init(client:), answering: handler)
     }
 
     @Test func beginningARegistrationReturnsTheChallengeAndWhoItsFor() async throws {

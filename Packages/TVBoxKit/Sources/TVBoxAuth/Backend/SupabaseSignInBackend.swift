@@ -17,7 +17,7 @@ public final class SupabaseSignInBackend: SignInBackend {
             credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: rawNonce)
         )
 
-        // Save Apple's name in user metadata to prefill onboarding.
+        // Save Apple's name in user metadata to prefill account setup.
         var metadata: [String: AnyJSON] = [:]
         if let given = fullName?.givenName { metadata[SupabaseSchema.Column.firstName] = .string(given) }
         if let family = fullName?.familyName { metadata[SupabaseSchema.Column.lastName] = .string(family) }

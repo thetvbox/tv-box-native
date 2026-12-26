@@ -12,10 +12,10 @@ struct HomeIntentsTests {
     private let bear = ShowEntity(id: HomeHarness.bear, name: "The Bear", posterPath: nil)
     private let shogun = ShowEntity(id: HomeHarness.shogun, name: "Shōgun", posterPath: nil)
 
-    @Test func waitingEpisodesReadHomeFirstAndListWhatIsOut() async {
+    @Test func waitingEpisodesReadHomeFirstAndListWhatIsOut() async throws {
         let model = harness.model()
 
-        let waiting = await model.waitingEpisodes()
+        let waiting = try await model.waitingEpisodes()
 
         #expect(waiting.map(\.showID) == [HomeHarness.severance, HomeHarness.bear])
         #expect(waiting.first?.code == "S2 E1")
@@ -53,7 +53,7 @@ struct HomeIntentsTests {
 
         let marked = try await model.logNextEpisode(of: bear)
 
-        let next = model.episodesWaiting.first { $0.showID == HomeHarness.bear }
+        let next = model.episodesWaiting?.first { $0.showID == HomeHarness.bear }
         #expect(marked == MarkedEpisode(showName: "The Bear", season: 1, number: 2, next: next))
         #expect(marked.next?.code == "S2 E1")
         let caughtUp = try await model.logNextEpisode(of: severance)
@@ -68,7 +68,6 @@ struct HomeIntentsTests {
 
     @Test func aLogThatDoesntSaveSaysWhy() async {
         let model = await harness.loadedModel()
-        _ = await model.waitingEpisodes()
         harness.watched.failure = TestError()
 
         await #expect(throws: WatchNextError.self) { try await model.logNextEpisode(of: bear) }
@@ -100,7 +99,7 @@ struct HomeIntentsTests {
         let model = harness.model()
         harness.tmdb.configure { $0.thrown = URLError(.notConnectedToInternet) }
 
-        await #expect(throws: WatchNextError.saveFailed(message: DataError.message(for: URLError(.notConnectedToInternet)))) {
+        await #expect(throws: WatchNextError.loadFailed(message: DataError.message(for: URLError(.notConnectedToInternet)))) {
             try await model.logEpisode(of: bear, season: 1, number: 2)
         }
     }

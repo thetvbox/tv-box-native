@@ -220,10 +220,7 @@ nonisolated enum SearchVocabulary {
     static let negations: Set<String> = ["not", "no", "without", "except", "non", "nothing", "isnt", "arent", "dont", "minus"]
 
     /// Shorter names people use for services, by the name the app shows; the ones that are everyday words only count after "on".
-    static let serviceNicknames = [
-        "prime": "Prime Video", "amazon prime": "Prime Video", "disney plus": "Disney+", "hbo": "HBO Max", "hbo max": "HBO Max",
-        "paramount plus": "Paramount+", "apple tv plus": "Apple TV"
-    ]
+    static let serviceNicknames = ["prime": "Prime Video", "amazon prime": "Prime Video", "hbo": "HBO Max", "apple tv plus": "Apple TV"]
     static let servicesAfterOn = [
         "amazon": "Prime Video", "disney": "Disney+", "max": "HBO Max", "paramount": "Paramount+", "apple": "Apple TV"
     ]

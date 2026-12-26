@@ -28,7 +28,6 @@ struct PicksTuningTests {
         #expect(first.picks.map(\.id) == [21, 22])
         #expect(first.picks.first?.link == .askedGenre("Comedy"))
         #expect(first.leanings.first == "Comedy")
-        #expect(!first.isRetuning)
 
         let second = bench.model()
         #expect(second.tuning.level(of: 35) == .more, "the next launch starts from it")

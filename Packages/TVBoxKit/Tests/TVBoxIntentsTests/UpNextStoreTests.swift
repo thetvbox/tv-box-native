@@ -15,7 +15,7 @@ struct UpNextStoreTests {
         let store = UpNextStore(folder: folder)
         let many = (1...10).map { _ in IntentFixtures.severance }
 
-        try store.save(UpNextSnapshot(episodes: many, isSignedIn: true, updated: .distantPast))
+        try store.save(UpNextSnapshot(episodes: many, isSignedIn: true))
 
         #expect(store.load().episodes.count == IntentsConstants.glanceLimit)
         #expect(store.load().isSignedIn)
@@ -49,7 +49,7 @@ struct UpNextStoreTests {
 
         #expect(reloads.withLock { $0 } == 2)
         #expect(fetched.withLock { $0.count } == 1)
-        #expect(store.hasPoster(showID: 1))
+        #expect(!store.hasPoster(showID: 1), "signing out takes the posters too")
         #expect(!store.load().isSignedIn)
         _ = UpNextPublisher.live
     }

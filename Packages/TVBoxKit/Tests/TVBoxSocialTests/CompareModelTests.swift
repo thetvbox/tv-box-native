@@ -114,4 +114,14 @@ struct CompareModelTests {
         await model.load()
         #expect(model.phase == .loaded)
     }
+
+    @Test func aReadCutShortIsReadAgainNextTime() async {
+        ratings.failure = CancellationError()
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.phase == .idle)
+        #expect(model.loadError == nil)
+    }
 }

@@ -22,32 +22,42 @@ nonisolated struct MatchedShow: Equatable, Sendable {
 nonisolated struct ShowMatcher: Sendable {
     let tmdb: any TmdbService
 
-    /// Every show that could be found, a few at a time; shows TMDB doesn't know are left out.
-    func match(_ shows: [ImportedShowID]) async -> [ImportedShowID: MatchedShow] {
-        await boundedResults(for: shows) { show in await match(show) }
+    /// Looks for a show, telling one TMDB doesn't know from one it couldn't be asked about.
+    func lookUp(_ show: ImportedShowID, year: Int? = nil) async -> ShowLookup {
+        do {
+            guard let found = try await find(show, year: year) else { return .unknown }
+            return .found(try await matched(found))
+        } catch DataError.notFound {
+            return .unknown
+        } catch {
+            return .failed
+        }
     }
 
-    func match(_ show: ImportedShowID, year: Int? = nil) async -> MatchedShow? {
-        guard let found = await find(show, year: year) else { return nil }
-        return await matched(id: found.id, alternatives: found.alternatives, isExact: found.isExact)
+    func match(_ show: ImportedShowID) async -> MatchedShow? {
+        await lookUp(show).match
     }
 
     /// The show by its TMDB id, as when the member picks one of the alternatives.
-    func matched(id: Int, alternatives: [ShowRef] = [], isExact: Bool = true) async -> MatchedShow? {
-        guard let detail = try? await tmdb.showDetail(id: id) else { return nil }
+    func matched(id: Int) async -> MatchedShow? {
+        try? await matched(Found(id: id, alternatives: [], isExact: true))
+    }
+
+    private func matched(_ found: Found) async throws -> MatchedShow {
+        let detail = try await tmdb.showDetail(id: found.id)
         return MatchedShow(
-            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: alternatives, isExact: isExact, seasons: detail.seasons,
-            year: TmdbShowSummary(detail).firstYear
+            show: detail.ref, totalEpisodes: detail.numberOfEpisodes, alternatives: found.alternatives, isExact: found.isExact,
+            seasons: detail.seasons, year: TmdbShowSummary(detail).firstYear
         )
     }
 
-    private func find(_ show: ImportedShowID, year: Int?) async -> Found? {
+    private func find(_ show: ImportedShowID, year: Int?) async throws -> Found? {
         if let id = show.tmdb { return Found(id: id, alternatives: [], isExact: true) }
-        if let tvdb = show.tvdb, let found = try? await tmdb.findShow(tvdbID: tvdb) {
+        if let tvdb = show.tvdb, let found = try await tmdb.findShow(tvdbID: tvdb) {
             return Found(id: found.id, alternatives: [], isExact: true)
         }
-        guard !show.title.isEmpty, let results = try? await tmdb.searchShows(query: show.title), !results.isEmpty else { return nil }
-        return Self.best(of: results, for: show.title, year: year)
+        guard !show.title.isEmpty else { return nil }
+        return Self.best(of: try await tmdb.searchShows(query: show.title), for: show.title, year: year)
     }
 
     /// The one show with this exact name (and year, when given); else the closest name, with the others to pick from.
@@ -70,9 +80,17 @@ nonisolated struct ShowMatcher: Sendable {
     }
 }
 
-nonisolated extension TitleKey {
-    /// How alike two names are, from 0 to 1; forgives typos and OCR slips.
-    func similarity(to other: TitleKey) -> Double {
-        Likeness.share(of: withoutArticle.joined(separator: " "), and: other.withoutArticle.joined(separator: " "))
+/// How looking for one show went.
+nonisolated enum ShowLookup: Sendable {
+    case found(MatchedShow)
+    case unknown
+    case failed
+
+    var match: MatchedShow? {
+        if case let .found(match) = self { match } else { nil }
+    }
+
+    var isFailure: Bool {
+        if case .failed = self { true } else { false }
     }
 }

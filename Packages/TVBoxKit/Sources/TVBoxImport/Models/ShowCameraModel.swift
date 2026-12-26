@@ -36,7 +36,7 @@ public final class ShowCameraModel {
     /// Glances at what the camera sees every moment until it knows the show; runs until the page closes.
     public func watch(_ feed: any CameraFeed) async {
         while !Task.isCancelled {
-            do { try await sleep(.milliseconds(ShowCameraConstants.glancePauseMilliseconds)) } catch { return }
+            do { try await sleep(.milliseconds(ImportConstants.glancePauseMilliseconds)) } catch { return }
             guard phase == .looking, let picture = await feed.frame(), let show = await spotter.glance(at: picture) else { continue }
             // The shutter may have been pressed while this glance was being worked out.
             guard phase == .looking, !rejected.contains(show.id) else { continue }
@@ -71,9 +71,4 @@ public final class ShowCameraModel {
         case let .reading(picture), let .found(_, picture), let .nothing(picture): picture
         }
     }
-}
-
-nonisolated enum ShowCameraConstants {
-    /// Often enough to feel instant, and seldom enough to leave the phone cool.
-    static let glancePauseMilliseconds = 600
 }

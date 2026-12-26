@@ -19,6 +19,12 @@ public struct ShowEntity: AppEntity, IndexedEntity, Hashable, Sendable {
         self.posterPath = posterPath
     }
 
+    public init(_ show: ShowRef) {
+        self.init(id: show.id, name: show.name, posterPath: show.posterPath)
+    }
+
+    public var ref: ShowRef { ShowRef(id: id, name: name, posterPath: posterPath) }
+
     public var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(
             title: "\(name)",

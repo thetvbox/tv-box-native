@@ -30,3 +30,26 @@ nonisolated enum ImportDocument: Equatable, Sendable {
     /// A photo, a screenshot, or a scan, which could be a poster as easily as a list.
     case picture(Picture)
 }
+
+extension ImportDocument {
+    /// True when nothing at all could be read, such as a blank screenshot.
+    nonisolated var isEmpty: Bool {
+        switch self {
+        case .history: false
+        case let .table(rows): rows.allSatisfy { $0.allSatisfy(\.isEmpty) }
+        case let .text(text): text.allSatisfy(\.isWhitespace)
+        case let .picture(picture): picture.text.words.isEmpty && picture.text.lines.isEmpty
+        }
+    }
+}
+
+extension ImportInput {
+    /// The picture itself, for one brought as a photo, a screenshot, or an image file.
+    nonisolated var picture: Data? {
+        switch self {
+        case let .image(data): data
+        case let .file(_, data): FileSignature.isImage(data) ? data : nil
+        case .text: nil
+        }
+    }
+}

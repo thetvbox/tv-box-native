@@ -192,13 +192,33 @@ struct ShowDetailEpisodeTests {
             TmdbFixtures.episode(season: 2, number: 1, airDate: nil),
             TmdbFixtures.episode(season: 2, number: 2, airDate: nil)
         ])
-        harness.tmdb.configure { $0.seasons[ShowDetailHarness.showID]?[2] = undated }
+        harness.tmdb.configure { answers in
+            answers.details[ShowDetailHarness.showID] = TmdbFixtures.showDetail(
+                id: ShowDetailHarness.showID,
+                seasons: [TmdbFixtures.seasonSummary(number: 1, episodes: 3), TmdbFixtures.seasonSummary(number: 2, episodes: 2)],
+                episodes: 5
+            )
+            answers.seasons[ShowDetailHarness.showID]?[2] = undated
+        }
         let model = await harness.loadedModel()
         await model.selectSeason(2)
 
         await model.markSeasonWatched(on: .now)
 
         #expect(harness.watched.upserted.last?.count == 2)
+    }
+
+    @Test func aSeasonAnnouncedWithNoDatesYetIsNotMarked() async {
+        let harness = ShowDetailHarness()
+        harness.tmdb.configure { answers in
+            answers.seasons[ShowDetailHarness.showID]?[2] = TmdbFixtures.seasonDetail(season: 2, episodes: [
+                TmdbFixtures.episode(season: 2, number: 1, airDate: nil)
+            ])
+        }
+        let model = await harness.loadedModel()
+        await model.selectSeason(2)
+
+        #expect(!model.canMarkSeason)
     }
 
     @Test func markingEverythingWhenASeasonWontLoadChangesNothing() async {

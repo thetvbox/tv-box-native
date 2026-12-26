@@ -27,13 +27,16 @@ public struct WatchTimeIntent: AppIntent {
             }
             return LocalizedStringResource("You haven't logged any episodes in \(String(year)).", bundle: IntentsText.bundle)
         }
+        let episodes = counted("^[\(summary.episodes) episode](inflect: true)")
+        let hours = counted("^[\(summary.hours) hour](inflect: true)")
         guard let year = summary.year else {
-            return LocalizedStringResource(
-                "You've watched \(summary.episodes) episodes, about \(summary.hours) hours.", bundle: IntentsText.bundle
-            )
+            return LocalizedStringResource("You've watched \(episodes), about \(hours).", bundle: IntentsText.bundle)
         }
-        return LocalizedStringResource(
-            "In \(String(year)) you watched \(summary.episodes) episodes, about \(summary.hours) hours.", bundle: IntentsText.bundle
-        )
+        return LocalizedStringResource("In \(String(year)) you watched \(episodes), about \(hours).", bundle: IntentsText.bundle)
+    }
+
+    /// A count in words that agree with it, worked out here because Siri reads a dialog's text as it is.
+    private static func counted(_ phrase: String.LocalizationValue) -> String {
+        String(AttributedString(localized: phrase, bundle: .module).characters)
     }
 }

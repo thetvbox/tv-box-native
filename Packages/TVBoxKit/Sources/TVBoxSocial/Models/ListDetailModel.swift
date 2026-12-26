@@ -52,11 +52,14 @@ public final class ListDetailModel {
             }
             await store.load()
             if let message = store.errorMessage { throw ListLoadError(message: message) }
+            guard store.phase == .loaded else { throw CancellationError() }
             list = found
             if found.userID == viewerID {
                 store.onItemsChange = { [weak viewerLists, listID] items in viewerLists?.reflect(items, onList: listID) }
             }
             phase = .loaded
+        } catch where DataError.isCancellation(error) {
+            phase = .idle
         } catch {
             loadError = (error as? ListLoadError)?.message ?? DataError.message(for: error)
             phase = .failed
@@ -66,6 +69,7 @@ public final class ListDetailModel {
     /// Reads the list and its shows again in place, keeping what's shown if the read fails; a first load runs as usual.
     public func refresh() async {
         guard phase == .loaded, list != nil else { return await load() }
+        loadError = nil
         do {
             guard let found = try await backend.fetchList(id: listID), found.userID == ownerID else {
                 list = nil
@@ -73,8 +77,11 @@ public final class ListDetailModel {
             }
             list = found
             await store.load()
-        } catch {
+            loadError = store.errorMessage
+        } catch where DataError.isCancellation(error) {
             return
+        } catch {
+            loadError = DataError.message(for: error)
         }
     }
 

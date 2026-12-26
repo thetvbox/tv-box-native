@@ -78,7 +78,7 @@ nonisolated struct PeopleFinder: Sendable {
     }
 }
 
-extension Scan {
+extension PhraseScan {
     /// Every short run of words that could be a name: it holds at least one word that meant nothing, and none that only fill in.
     nonisolated var nameGuesses: [NameGuess] {
         let missed = Set(left)

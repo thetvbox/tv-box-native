@@ -11,12 +11,13 @@ public final class RecapModel: Identifiable {
     @ObservationIgnored private let source: RecapSource
     @ObservationIgnored private let calendar: Calendar
 
-    /// Opens on the latest year, worked out from rows already read so the review appears at once.
-    public init(source: RecapSource, calendar: Calendar = .localGregorian) {
+    /// Opens on the year given, or the latest, worked out from rows already read so the review appears at once.
+    public init(source: RecapSource, opening year: Int? = nil, calendar: Calendar = .localGregorian) {
         self.source = source
         self.calendar = calendar
         years = RecapBuilder.years(in: source, calendar: calendar)
-        recap = years.first.map { RecapBuilder.recap(year: $0, from: source, calendar: calendar) }
+        let opening = year.flatMap { years.contains($0) ? $0 : nil } ?? years.first
+        recap = opening.map { RecapBuilder.recap(year: $0, from: source, calendar: calendar) }
     }
 
     /// Looks back on another year the member has tracked.

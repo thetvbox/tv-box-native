@@ -9,8 +9,6 @@ public final class PicksModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var errorMessage: String?
     public private(set) var tuning: PicksTuning
-    /// True while a change to the tuning is still being looked up.
-    public private(set) var isRetuning = false
     /// Everything ranked, before leaving out what the member has said no to since.
     private var ranked: [Pick] = []
     private var pool = PickPool()
@@ -119,7 +117,12 @@ public final class PicksModel {
             return
         }
         pool.charted = await charted(in: sources)
-        await gather()
+        // Tuned while it was still being gathered, it's gathered again, since what the change needs wasn't asked for.
+        var asked: PicksTuning
+        repeat {
+            asked = tuning
+            await gather()
+        } while asked != tuning
         phase = .loaded
     }
 
@@ -139,14 +142,20 @@ public final class PicksModel {
     }
 
     public func suggestMore(like pick: Pick) async {
-        await retune(undoMessage: String(localized: "Suggesting More Like \(pick.show.name)", bundle: .module)) {
-            $0.moreLike.append(pick.show.ref)
-        }
+        library.undo.offer(String(localized: "Suggesting More Like \(pick.show.name)", bundle: .module), reverse: takeBack(pick.show.ref))
+        await retune { $0.moreLike.append(pick.show.ref) }
     }
 
     public func suggestLess(like pick: Pick) async {
-        await retune(undoMessage: String(localized: "Suggesting Less Like \(pick.show.name)", bundle: .module)) {
-            $0.lessLike.append(pick.show.ref)
+        library.undo.offer(String(localized: "Suggesting Less Like \(pick.show.name)", bundle: .module), reverse: takeBack(pick.show.ref))
+        await retune { $0.lessLike.append(pick.show.ref) }
+    }
+
+    /// Undoes only what was asked of one show, leaving anything tuned since as it is.
+    private func takeBack(_ show: ShowRef) -> UndoReversal {
+        { [weak self] in
+            await self?.forget(show)
+            return nil
         }
     }
 
@@ -182,16 +191,9 @@ public final class PicksModel {
     }
 
     /// Changes the tuning, keeps it, and ranks again at once, looking up only what the change newly needs.
-    private func retune(undoMessage: String? = nil, _ change: (inout PicksTuning) -> Void) async {
-        let before = tuning
+    private func retune(_ change: (inout PicksTuning) -> Void) async {
         change(&tuning)
         store.save(tuning)
-        if let undoMessage {
-            library.undo.offer(undoMessage) { [weak self] in
-                await self?.retune { $0 = before }
-                return nil
-            }
-        }
         guard phase == .loaded else { return }
         await gather()
     }
@@ -204,7 +206,6 @@ private extension PicksModel {
     func gather() async {
         rounds += 1
         let round = rounds
-        isRetuning = true
         var filled = pool
         let signals = library.tasteSignals(tuning: tuning, now: now())
         let tmdb = services.tmdb
@@ -221,7 +222,6 @@ private extension PicksModel {
         filled.found.merge(await found) { _, new in new }
         guard round == rounds else { return }
         pool = filled
-        isRetuning = false
         ranked = PickRanking(taste: filled.taste, tuning: tuning, names: genreNames, tracked: library.trackedShowIDs, now: now())
             .picks(from: filled.candidates())
     }
@@ -229,7 +229,7 @@ private extension PicksModel {
     private var finder: WordsFinder {
         WordsFinder(
             tmdb: services.tmdb, providers: pool.sources.services, region: services.region,
-            year: Calendar.current.component(.year, from: now())
+            year: Calendar.localGregorian.component(.year, from: now())
         )
     }
 

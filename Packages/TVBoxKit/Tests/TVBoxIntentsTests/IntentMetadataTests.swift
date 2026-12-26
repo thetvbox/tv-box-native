@@ -19,10 +19,9 @@ struct IntentMetadataTests {
         #expect(targets.allSatisfy { "\($0)" == "\(IntentExecutionTargets.main)" })
     }
 
-    @Test func theLoggingIntentsReadAsASentenceInShortcuts() {
-        let summaries: [Any] = [LogEpisodeIntent.parameterSummary, LogNextEpisodeIntent.parameterSummary]
-
-        #expect(summaries.count == 2)
+    @Test func shortcutsCanBuildTheLoggingIntentsAndTheirSentences() {
+        _ = LogEpisodeIntent.parameterSummary
+        _ = LogNextEpisodeIntent.parameterSummary
         _ = LogNextEpisodeIntent()
         _ = AddToWatchlistIntent()
     }

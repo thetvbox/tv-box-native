@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TVBoxCore
 import TVBoxData
 
 /// Members whose usernames start with the same letter.
@@ -18,6 +19,8 @@ public final class MembersModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var loadError: String?
 
+    /// The first read while it runs, which every screen that asks meanwhile waits for.
+    @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private let backend: any MembersBackend
     @ObservationIgnored private let follows: FollowStore
     @ObservationIgnored private let userID: UUID
@@ -32,9 +35,13 @@ public final class MembersModel {
 
     /// Loads the directory and the member's follows the first time, or again after a failure.
     public func load() async {
+        if let loading { return await loading.value }
         guard phase.needsLoad else { return }
         phase = .loading
-        await refresh()
+        let work = Task { await refresh() }
+        loading = work
+        await work.value
+        loading = nil
     }
 
     /// Reads the directory and follows again; pull to refresh lands here.
@@ -45,6 +52,9 @@ public final class MembersModel {
         await follows.load()
         do {
             members = try await directory
+        } catch where DataError.isCancellation(error) {
+            if phase == .loading { phase = .idle }
+            return
         } catch {
             loadError = DataError.message(for: error)
             phase.fail()
@@ -82,7 +92,7 @@ public final class MembersModel {
 
     /// Members whose username or name contains the search, grouped and sorted by the name each row shows, like Contacts.
     public func sections(matching query: String) -> [MemberSection] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = query.trimmed
         let matching = members.filter { member in
             trimmed.isEmpty || [member.username, member.nameForDisplay].contains { $0.localizedStandardContains(trimmed) }
         }
@@ -120,6 +130,11 @@ public final class MembersModel {
 
     public func follow(_ member: Member) async {
         await follows.follow(member.id, at: now())
+    }
+
+    /// Follows someone, or stops following them.
+    public func toggleFollow(_ member: Member) async {
+        if isFollowing(member) { await unfollow(member) } else { await follow(member) }
     }
 
     /// Unfollows with an undo, the way every removal in the app works.
