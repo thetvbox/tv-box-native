@@ -10,7 +10,8 @@ What the Simulator can't prove. Run it on a real iPhone, with a TestFlight build
 ## Sign-in
 - [ ] On first launch with a passkey saved, the system passkey sheet offers it on its own; one Face ID glance signs you in
 - [ ] Cancelling that sheet leaves the welcome screen calm, with no error
-- [ ] Sign in with Apple works, both first time and returning
+- [ ] Sign in with Apple works, both first time and returning, with your email shared and with it hidden
+- [ ] A first sign-in opens Create Account with a username already filled in when Apple shares your name, and a birthday finishes it
 - [ ] Continue with Email: the code from Mail or Messages fills itself above the keyboard and signs in on the sixth digit
 - [ ] A wrong code clears the field with an error haptic
 - [ ] The welcome glow drifts slowly; with Reduce Motion on, it holds still

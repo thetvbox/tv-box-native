@@ -15,6 +15,7 @@ Please try:
 - Your picture: tap your initials on Profile, then pick a photo, a Memoji, an emoji, or make an image.
 - Search: type an actor, a mood, or what a show is about, or tap the camera and point it at a poster.
 - Watch Time on Profile: tap a month.
+- Your name: change it in Settings › Name.
 - Import: share a photo or a file from another app to TV Box.
 
 Anything that looks wrong, feels slow, or crashes: take a screenshot and use Send Beta Feedback (it appears when you take a screenshot in a TestFlight app).

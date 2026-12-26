@@ -29,6 +29,7 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 • Profile pictures: a photo, a Memoji, or an emoji.
 • Watch Time by month and year.
 • Search by actor, by mood, or by what a show is about, or point your camera at a poster.
+• Quicker sign-up, and change your name in Settings.
 • Faster pages and many fixes.
 ```
 
