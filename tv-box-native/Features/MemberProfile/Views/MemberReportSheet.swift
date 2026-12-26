@@ -24,13 +24,12 @@ struct MemberReportSheet: View {
                     form
                 }
             }
-            .fittingNavigationTitle(Text(verbatim: "Report @\(member.username)"))
+            .fittingNavigationTitle(Text("Report @\(member.username)"))
             .toolbar { toolbar }
             .errorAlert("Couldn't Send", message: blocks.saveError, dismiss: blocks.dismissSaveError)
         }
         .interactiveDismissDisabled(isSending)
         .sensoryFeedback(.success, trigger: sent) { _, sent in sent }
-        .accessibilityIdentifier(AccessibilityID.MemberProfile.reportSheet)
     }
 
     private var form: some View {
@@ -67,21 +66,21 @@ struct MemberReportSheet: View {
             Label("Thanks for Letting Us Know", systemImage: MemberProfileViewConstants.Symbol.reportSent)
                 .symbolEffect(.bounce, value: sent)
         } description: {
-            if blocks.isBlocked(member.id) {
-                Text("Your report will be reviewed within 24 hours.")
-            } else {
-                Text("Your report will be reviewed within 24 hours. You can also block @\(member.username) so you don't see each other.")
+            Group {
+                if blocks.isBlocked(member.id) {
+                    Text("Your report will be reviewed within 24 hours.")
+                } else {
+                    let block = Text("You can also block @\(member.username) so you don't see each other.")
+                    Text("Your report will be reviewed within 24 hours. \(block)")
+                }
             }
+            .foregroundStyle(Palette.secondaryText)
         } actions: {
             if !blocks.isBlocked(member.id) {
-                Button(role: .destructive) {
+                Button("Block @\(member.username)", systemImage: MemberProfileViewConstants.Symbol.block, role: .destructive) {
                     Task {
                         await block()
                         if blocks.isBlocked(member.id) { dismiss() }
-                    }
-                } label: {
-                    Label { Text(verbatim: "Block @\(member.username)") } icon: {
-                        Image(systemName: MemberProfileViewConstants.Symbol.block)
                     }
                 }
                 .secondaryActionStyle()

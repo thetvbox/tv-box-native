@@ -100,14 +100,14 @@ struct SearchView: View {
             guard routes.searchQuery.isEmpty else { return }
             await model.browse(filters)
         }
-        .task(id: model.pool.map(\.id)) { await model.resolvePlatforms() }
+        .task(id: (model.pool + (model.understood?.guesses ?? [])).map(\.id)) { await model.resolvePlatforms() }
         .task { await library.loadStatuses() }
         .fullScreenCover(isPresented: $showingCamera) {
             ShowCameraView(model: data.members.camera(artwork: artwork ?? ImagePipeline())) { show in
-                routes.searchPath.append(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
+                routes.searchPath.append(ShowRoute(show))
             }
         }
-        .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
+        .errorAlert(message: library.shelfError, dismiss: library.dismissShelfError)
         .undoToast(library.undo)
     }
 
@@ -115,7 +115,7 @@ struct SearchView: View {
         if model.isSearching {
             SearchResults(model: model, routes: routes, library: library, user: user, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
-            SearchHome(model: model, picks: picks, zoom: zoom, library: library, userID: user.id) { facet in
+            SearchHome(model: model, picks: picks, zoom: zoom, library: library) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }

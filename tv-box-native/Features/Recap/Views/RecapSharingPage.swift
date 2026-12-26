@@ -26,11 +26,11 @@ struct RecapSharingPage: View {
                     .recapReveal(played, order: RecapViewConstants.Beat.hero)
                     .accessibilityHidden(true)
                 RecapShareLink(card: card, year: year) {
-                    Label("Share Your Year", systemImage: RecapViewConstants.Symbol.share)
+                    Label("Share Your Year", systemImage: AppSymbols.share)
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                // A solid fill rather than glass: the accessibility audit judges glass by the system's appearance, not this page's dark.
+                // A solid fill, which keeps its contrast on this page's dark.
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .tint(Palette.prominentFill)

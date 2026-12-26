@@ -11,7 +11,7 @@ struct DiarySection: View {
     var body: some View {
         if model.diary.isEmpty, model.undatedDiary.isEmpty {
             Section {
-                ContentUnavailableView(
+                EmptyState(
                     "Nothing Logged Yet",
                     systemImage: ProfileViewConstants.Symbol.diaryEmpty,
                     description: owner.isYou
@@ -38,7 +38,7 @@ struct DiarySection: View {
     }
 
     private func row(_ entry: DiaryEntry) -> some View {
-        NavigationLink(value: owner.route(for: entry.showRoute)) {
+        NavigationLink(value: owner.route(for: ShowRoute(entry.show))) {
             DiaryRow(entry: entry)
         }
     }
@@ -56,25 +56,6 @@ struct DiaryRow: View {
             spokenDetail: Text(DiaryLine(entry: entry).spoken),
             rating: entry.rating
         )
-    }
-}
-
-extension DiaryEntry {
-    /// The show the line is about, to open.
-    var showRoute: ShowRoute {
-        ShowRoute(id: showID, name: showName, posterPath: showPosterPath)
-    }
-}
-
-/// One day of the diary.
-struct DiaryDay {
-    let day: Date
-    let entries: [DiaryEntry]
-
-    /// The dated diary split into days, newest first.
-    static func group(_ entries: [DiaryEntry], calendar: Calendar = .current) -> [DiaryDay] {
-        let grouped = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.at ?? .distantPast) }
-        return grouped.keys.sorted(by: >).map { DiaryDay(day: $0, entries: grouped[$0] ?? []) }
     }
 }
 

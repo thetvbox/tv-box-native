@@ -36,7 +36,7 @@ struct AboutSettingsSection: View {
                 .accessibilityIdentifier(AccessibilityID.Settings.contact)
             }
             LabeledContent {
-                Text(verbatim: Bundle.main.object(forInfoDictionaryKey: SettingsViewConstants.versionKey) as? String ?? "")
+                Text(verbatim: AppVersion.current)
             } label: {
                 SettingsLabel("Version", symbol: SettingsViewConstants.Symbol.version, tint: .gray)
             }

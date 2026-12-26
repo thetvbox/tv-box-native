@@ -51,6 +51,7 @@ struct PicksTuneSheet: View {
             SectionTitle("Genres")
         } footer: {
             Text("Each bar shows how much a genre counts toward your picks.")
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -68,11 +69,14 @@ struct PicksTuneSheet: View {
         } header: {
             SectionTitle("How New")
         } footer: {
-            switch picks.tuning.age {
-            case .new: Text("Shows that began in the last year.")
-            case .current: Text("Shows in a Top 10, trending, or from the last couple of years.")
-            case .any: Text("Older shows too.")
+            Group {
+                switch picks.tuning.age {
+                case .new: Text("Shows that began in the last year.")
+                case .current: Text("Shows in a Top 10, trending, or from the last couple of years.")
+                case .any: Text("Older shows too.")
+                }
             }
+            .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -85,11 +89,10 @@ struct PicksTuneSheet: View {
             } header: {
                 SectionTitle("Your Services")
             } footer: {
-                if chosenServices.isEmpty {
-                    Text("Choose yours to see only what you can watch.")
-                } else {
-                    Text("Only shows on \(chosenServices.formatted(.list(type: .or))).")
-                }
+                (chosenServices.isEmpty
+                    ? Text("Choose yours to see only what you can watch.")
+                    : Text("Only shows on \(chosenServices.formatted(.list(type: .or)))."))
+                    .foregroundStyle(Palette.secondaryText)
             }
         }
     }
@@ -121,6 +124,7 @@ struct PicksTuneSheet: View {
             .accessibilityIdentifier(AccessibilityID.Search.picksBasedOn)
         } footer: {
             Text("In Search, touch and hold a pick to ask for more or less like it.")
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 }

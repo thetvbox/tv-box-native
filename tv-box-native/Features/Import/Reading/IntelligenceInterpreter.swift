@@ -12,7 +12,7 @@ struct IntelligenceInterpreter: HistoryInterpreter {
     }
 
     /// The model's likeliest answer every time, so the same notes always read the same.
-    private static var steady: GenerationOptions { GenerationOptions(samplingMode: .greedy) }
+    private nonisolated static var steady: GenerationOptions { GenerationOptions(samplingMode: .greedy) }
 
     func columns(of rows: [[String]]) async -> ColumnMap? {
         let table = rows.enumerated().map { "Row \($0.offset): " + $0.element.enumerated().map { "[\($0.offset)] \($0.element)" }
@@ -32,7 +32,7 @@ struct IntelligenceInterpreter: HistoryInterpreter {
     }
 
     /// From iOS 27 the model looks at the picture itself; before that it only reads words.
-    func look(at picture: Data, words: String) async -> PictureLook? {
+    @concurrent nonisolated func look(at picture: Data, words: String) async -> PictureLook? {
         guard #available(iOS 27, *), let image = Self.image(from: picture) else { return nil }
         let session = LanguageModelSession(instructions: Instructions(ImportPrompts.picture))
         let answer = try? await session.respond(generating: PictureAnswer.self, options: Self.steady) {
@@ -44,7 +44,7 @@ struct IntelligenceInterpreter: HistoryInterpreter {
     }
 
     /// The picture upright and no bigger than the model needs, which keeps its answer quick.
-    private static func image(from data: Data) -> CGImage? {
+    private nonisolated static func image(from data: Data) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
@@ -153,7 +153,7 @@ private struct ReadWatch {
 
 /// What the model is told; short, since every word takes room from the text it reads.
 @available(iOS 26, *)
-private enum ImportPrompts {
+private nonisolated enum ImportPrompts {
     static let columns = """
         You read a table exported from a TV tracking app or spreadsheet. Say which column holds each kind of value. \
         Use -1 for any kind the table doesn't have.

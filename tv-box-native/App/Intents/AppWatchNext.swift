@@ -43,7 +43,7 @@ final class AppWatchNext: WatchNextService {
     }
 
     func open(_ show: ShowEntity) async {
-        environment.routes.openOnHome(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
+        environment.routes.openOnHome(ShowRoute(show.ref))
     }
 
     func show(id: Int) async throws -> ShowEntity? {
@@ -72,8 +72,7 @@ final class AppWatchNext: WatchNextService {
     }
 
     private func signedInUser() async throws -> AppUser {
-        if environment.authModel.phase == .loading { await environment.authModel.resolveAccount() }
-        guard case .ready(let user) = environment.authModel.phase else { throw WatchNextError.signedOut }
+        guard let user = await environment.authModel.signedInUser() else { throw WatchNextError.signedOut }
         return user
     }
 }

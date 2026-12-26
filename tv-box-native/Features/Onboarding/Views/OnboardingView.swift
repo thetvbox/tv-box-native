@@ -132,10 +132,7 @@ struct OnboardingView: View {
     }
 
     private func field(_ title: LocalizedStringKey, text: Binding<String>, contentType: UITextContentType, limit: Int) -> some View {
-        TextField(title, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = String($0.prefix(limit)) }))
-            .textContentType(contentType)
-            .textInputAutocapitalization(.words)
-            .autocorrectionDisabled()
+        NameField(title: title, text: text, contentType: contentType, limit: limit)
             .padding(OnboardingViewConstants.fieldInset)
     }
 

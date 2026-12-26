@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
-/// The long-press preview of a Now Watching card: the artwork, the next episode, and what it's about.
+/// The long-press preview of a Continue Watching card: the artwork, the next episode, and what it's about.
 struct UpNextPreview: View {
     let card: UpNextCard
 

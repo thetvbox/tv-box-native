@@ -76,7 +76,7 @@ nonisolated enum OfflineGroupSeeds {
         var lists: [ShowList] = []
         var items: [ShowListItem] = []
         for shelf in shelves {
-            guard let list = list(shelf, now: now) else { continue }
+            guard let list = list(shelf) else { continue }
             lists.append(list)
             items += shelf.shows.enumerated().map { index, show in
                 let added = at.addingTimeInterval(-Double(index) * OfflineConstants.secondsPerMinute)
@@ -87,11 +87,10 @@ nonisolated enum OfflineGroupSeeds {
         return (lists, items)
     }
 
-    private static func list(_ shelf: SeededList, now: Date) -> ShowList? {
-        let at = OfflineRows.timestamp(hoursAgo: Group.listHoursAgo, now: now)
-        return OfflineRows.decode(ShowList.self, [
+    private static func list(_ shelf: SeededList) -> ShowList? {
+        OfflineRows.decode(ShowList.self, [
             "id": UUID().uuidString, "user_id": shelf.owner.uuidString, "name": shelf.name,
-            "description": shelf.description as Any? ?? NSNull(), "created_at": at, "updated_at": at
+            "description": shelf.description as Any? ?? NSNull()
         ])
     }
 }

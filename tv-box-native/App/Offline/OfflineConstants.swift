@@ -12,26 +12,13 @@ nonisolated enum OfflineConstants {
     static let rottenTomatoesPage = URL(string: "https://www.rottentomatoes.com/tv/slow_horses")
     static let region = "US"
     /// What a UI test adds to the name of a browse to make a genre's fail, rather than a service's.
-    static let genreFault = "genre"
+    static let browseFault = "Browse"
+    static let genreFault = "Genre"
+    static let hoursPerDay = 24.0
     static let secondsPerHour: TimeInterval = 3_600
     static let secondsPerMinute: TimeInterval = 60
-    static let darkAppearanceArgument = "-uitest-dark-appearance"
-    static let liveActivityArgument = "-uitest-live-activity"
-    /// The system shows a friend's rating as a notification a moment after launch, for a UI test to tap.
-    static let localPushArgument = "-uitest-local-push"
-    /// With the local push, sends the weekly digest instead of a friend's rating.
-    static let localDigestArgument = "-uitest-local-digest"
     static let localPushDelay: TimeInterval = 4
-    /// Keeps the drifting backgrounds moving in UI tests, which otherwise hold them still for steady screenshots.
-    static let motionArgument = "-uitest-motion"
-    static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(motionArgument) }
-    /// Makes the next finished show the one that earns a rating request.
-    static let ratingArgument = "-uitest-rating"
-    /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
-    static let quietPushArgument = "-uitest-quiet-push"
-    static let hideSpoilersArgument = "-uitest-hide-spoilers"
-    /// Turns on a stand-in for Apple Intelligence in Search: every search the app can't place reads as dramas.
-    static let intelligenceArgument = "-uitest-intelligence"
+    static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(UITestArgument.motion) }
     static let askedGenre = "Drama"
     /// The key of `-uitest-camera`, followed by the bundled picture Search's camera sees.
     static let cameraKey = "uitest-camera"
@@ -45,15 +32,7 @@ nonisolated enum OfflineConstants {
     /// How long the stand-in takes to read a search, so its progress shows.
     static let askSeconds = 1.5
     static let askDelay = Duration.seconds(askSeconds)
-    /// A device with no passcode, Face ID, or Touch ID, where App Lock can't be turned on.
-    static let noPasscodeArgument = "-uitest-no-passcode"
-    /// Somewhere the law has apps check age through Apple, with an adult answering.
-    static let ageCheckArgument = "-uitest-age-check"
-    /// Somewhere the law has apps check age through Apple, with someone under 18 answering.
-    static let minorArgument = "-uitest-minor"
-    /// Real show details and artwork from TMDB beside the seeded library and friends, for App Store screenshots.
-    static let liveCatalogArgument = "-uitest-live-catalog"
-    static var usesLiveCatalog: Bool { ProcessInfo.processInfo.arguments.contains(liveCatalogArgument) }
+    static var usesLiveCatalog: Bool { ProcessInfo.processInfo.arguments.contains(UITestArgument.liveCatalog) }
     /// The poster a seeded row carries in that mode, which the screenshots' artwork loader turns into the show's real one.
     static let tourPosterPrefix = "tour-poster-"
     /// A 2 by 3 pixel indigo PNG, the poster every offline image address answers with.
@@ -85,14 +64,19 @@ nonisolated enum OfflineConstants {
         static let fallbackLink = URL(filePath: "/")
     }
 
+    /// BritBox, the one service with nothing new on it.
+    static let quietServiceID = 151
+
     /// The shows the `watching` scenario starts partway through, rates, or saves for later.
     enum Watching {
         static let bear = 136_315
         static let shogun = 126_308
         static let severance = 95_396
         static let slowHorses = 95_480
-        /// A new show nobody tracks yet, for Picks for You.
+        /// New shows nobody tracks yet, for Picks for You.
         static let nightFerry = 990_301
+        static let coldOrbit = 990_304
+        static let harborLights = 990_303
         static let andor = 83_867
         static let bearEpisodesWatched = 3
         static let bearTotalEpisodes = 8
@@ -107,14 +91,12 @@ nonisolated enum OfflineConstants {
         static let bearRuntimeMinutes = 30
         static let severanceRuntimeMinutes = 50
         static let watchlistDaysAgo = 7
-        static let secondsPerDay: TimeInterval = 86_400
         static let severanceRating = 5.0
         static let andorRating = 4.5
     }
 
     /// What `-uitest-airing` adds to `watching`: shows waiting on a dated episode and an undated one, and one announced with none.
     enum Airing {
-        static let argument = "-uitest-airing"
         static let lighthouseKeepers = 990_100
         static let longWinter = 990_101
         static let saltMarsh = 990_102
@@ -128,7 +110,6 @@ nonisolated enum OfflineConstants {
 
     /// What `-uitest-watch-years` adds to the `watching` scenario: an earlier year's episodes and a long show logged without dates.
     enum WatchYears {
-        static let argument = "-uitest-watch-years"
         static let earlierShow = 990_201
         static let undatedShow = 990_202
         static let earlierDaysAgo = 400
@@ -140,7 +121,6 @@ nonisolated enum OfflineConstants {
 
     /// What `-uitest-full-year` adds for the App Store's screenshots: real shows, finished one after another through the year.
     enum FullYear {
-        static let argument = "-uitest-full-year"
         /// Each line a show's TMDB ID, name, episodes, minutes an episode, and how many days ago it was finished.
         static let file = "OfflineFullYear"
         static let fileExtension = "csv"
@@ -156,18 +136,14 @@ nonisolated enum OfflineConstants {
 
     /// What the Files picker hands Import in UI tests, which can't answer the system's sheet.
     enum ImportFile {
-        /// Followed by a bundled file's name, such as `-uitest-import-file OfflineImportHistory.csv`.
-        static let argument = "-uitest-import-file"
+        /// The launch argument's name, as in `-uitest-import-file OfflineImportHistory.csv`.
         static let key = "uitest-import-file"
-        /// Puts a copied list and a copied screenshot on the pasteboard, for Paste.
-        static let pasteArgument = "-uitest-import-paste"
         static let pastedText = "Shogun S1E1-2\nSlow Horse S1E1"
         static let screenshot = "OfflineImportScreenshot.png"
     }
 
     /// What `-uitest-recap` adds to the `watching` scenario so Year in Review has a finished show, hours, and an earlier year.
     enum Recap {
-        static let argument = "-uitest-recap"
         static let firstEpisodeDaysAgo = 60
         static let secondEpisodeDaysAgo = 45
         static let thirdEpisodeDaysAgo = 30
@@ -182,9 +158,6 @@ nonisolated enum OfflineConstants {
 
     /// What `-uitest-heavy` adds to `watching`: Ada with 200 finished shows of 50 episodes, mostly undated and rated.
     enum Heavy {
-        static let argument = "-uitest-heavy"
-        /// Gives the signed-in member the big library too, with forty more shows partway through, for timing every page.
-        static let mineArgument = "-uitest-heavy-mine"
         static let inProgressShows = 40
         static let firstInProgressID = 990_900
         static let watchedOfEach = 3

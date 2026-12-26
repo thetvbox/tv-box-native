@@ -37,8 +37,10 @@ struct ActivityView: View {
         .environment(\.peopleStack, stack)
         .task { await model.load() }
         .task { await library.loadStatuses() }
+        .task { if library.watched.summariesPhase.needsLoad { await library.watched.loadSummaries() } }
         .task { await reactions.load() }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
+        .background { Color.clear.errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError) }
         .undoToast(model.undo)
     }
 
@@ -104,7 +106,7 @@ struct ActivityView: View {
                     } label: {
                         HStack(spacing: Metrics.spacingTiny) {
                             SectionTitle("Watching Now")
-                            Image(systemName: ActivityViewConstants.Symbol.chevron)
+                            Image(systemName: AppSymbols.disclosure)
                                 .font(.headline)
                                 .foregroundStyle(Palette.secondaryText)
                                 .accessibilityHidden(true)
@@ -128,7 +130,7 @@ struct ActivityView: View {
                 }
             }
         }
-        .refreshable {
+        .pullToRefresh {
             async let reread: Void = reactions.load()
             await model.refresh()
             await reread
@@ -210,11 +212,10 @@ private struct ActivityEmptyState: View {
                 everyoneButton
             }
         } else {
-            ContentUnavailableView(
+            EmptyState(
                 "No Activity Yet",
                 systemImage: ActivityViewConstants.Symbol.empty,
                 description: Text("When anyone in the group finishes or rates a show, it shows up here.")
-                    .foregroundStyle(Palette.secondaryText)
             )
         }
     }

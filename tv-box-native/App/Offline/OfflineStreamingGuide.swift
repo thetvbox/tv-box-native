@@ -26,7 +26,8 @@ nonisolated final class OfflineStreamingGuide: StreamingGuideBackend {
             ServiceChart(
                 service: "apple",
                 name: "Apple TV",
-                top: [show(Shows.severance, "Severance"), show(Shows.slowHorses, "Slow Horses"), show(Shows.nightFerry, "Night Ferry")]
+                top: [show(Shows.severance, "Severance"), show(Shows.slowHorses, "Slow Horses"), show(Shows.nightFerry, "Night Ferry")],
+                arriving: [show(Shows.coldOrbit, "Cold Orbit")]
             )
         ]
     }

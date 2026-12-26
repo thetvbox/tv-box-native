@@ -26,8 +26,7 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
         try await faults.failIfAsked()
         let fields: [String: Any] = [
             "id": UUID().uuidString, "show_id": showID, "provider_id": provider.id as Any? ?? NSNull(),
-            "provider_name": provider.name, "provider_logo_path": provider.logoPath as Any? ?? NSNull(),
-            "updated_by": updatedBy.uuidString, "updated_at": OfflineRows.timestamp(.now)
+            "provider_name": provider.name, "provider_logo_path": provider.logoPath as Any? ?? NSNull()
         ]
         guard let stored = OfflineRows.decode(StreamingOverride.self, fields) else { throw DataError.unreadableResponse }
         overrides.withLock { $0[showID] = stored }
@@ -98,12 +97,10 @@ nonisolated final class OfflineListsBackend: ListsBackend {
         }
     }
 
-    func createList(userID: UUID, name: String, description: String?) async throws -> ShowList {
+    func createList(userID: UUID, name: String) async throws -> ShowList {
         try await faults.failIfAsked()
-        let now = OfflineRows.timestamp(.now)
         let fields: [String: Any] = [
-            "id": UUID().uuidString, "user_id": userID.uuidString, "name": name,
-            "description": description as Any? ?? NSNull(), "created_at": now, "updated_at": now
+            "id": UUID().uuidString, "user_id": userID.uuidString, "name": name, "description": NSNull()
         ]
         guard let list = OfflineRows.decode(ShowList.self, fields) else { throw DataError.unreadableResponse }
         state.withLock { $0.lists.insert(list, at: 0) }

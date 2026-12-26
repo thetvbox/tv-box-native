@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
 
@@ -84,7 +85,7 @@ private struct CaughtUpGrid: View {
             TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(cards) { card in
                     NavigationLink(value: PeopleRoute.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id)))) {
-                        HomePoster(id: card.id, path: card.posterPath, name: card.name)
+                        NamedPoster(show: card.activity.show)
                             .matchedTransitionSource(id: HomeViewConstants.cardZoom(card.id), in: zoom)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(UpNextStatusLine.spoken(card))
@@ -103,11 +104,13 @@ private struct CaughtUpGrid: View {
 
 /// Home before its shows arrive: a grid of quiet tiles where they'll be, so the page doesn't jump when they land.
 struct HomePlaceholder: View {
+    @TileMinimumWidth(HomeViewConstants.tileMinimumWidth) private var minimumWidth
+
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             Text(verbatim: "Continue Watching")
                 .textRole(.sectionTitle)
-            TileGrid(minimumWidth: HomeViewConstants.tileMinimumWidth, spacing: Metrics.spacingSmall) {
+            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
                 ForEach(0..<HomeViewConstants.placeholderTileCount, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: HomeViewConstants.tileCornerRadius, style: .continuous)
                         .fill(Palette.quietFill)

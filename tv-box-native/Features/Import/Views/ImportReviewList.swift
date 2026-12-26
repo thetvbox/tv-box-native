@@ -123,9 +123,16 @@ private struct ImportSummary: View {
 
     /// Nothing about dates while there's no episode to have one.
     private var note: Text {
-        let kept = review.shows.isEmpty ? Text(verbatim: "") : Text("Episodes you've already logged keep their own dates.")
-        guard review.leftOut > 0 else { return kept }
-        return Text("Left out ^[\(review.leftOut) title](inflect: true) with no TV episode, such as movies. \(kept)")
+        switch (review.leftOut > 0, review.shows.isEmpty) {
+        case (false, true): Text(verbatim: "")
+        case (false, false): Text("Episodes you've already logged keep their own dates.")
+        case (true, true): Text("Left out ^[\(review.leftOut) title](inflect: true) with no TV episode, such as movies.")
+        case (true, false):
+            Text("""
+                Left out ^[\(review.leftOut) title](inflect: true) with no TV episode, such as movies. \
+                Episodes you've already logged keep their own dates.
+                """)
+        }
     }
 }
 
@@ -139,7 +146,7 @@ private struct ImportUndecidedSection: View {
         Section {
             ForEach(shows) { show in
                 HStack(spacing: Metrics.spacingSmall) {
-                    ImportShowLine(show: show) { facts(of: show) }
+                    ImportShowLine(show: show) { show.facts }
                     Menu("Add") {
                         choices(for: [show])
                         Button("Choose Seasons…", systemImage: ImportViewConstants.Symbol.seasons) { onChooseSeasons(show) }
@@ -173,11 +180,6 @@ private struct ImportUndecidedSection: View {
         Button("Every Episode", systemImage: ImportViewConstants.Symbol.everyEpisode) { Task { await model.addAllEpisodes(of: shows) } }
         Button("Add to Watchlist", systemImage: ImportViewConstants.Symbol.watchlist) { model.saveForLater(shows) }
     }
-
-    private func facts(of show: ReviewedShow) -> Text {
-        let seasons = Text("^[\(show.seasons.count) season](inflect: true)")
-        return show.year.map { Text("\(String($0)) · \(seasons)") } ?? seasons
-    }
 }
 
 /// One show coming in; tapping it opens its seasons, unless it's an unclear match, which first asks which show it is.
@@ -197,10 +199,7 @@ private struct ImportShowRow: View {
                 Button(action: onChooseSeasons) {
                     HStack(spacing: Metrics.spacingSmall) {
                         line
-                        Image(systemName: ImportViewConstants.Symbol.open)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.secondaryText)
-                            .accessibilityHidden(true)
+                        DisclosureChevron()
                     }
                     .contentShape(.rect)
                 }

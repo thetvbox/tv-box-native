@@ -48,7 +48,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { bell }
             }
-            .refreshable { await model.refresh() }
+            .pullToRefresh { await model.refresh() }
             .peopleDestinations(user: user, data: data, zoom: zoom)
         }
         .environment(\.peopleStack, stack)
@@ -121,9 +121,7 @@ struct HomeView: View {
             }
             let watchlist = model.watchlist
             if !watchlist.isEmpty {
-                HomeWatchlistSection(items: watchlist, zoom: zoom) { showID in
-                    Task { await model.removeFromWatchlist(showID: showID) }
-                }
+                HomeWatchlistSection(model: model, items: watchlist, zoom: zoom)
             }
             let lists = model.lists
             if !lists.isEmpty {

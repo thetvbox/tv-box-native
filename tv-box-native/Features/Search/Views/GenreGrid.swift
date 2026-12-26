@@ -13,7 +13,7 @@ struct GenreGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
             SectionHeader(Text("Browse by Genre"))
-            // Not a lazy grid: on iOS 26 one inside Search's lazy page can lay itself out forever and freeze the app.
+            // Never a lazy grid inside Search's lazy page.
             TileGrid(minimumWidth: SearchViewConstants.genreTileHeight, spacing: Metrics.spacingSmall, columns: columns) {
                 ForEach(model.genres, id: \.id) { genre in
                     Button { onPick(genre) } label: {

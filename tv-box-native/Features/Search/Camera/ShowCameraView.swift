@@ -7,6 +7,7 @@ import TVBoxImport
 struct ShowCameraView: View {
     @State private var model: ShowCameraModel
     @State private var camera: SearchCamera
+    @State private var unreadable = false
     @Environment(\.dismiss) private var dismiss
     private let onOpen: (ShowRef) -> Void
 
@@ -31,11 +32,14 @@ struct ShowCameraView: View {
             .background { backdrop }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { CloseButton { dismiss() } }
-                if camera.hasLight, model.phase == .looking {
-                    ToolbarItem(placement: .topBarTrailing) { CameraLightButton(camera: camera) }
-                }
+                CameraLightItem(camera: camera, isLooking: model.phase == .looking)
             }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        }
+        .alert("Couldn't Read That Photo", isPresented: $unreadable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Try another one.")
         }
         .tint(.white)
         .preferredColorScheme(.dark)
@@ -47,6 +51,10 @@ struct ShowCameraView: View {
             await model.watch(camera.feed)
         }
         .onDisappear { camera.stop() }
+    }
+
+    private func readPhoto(_ picture: Data?) async {
+        if let picture { await model.read(picture) } else { unreadable = true }
     }
 
     /// What the camera sees, held still on the picture being read, darker behind the clock and the controls so they stay readable.
@@ -85,7 +93,7 @@ struct ShowCameraView: View {
             VStack(spacing: Metrics.spacingLarge) {
                 if camera.state == .ready { hint("Point at a poster, or a show on a screen") }
                 HStack {
-                    CameraPhotosButton { picture in await model.read(picture) }
+                    CameraPhotosButton(onPick: readPhoto)
                     Spacer()
                     if camera.state == .ready { ShutterButton { Task { await model.capture(camera.feed) } } }
                     Spacer()

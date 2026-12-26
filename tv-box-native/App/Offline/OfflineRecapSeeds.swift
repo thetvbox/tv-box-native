@@ -11,25 +11,22 @@ nonisolated enum OfflineRecapSeeds {
     }
 
     private static func andor(userID: UUID, now: Date) -> [EpisodeWatched] {
-        Recap.andorDaysAgo.enumerated().compactMap { index, daysAgo in
-            let watchedAt = OfflineRows.timestamp(daysAgo: daysAgo, now: now)
-            return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(userID, show: Show.andor, name: "Andor", extra: [
-                "show_total_episodes": Recap.andorDaysAgo.count, "season_number": 1, "episode_number": index + 1,
-                "episode_name": NSNull(), "watched_at": watchedAt, "watched_at_unknown": false,
-                "runtime_minutes": Recap.andorRuntimeMinutes, "created_at": watchedAt
-            ]))
+        let run = WatchRun(
+            person: userID, show: Show.andor, name: "Andor", total: Recap.andorDaysAgo.count, minutes: Recap.andorRuntimeMinutes
+        )
+        return Recap.andorDaysAgo.enumerated().compactMap { index, daysAgo in
+            run.episode(index + 1, at: OfflineRows.timestamp(daysAgo: daysAgo, now: now))
         }
     }
 
     /// One-episode specials finished in the last hours, each its own show.
     private static func specials(userID: UUID, now: Date) -> [EpisodeWatched] {
-        (1...Recap.specials).compactMap { number in
-            let watchedAt = OfflineRows.timestamp(hoursAgo: Double(number), now: now)
-            let row = OfflineRows.showRow(userID, show: Recap.firstSpecialID + number, name: "Special \(number)", extra: [
-                "show_total_episodes": 1, "season_number": 1, "episode_number": 1, "episode_name": NSNull(), "watched_at": watchedAt,
-                "watched_at_unknown": false, "runtime_minutes": Recap.specialRuntimeMinutes, "created_at": watchedAt
-            ])
-            return OfflineRows.decode(EpisodeWatched.self, row)
+        (1...Recap.specials).flatMap { number in
+            WatchRun(
+                person: userID, show: Recap.firstSpecialID + number, name: "Special \(number)", total: 1, hoursAgo: Double(number),
+                minutes: Recap.specialRuntimeMinutes
+            )
+            .episodes(now: now)
         }
     }
 

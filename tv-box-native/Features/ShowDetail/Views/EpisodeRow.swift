@@ -63,7 +63,7 @@ struct EpisodeRow: View {
                 .foregroundStyle(hasAired ? Color.primary : Palette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             if let watch {
-                EpisodeFormat.watchedLine(watch)
+                EpisodeFormat.watchedLine(on: watch.day)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -83,14 +83,9 @@ struct EpisodeRow: View {
 
     /// "Aired Nov 5, 2026 · 50m", or whichever of the two is known.
     private var details: Text? {
-        let air = EpisodeFormat.airLine(airDate, hasAired: hasAired)
-        let length = episode.runtime.map(EpisodeFormat.shortLength(minutes:))
-        switch (air, length) {
-        case let (air?, length?): return Text("\(air) · \(length)")
-        case let (air?, nil): return air
-        case let (nil, length?): return Text(verbatim: length)
-        case (nil, nil): return nil
-        }
+        EpisodeFormat.facts(
+            EpisodeFormat.airLine(airDate, hasAired: hasAired), episode.runtime.map(EpisodeFormat.shortLength(minutes:))
+        )
     }
 
     /// The watched check beside the row, like a reminder's circle; a clock for an episode still to air.
@@ -112,8 +107,8 @@ struct EpisodeRow: View {
     }
 
     private var symbol: String {
-        if watch != nil { return ShowDetailViewConstants.Symbol.watched }
-        return hasAired ? ShowDetailViewConstants.Symbol.unwatched : ShowDetailViewConstants.Symbol.notAired
+        if watch != nil { return ShowDetailViewConstants.Symbol.checked }
+        return hasAired ? ShowDetailViewConstants.Symbol.unchecked : ShowDetailViewConstants.Symbol.notAired
     }
 }
 

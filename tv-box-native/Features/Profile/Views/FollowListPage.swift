@@ -17,7 +17,6 @@ struct FollowListPage: View {
             .navigationTitle(list == .followers ? "Followers" : "Following")
             .readableContentWidth()
             .navigationBarTitleDisplayMode(.large)
-            .accessibilityIdentifier(AccessibilityID.Profile.followList)
             .task { await members.load() }
             .onChange(of: people.map(\.id), initial: true) { _, ids in
                 shown += ids.filter { !shown.contains($0) }
@@ -33,7 +32,7 @@ struct FollowListPage: View {
         } else if members.phase != .loaded {
             LoadingIndicator()
         } else if listed.isEmpty {
-            ContentUnavailableView(
+            EmptyState(
                 list == .followers ? "No Followers Yet" : "Not Following Anyone",
                 systemImage: PeopleViewConstants.Symbol.noFollows,
                 description: list == .followers
@@ -43,7 +42,6 @@ struct FollowListPage: View {
         } else {
             List(listed) { member in
                 MemberRow(member: member, model: members)
-                    .solidListRow()
             }
         }
     }

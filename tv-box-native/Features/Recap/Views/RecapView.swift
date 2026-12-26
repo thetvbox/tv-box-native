@@ -7,7 +7,6 @@ struct RecapView: View {
     let model: RecapModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.colorScheme) private var colorScheme
     @State private var chapter: RecapChapter? = .opening
     @State private var card: Image?
 
@@ -26,7 +25,6 @@ struct RecapView: View {
             chapter = .opening
             card = renderCard()
         }
-        .onChange(of: colorScheme) { card = renderCard() }
         .sensoryFeedback(.selection, trigger: model.recap?.year)
     }
 
@@ -50,17 +48,17 @@ struct RecapView: View {
         if let card, let year = model.recap?.year {
             ToolbarItem(placement: .primaryAction) {
                 RecapShareLink(card: card, year: year) {
-                    Label("Share", systemImage: RecapViewConstants.Symbol.share)
+                    Label("Share", systemImage: AppSymbols.share)
                 }
                 .accessibilityIdentifier(AccessibilityID.Recap.share)
             }
         }
     }
 
-    /// Draws the year's share card at the screen's scale, in the current appearance.
+    /// Draws the year's share card at the screen's scale.
     private func renderCard() -> Image? {
         guard let recap = model.recap else { return nil }
-        let renderer = ImageRenderer(content: RecapShareCard(recap: recap).environment(\.colorScheme, colorScheme))
+        let renderer = ImageRenderer(content: RecapShareCard(recap: recap))
         renderer.scale = displayScale
         return renderer.uiImage.map(Image.init(uiImage:))
     }

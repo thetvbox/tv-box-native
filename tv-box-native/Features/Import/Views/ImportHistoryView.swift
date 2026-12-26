@@ -9,6 +9,9 @@ struct ImportHistoryView: View {
     @State private var choosingFile = false
     @State private var scanning = false
     @State private var finding: Finding?
+    /// What's being read, stopped when Import closes.
+    @State private var reading: Task<Void, Never>?
+    @Environment(\.appRoutes) private var routes
     @Environment(\.dismiss) private var dismiss
     /// What another app shared, read as soon as Import opens.
     private let files: [URL]
@@ -49,8 +52,10 @@ struct ImportHistoryView: View {
                 }
                 .sensoryFeedback(.success, trigger: isFinished) { _, finished in finished }
         }
-        // A swipe down can't throw away a review; Close still can.
-        .interactiveDismissDisabled(model.review != nil && !isFinished)
+        .onDisappear { reading?.cancel() }
+        // A swipe down, or a tapped push, can't throw away a review; Close still can.
+        .interactiveDismissDisabled(model.review != nil)
+        .onChange(of: model.review != nil) { _, holdsWork in routes?.importHoldsWork = holdsWork }
         .accessibilityIdentifier(AccessibilityID.ImportHistory.screen)
     }
 
@@ -99,8 +104,8 @@ struct ImportHistoryView: View {
     }
 
     private func read(_ inputs: [ImportInput]) {
-        guard !inputs.isEmpty else { return }
-        Task { await model.read(inputs) }
+        reading?.cancel()
+        reading = Task { await model.read(inputs) }
     }
 
     private var isImporting: Bool {

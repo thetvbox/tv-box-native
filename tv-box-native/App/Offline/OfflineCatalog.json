@@ -235,9 +235,9 @@
    "number_of_episodes": 10,
    "status": "Ended",
    "origin_country": [
-    "US"
+    "JP"
    ],
-   "original_language": "en",
+   "original_language": "ja",
    "seasons": [
     {
      "id": 1,
@@ -1260,6 +1260,54 @@
        "provider_name": "Disney Plus",
        "logo_path": null,
        "display_priority": 3
+      },
+      {
+       "provider_id": 386,
+       "provider_name": "Peacock Premium",
+       "logo_path": null,
+       "display_priority": 20
+      },
+      {
+       "provider_id": 2303,
+       "provider_name": "Paramount Plus",
+       "logo_path": null,
+       "display_priority": 21
+      },
+      {
+       "provider_id": 283,
+       "provider_name": "Crunchyroll",
+       "logo_path": null,
+       "display_priority": 22
+      },
+      {
+       "provider_id": 151,
+       "provider_name": "BritBox",
+       "logo_path": null,
+       "display_priority": 23
+      },
+      {
+       "provider_id": 99,
+       "provider_name": "Shudder",
+       "logo_path": null,
+       "display_priority": 24
+      },
+      {
+       "provider_id": 11,
+       "provider_name": "MUBI",
+       "logo_path": null,
+       "display_priority": 25
+      },
+      {
+       "provider_id": 87,
+       "provider_name": "Acorn TV",
+       "logo_path": null,
+       "display_priority": 26
+      },
+      {
+       "provider_id": 190,
+       "provider_name": "Curiosity Stream",
+       "logo_path": null,
+       "display_priority": 27
       }
      ]
     }
@@ -1324,7 +1372,7 @@
   {
    "provider_id": 350,
    "provider_name": "Apple TV+",
-   "logo_path": null,
+   "logo_path": "/offline-apple.png",
    "display_priority": 3,
    "display_priorities": {
     "US": 3
@@ -1347,6 +1395,60 @@
    "display_priorities": {
     "US": 4
    }
+  },
+  {
+   "provider_id": 386,
+   "provider_name": "Peacock Premium",
+   "logo_path": null,
+   "display_priority": 5,
+   "display_priorities": {
+    "US": 5
+   }
+  },
+  {
+   "provider_id": 2303,
+   "provider_name": "Paramount Plus",
+   "logo_path": null,
+   "display_priority": 6,
+   "display_priorities": {
+    "US": 6
+   }
+  },
+  {
+   "provider_id": 283,
+   "provider_name": "Crunchyroll",
+   "logo_path": null,
+   "display_priority": 7,
+   "display_priorities": {
+    "US": 7
+   }
+  },
+  {
+   "provider_id": 151,
+   "provider_name": "BritBox",
+   "logo_path": null,
+   "display_priority": 8,
+   "display_priorities": {
+    "US": 8
+   }
+  },
+  {
+   "provider_id": 99,
+   "provider_name": "Shudder",
+   "logo_path": null,
+   "display_priority": 9,
+   "display_priorities": {
+    "US": 9
+   }
+  },
+  {
+   "provider_id": 11,
+   "provider_name": "MUBI",
+   "logo_path": null,
+   "display_priority": 10,
+   "display_priorities": {
+    "US": 10
+   }
   }
  ],
  "fresh": [
@@ -1354,6 +1456,7 @@
    "id": 990301,
    "name": "Night Ferry",
    "poster_path": null,
+   "backdrop_path": "/offline-ferry.png",
    "first_air_date": "@daysAgo:40",
    "vote_average": 7.6,
    "genre_ids": [
@@ -1401,6 +1504,18 @@
   {
    "id": 2,
    "name": "folk horror"
+  },
+  {
+   "id": 3,
+   "name": "smuggling"
+  },
+  {
+   "id": 4,
+   "name": "ferry"
+  },
+  {
+   "id": 5,
+   "name": "blizzard"
   }
  ],
  "keywordShows": {
@@ -1409,6 +1524,15 @@
   ],
   "2": [
    990302
+  ],
+  "3": [
+   990301
+  ],
+  "4": [
+   990301
+  ],
+  "5": [
+   990304
   ]
  },
   "people": [

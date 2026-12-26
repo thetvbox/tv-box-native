@@ -32,7 +32,7 @@ nonisolated struct OfflineCatalog: TmdbService {
 
     func trendingShows() async throws -> [TmdbShowSummary] {
         try await faults.failIfAsked()
-        return fixture.trending
+        return fixture.trending + fixture.fresh.filter { $0.id == OfflineConstants.Watching.harborLights }
     }
 
     func tvGenres() async throws -> [TmdbGenre] {
@@ -79,9 +79,11 @@ nonisolated struct OfflineCatalog: TmdbService {
         return faults.isGone() ? [] : fixture.providerList
     }
 
-    /// The catalog's shows and its newest ones, narrowed by genre, keyword, and year as TMDB's discover does.
+    /// Trending for a page of filters, else the catalog and its newest shows, narrowed by genre, keyword, and year as TMDB does.
     func discoverShows(matching query: ShowQuery) async throws -> [TmdbShowSummary] {
-        try await faults.failIfAsked()
+        try await faults.failIfAsked(fault(for: query))
+        if query.isBrowse { return fixture.trending }
+        if query.providerIDs == [OfflineConstants.quietServiceID] { return [] }
         return (fixture.catalog + fixture.fresh).filter { show in
             let genres = Set(show.genreIDs ?? [])
             let keywords = query.keywordGroups.allSatisfy { group in
@@ -92,6 +94,12 @@ nonisolated struct OfflineCatalog: TmdbService {
                 && (query.anyGenreIDs.isEmpty || !genres.isDisjoint(with: query.anyGenreIDs))
                 && began >= query.firstYear ?? .min && began <= query.lastYear ?? .max
         }
+    }
+
+    /// A search, a service's page, and the genre tiles, which ask on their own, each fail apart from the others.
+    private func fault(for query: ShowQuery) -> String {
+        guard query.isBrowse else { return "" }
+        return query.anyGenreIDs.isEmpty ? OfflineConstants.browseFault : OfflineConstants.genreFault
     }
 
     func keywords(matching words: String) async throws -> [TmdbKeyword] {
@@ -113,12 +121,6 @@ nonisolated struct OfflineCatalog: TmdbService {
     func showFacts(id: Int) async throws -> TmdbShowFacts {
         guard let facts = fixture.facts[String(id)] else { throw DataError.notFound }
         return facts
-    }
-
-    /// A genre's shows, which the genre tiles ask for on their own, fail apart from a service's.
-    func discoverShows(providerIDs: [Int], genreIDs: [Int], region: String) async throws -> [TmdbShowSummary] {
-        try await faults.failIfAsked(genreIDs.isEmpty ? "" : OfflineConstants.genreFault)
-        return fixture.trending
     }
 }
 

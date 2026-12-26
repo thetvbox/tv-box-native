@@ -76,7 +76,6 @@ struct SearchResults: View {
             } else if let corrected = model.corrected {
                 Text("Showing results for “\(corrected)”")
                     .textRole(.meta)
-                    .accessibilityIdentifier(AccessibilityID.Search.corrected)
             }
             SearchGrid(
                 model: model, routes: routes, library: library, user: user, zoom: zoom, identifier: AccessibilityID.Search.results
@@ -86,7 +85,7 @@ struct SearchResults: View {
 
     private func shelf(_ title: Text, _ section: String, _ shows: [TmdbShowSummary]) -> some View {
         SearchPosterShelf(
-            title: title, section: section, shows: shows, expected: shows.count, model: model, zoom: zoom, library: library, userID: user.id
+            title: title, section: section, shows: shows, expected: shows.count, model: model, zoom: zoom, library: library
         )
     }
 }

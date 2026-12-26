@@ -1,5 +1,6 @@
 import SwiftUI
 import TVBoxCore
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxNotifications
 
@@ -49,6 +50,7 @@ struct NotificationsListView: View {
                 .peopleDestinations(user: user, data: data)
         }
         .environment(\.peopleStack, stack)
+        .undoToast(data.members.library(for: user.id).undo)
         .task { await notifications.open(userID: user.id) }
     }
 
@@ -59,28 +61,17 @@ struct NotificationsListView: View {
     @ViewBuilder
     private var content: some View {
         if let message = notifications.errorMessage {
-            ContentUnavailableView {
-                Label("Couldn't Load Notifications", systemImage: AppSymbols.warning)
-            } description: {
-                Text(message)
-                    .foregroundStyle(Palette.secondaryText)
-            } actions: {
-                GlassActionButton(title: "Try Again", style: .prominent) {
-                    Task { await notifications.open(userID: userID) }
-                }
-                .fixedSize()
-                .accessibilityIdentifier(AccessibilityID.Notifications.retry)
+            LoadFailureView(title: "Couldn't Load Notifications", message: message, retryID: AccessibilityID.Notifications.retry) {
+                await notifications.open(userID: userID)
             }
         } else if notifications.items.isEmpty {
-            if notifications.isLoading {
-                ProgressView()
-                    .accessibilityLabel("Loading")
+            if !notifications.hasLoaded {
+                LoadingIndicator()
             } else {
-                ContentUnavailableView(
-                    "No notifications yet",
+                EmptyState(
+                    "No Notifications Yet",
                     systemImage: NotificationsViewConstants.bell,
                     description: Text("New followers, and ratings and finished shows from people you follow, show up here.")
-                        .foregroundStyle(Palette.secondaryText)
                 )
             }
         } else {
@@ -99,11 +90,11 @@ struct NotificationsListView: View {
                             }
                         }
                     } header: {
-                        SectionTitle(title(for: day))
+                        SectionTitle(DayHeading(day: day.start).text)
                     }
                 }
             }
-            .refreshable { await notifications.open(userID: userID) }
+            .pullToRefresh { await notifications.open(userID: userID) }
             .accessibilityIdentifier(AccessibilityID.Notifications.list)
         }
     }
@@ -112,14 +103,6 @@ struct NotificationsListView: View {
     private var clearAllMenu: some ToolbarContent {
         AdaptiveOverflowMenu {
             Button("Clear All", systemImage: NotificationsViewConstants.delete, role: .destructive) { confirmingClear = true }
-        }
-    }
-
-    private func title(for day: NotificationDay) -> Text {
-        switch day.label {
-        case .today: Text("Today")
-        case .yesterday: Text("Yesterday")
-        case .date(let date): Text(date, format: .dateTime.weekday(.wide).month(.wide).day())
         }
     }
 }

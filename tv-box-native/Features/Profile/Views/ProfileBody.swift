@@ -35,7 +35,7 @@ struct ProfileBody<Header: View>: View {
                 }
                 .pageMargins()
             } trailing: {
-                // A plain stack at its full height: a lazy one kept re-measuring the page's end on iOS 26 and never settled.
+                // Every card at once, at its full height.
                 VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
                     ProfileDiaryCard(model: model, owner: owner)
                     ProfileWatchlistShelf(model: model, owner: owner)
@@ -47,7 +47,7 @@ struct ProfileBody<Header: View>: View {
             .padding(.bottom, Metrics.spacingLarge)
         }
         .background(Palette.groupedBackground)
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
     }
 }
 

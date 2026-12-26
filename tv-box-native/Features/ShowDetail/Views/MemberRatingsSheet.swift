@@ -23,7 +23,6 @@ struct MemberRatingsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.memberRatings)
     }
 
     private func row(_ rating: MemberRating) -> some View {

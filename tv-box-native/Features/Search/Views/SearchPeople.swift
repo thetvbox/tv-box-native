@@ -54,7 +54,6 @@ struct SearchPeopleShelf: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Search.people)
     }
 }
 

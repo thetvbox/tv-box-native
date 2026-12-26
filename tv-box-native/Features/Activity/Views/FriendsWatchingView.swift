@@ -39,11 +39,10 @@ struct FriendsWatchingView: View {
                             .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
                     }
                 } else {
-                    ContentUnavailableView(
+                    EmptyState(
                         "Nobody's Watching Right Now",
                         systemImage: ActivityViewConstants.Symbol.empty,
                         description: Text("Shows friends are partway through land here.")
-                            .foregroundStyle(Palette.secondaryText)
                     )
                 }
             }

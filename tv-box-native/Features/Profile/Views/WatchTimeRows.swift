@@ -55,7 +55,7 @@ struct MostWatchedRow: View {
 
     var body: some View {
         Divider()
-        NavigationLink(value: owner.route(for: ShowRoute(id: top.show.id, name: top.show.name, posterPath: top.show.posterPath))) {
+        NavigationLink(value: owner.route(for: ShowRoute(top.show))) {
             HStack(spacing: Metrics.spacingSmall) {
                 PosterImage(path: top.show.posterPath, size: .w154, compact: true)
                     .frame(width: ProfileViewConstants.rowPosterWidth)
@@ -70,9 +70,7 @@ struct MostWatchedRow: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
+                DisclosureChevron()
             }
             .contentShape(.rect)
         }
@@ -102,37 +100,16 @@ struct YearInReviewRow: View {
     var body: some View {
         Divider()
         Button { link.open(year) } label: {
-            HStack(spacing: Metrics.spacingSmall) {
-                Image(systemName: ProfileViewConstants.Symbol.yearInReview)
-                    .font(.title3)
-                    .foregroundStyle(Palette.accent)
-                    .frame(minWidth: ProfileViewConstants.rowPosterWidth)
-                    .accessibilityHidden(true)
-                // One text for both lines, so VoiceOver reads exactly what shows.
-                Text("\(title)\n\(detail)")
-                    .lineSpacing(Metrics.spacingTiny)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: Metrics.minimumTapTarget)
-            .contentShape(.rect)
+            LinkRowLabel(
+                symbol: ProfileViewConstants.Symbol.yearInReview,
+                title: Text("Your \(year, format: .number.grouping(.never)) in TV").font(.body.weight(.semibold)),
+                detail: Text(isSoFar ? "Year in Review, so far" : "Year in Review").font(.subheadline),
+                symbolWidth: ProfileViewConstants.rowPosterWidth
+            )
         }
         .buttonStyle(.pressable)
         .matchedTransitionSource(id: RecapViewConstants.rowTransitionID, in: link.zoom)
         .accessibilityIdentifier(AccessibilityID.Profile.watchTimeReview)
-    }
-
-    private var title: Text {
-        Text("Your \(year, format: .number.grouping(.never)) in TV").font(.body.weight(.semibold)).foregroundStyle(Color.primary)
-    }
-
-    private var detail: Text {
-        Text(isSoFar ? "Year in Review, so far" : "Year in Review").font(.subheadline).foregroundStyle(Palette.secondaryText)
     }
 }
 

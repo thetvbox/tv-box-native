@@ -36,7 +36,6 @@ struct SignInView: View {
         }
         .disabled(authModel.isSigningIn)
         .accessibilityIdentifier(AccessibilityID.SignIn.passkey)
-        // No envelope glyph: its thin flap lines anti-alias to grey and fail the contrast audit in light mode.
         GlassActionButton(title: "Continue with Email") {
             authModel.dismissSignInError()
             showingEmail = true

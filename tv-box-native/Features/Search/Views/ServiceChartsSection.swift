@@ -9,7 +9,6 @@ struct ServiceChartsSection: View {
     let model: SearchModel
     let zoom: Namespace.ID
     let library: UserLibrary
-    let userID: UUID
 
     var body: some View {
         if model.chartsPhase != .failed, !(model.chartsPhase == .loaded && model.charts.isEmpty) {
@@ -67,7 +66,6 @@ struct ServiceChartsSection: View {
         .pageScrollMargins()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Streaming services"))
-        .accessibilityIdentifier(AccessibilityID.Search.chartPicker)
     }
 
     /// The service's logo, once known, before its name.
@@ -113,7 +111,7 @@ struct ServiceChartsSection: View {
     ) -> SearchPosterShelf {
         SearchPosterShelf(
             title: title, section: section, shows: shows, expected: expected, ranked: ranked, captions: captions,
-            model: model, zoom: zoom, library: library, userID: userID
+            model: model, zoom: zoom, library: library
         )
     }
 
@@ -136,8 +134,7 @@ struct ServiceChartsSection: View {
             ServiceChartsSection(
                 model: model,
                 zoom: zoom,
-                library: environment.data.members.library(for: PreviewSamples.user.id),
-                userID: PreviewSamples.user.id
+                library: environment.data.members.library(for: PreviewSamples.user.id)
             )
         }
     }

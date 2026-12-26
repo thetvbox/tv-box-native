@@ -11,7 +11,6 @@ struct ActivityRow: View {
     let library: UserLibrary
     let reactions: ReactionsModel
 
-    /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
             entry
@@ -33,6 +32,7 @@ struct ActivityRow: View {
         }
     }
 
+    /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
     private var entry: some View {
         AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingSmall)) {
             NavigationLink(value: destination) {
@@ -60,7 +60,7 @@ struct ActivityRow: View {
     private var destination: PeopleRoute {
         switch item {
         case .show(let event):
-            .show(ShowRoute(id: event.showID, name: event.showName, posterPath: event.showPosterPath, zoomSource: zoomID))
+            .show(ShowRoute(event.show, zoomSource: zoomID))
         case .follow(let event):
             .member(MemberRoute(id: event.followedID, username: event.followedUsername))
         }
@@ -182,9 +182,9 @@ struct ActivityRow: View {
         return model.member(id)
     }
 
-    /// True once the member has rated or started the show, when saving it for later would mean nothing.
+    /// True once the member has rated, started, or watched some of the show, when saving it for later would mean nothing.
     private func isTracked(_ showID: Int) -> Bool {
-        library.ratings.contains(showID: showID) || library.started.contains(showID: showID)
+        library.ratings.contains(showID: showID) || library.started.contains(showID: showID) || library.watched.hasStarted(showID: showID)
     }
 
     /// "Finished", "Rated", or "Rated Season 2".
@@ -223,7 +223,7 @@ struct ActivityRow: View {
             words = Text("\(words), ^[\(episodes) episode](inflect: true)")
         }
         if case .show(let event) = item, let rating = event.rating {
-            words = Text("\(words), \(rating, format: .number) stars")
+            words = Text("\(words), \(Text.stars(rating))")
         }
         return model.isNew(item) ? Text("New, \(words)") : words
     }
@@ -246,26 +246,13 @@ struct StarRow: View {
         .font(.footnote)
         .foregroundStyle(Palette.accent)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(rating, format: .number) stars"))
+        .accessibilityLabel(.stars(rating))
     }
 
     private func symbol(for place: Double) -> String {
         if rating >= place { return ShowDetailViewConstants.Symbol.starFull }
         if rating >= place - DataLimits.ratingStep { return ShowDetailViewConstants.Symbol.starHalf }
         return ShowDetailViewConstants.Symbol.starEmpty
-    }
-}
-
-/// Saves a friend's show to the watchlist or takes it off again.
-private enum WatchlistSaving {
-    static func toggle(_ event: GroupActivityEvent, in library: UserLibrary) async {
-        if library.watchlist.contains(showID: event.showID) {
-            let message = String(localized: "Removed \(event.showName) from Watchlist")
-            await library.watchlist.remove(showID: event.showID, undoMessage: message)
-        } else {
-            let show = ShowRef(id: event.showID, name: event.showName, posterPath: event.showPosterPath)
-            await library.watchlist.save(WatchlistItem.draft(userID: library.userID, show: show, at: .now))
-        }
     }
 }
 
@@ -277,7 +264,7 @@ private struct WatchlistChip: View {
     var body: some View {
         let saved = library.watchlist.contains(showID: event.showID)
         Button {
-            Task { await WatchlistSaving.toggle(event, in: library) }
+            Task { await library.toggleWatchlist(event.show) }
         } label: {
             Label(saved ? "Saved" : "Save", systemImage: saved ? ActivityViewConstants.Symbol.saved : ActivityViewConstants.Symbol.save)
                 .labelStyle(.iconOnly)
@@ -298,7 +285,7 @@ private struct WatchlistMenuButton: View {
     var body: some View {
         let saved = library.watchlist.contains(showID: event.showID)
         Button {
-            Task { await WatchlistSaving.toggle(event, in: library) }
+            Task { await library.toggleWatchlist(event.show) }
         } label: {
             Label(
                 saved ? "Remove from Watchlist" : "Add to Watchlist",
@@ -316,7 +303,7 @@ struct ActivityPersonMenu: View {
 
     var body: some View {
         if case .show(let event) = item {
-            let show = ShowRoute(id: event.showID, name: event.showName, posterPath: event.showPosterPath)
+            let show = ShowRoute(event.show)
             Button("Open Show", systemImage: ActivityViewConstants.Symbol.openShow) { stack?.open(.show(show)) }
             if let member = model.member(event.userID) {
                 Button("@\(member.username)'s Diary of \(event.showName)", systemImage: ActivityViewConstants.Symbol.diary) {

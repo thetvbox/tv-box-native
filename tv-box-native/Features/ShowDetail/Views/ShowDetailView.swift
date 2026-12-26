@@ -215,7 +215,7 @@ struct ShowDetailView: View {
         if let url = model.shareURL {
             ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: url, subject: Text(verbatim: route.name), preview: SharePreview(route.name)) {
-                    Label("Share", systemImage: ShowDetailViewConstants.Symbol.share)
+                    Label("Share", systemImage: AppSymbols.share)
                 }
                 .tint(Color.primary)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.share)

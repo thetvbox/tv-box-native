@@ -30,8 +30,8 @@ extension View {
 
 extension View {
     /// Offers to report a problem when the phone is shaken, unless the member turned that off in Settings.
-    func shakeToReport(isOn: Bool, user: AppUser, backend: any ProblemReportBackend, obscured: Bool) -> some View {
-        modifier(ShakeToReport(isOn: isOn, user: user, backend: backend, obscured: obscured))
+    func shakeToReport(isOn: Bool, user: AppUser, backend: any ProblemReportBackend) -> some View {
+        modifier(ShakeToReport(isOn: isOn, user: user, backend: backend))
     }
 }
 
@@ -40,7 +40,6 @@ private struct ShakeToReport: ViewModifier {
     let isOn: Bool
     let user: AppUser
     let backend: any ProblemReportBackend
-    let obscured: Bool
     @State private var offering = false
     @State private var reporting = false
 
@@ -53,7 +52,6 @@ private struct ShakeToReport: ViewModifier {
             }
             .sheet(isPresented: $reporting) {
                 ProblemReportSheet(user: user, backend: backend)
-                    .privacyCovered(obscured)
             }
             .onShake {
                 if isOn { offering = true }

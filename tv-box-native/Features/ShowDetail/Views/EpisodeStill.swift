@@ -22,7 +22,7 @@ struct EpisodeStill: View {
                 Color.black
                     .opacity(isWatched ? 1 - ShowDetailViewConstants.watchedStillOpacity : 0)
             }
-            .blur(radius: isHidden ? ShowDetailViewConstants.spoilerBlurRadius : 0, opaque: true)
+            .blur(radius: isHidden ? ShowDetailViewConstants.hiddenBlurRadius : 0, opaque: true)
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .motionSensitiveAnimation(.snappy, value: isWatched)
             .motionSensitiveAnimation(.smooth, value: isHidden)

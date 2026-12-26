@@ -12,24 +12,9 @@ struct CatchUpRow: View {
         VStack(spacing: Metrics.spacingXSmall) {
             Divider()
             Button { catchUp = model.makeCatchUp() } label: {
-                HStack(spacing: Metrics.spacingSmall) {
-                    Image(systemName: CatchUpConstants.symbol)
-                        .font(.title3)
-                        .foregroundStyle(Palette.accent)
-                        .accessibilityHidden(true)
-                    // One text for both lines, so VoiceOver reads exactly what shows.
-                    Text("\(title)\n\(detail)")
-                        .lineSpacing(Metrics.spacingTiny)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: ShowDetailViewConstants.Symbol.disclosure)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.secondaryText)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: Metrics.minimumTapTarget)
-                .contentShape(.rect)
+                LinkRowLabel(
+                    symbol: CatchUpConstants.symbol, title: Text("Catch Me Up").font(.subheadline.weight(.semibold)), detail: detail
+                )
             }
             .buttonStyle(.pressable)
             .accessibilityHint(Text("Retells the show up to your last episode, without spoilers."))
@@ -38,13 +23,9 @@ struct CatchUpRow: View {
         .sheet(item: $catchUp) { CatchUpSheet(model: $0) }
     }
 
-    private var title: Text {
-        Text("Catch Me Up").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-    }
-
     private var detail: Text {
         let story = model.lastWatched.map { Text("The story up to S\($0.season), E\($0.episode)") } ?? Text("The story so far")
-        return story.font(.footnote).foregroundStyle(Palette.secondaryText)
+        return story.font(.footnote)
     }
 }
 

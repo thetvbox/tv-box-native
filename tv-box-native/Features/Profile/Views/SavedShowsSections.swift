@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 
-/// The watchlist; on your own profile, swipe a show away to take it off, with an undo.
+/// The watchlist; on your own profile, swipe a show right to start it or left to take it off, each with an undo.
 struct WatchlistSection: View {
     let model: ProfileModel
     let owner: ProfileOwner
@@ -11,7 +11,7 @@ struct WatchlistSection: View {
     var body: some View {
         Section {
             if model.watchlist.isEmpty {
-                ContentUnavailableView(
+                EmptyState(
                     "Nothing Saved for Later",
                     systemImage: ProfileViewConstants.Symbol.watchlistEmpty,
                     description: owner.isYou
@@ -20,7 +20,7 @@ struct WatchlistSection: View {
                 )
             }
             ForEach(model.watchlist) { item in
-                NavigationLink(value: owner.route(for: ShowRoute(item))) {
+                NavigationLink(value: owner.route(for: ShowRoute(item.show))) {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
@@ -28,10 +28,18 @@ struct WatchlistSection: View {
                         provider: model.providers[item.showID]
                     )
                 }
+                .swipeActions(edge: .leading) {
+                    if owner.isYou, model.canStart(item.show) {
+                        Button("Start Watching", systemImage: ShowsViewConstants.Symbol.start) {
+                            Task { await model.startWatching(item.show) }
+                        }
+                        .tint(Palette.prominentFill)
+                    }
+                }
                 .swipeActions {
                     if owner.isYou {
                         Button("Remove", systemImage: ProfileViewConstants.Symbol.remove, role: .destructive) {
-                            Task { await model.removeFromWatchlist(showID: item.showID, name: item.showName) }
+                            Task { await model.removeFromWatchlist(item.show) }
                         }
                     }
                 }
@@ -48,7 +56,7 @@ struct DroppedSection: View {
     var body: some View {
         Section {
             if model.dropped.isEmpty {
-                ContentUnavailableView(
+                EmptyState(
                     "Nothing Dropped",
                     systemImage: ProfileViewConstants.Symbol.droppedEmpty,
                     description: owner.isYou
@@ -57,7 +65,7 @@ struct DroppedSection: View {
                 )
             }
             ForEach(model.dropped) { item in
-                NavigationLink(value: owner.route(for: ShowRoute(id: item.showID, name: item.showName, posterPath: item.showPosterPath))) {
+                NavigationLink(value: owner.route(for: ShowRoute(item.show))) {
                     ShowRow(
                         name: item.showName,
                         posterPath: item.showPosterPath,
@@ -91,7 +99,7 @@ struct ListsSection: View {
                     .accessibilityIdentifier(AccessibilityID.Profile.newList)
             }
             if model.lists.isEmpty {
-                ContentUnavailableView(
+                EmptyState(
                     "No Lists Yet",
                     systemImage: ProfileViewConstants.Symbol.listsEmpty,
                     description: owner.isYou
@@ -101,30 +109,10 @@ struct ListsSection: View {
             }
             ForEach(model.lists, id: \.list.id) { summary in
                 NavigationLink(value: PeopleRoute.list(ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name))) {
-                    ListRow(summary: summary)
+                    ListRow(summary: summary) {}
                 }
             }
         }
-    }
-}
-
-/// A list as a row: its poster collage, its name, and how many shows it holds.
-private struct ListRow: View {
-    let summary: ShowListSummary
-
-    var body: some View {
-        HStack(spacing: Metrics.spacingSmall) {
-            PosterCollage(paths: summary.coverPosterPaths)
-                .frame(width: ProfileViewConstants.collageWidth)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(summary.list.name)
-                    .font(.body.weight(.semibold))
-                Text("^[\(summary.itemCount) show](inflect: true)")
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

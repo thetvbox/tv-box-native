@@ -19,7 +19,6 @@ struct SearchPosterShelf: View {
     let model: SearchModel
     let zoom: Namespace.ID
     let library: UserLibrary
-    let userID: UUID
     @WideScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
     @State private var position = ScrollPosition(edge: .leading)
 
@@ -84,7 +83,7 @@ struct SearchPosterShelf: View {
         }
         .buttonStyle(.pressable)
         .contextMenu {
-            SearchPosterMenu(show: show, library: library, userID: userID)
+            SearchPosterMenu(show: show, library: library)
         }
     }
 
@@ -112,8 +111,7 @@ struct SearchPosterShelf: View {
             ranked: true,
             model: model,
             zoom: zoom,
-            library: environment.data.members.library(for: PreviewSamples.user.id),
-            userID: PreviewSamples.user.id
+            library: environment.data.members.library(for: PreviewSamples.user.id)
         )
     }
     .task { await model.loadTrending() }

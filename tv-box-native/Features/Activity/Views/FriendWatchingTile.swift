@@ -41,7 +41,7 @@ struct FriendWatchingTile: View {
     }
 
     private var route: ShowRoute {
-        ShowRoute(id: entry.activity.showID, name: entry.activity.showName, posterPath: entry.activity.showPosterPath, zoomSource: zoomID)
+        ShowRoute(entry.activity.show, zoomSource: zoomID)
     }
 
     /// How far through the show the friend is, as a thin bar along the poster's foot like a part-played video.

@@ -80,9 +80,7 @@ enum RecapViewConstants {
 
     enum Symbol {
         static let open = "sparkles"
-        static let forward = "chevron.forward"
         static let swipe = "chevron.up"
-        static let share = "square.and.arrow.up"
         static let startOver = "arrow.up.to.line"
     }
 }

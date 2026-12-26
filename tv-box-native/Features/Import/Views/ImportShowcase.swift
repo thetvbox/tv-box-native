@@ -43,19 +43,13 @@ struct ImportShowcase: View {
                 .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(AccessibilityID.ImportHistory.showcaseTitle)
-            facts
+            show.facts
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
             NotThisShowMenu(model: model, show: show, onFindAnother: onFindAnother)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var facts: Text {
-        let seasons = Text("^[\(show.seasons.count) season](inflect: true)")
-        guard let year = show.year else { return seasons }
-        return Text("\(String(year)) · \(seasons)")
     }
 }
 

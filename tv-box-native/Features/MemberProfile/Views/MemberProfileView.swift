@@ -1,4 +1,5 @@
 import SwiftUI
+import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
@@ -25,7 +26,7 @@ struct MemberProfileView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     if let link = WebLink.profile(route.username) {
                         ShareLink(item: link, subject: Text(verbatim: "@\(route.username)")) {
-                            Label("Share Profile", systemImage: ProfileViewConstants.Symbol.share)
+                            Label("Share Profile", systemImage: AppSymbols.share)
                         }
                         .accessibilityIdentifier(AccessibilityID.MemberProfile.share)
                     }
@@ -36,7 +37,7 @@ struct MemberProfileView: View {
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
             .background { Color.clear.followSaveErrorAlert(directory) }
             .background { Color.clear.errorAlert(message: reporting ? nil : blocks.saveError, dismiss: blocks.dismissSaveError) }
-            .confirmationDialog(Text(verbatim: "Block @\(route.username)?"), isPresented: $confirmingBlock, titleVisibility: .visible) {
+            .confirmationDialog(Text("Block @\(route.username)?"), isPresented: $confirmingBlock, titleVisibility: .visible) {
                 Button("Block", role: .destructive) {
                     Task { await block() }
                 }
@@ -50,34 +51,19 @@ struct MemberProfileView: View {
                 }
             }
             .sensoryFeedback(.success, trigger: blocks.isBlocked(route.id)) { _, blocked in blocked }
-            .undoToast(data.members.library(for: user.id).undo)
     }
 
     /// Report and Block in the system's overflow menu, out of the way of everyday actions as Messages keeps them.
     private var safetyMenu: some ToolbarContent {
         AdaptiveOverflowMenu {
-            Button {
-                reporting = true
-            } label: {
-                Label { Text(verbatim: "Report @\(route.username)…") } icon: {
-                    Image(systemName: MemberProfileViewConstants.Symbol.report)
-                }
-            }
+            Button("Report @\(route.username)…", systemImage: MemberProfileViewConstants.Symbol.report) { reporting = true }
             if blocks.isBlocked(route.id) {
-                Button {
+                Button("Unblock @\(route.username)", systemImage: MemberProfileViewConstants.Symbol.unblock) {
                     Task { await unblock() }
-                } label: {
-                    Label { Text(verbatim: "Unblock @\(route.username)") } icon: {
-                        Image(systemName: MemberProfileViewConstants.Symbol.unblock)
-                    }
                 }
             } else {
-                Button(role: .destructive) {
+                Button("Block @\(route.username)…", systemImage: MemberProfileViewConstants.Symbol.block, role: .destructive) {
                     confirmingBlock = true
-                } label: {
-                    Label { Text(verbatim: "Block @\(route.username)…") } icon: {
-                        Image(systemName: MemberProfileViewConstants.Symbol.block)
-                    }
                 }
             }
         }
@@ -91,6 +77,10 @@ struct MemberProfileView: View {
         data.members.directory(for: user.id)
     }
 
+    private var activity: ActivityModel {
+        data.members.activity(for: user.id)
+    }
+
     private var isYou: Bool {
         route.id == user.id
     }
@@ -98,29 +88,24 @@ struct MemberProfileView: View {
     @ViewBuilder private var content: some View {
         if !isYou, blocks.isBlocked(route.id) {
             ContentUnavailableView {
-                Label { Text(verbatim: "@\(route.username) Is Blocked") } icon: {
-                    Image(systemName: MemberProfileViewConstants.Symbol.blocked)
-                }
+                Label("@\(route.username) Is Blocked", systemImage: MemberProfileViewConstants.Symbol.blocked)
             } description: {
                 Text("You don't see each other's activity, ratings, or lists, and neither of you can follow the other.")
                     .foregroundStyle(Palette.secondaryText)
             } actions: {
-                // Words only: the slashed hand's thin strokes blur to grey on the fill and fail the contrast audit.
                 Button("Unblock") {
                     Task { await unblock() }
                 }
                 .prominentActionStyle()
-                .tint(Palette.prominentFill)
                 .accessibilityLabel(Text("Unblock @\(route.username)"))
                 .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
             }
             .accessibilityElement(children: .contain)
         } else if lookedUp, member == nil, directory.phase == .loaded {
-            ContentUnavailableView(
+            EmptyState(
                 "No One Found",
                 systemImage: MemberProfileViewConstants.Symbol.missing,
                 description: Text("No one found with username @\(route.username).")
-                    .foregroundStyle(Palette.secondaryText)
             )
         } else if let model, model.phase == .loaded, let member {
             ProfileBody(model: model, owner: ProfileOwner(member: route, isYou: isYou)) {
@@ -173,16 +158,20 @@ struct MemberProfileView: View {
         await profile?.refreshIfStale()
     }
 
-    /// A block ends the follows both ways on the server, so the follow lists are read again to match.
+    /// A block ends the follows both ways and hides each one's activity, so both are read again to match.
     private func block() async {
         guard await blocks.block(route.id) else { return }
+        async let feed: Void = activity.refresh()
         await directory.refresh()
+        await feed
     }
 
-    /// Unblocking lets their activity through again, so the profile reads it afresh.
+    /// Unblocking lets their activity through again, so the profile and the feed read it afresh.
     private func unblock() async {
         guard await blocks.unblock(route.id) else { return }
+        async let feed: Void = activity.refresh()
         await model?.refresh()
+        await feed
     }
 }
 
@@ -204,11 +193,7 @@ private struct MemberActions: View {
     @ViewBuilder private var buttons: some View {
         FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
             Task {
-                if directory.isFollowing(member) {
-                    await directory.unfollow(member)
-                } else {
-                    await directory.follow(member)
-                }
+                await directory.toggleFollow(member)
                 await onFollowChange()
             }
         }

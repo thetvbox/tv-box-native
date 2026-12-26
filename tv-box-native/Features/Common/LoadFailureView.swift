@@ -12,11 +12,11 @@ struct LoadFailureView: View {
         ContentUnavailableView {
             Label(title, systemImage: AppSymbols.warning)
         } description: {
-            message.map { Text($0) } ?? Text("Check your connection and try again.")
+            (message.map { Text($0) } ?? Text("Check your connection and try again."))
+                .foregroundStyle(Palette.secondaryText)
         } actions: {
             Button("Try Again") { Task { await retry() } }
                 .prominentActionStyle()
-                .tint(Palette.prominentFill)
                 .accessibilityIdentifier(retryID)
         }
         .accessibilityElement(children: .contain)

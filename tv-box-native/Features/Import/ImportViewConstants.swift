@@ -62,7 +62,8 @@ enum ImportViewConstants {
     }
 
     /// How pictures and files are drawn and read for their text.
-    enum Reading {
+    nonisolated enum Reading {
+        static let scanQuality: CGFloat = 0.85
         static let pagesToRead = 10
         static let pageWidth: CGFloat = 1_240
         static let pageHeight: CGFloat = 1_754
@@ -103,7 +104,6 @@ enum ImportViewConstants {
         static let watchlist = "bookmark"
         static let find = "magnifyingglass"
         static let upToHere = "checkmark.rectangle.stack"
-        static let open = "chevron.forward"
         static let remove = "minus.circle"
     }
 }

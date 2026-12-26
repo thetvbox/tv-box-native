@@ -14,7 +14,7 @@ struct NotificationRow: View {
                     .fill(Palette.accent)
                     .frame(width: NotificationsViewConstants.unreadDotSize, height: NotificationsViewConstants.unreadDotSize)
                     .opacity(isNew ? 1 : 0)
-                Monogram(name: PersonName(username: notification.actorUsername), size: NotificationsViewConstants.avatarSize)
+                Monogram(name: PersonName(username: notification.actorUsername), size: PeopleViewConstants.rowMonogramSize)
                     .overlay(alignment: .bottomTrailing) { KindBadge(kind: notification.kind) }
             }
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -59,8 +59,7 @@ struct NotificationRow: View {
     /// The summary as VoiceOver should say it, with the rating in words rather than a star glyph.
     private var spokenSummary: Text {
         guard notification.kind == .showRated, let rating = notification.rating else { return Text(summary) }
-        let stars = rating.formatted(.number.precision(.fractionLength(0...NotificationsViewConstants.ratingFractionDigits)))
-        return Text("@\(notification.actorUsername) rated \(notification.showName ?? ""), \(stars) stars")
+        return Text("@\(notification.actorUsername) rated \(notification.showName ?? ""), \(Text.stars(rating))")
     }
 }
 

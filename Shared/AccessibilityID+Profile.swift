@@ -8,8 +8,6 @@ extension AccessibilityID {
         static let members = "profile.members"
         static let followers = "profile.followers"
         static let following = "profile.following"
-        static let stats = "profile.stats"
-        static let ratings = "profile.ratings"
         static let newList = "profile.new-list"
         static let historyOrder = "profile.history-order"
         static let historyFilter = "profile.history-filter"
@@ -22,15 +20,12 @@ extension AccessibilityID {
         static let retryDetails = "profile.retry-details"
         static let ratingsPage = "profile.ratings-page"
         static let newListCard = "profile.new-list-card"
-        static let watchTime = "profile.watch-time"
         static let watchTimePeriod = "profile.watch-time-period"
         static let watchTimeTotals = "profile.watch-time-totals"
         static let watchTimeComparison = "profile.watch-time-comparison"
         static let watchTimeTopShow = "profile.watch-time-top-show"
-        static let toRate = "profile.to-rate"
         static let watchTimeReview = "profile.watch-time-review"
         static let dateUnknownBar = "date-unknown"
-        static let followList = "profile.follow-list"
         static let ratingShows = "profile.rating-shows"
 
         /// A bar of the rating chart, which picks that rating, such as "profile.rating-bar.4.5".
@@ -40,7 +35,5 @@ extension AccessibilityID {
         static func watchTimeBar(_ period: String) -> String { "profile.watch-time-bar.\(period)" }
         /// A link on the profile to one of its pages, by the page's name in lowercase, such as "finished" or "ratings".
         static func library(_ section: String) -> String { "profile.library.\(section)" }
-        /// The page a library row opens.
-        static func libraryPage(_ section: String) -> String { "profile.library-page.\(section)" }
     }
 }

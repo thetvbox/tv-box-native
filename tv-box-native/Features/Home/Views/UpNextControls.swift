@@ -69,3 +69,12 @@ extension UpNextActions {
         )
     }
 }
+
+#Preview {
+    @Previewable @State var model = PreviewSamples.home
+    let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, play: { _ in }, hide: { _ in })
+    List(model.cards) { card in
+        Menu(card.name) { UpNextMenu(card: card, actions: actions) }
+    }
+    .task { await model.load() }
+}

@@ -17,6 +17,8 @@ struct PictureSheet: View {
     @State private var choosingPhoto = false
     @State private var takingPhoto = false
     @State private var creatingImage = false
+    /// A picture from the camera or Image Playground is being fitted to its face.
+    @State private var fitting = false
     @State private var unreadable = false
     @State private var photo: PhotosPickerItem?
     @Environment(\.dismiss) private var dismiss
@@ -37,25 +39,15 @@ struct PictureSheet: View {
                 sources
                 if hasPicture { initialsSection }
             }
+            .disabled(pictures.isSaving)
             .navigationTitle("Profile Picture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .interactiveDismissDisabled(isChanged || pictures.isSaving)
-            .accessibilityIdentifier(AccessibilityID.Picture.screen)
         }
-        .task(id: photo) {
-            guard let photo else { return }
-            await use(try? await photo.loadTransferable(type: Data.self))
-            self.photo = nil
-        }
-        .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .images)
-        .fullScreenCover(isPresented: $takingPhoto) {
-            SelfieCamera { data in Task { await use(data) } }
-                .ignoresSafeArea()
-        }
-        .adaptiveImagePlayground(isPresented: $creatingImage) { url in
-            Task { await use(try? Data(contentsOf: url)) }
-        }
+        .modifier(DevicePicturePages(
+            choosingPhoto: $choosingPhoto, takingPhoto: $takingPhoto, creatingImage: $creatingImage, photo: $photo, onPick: use
+        ))
         .errorAlert("Couldn't Save Your Picture", message: pictures.errorMessage, dismiss: pictures.dismissError)
         .alert("Couldn't Read That Picture", isPresented: $unreadable) {
             Button("OK", role: .cancel) {}
@@ -76,6 +68,8 @@ struct PictureSheet: View {
                     Monogram(name: PersonName(user), size: PictureViewConstants.stageSize, showsPicture: !wantsInitials)
                 }
             }
+            .opacity(isWaiting ? PictureViewConstants.waitingOpacity : 1)
+            .overlay { if isWaiting { LoadingIndicator().accessibilityLabel(Text("Loading Picture")) } }
             .overlay {
                 MemojiKeyboard(isUp: $pickingMemoji, onPick: useSticker)
                     .allowsHitTesting(false)
@@ -92,6 +86,8 @@ struct PictureSheet: View {
         .padding(.vertical, Metrics.spacingXSmall)
         .motionSensitiveAnimation(.snappy, value: draft?.kind)
     }
+
+    private var isWaiting: Bool { photo != nil || fitting }
 
     private var hasPicture: Bool {
         draft != nil || (!wantsInitials && pictures.url(of: user.username, path: user.avatarPath) != nil)
@@ -112,19 +108,10 @@ struct PictureSheet: View {
                     choosingPhoto = true
                 }
             }
-            if SelfieCamera.isAvailable {
-                row("Take a Photo", symbol: PictureViewConstants.Symbol.camera, tint: .gray, id: AccessibilityID.Picture.camera) {
-                    takingPhoto = true
-                }
-            }
             row("Memoji or Emoji", symbol: PictureViewConstants.Symbol.memoji, tint: .orange, id: AccessibilityID.Picture.memoji) {
                 pickingMemoji = true
             }
-            WithImagePlayground {
-                row("Create an Image", symbol: PictureViewConstants.Symbol.create, tint: .purple, id: AccessibilityID.Picture.create) {
-                    creatingImage = true
-                }
-            }
+            DevicePictureRows(takingPhoto: $takingPhoto, creatingImage: $creatingImage)
         } footer: {
             Text("Everyone on TV Box can see your picture.")
                 .foregroundStyle(Palette.secondaryText)
@@ -135,6 +122,7 @@ struct PictureSheet: View {
         Section {
             row("Use My Initials", symbol: PictureViewConstants.Symbol.initials, tint: .indigo, id: AccessibilityID.Picture.initials) {
                 draft = nil
+                photo = nil
                 pickingMemoji = false
                 wantsInitials = pictures.url(of: user.username, path: user.avatarPath) != nil
             }
@@ -149,18 +137,24 @@ struct PictureSheet: View {
     }
 
     private func use(_ data: Data?) async {
-        guard let data else { return }
         pickingMemoji = false
-        guard let made = await PicturePhoto.draft(from: data) else {
-            unreadable = true
-            return
-        }
+        fitting = true
+        defer { fitting = false }
+        var made: PictureDraft?
+        if let data { made = await PicturePhoto.draft(from: data) }
+        guard !Task.isCancelled else { return }
+        guard let made else { return sayUnreadable() }
         draft = made
         wantsInitials = false
     }
 
+    private func sayUnreadable() {
+        unreadable = true
+    }
+
     /// The keyboard stays up, so another one can be tried right away.
     private func useSticker(_ image: CGImage) {
+        photo = nil
         draft = PictureDraft(sticker: image)
         wantsInitials = false
     }
@@ -187,10 +181,7 @@ struct PictureSheet: View {
         if let draft {
             let light = EnvironmentValues()
             let colors = PersonTint.colors(tint.color).map { $0.resolve(in: light).cgColor }
-            guard let picture = draft.render(over: colors), let data = PictureDraft.jpeg(picture) else {
-                unreadable = true
-                return
-            }
+            guard let picture = draft.render(over: colors), let data = PictureDraft.jpeg(picture) else { return sayUnreadable() }
             guard let url = await pictures.save(data, userID: user.id, username: user.username) else { return }
             pipeline?.keep(picture, for: url)
         } else {

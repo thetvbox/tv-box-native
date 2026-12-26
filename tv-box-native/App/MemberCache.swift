@@ -29,39 +29,67 @@ final class MemberCache {
     private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
+    /// The latest write or removal of kept libraries, so the next one waits its turn.
+    private var keeping: Task<Void, Never>?
 
     init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults, snapshots: LibrarySnapshotStore) {
         self.backends = backends
         self.services = services
         self.preferences = preferences
         self.snapshots = snapshots
-        guard let last = preferences.string(forKey: Self.lastMemberKey).flatMap(UUID.init(uuidString:)) else { return }
-        Task(priority: .userInitiated) { await snapshots.readAhead(userID: last) }
+        readAheadForLastMember()
     }
 
-    /// Keeps the signed-in member's library and every profile opened this session for the next launch, off the main thread.
+    /// Starts reading what the last member's launch kept, before signing in is checked.
+    private func readAheadForLastMember() {
+        guard let last = preferences.string(forKey: Self.lastMemberKey).flatMap(UUID.init(uuidString:)) else { return }
+        Task(priority: .userInitiated) { [snapshots] in await snapshots.readAhead(userID: last) }
+    }
+
+    /// Keeps the signed-in member's library, once it's been read, and every profile opened this session for the next launch.
     func keepSnapshots() {
-        let mine = currentLibrary.map { [($0.userID, currentProfile?.snapshot ?? $0.snapshot)] } ?? []
-        let others = publicProfiles.filter { $0.value.phase == .loaded }.map { ($0.key, $0.value.snapshot) }
-        let snapshots = snapshots
-        Task.detached(priority: .utility) {
-            for (memberID, snapshot) in mine + others { snapshots.write(snapshot, userID: memberID) }
+        var kept = publicProfiles.filter { $0.value.phase == .loaded }.mapValues { $0.snapshot }
+        if let currentLibrary, currentHome?.phase == .loaded || currentProfile?.phase == .loaded {
+            kept[currentLibrary.userID] = currentProfile?.snapshot ?? currentLibrary.snapshot
+            preferences.set(currentLibrary.userID.uuidString, forKey: Self.lastMemberKey)
+        }
+        let (writing, snapshots) = (keeping, snapshots)
+        keeping = Task(priority: .utility) {
+            await writing?.value
+            await Self.write(kept, to: snapshots)
         }
     }
 
-    /// Forgets every kept library, as signing out does.
-    func forgetSnapshots() {
+    /// Writes away from the main thread, which the app may be drawing on.
+    @concurrent private nonisolated static func write(_ kept: [UUID: LibrarySnapshot], to snapshots: LibrarySnapshotStore) async {
+        for (memberID, snapshot) in kept { snapshots.write(snapshot, userID: memberID) }
+    }
+
+    /// Forgets every kept library and everything read this session, as signing out does, after any write still under way.
+    func forgetEverything() {
         preferences.removeObject(forKey: Self.lastMemberKey)
-        snapshots.removeAll()
+        currentLibrary = nil
+        keptSnapshot = nil
+        clearScreens()
+        let (writing, snapshots) = (keeping, snapshots)
+        keeping = Task {
+            await writing?.value
+            snapshots.removeAll()
+        }
     }
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
         let library = UserLibrary(userID: userID, backends: backends)
-        preferences.set(userID.uuidString, forKey: Self.lastMemberKey)
         keptSnapshot = snapshots.read(userID: userID)
         if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library
+        clearScreens()
+        return library
+    }
+
+    /// Lets go of every screen built on one member's library.
+    private func clearScreens() {
         currentHome = nil
         currentProfile = nil
         currentDirectory = nil
@@ -69,7 +97,6 @@ final class MemberCache {
         currentReactions = nil
         currentBlocks = nil
         publicProfiles = [:]
-        return library
     }
 
     func home(for userID: UUID) -> HomeModel {
@@ -148,7 +175,7 @@ final class MemberCache {
         let profile = profile(for: userID)
         let home = home(for: userID)
         let library = ImportLibrary(watched: backends.watched) { show in
-            _ = try await home.addToWatchlist(ShowEntity(id: show.id, name: show.name, posterPath: show.posterPath))
+            _ = try await home.addToWatchlist(ShowEntity(show))
         } refresh: {
             await profile.refresh()
             await home.refresh()

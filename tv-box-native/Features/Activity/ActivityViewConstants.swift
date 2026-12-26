@@ -42,7 +42,6 @@ enum ActivityViewConstants {
         static let everyone = "person.2.fill"
         static let clearFilters = "xmark.circle"
         static let removeFilter = "xmark"
-        static let chevron = "chevron.forward"
         static let compare = "chart.bar.xaxis"
         static let save = "bookmark"
         static let saved = "bookmark.fill"

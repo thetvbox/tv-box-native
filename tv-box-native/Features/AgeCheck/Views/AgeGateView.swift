@@ -91,3 +91,26 @@ private struct AgeGateBody<Content: View>: View {
 
 /// Apple's age sheet asked for on a system without it, which the gate shows as a check that didn't answer.
 private struct AppleAgeCheckUnavailable: Error {}
+
+#Preview("Under Age") {
+    let gate = AgeGate(defaults: .standard)
+    AgeGateView(gate: gate, signal: PreviewAgeSignal(age: .minor), onSignOut: {}, content: { Text(verbatim: "TV Box") })
+}
+
+#Preview("No Answer") {
+    AgeGateView(
+        gate: AgeGate(defaults: .standard), signal: PreviewAgeSignal(age: nil), onSignOut: {}, content: { Text(verbatim: "TV Box") }
+    )
+}
+
+/// An age check that's always asked for, answering with one age or not at all.
+private struct PreviewAgeSignal: AgeSignal {
+    let age: DeclaredAge?
+
+    func isRequired() async throws -> Bool { true }
+
+    func standInAge() async throws -> DeclaredAge? {
+        guard let age else { throw AppleAgeCheckUnavailable() }
+        return age
+    }
+}

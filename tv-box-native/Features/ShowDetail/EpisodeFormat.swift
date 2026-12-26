@@ -21,12 +21,22 @@ enum EpisodeFormat {
     }
 
     /// "Watched Mar 3, 2025", or "Watched, date unknown" when no day was noted.
-    static func watchedLine(_ watch: EpisodeWatched) -> Text {
-        if watch.watchedAtUnknown { return Text("Watched, date unknown") }
-        return Text("Watched \(watch.watchedAt.formatted(date: .abbreviated, time: .omitted))")
+    static func watchedLine(on day: Date?) -> Text {
+        guard let day else { return Text("Watched, date unknown") }
+        return Text("Watched \(day.formatted(date: .abbreviated, time: .omitted))")
+    }
+
+    /// "Aired Nov 5, 2026 · 50 min", or whichever of the two is known.
+    static func facts(_ air: Text?, _ length: String?) -> Text? {
+        switch (air, length) {
+        case let (air?, length?): Text("\(air) · \(length)")
+        case let (air?, nil): air
+        case let (nil, length?): Text(verbatim: length)
+        case (nil, nil): nil
+        }
     }
 
     private static func duration(_ minutes: Int) -> Duration {
-        .seconds(minutes * ShowDetailViewConstants.secondsPerMinute)
+        .seconds(minutes * DataLimits.secondsPerMinute)
     }
 }

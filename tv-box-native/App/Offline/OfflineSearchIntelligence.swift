@@ -5,7 +5,7 @@ import TVBoxSearch
 extension SearchIntelligence {
     /// UI tests turn the help on with `-uitest-intelligence`, answered the same way every time, so its screens can be checked.
     static var offline: (any SearchInterpreter)? {
-        ProcessInfo.processInfo.arguments.contains(OfflineConstants.intelligenceArgument) ? OfflineSearchInterpreter() : nil
+        ProcessInfo.processInfo.arguments.contains(UITestArgument.intelligence) ? OfflineSearchInterpreter() : nil
     }
 }
 

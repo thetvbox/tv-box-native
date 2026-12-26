@@ -127,6 +127,5 @@ enum SearchViewConstants {
         static let remove = "xmark"
         static let addToWatchlist = "bookmark"
         static let removeFromWatchlist = "bookmark.slash"
-        static let share = "square.and.arrow.up"
     }
 }

@@ -41,7 +41,6 @@ extension UpNextSnapshot {
                 total: WidgetConstants.Sample.total
             )
         ],
-        isSignedIn: true,
-        updated: .now
+        isSignedIn: true
     )
 }

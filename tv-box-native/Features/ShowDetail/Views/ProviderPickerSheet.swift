@@ -43,7 +43,7 @@ struct ProviderPickerSheet: View {
                                     .foregroundStyle(Color.primary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if choice.name == model.provider?.name {
-                                    Image(systemName: ShowDetailViewConstants.Symbol.listChecked)
+                                    Image(systemName: ShowDetailViewConstants.Symbol.checked)
                                         .foregroundStyle(Palette.accent)
                                         .accessibilityLabel("Current")
                                 }
@@ -58,24 +58,16 @@ struct ProviderPickerSheet: View {
             }
             .overlay {
                 if let message = model.providerChoicesError {
-                    ContentUnavailableView {
-                        Label("Couldn't Load Services", systemImage: AppSymbols.warning)
-                    } description: {
-                        Text(message)
-                            .foregroundStyle(Palette.secondaryText)
-                    } actions: {
-                        Button("Try Again") { Task { await model.loadProviderChoices() } }
-                            .secondaryActionStyle()
-                            .accessibilityIdentifier(AccessibilityID.ShowDetail.retryProviders)
+                    LoadFailureView(title: "Couldn't Load Services", message: message, retryID: AccessibilityID.ShowDetail.retryProviders) {
+                        await model.loadProviderChoices()
                     }
                 } else if model.providerChoices == nil {
                     ProgressView()
                 } else if model.providerChoices?.isEmpty == true {
-                    ContentUnavailableView(
+                    EmptyState(
                         "No Services Listed",
                         systemImage: ShowDetailViewConstants.Symbol.streaming,
                         description: Text("TMDB lists no streaming services where you are.")
-                            .foregroundStyle(Palette.secondaryText)
                     )
                 } else if listed.isEmpty, !showsPopular {
                     ContentUnavailableView.search(text: filter)
@@ -95,6 +87,7 @@ struct ProviderPickerSheet: View {
 
     private var reach: some View {
         Text("This changes where the show streams for everyone in your group.")
+            .foregroundStyle(Palette.secondaryText)
     }
 
     private func choose(_ choice: ProviderChoice) {
@@ -129,5 +122,5 @@ struct ProviderPickerSheet: View {
 #Preview {
     @Previewable @State var model = PreviewSamples.showDetail()
     ProviderPickerSheet(model: model)
-    .task { await model.load() }
+        .task { await model.load() }
 }

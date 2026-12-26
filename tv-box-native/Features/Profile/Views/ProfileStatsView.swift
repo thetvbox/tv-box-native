@@ -26,19 +26,16 @@ struct ProfileStatsView: View {
         .buttonStyle(.pressable)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Profile.stats)
     }
 
     /// The best-rated shows, first in front.
     private var rated: [ShowRef] {
-        model.ratings.buckets.reversed().flatMap(\.shows).prefix(ProfileViewConstants.statPosters)
-            .map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
+        model.ratings.buckets.reversed().flatMap(\.shows).prefix(ProfileViewConstants.statPosters).map(\.show)
     }
 
     /// The latest finished shows, newest in front.
     private var finished: [ShowRef] {
-        model.history.prefix(ProfileViewConstants.statPosters)
-            .map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) }
+        model.history(filteredBy: HistoryFilter(), order: .finished).prefix(ProfileViewConstants.statPosters).map(\.show)
     }
 }
 
@@ -59,7 +56,7 @@ private struct StatCard: View {
                     .labelStyle(StatLabelStyle(showsIcon: !typeSize.isAccessibilitySize))
                     .textRole(.statLabel)
                 Spacer(minLength: 0)
-                Image(systemName: ProfileViewConstants.Symbol.disclosure)
+                Image(systemName: AppSymbols.disclosure)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Palette.secondaryText)
             }

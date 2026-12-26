@@ -45,7 +45,7 @@ struct HistoryFilterSheet: View {
     }
 
     private func ref(_ show: ShowActivity) -> ShowRef {
-        ShowRef(id: show.showID, name: show.showName, posterPath: show.showPosterPath)
+        show.show
     }
 
     private var ratingSection: some View {

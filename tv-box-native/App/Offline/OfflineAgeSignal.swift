@@ -10,11 +10,11 @@ struct OfflineAgeSignal: AgeSignal {
     }
 
     func isRequired() async throws -> Bool {
-        arguments.contains(OfflineConstants.ageCheckArgument) || arguments.contains(OfflineConstants.minorArgument)
+        arguments.contains(UITestArgument.ageCheck) || arguments.contains(UITestArgument.minor)
     }
 
     func standInAge() async throws -> DeclaredAge? {
         try await faults.failIfAsked()
-        return arguments.contains(OfflineConstants.minorArgument) ? .minor : .adult
+        return arguments.contains(UITestArgument.minor) ? .minor : .adult
     }
 }

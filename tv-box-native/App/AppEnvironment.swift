@@ -28,111 +28,19 @@ struct AppEnvironment {
     let reactionPushes: PushChoiceModel
     let problemReports: any ProblemReportBackend
     let data: DataServices
-    let routes: AppRoutes
+    let routes = AppRoutes()
+    let glance: GlanceSync
     let images: ImagePipeline
     /// Everyone's profile pictures.
     let pictures: MemberPictures
-    let glance: GlanceSync
     /// True in UI tests: sign-in offers no saved passkey, and welcome backgrounds hold still so audits measure a steady screen.
     let isOffline: Bool
+}
 
-    init(mode: LaunchMode = .detect()) {
-        self = if case .uiTest(let scenario) = mode { Self.offline(scenario: scenario) } else { Self.live() }
-    }
-
-    private init(
-        authModel: AuthModel,
-        profileBackend: ProfileBackend,
-        appLock: AppLock,
-        ageGate: AgeGate,
-        ageSignal: any AgeSignal,
-        appearance: AppearanceStore,
-        viewing: ViewingPreferences,
-        rating: RatingPrompt,
-        notifications: NotificationsModel,
-        push: PushModel,
-        weeklyDigest: PushChoiceModel,
-        reactionPushes: PushChoiceModel,
-        problemReports: any ProblemReportBackend,
-        data: DataServices,
-        glance: GlanceSync,
-        images: ImagePipeline,
-        pictures: MemberPictures,
-        isOffline: Bool
-    ) {
-        self.authModel = authModel
-        self.profileBackend = profileBackend
-        self.appLock = appLock
-        self.ageGate = ageGate
-        self.ageSignal = ageSignal
-        self.appearance = appearance
-        self.viewing = viewing
-        self.rating = rating
-        self.notifications = notifications
-        self.push = push
-        self.weeklyDigest = weeklyDigest
-        self.reactionPushes = reactionPushes
-        self.problemReports = problemReports
-        self.data = data
-        self.glance = glance
-        self.isOffline = isOffline
-        self.images = images
-        self.pictures = pictures
-        routes = AppRoutes()
-    }
-
-    private static func offline(scenario: UITestScenario) -> AppEnvironment {
-        let faults = OfflineFaults(arguments: ProcessInfo.processInfo.arguments)
-        let backend = OfflineBackend(scenario: scenario, faults: faults)
-        let defaults = UserDefaults(suiteName: ShellConstants.uiTestDefaultsSuite) ?? .standard
-        defaults.removePersistentDomain(forName: ShellConstants.uiTestDefaultsSuite)
-        defaults.set(scenario == .locked, forKey: ShellConstants.appLockKey)
-        let appearance = AppearanceStore(defaults: defaults)
-        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.darkAppearanceArgument) { appearance.choose(.dark) }
-        let viewing = ViewingPreferences(defaults: defaults)
-        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.hideSpoilersArgument) { viewing.setHidesSpoilers(true) }
-        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ImportFile.pasteArgument) { OfflineImportSamples.copyToPasteboard() }
-        if ProcessInfo.processInfo.arguments.contains(OfflineConstants.ratingArgument) {
-            defaults.set(Date.distantPast, forKey: ShellConstants.Rating.firstUseKey)
-            defaults.set(ShellConstants.Rating.finishedShows - 1, forKey: ShellConstants.Rating.finishedKey)
-        }
-        let quietPush = ProcessInfo.processInfo.arguments.contains(OfflineConstants.quietPushArgument)
-        let pictures = MemberPictures(backend: OfflinePictureBackend(faults: faults), base: OfflinePictures.base)
-        let hasPasscode = !ProcessInfo.processInfo.arguments.contains(OfflineConstants.noPasscodeArgument)
-        return AppEnvironment(
-            authModel: AuthModel(backend: backend),
-            profileBackend: backend,
-            appLock: AppLock(
-                authenticator: OfflineDeviceAuthenticator(canAuthenticate: hasPasscode, confirms: scenario != .locked),
-                defaults: defaults
-            ),
-            ageGate: AgeGate(defaults: defaults),
-            ageSignal: OfflineAgeSignal(faults: faults),
-            appearance: appearance,
-            viewing: viewing,
-            rating: RatingPrompt(version: WhatsNewNotes.version, defaults: defaults),
-            notifications: NotificationsModel(
-                backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
-                badge: SilentAppBadge()
-            ),
-            push: PushModel(
-                permission: OfflineNotificationPermission(answer: quietPush ? .provisional : .notDetermined),
-                devices: OfflinePushDeviceBackend(),
-                registrar: SilentRemoteRegistrar(),
-                environment: .sandbox,
-                defaults: defaults
-            ),
-            weeklyDigest: PushChoiceModel(backend: OfflinePushChoiceBackend()),
-            reactionPushes: PushChoiceModel(backend: OfflinePushChoiceBackend()),
-            problemReports: OfflineProblemReportBackend(faults: faults),
-            data: .offline(scenario: scenario, preferences: defaults, faults: faults, pictures: pictures),
-            glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
-            images: ImagePipeline(
-                loader: OfflineConstants.usesLiveCatalog ? TourArtworkLoader(tmdb: DataServices.tourCatalog) : OfflineArtworkLoader()
-            ),
-            pictures: pictures,
-            isOffline: true
-        )
+extension AppEnvironment {
+    /// The services this launch asks for.
+    static func forLaunch(_ mode: LaunchMode = .detect()) -> AppEnvironment {
+        if case .uiTest(let scenario) = mode { .offline(scenario: scenario) } else { .live() }
     }
 
     private static func live() -> AppEnvironment {
@@ -171,8 +79,6 @@ struct AppEnvironment {
                 shared: SharedBackends(
                     splits: SupabaseSeasonSplitBackend(client: client),
                     overrides: SupabaseStreamingOverrideBackend(client: client),
-                    showRatings: SupabaseShowRowBackend<ShowRating>(client: client),
-                    seasonRatings: SupabaseSeasonRatingBackend(client: client),
                     members: PicturedMembers(SupabaseMembersBackend(client: client), pictures: pictures),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
                     guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),

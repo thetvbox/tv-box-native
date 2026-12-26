@@ -92,8 +92,6 @@ struct RatingsSideBySideChart: View {
         )
         .cornerRadius(CompareViewConstants.barCornerRadius)
         .foregroundStyle(by: .value("Person", person))
-        .accessibilityLabel(Text("\(person), \(bucket.rating, format: .number) stars"))
-        .accessibilityValue(Text("^[\(bucket.shows.count) show](inflect: true)"))
     }
 
     private func total(_ distribution: RatingDistribution) -> Int {
@@ -111,8 +109,6 @@ struct OverlapChart: View {
             Chart(parts) { part in
                 BarMark(x: .value("Shows", part.count), y: .value("Overlap", CompareViewConstants.overlapRow))
                     .foregroundStyle(part.color)
-                    .accessibilityLabel(part.label)
-                    .accessibilityValue(Text("^[\(part.count) show](inflect: true)"))
             }
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
@@ -197,8 +193,6 @@ struct GenreSection: View {
                 .position(by: .value("Person", bar.person))
                 .foregroundStyle(by: .value("Person", bar.person))
                 .cornerRadius(CompareViewConstants.barCornerRadius)
-                .accessibilityLabel(Text("\(bar.person), \(bar.genre)"))
-                .accessibilityValue(Text(bar.share, format: .percent.precision(.fractionLength(0))))
         }
         .chartXScale(domain: 0...1)
         .chartXAxis {

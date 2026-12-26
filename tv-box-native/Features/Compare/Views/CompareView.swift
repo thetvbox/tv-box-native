@@ -148,11 +148,10 @@ private struct SharedShowsSection: View {
     var body: some View {
         Section {
             if comparison.shared.isEmpty {
-                ContentUnavailableView(
+                EmptyState(
                     "No Overlap Yet",
                     systemImage: CompareViewConstants.Symbol.noOverlap,
                     description: Text("Once you and @\(member.username) rate the same show, it'll show up here.")
-                        .foregroundStyle(Palette.secondaryText)
                 )
             }
             ForEach(comparison.shared) { show in
@@ -191,7 +190,7 @@ private struct SharedShowRow: View {
     }
 
     private var spoken: Text {
-        Text("\(show.showName), you \(show.mine, format: .number) stars, @\(username) \(show.theirs, format: .number) stars")
+        Text("\(show.showName), you \(Text.stars(show.mine)), @\(username) \(Text.stars(show.theirs))")
     }
 
     @ViewBuilder private var ratings: some View {

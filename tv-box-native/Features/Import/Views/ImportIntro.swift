@@ -99,13 +99,24 @@ private struct ImportFormatsNote: View {
     let isIntelligent: Bool
 
     var body: some View {
-        let intelligence = isIntelligent
-            ? Text(" Apple Intelligence reads pictures and notes right on this device.") : Text(verbatim: "")
-        let kinds = Text("Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work.")
-        Text("\(kinds)\(intelligence)")
+        note
             .font(.footnote)
             .foregroundStyle(Palette.secondaryText)
             .multilineTextAlignment(.center)
+    }
+
+    private var note: Text {
+        guard isIntelligent else {
+            return Text("Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work.")
+        }
+        return intelligentNote
+    }
+
+    private var intelligentNote: Text {
+        Text("""
+            Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work. \
+            Apple Intelligence reads pictures and notes right on this device.
+            """)
     }
 }
 

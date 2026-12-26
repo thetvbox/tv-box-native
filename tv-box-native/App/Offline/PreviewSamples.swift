@@ -66,7 +66,7 @@ enum PreviewSamples {
     }
 
     static func environment(_ scenario: UITestScenario = .watching) -> AppEnvironment {
-        AppEnvironment(mode: .uiTest(scenario))
+        .offline(scenario: scenario)
     }
 
     static func showDetail(_ showID: Int = OfflineConstants.Watching.severance) -> ShowDetailModel {

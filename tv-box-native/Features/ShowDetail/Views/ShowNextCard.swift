@@ -18,11 +18,9 @@ struct ShowNextCard: View {
             summary(step)
                 .id(step)
                 .transition(.blurReplace)
-            FittingRow(spacing: Metrics.spacingXSmall) {
-                WatchButton(model: model, onChangeService: onChangeService)
-                if model.isUnderWay { action(step) } else { WatchlistButton(model: model) }
-            }
-            .controlSize(.large)
+            ShowNextActions(
+                model: model, step: step, onChooseDate: onChooseDate, onRewatch: onRewatch, onChangeService: onChangeService
+            )
             if model.canCatchUp { CatchUpRow(model: model) }
             if let ask = model.ratingAsk {
                 RatingAskRow(model: model, ask: ask)
@@ -32,22 +30,28 @@ struct ShowNextCard: View {
         .padding(Metrics.spacingSmall)
         .background(Palette.quietFill, in: .rect(cornerRadius: ShowDetailViewConstants.nextCardCornerRadius, style: .continuous))
         .motionSensitiveAnimation(.snappy, value: step)
+        .motionSensitiveAnimation(.snappy, value: model.startOffer)
         .motionSensitiveAnimation(.snappy, value: model.ratingAsk)
     }
 
     @ViewBuilder private func summary(_ step: WatchStep) -> some View {
         switch step {
-        case let .watch(episode, isFirst):
-            episodeButton(episode, eyebrow: isFirst ? Text("Start Here") : Text("Up Next"), detail: length(of: episode))
+        case let .watch(episode):
+            episodeButton(episode, eyebrow: model.isUnderWay ? Text("Up Next") : Text("Start Here"), detail: length(of: episode))
         case let .airs(episode, day):
             episodeButton(episode, eyebrow: Text("Coming Up"), detail: day.map { AirDay(day: $0).text } ?? Text("No date yet"))
         case .loading:
             message(Text("Finding your next episode"), detail: Text("One moment"), symbol: ShowDetailViewConstants.Symbol.play)
                 .redacted(reason: .placeholder)
                 .placeholderBreathing()
+        case .unavailable:
+            message(
+                Text("Couldn't Load Your Next Episode"), detail: Text("Try again, or pick one below."),
+                symbol: AppSymbols.warning, tint: Palette.secondaryText
+            )
         case .caughtUp:
             message(
-                Text("You're All Caught Up"), detail: Text("New episodes show up here."), symbol: ShowDetailViewConstants.Symbol.seasonDone
+                Text("You're All Caught Up"), detail: Text("New episodes show up here."), symbol: ShowDetailViewConstants.Symbol.checked
             )
         case .finished:
             message(
@@ -95,14 +99,14 @@ struct ShowNextCard: View {
 
     private func length(of episode: TmdbEpisode) -> Text? {
         guard let runtime = episode.runtime, runtime > 0 else { return nil }
-        return Text("\(runtime) min")
+        return Text(verbatim: EpisodeFormat.length(minutes: runtime))
     }
 
-    private func message(_ title: Text, detail: Text, symbol: String) -> some View {
+    private func message(_ title: Text, detail: Text, symbol: String, tint: Color = Palette.success) -> some View {
         HStack(spacing: Metrics.spacingSmall) {
             Image(systemName: symbol)
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(Palette.success)
+                .foregroundStyle(tint)
                 .frame(minWidth: Metrics.minimumTapTarget, minHeight: Metrics.minimumTapTarget)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -112,78 +116,6 @@ struct ShowNextCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.ShowDetail.standing)
-    }
-
-    /// Marking the next episode watched, or once every episode has been, logging another time through.
-    @ViewBuilder private func action(_ step: WatchStep) -> some View {
-        if case let .watch(episode, _) = step {
-            MarkNextButton(model: model, episode: episode) { onChooseDate(episode) }
-        } else if model.tracking.isFinished {
-            Menu {
-                WatchDateMenuItems(
-                    allowsUnknown: false, onPick: { _ in Task { await model.logRewatch(on: .now) } }, onChooseDate: onRewatch
-                )
-            } label: {
-                Label("Log Rewatch", systemImage: ShowDetailViewConstants.Symbol.rewatch)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: ShowDetailViewConstants.watchLogoSize)
-            }
-            .secondaryActionStyle()
-            .accessibilityIdentifier(AccessibilityID.ShowDetail.logRewatch)
-        }
-    }
-}
-
-/// Saves a show nobody has started for later, or takes it off the watchlist.
-private struct WatchlistButton: View {
-    let model: ShowDetailModel
-
-    var body: some View {
-        let isOn = model.isOnWatchlist
-        Button { Task { await model.toggleWatchlist() } } label: {
-            HStack(spacing: Metrics.spacingBullet) {
-                Image(systemName: isOn ? ShowDetailViewConstants.Symbol.watchlistOn : ShowDetailViewConstants.Symbol.watchlist)
-                    .contentTransition(.symbolEffect(.replace))
-                Text(isOn ? "On Watchlist" : "Watchlist")
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: ShowDetailViewConstants.watchLogoSize)
-        }
-        .secondaryActionStyle()
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.watchlist)
-    }
-}
-
-/// Marks the next episode watched today with a tap; hold it for another day.
-private struct MarkNextButton: View {
-    let model: ShowDetailModel
-    let episode: TmdbEpisode
-    let onChooseDate: () -> Void
-    @State private var marking = false
-
-    var body: some View {
-        Menu {
-            WatchDateMenuItems(onPick: { date in Task { await model.markWatched(episode, on: date) } }, onChooseDate: onChooseDate)
-        } label: {
-            HStack(spacing: Metrics.spacingBullet) {
-                Image(systemName: marking ? ShowsViewConstants.Symbol.watched : ShowDetailViewConstants.Symbol.markNext)
-                    .contentTransition(.symbolEffect(.replace))
-                Text("Mark Watched")
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: ShowDetailViewConstants.watchLogoSize)
-        } primaryAction: {
-            guard !marking else { return }
-            Task {
-                marking = true
-                await model.markWatched(episode, on: .now)
-                marking = false
-            }
-        }
-        .secondaryActionStyle()
-        .accessibilityLabel(Text("Mark Season \(episode.seasonNumber), Episode \(episode.episodeNumber) Watched"))
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.markNextUp)
     }
 }
 

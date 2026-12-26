@@ -8,8 +8,4 @@ extension ShowRoute {
         backdropPath = card.show?.backdropPath
         provider = card.provider
     }
-
-    init(_ item: WatchlistItem) {
-        self.init(id: item.showID, name: item.showName, posterPath: item.showPosterPath)
-    }
 }

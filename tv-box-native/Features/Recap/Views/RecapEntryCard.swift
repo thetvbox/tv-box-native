@@ -15,7 +15,7 @@ struct RecapEntryCard: View {
                     .lineSpacing(Metrics.spacingTiny)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Image(systemName: RecapViewConstants.Symbol.forward)
+                Image(systemName: AppSymbols.disclosure)
                     .font(.headline)
                     .foregroundStyle(Palette.secondaryText)
                     .accessibilityHidden(true)

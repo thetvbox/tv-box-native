@@ -9,7 +9,7 @@ struct MemberRow: View {
     let model: MembersModel
 
     var body: some View {
-        // The link and Follow sit side by side, since iOS 18 lets a tap anywhere on a link's row press a button inside it.
+        // The link and Follow sit side by side, each pressed on its own.
         AdaptiveStack {
             NavigationLink(value: PeopleRoute.member(MemberRoute(member))) {
                 person
@@ -24,19 +24,8 @@ struct MemberRow: View {
     }
 
     private var person: some View {
-        HStack(spacing: Metrics.spacingSmall) {
-            Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(PersonName(member).full)
-                    .font(.body.weight(.semibold))
-                detail
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-        }
-        .contentShape(.rect)
+        PersonLabel(member: member, detail: detail)
+            .contentShape(.rect)
     }
 
     @ViewBuilder private var trailing: some View {
@@ -79,13 +68,7 @@ struct MemberRow: View {
     }
 
     private func toggle() {
-        Task {
-            if model.isFollowing(member) {
-                await model.unfollow(member)
-            } else {
-                await model.follow(member)
-            }
-        }
+        Task { await model.toggleFollow(member) }
     }
 }
 

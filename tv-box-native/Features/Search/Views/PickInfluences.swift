@@ -21,6 +21,7 @@ struct PickInfluences: View {
                 SectionTitle("Watched and Rated")
             } footer: {
                 Text("Turn off a show that shouldn't shape your picks, like one someone else watched.")
+                    .foregroundStyle(Palette.secondaryText)
             }
         }
         .navigationTitle("Based On")

@@ -8,14 +8,14 @@ struct ListCoverTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
-            PosterCollage(paths: summary.coverPosterPaths)
+            ListCover(paths: summary.coverPosterPaths)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                 Text(summary.list.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("^[\(summary.itemCount) show](inflect: true)")
-                    .font(.footnote)
+                    .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
             }
         }

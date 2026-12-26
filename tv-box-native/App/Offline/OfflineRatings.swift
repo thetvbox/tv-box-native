@@ -23,7 +23,7 @@ struct OfflineRatings {
     private static func group(now: Date) -> [ShowRating] {
         let asked = ProcessInfo.processInfo.arguments
         return OfflineGroupSeeds.ratings(now: now)
-            + (asked.contains(OfflineConstants.Heavy.argument) ? OfflineHeavySeeds.ratings(now: now) : [])
-            + (asked.contains(OfflineConstants.Heavy.mineArgument) ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
+            + (asked.contains(UITestArgument.heavy) ? OfflineHeavySeeds.ratings(now: now) : [])
+            + (asked.contains(UITestArgument.heavyMine) ? OfflineHeavySeeds.ratings(AppUser.sample().id, now: now) : [])
     }
 }

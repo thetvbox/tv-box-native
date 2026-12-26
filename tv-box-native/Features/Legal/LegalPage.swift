@@ -114,3 +114,11 @@ struct LegalBullet: View {
         }
     }
 }
+
+#Preview {
+    LegalPage(navigationTitle: "Terms of Use", title: "Terms of Use", updated: "December 25, 2026") {
+        LegalSection("A Section") {
+            LegalBullet("A point", "and what it means.")
+        }
+    }
+}

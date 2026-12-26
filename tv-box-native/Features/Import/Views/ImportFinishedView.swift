@@ -30,7 +30,6 @@ struct ImportFinishedView: View {
         } actions: {
             Button("Done", action: onDone)
                 .prominentActionStyle()
-                .tint(Palette.prominentFill)
                 .controlSize(.large)
                 .accessibilityIdentifier(AccessibilityID.ImportHistory.done)
             Button("Add More", action: onAddMore)
@@ -44,6 +43,7 @@ struct ImportFinishedView: View {
 
     /// One show by its name, or several by how many.
     private var added: Text {
+        guard outcome.added > 0 else { return Text("You'd already logged all of these.") }
         let episodes = Text("Added ^[\(outcome.added) new episode](inflect: true)")
         if outcome.shows.count == 1, let show = outcome.shows.first {
             return Text("\(episodes) of \(show.name). Your profile counts them now.")

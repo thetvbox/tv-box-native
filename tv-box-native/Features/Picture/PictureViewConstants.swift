@@ -3,6 +3,8 @@ import CoreGraphics
 /// Sizes, limits, and SF Symbols of choosing a profile picture.
 nonisolated enum PictureViewConstants {
     static let stageSize: CGFloat = 200
+    /// How far the picture steps back while another photo loads over it.
+    static let waitingOpacity = 0.35
     /// Photos are read no larger than this, plenty for a circle zoomed all the way in.
     static let photoPixels = 2_048
     static let stickerPixels = 640

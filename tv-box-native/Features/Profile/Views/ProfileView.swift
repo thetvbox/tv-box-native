@@ -48,10 +48,7 @@ struct ProfileView: View {
             RecapView(model: recap)
                 .navigationTransition(.zoom(sourceID: recapSource, in: zoom))
         }
-        // iOS sends this at midnight, and on return when the day changed while the app was away.
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            model.dayChanged()
-        }
+        .onDayChange(model.dayChanged)
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .background { Color.clear.followSaveErrorAlert(members) }
         .undoToast(model.undo)
@@ -101,7 +98,7 @@ struct ProfileView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if let link = WebLink.profile(user.username) {
                 ShareLink(item: link, subject: Text(PersonName(user).full)) {
-                    Label("Share Profile", systemImage: ProfileViewConstants.Symbol.share)
+                    Label("Share Profile", systemImage: AppSymbols.share)
                 }
                 .accessibilityIdentifier(AccessibilityID.Profile.share)
             }
@@ -116,6 +113,13 @@ struct ProfileView: View {
         LoadFailureView(title: "Couldn't Load Your Profile", message: model.loadError, retryID: AccessibilityID.Profile.retry) {
             await model.load()
         }
+    }
+}
+
+private extension View {
+    /// Runs at midnight, and on return when the day changed while the app was away, which is when iOS sends this.
+    func onDayChange(_ action: @escaping () -> Void) -> some View {
+        onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in action() }
     }
 }
 

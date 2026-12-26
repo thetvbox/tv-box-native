@@ -23,5 +23,4 @@ enum LegalConstants {
     static let tvmazeLicense = "CC BY-SA 4.0"
     static let tvmazeLicenseURL = URL(string: "https://creativecommons.org/licenses/by-sa/4.0/")
     static let externalLink = "arrow.up.forward.square"
-    static let blockedSymbol = "hand.raised"
 }

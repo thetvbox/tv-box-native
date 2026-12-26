@@ -63,11 +63,10 @@ struct ShowDiaryView: View {
             .listRowBackground(Color.clear)
             if model.isEmpty {
                 Section {
-                    ContentUnavailableView(
+                    EmptyState(
                         "Nothing Logged",
                         systemImage: ShowDiaryViewConstants.Symbol.empty,
                         description: Text("@\(member.username) hasn't watched or rated \(show.name) yet.")
-                            .foregroundStyle(Palette.secondaryText)
                     )
                 }
             }

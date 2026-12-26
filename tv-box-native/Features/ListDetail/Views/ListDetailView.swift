@@ -49,11 +49,10 @@ struct ListDetailView: View {
 
     @ViewBuilder private var content: some View {
         if let model, model.isMissing {
-            ContentUnavailableView(
+            EmptyState(
                 "List Not Found",
                 systemImage: ListDetailViewConstants.Symbol.missing,
                 description: Text("This list may have been deleted.")
-                    .foregroundStyle(Palette.secondaryText)
             )
         } else if let model, let list = model.list {
             grid(list, model: model)
@@ -73,7 +72,7 @@ struct ListDetailView: View {
                 ListHeader(list: list, owner: route.owner, items: model.items)
             } trailing: {
                 if model.items.isEmpty {
-                    ContentUnavailableView(
+                    EmptyState(
                         "No Shows Yet",
                         systemImage: ListDetailViewConstants.Symbol.empty,
                         description: model.isOwner
@@ -92,13 +91,13 @@ struct ListDetailView: View {
             .pageMargins()
             .padding(.bottom, Metrics.spacingLarge)
         }
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
     }
 
     private func tile(_ item: ShowListItem, model: ListDetailModel) -> some View {
         let source = ListDetailViewConstants.zoomPrefix + String(item.showID)
-        return NavigationLink(value: PeopleRoute.show(ShowRoute(item, zoomSource: source))) {
-            ListShowTile(item: item)
+        return NavigationLink(value: PeopleRoute.show(ShowRoute(item.show, zoomSource: source))) {
+            NamedPoster(show: item.show)
         }
         .buttonStyle(.pressable)
         .zoomSource(source)
@@ -116,7 +115,7 @@ struct ListDetailView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if let link = shareLink {
                 ShareLink(item: link, subject: Text(model?.list?.name ?? route.name)) {
-                    Label("Share List", systemImage: ListDetailViewConstants.Symbol.share)
+                    Label("Share List", systemImage: AppSymbols.share)
                 }
                 .accessibilityIdentifier(AccessibilityID.ListDetail.share)
             }
@@ -172,21 +171,6 @@ private struct ListHeader: View {
         .padding(.top, Metrics.spacingSmall)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// One show on a list: its poster with the name beneath.
-private struct ListShowTile: View {
-    let item: ShowListItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

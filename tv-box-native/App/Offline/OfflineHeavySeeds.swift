@@ -8,15 +8,14 @@ nonisolated enum OfflineHeavySeeds {
 
     static func watched(_ userID: UUID = Person.ada, now: Date) -> [EpisodeWatched] {
         (0..<Heavy.shows).flatMap { show in
-            (1...Heavy.episodesPerShow).compactMap { episode in
+            var run = WatchRun(
+                person: userID, show: Heavy.firstShowID + show, name: name(show), total: Heavy.episodesPerShow,
+                minutes: Heavy.runtimeMinutes
+            )
+            return (1...Heavy.episodesPerShow).compactMap { episode in
                 let index = show * Heavy.episodesPerShow + episode
-                let watchedAt = OfflineRows.timestamp(hoursAgo: Double(index), now: now)
-                let row = OfflineRows.showRow(userID, show: Heavy.firstShowID + show, name: name(show), extra: [
-                    "show_total_episodes": Heavy.episodesPerShow, "season_number": 1, "episode_number": episode,
-                    "episode_name": NSNull(), "watched_at": watchedAt, "watched_at_unknown": !index.isMultiple(of: Heavy.datedEvery),
-                    "runtime_minutes": Heavy.runtimeMinutes, "created_at": watchedAt
-                ])
-                return OfflineRows.decode(EpisodeWatched.self, row)
+                run.isUndated = !index.isMultiple(of: Heavy.datedEvery)
+                return run.episode(episode, at: OfflineRows.timestamp(hoursAgo: Double(index), now: now))
             }
         }
     }
@@ -37,21 +36,19 @@ nonisolated enum OfflineHeavySeeds {
     /// The shows the signed-in member is partway through, a few episodes into each.
     static func inProgress(_ userID: UUID, now: Date) -> [EpisodeWatched] {
         (0..<Heavy.inProgressShows).flatMap { show in
-            (1...Heavy.watchedOfEach).compactMap { episode in
-                let watchedAt = OfflineRows.timestamp(hoursAgo: Double(show * Heavy.watchedOfEach + episode), now: now)
-                let row = OfflineRows.showRow(userID, show: Heavy.firstInProgressID + show, name: "Running Show \(show + 1)", extra: [
-                    "show_total_episodes": Heavy.episodesPerShow, "season_number": 1, "episode_number": episode,
-                    "episode_name": NSNull(), "watched_at": watchedAt, "watched_at_unknown": false,
-                    "runtime_minutes": Heavy.runtimeMinutes, "created_at": watchedAt
-                ])
-                return OfflineRows.decode(EpisodeWatched.self, row)
+            let run = WatchRun(
+                person: userID, show: Heavy.firstInProgressID + show, name: "Running Show \(show + 1)", total: Heavy.episodesPerShow,
+                minutes: Heavy.runtimeMinutes
+            )
+            return (1...Heavy.watchedOfEach).compactMap { episode in
+                run.episode(episode, at: OfflineRows.timestamp(hoursAgo: Double(show * Heavy.watchedOfEach + episode), now: now))
             }
         }
     }
 
     /// The catalog with a copy of one show, its seasons, and its services for each show partway through.
     static func catalog(_ data: Data) -> Data {
-        guard ProcessInfo.processInfo.arguments.contains(Heavy.mineArgument),
+        guard ProcessInfo.processInfo.arguments.contains(UITestArgument.heavyMine),
               var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return data }
         for section in ["shows", "seasons", "providers"] {
             guard var entries = root[section] as? [String: Any], var entry = entries[Heavy.modelShow] as? [String: Any] else { continue }

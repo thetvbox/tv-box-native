@@ -24,8 +24,8 @@ struct ShowRoute: Hashable {
         backdropPath = show.backdropPath
     }
 
-    init(_ item: ShowListItem, zoomSource: String? = nil) {
-        self.init(id: item.showID, name: item.showName, posterPath: item.showPosterPath, zoomSource: zoomSource)
+    init(_ show: ShowRef, zoomSource: String? = nil) {
+        self.init(id: show.id, name: show.name, posterPath: show.posterPath, zoomSource: zoomSource)
     }
 
     /// The same show, zooming out of one particular poster or card.

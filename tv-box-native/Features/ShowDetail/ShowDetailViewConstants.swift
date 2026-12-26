@@ -26,10 +26,9 @@ nonisolated enum ShowDetailViewConstants {
     static let stillCornerRadius: CGFloat = 10
     static let sheetStillCornerRadius: CGFloat = 22
     static let watchedStillOpacity = 0.6
-    static let spoilerBlurRadius: CGFloat = 14
+    static let hiddenBlurRadius: CGFloat = 14
     static let placeholderBackdropOpacity = 0.35
     static let placeholderNumberMinimumScale = 0.8
-    static let listCoverWidth: CGFloat = 40
     static let tomato = "🍅"
     static let popcorn = "🍿"
     static let groupMonogramSize: CGFloat = 36
@@ -49,7 +48,6 @@ nonisolated enum ShowDetailViewConstants {
     /// The next episode's still on the card, apart from the same one in the list, for the sheet to zoom out of.
     static let nextStillSource = "show-detail.next-still"
     static let nextCardCornerRadius: CGFloat = 22
-    static let secondsPerMinute = 60
 
     static let seasonRingSize: CGFloat = 40
     static let seasonRingWidth: CGFloat = 3.5
@@ -65,14 +63,13 @@ nonisolated enum ShowDetailViewConstants {
         static let starFull = "star.fill"
         static let starHalf = "star.leadinghalf.filled"
         static let starEmpty = "star"
-        static let watched = ShowsViewConstants.Symbol.watched
-        static let unwatched = "circle"
+        static let checked = ShowsViewConstants.Symbol.watched
+        static let unchecked = "circle"
         static let notAired = "clock"
-        static let spoiler = "eye.slash"
+        /// Something out of sight: an episode that could spoil the story, or a show taken off Continue Watching.
+        static let hidden = "eye.slash"
         static let reveal = "eye"
-        static let disclosure = "chevron.right"
-        static let hide = "eye.slash"
-        static let nowWatching = "play.circle"
+        static let nowWatching = ShowsViewConstants.Symbol.start
         static let watchlist = "bookmark"
         static let watchlistOn = "bookmark.fill"
         static let lists = "text.badge.plus"
@@ -86,12 +83,8 @@ nonisolated enum ShowDetailViewConstants {
         static let rewatch = "arrow.counterclockwise"
         static let delete = "trash"
         static let streaming = "play.tv"
-        static let share = "square.and.arrow.up"
         static let group = "person.2.fill"
         static let finished = "flag.checkered"
-        static let seasonDone = "checkmark.circle.fill"
-        static let listChecked = "checkmark.circle.fill"
-        static let listUnchecked = "circle"
         static let newList = "plus"
         static let emptyLists = "list.bullet.rectangle"
     }

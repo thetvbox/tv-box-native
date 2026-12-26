@@ -20,7 +20,7 @@ enum PicturePhoto {
     @concurrent
     private static func face(in photo: CGImage) async -> CGRect? {
         let faces = (try? await DetectFaceRectanglesRequest().perform(on: photo)) ?? []
-        // Not a key path: that also needs the box's setter, which iOS 26 lacks, and the app then can't open there at all.
+        // Never a key path to `boundingBox`, whose setter iOS 26 lacks.
         let largest = faces.map { $0.boundingBox.cgRect }.max { $0.height < $1.height }
         return largest.map { CGRect(x: $0.minX, y: 1 - $0.maxY, width: $0.width, height: $0.height) }
     }

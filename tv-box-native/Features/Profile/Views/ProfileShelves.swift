@@ -30,7 +30,7 @@ struct ProfileWatchlistShelf: View {
             } else {
                 Shelf {
                     ForEach(model.watchlist.prefix(ProfileViewConstants.watchlistPreviewCount)) { item in
-                        NavigationLink(value: owner.route(for: ShowRoute(item))) {
+                        NavigationLink(value: owner.route(for: ShowRoute(item.show))) {
                             poster(item)
                         }
                         .buttonStyle(.pressable)
@@ -41,20 +41,8 @@ struct ProfileWatchlistShelf: View {
     }
 
     private func poster(_ item: WatchlistItem) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            PosterImage(path: item.showPosterPath)
-                .overlay(alignment: .bottomTrailing) {
-                    if let provider = model.providers[item.showID] {
-                        ProviderBadge(provider: provider, size: ShowsViewConstants.rowBadgeSize)
-                            .padding(ShowsViewConstants.rowBadgeInset)
-                    }
-                }
-            Text(item.showName)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(width: posterWidth)
-        .accessibilityElement(children: .combine)
+        NamedPoster(show: item.show, provider: model.providers[item.showID])
+            .frame(width: posterWidth)
     }
 }
 
@@ -85,31 +73,15 @@ struct ProfileListsShelf: View {
                     ForEach(model.lists, id: \.list.id) { summary in
                         let route = ListRoute(id: summary.list.id, owner: owner.member, name: summary.list.name)
                         NavigationLink(value: PeopleRoute.list(route)) {
-                            card(summary)
+                            ListCoverTile(summary: summary)
+                                .frame(width: cardWidth)
                         }
                         .buttonStyle(.pressable)
                     }
                 }
             }
         }
-        .newListAlert(isPresented: $naming, model: model)
-    }
-
-    private func card(_ summary: ShowListSummary) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            // A poster-shaped frame the collage fills, so every cover on the shelf is the size of the New List card.
-            Color.clear
-                .aspectRatio(ShowsViewConstants.posterAspectRatio, contentMode: .fit)
-                .overlay { PosterCollage(paths: summary.coverPosterPaths) }
-            Text(summary.list.name)
-                .font(.footnote.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            Text("^[\(summary.itemCount) show](inflect: true)")
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
-        }
-        .frame(width: cardWidth)
-        .accessibilityElement(children: .combine)
+        .newListAlert(isPresented: $naming) { _ = await model.createList(named: $0) }
     }
 
     private var dashedBorder: StrokeStyle {
@@ -166,14 +138,11 @@ struct ProfileDroppedRow: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
                 Spacer(minLength: Metrics.spacingXSmall)
-                PosterFan(shows: model.dropped.map { ShowRef(id: $0.showID, name: $0.showName, posterPath: $0.showPosterPath) })
+                PosterFan(shows: model.dropped.map(\.show))
                 Text(model.dropped.count, format: .number)
                     .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.numericText(value: Double(model.dropped.count)))
-                Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
-                    .accessibilityHidden(true)
+                DisclosureChevron()
             }
             .padding(.horizontal, Metrics.spacingMedium)
             .frame(minHeight: ProfileViewConstants.libraryRowHeight)

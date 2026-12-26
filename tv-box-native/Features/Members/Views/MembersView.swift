@@ -52,7 +52,7 @@ struct MembersView: View {
             }
         }
         .showsSectionIndex()
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
     }
 }
 

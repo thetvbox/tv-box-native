@@ -42,7 +42,6 @@ struct WatchTimeCard: View {
             pickedMonth = nil
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Profile.watchTime)
     }
 
     private var scope: WatchTimeScope {

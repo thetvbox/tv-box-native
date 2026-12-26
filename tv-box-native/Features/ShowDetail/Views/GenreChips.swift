@@ -23,7 +23,6 @@ struct GenreChips: View {
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(AccessibilityID.ShowDetail.genres)
         }
     }
 }

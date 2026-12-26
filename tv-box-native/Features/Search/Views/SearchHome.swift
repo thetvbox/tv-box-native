@@ -10,7 +10,6 @@ struct SearchHome: View {
     let picks: PicksModel
     let zoom: Namespace.ID
     let library: UserLibrary
-    let userID: UUID
     let onPick: (SearchFacet) -> Void
     let onRetry: () -> Void
     @Environment(\.isSearching) private var isSearching
@@ -18,9 +17,9 @@ struct SearchHome: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if picks.isShown {
-                PicksShelf(picks: picks, zoom: zoom, library: library, userID: userID)
+                PicksShelf(picks: picks, zoom: zoom, library: library)
             }
-            ServiceChartsSection(model: model, zoom: zoom, library: library, userID: userID)
+            ServiceChartsSection(model: model, zoom: zoom, library: library)
             trending
             if !model.topServices.isEmpty {
                 ServicesRow(services: model.topServices) { onPick(.platform($0)) }
@@ -37,9 +36,7 @@ struct SearchHome: View {
 
     @ViewBuilder private var trending: some View {
         if model.trendingPhase == .failed {
-            LoadFailureView(title: "Couldn't Load Shows", message: model.errorMessage, retryID: AccessibilityID.Search.retry) {
-                onRetry()
-            }
+            SearchFailure(message: model.errorMessage, retry: onRetry)
         } else {
             SearchPosterShelf(
                 title: Text("Trending This Week"),
@@ -48,8 +45,7 @@ struct SearchHome: View {
                 expected: SearchViewConstants.shelfLimit,
                 model: model,
                 zoom: zoom,
-                library: library,
-                userID: userID
+                library: library
             )
             .accessibilityIdentifier(AccessibilityID.Search.trending)
         }
@@ -116,7 +112,6 @@ private struct ServicesRow: View {
                 picks: PreviewSamples.picks,
                 zoom: zoom,
                 library: environment.data.members.library(for: PreviewSamples.user.id),
-                userID: PreviewSamples.user.id,
                 onPick: { _ in },
                 onRetry: {}
             )

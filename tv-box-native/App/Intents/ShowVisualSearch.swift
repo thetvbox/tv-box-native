@@ -17,14 +17,13 @@ struct ShowVisualSearch: IntentValueQuery {
             let image = pixels.withUnsafeBuffer { CIImage(cvPixelBuffer: $0) }
             phrases = await AppVisualSearch.titles(in: image) + phrases
         }
-        var found: [ShowEntity] = []
-        for phrase in phrases.prefix(AppVisualSearch.searchesPerLook) {
-            let shows = (try? await tmdb.searchShows(query: phrase)) ?? []
-            for show in shows.prefix(AppVisualSearch.resultsPerSearch) where !found.contains(where: { $0.id == show.id }) {
-                found.append(ShowEntity(id: show.id, name: show.name, posterPath: show.posterPath))
-            }
-        }
-        return found
+        let asked = Array(phrases.prefix(AppVisualSearch.searchesPerLook))
+        let answers = await boundedResults(for: asked) { phrase in await Result { try await tmdb.searchShows(query: phrase) } }
+        let shows = asked.compactMap { try? answers[$0]?.get() }.flatMap { $0.prefix(AppVisualSearch.resultsPerSearch) }
+        // With no answer at all, the reason says more than finding nothing would.
+        if shows.isEmpty, let answer = answers.values.first { _ = try answer.get() }
+        var seen = Set<Int>()
+        return shows.filter { seen.insert($0.id).inserted }.map { ShowEntity($0.ref) }
     }
 }
 

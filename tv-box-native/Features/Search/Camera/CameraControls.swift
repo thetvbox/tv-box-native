@@ -2,14 +2,15 @@ import PhotosUI
 import SwiftUI
 import TVBoxDesignSystem
 
-/// Picks a photo of a poster to find its show, beside the shutter as in the Camera app.
+/// Picks a photo of a poster to find its show, or nil when it couldn't be read, beside the shutter as in the Camera app.
 struct CameraPhotosButton: View {
-    let onPick: (Data) async -> Void
+    let onPick: (Data?) async -> Void
     @State private var photo: PhotosPickerItem?
 
     var body: some View {
+        let symbol = SearchViewConstants.Symbol.photos
         PhotosPicker(selection: $photo, matching: .images) {
-            Label("Choose a Photo", systemImage: SearchViewConstants.Symbol.photos)
+            Label("Choose a Photo", systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .font(.title3)
                 .frame(width: SearchViewConstants.Camera.sideButtonSize, height: SearchViewConstants.Camera.sideButtonSize)
@@ -23,14 +24,25 @@ struct CameraPhotosButton: View {
             photo = nil
             // Outlives this button, which leaves the page while the photo is read.
             Task {
-                if let data = try? await picked.loadTransferable(type: Data.self) { await onPick(data) }
+                await onPick(try? await picked.loadTransferable(type: Data.self))
             }
         }
     }
 }
 
-/// The phone's light, for a poster in the dark.
-struct CameraLightButton: View {
+/// The phone's light, for a poster in the dark, while the camera is looking.
+struct CameraLightItem: ToolbarContent {
+    let camera: SearchCamera
+    let isLooking: Bool
+
+    var body: some ToolbarContent {
+        if camera.hasLight, isLooking {
+            ToolbarItem(placement: .topBarTrailing) { CameraLightButton(camera: camera) }
+        }
+    }
+}
+
+private struct CameraLightButton: View {
     let camera: SearchCamera
 
     var body: some View {
@@ -53,7 +65,6 @@ struct CameraOffView: View {
             if let settings = URL(string: UIApplication.openSettingsURLString) {
                 Link("Open Settings", destination: settings)
                     .prominentActionStyle()
-                    .tint(Palette.prominentFill)
             }
         }
     }

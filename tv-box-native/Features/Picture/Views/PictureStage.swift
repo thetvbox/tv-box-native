@@ -6,9 +6,9 @@ import TVBoxSocial
 struct PictureStage: View {
     let draft: PictureDraft
     let tint: Color
-    /// Where the picture was when the finger came down, or nil between drags.
-    @State private var start: CGSize?
-    @State private var startZoom: CGFloat?
+    /// Where the picture was when the finger came down, and nil again once a drag ends or iOS cuts it short.
+    @GestureState private var start: CGSize?
+    @GestureState private var startZoom: CGFloat?
 
     var body: some View {
         let side = PictureViewConstants.stageSize
@@ -27,36 +27,33 @@ struct PictureStage: View {
         .accessibilityLabel(Text("Your New Picture"))
         .accessibilityValue(Text(draft.zoom, format: .percent.precision(.fractionLength(0))))
         .accessibilityHint(Text("Zooms in or out."))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: draft.setZoom(draft.zoom + PictureViewConstants.zoomStep)
-            case .decrement: draft.setZoom(draft.zoom - PictureViewConstants.zoomStep)
-            @unknown default: break
-            }
-        }
+        .accessibilityAdjustableAction(adjustZoom)
         .accessibilityIdentifier(AccessibilityID.Picture.stage)
+    }
+
+    private func adjustZoom(_ direction: AccessibilityAdjustmentDirection) {
+        switch direction {
+        case .increment: draft.setZoom(draft.zoom + PictureViewConstants.zoomStep)
+        case .decrement: draft.setZoom(draft.zoom - PictureViewConstants.zoomStep)
+        @unknown default: break
+        }
     }
 
     private func drag(side: CGFloat) -> some Gesture {
         DragGesture()
+            .updating($start) { _, start, _ in start = start ?? draft.offset }
             .onChanged { drag in
                 let from = start ?? draft.offset
-                start = from
                 draft.move(to: CGSize(
                     width: from.width + drag.translation.width / side, height: from.height + drag.translation.height / side
                 ))
             }
-            .onEnded { _ in start = nil }
     }
 
     private var pinch: some Gesture {
         MagnifyGesture()
-            .onChanged { pinch in
-                let from = startZoom ?? draft.zoom
-                startZoom = from
-                draft.setZoom(from * pinch.magnification)
-            }
-            .onEnded { _ in startZoom = nil }
+            .updating($startZoom) { _, start, _ in start = start ?? draft.zoom }
+            .onChanged { pinch in draft.setZoom((startZoom ?? draft.zoom) * pinch.magnification) }
     }
 }
 

@@ -52,7 +52,7 @@ struct EpisodesHeader: View {
                 let hasEnded = model.show?.hasEnded == true
                 Label(
                     hasEnded ? "Finished" : "Caught Up",
-                    systemImage: hasEnded ? ShowDetailViewConstants.Symbol.finished : ShowDetailViewConstants.Symbol.seasonDone
+                    systemImage: hasEnded ? ShowDetailViewConstants.Symbol.finished : ShowDetailViewConstants.Symbol.checked
                 )
                     .fontWeight(.semibold)
                     .foregroundStyle(Palette.success)
@@ -74,7 +74,7 @@ struct EpisodesHeader: View {
             HStack(spacing: Metrics.spacingTiny) {
                 Image(systemName: ShowDetailViewConstants.Symbol.group)
                 Text("Group average \(average)★ from ^[\(group.count) rating](inflect: true)")
-                Image(systemName: ShowDetailViewConstants.Symbol.disclosure)
+                Image(systemName: AppSymbols.disclosure)
                     .imageScale(.small)
                     .fontWeight(.semibold)
             }
@@ -110,7 +110,7 @@ private struct MarkSeasonButton: View {
                 Menu {
                     unmark
                 } label: {
-                    Label("Watched", systemImage: ShowDetailViewConstants.Symbol.seasonDone)
+                    Label("Watched", systemImage: ShowDetailViewConstants.Symbol.checked)
                 }
             }
         }

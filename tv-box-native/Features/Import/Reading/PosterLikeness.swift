@@ -5,11 +5,11 @@ import TVBoxImport
 import Vision
 
 /// Compares a picture with TMDB's posters by how they look, on the device: the whole picture, its middle, and any poster standing in it.
-struct PosterLikeness {
+nonisolated struct PosterLikeness {
     let artwork: ImagePipeline
 
     /// The nearest any part of the picture comes to each poster.
-    func distances(from picture: Data, to posters: [String]) async -> [String: Double] {
+    @concurrent func distances(from picture: Data, to posters: [String]) async -> [String: Double] {
         guard !posters.isEmpty, let image = CIImage(data: picture, options: [.applyOrientationProperty: true]) else { return [:] }
         var looks: [FeaturePrintObservation] = []
         for part in [image] + Self.middles(of: image) + (await Self.posters(in: image)) {

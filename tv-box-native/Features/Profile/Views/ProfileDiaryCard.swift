@@ -15,6 +15,7 @@ struct ProfileDiaryCard: View {
                 seeAll: .library(owner.member, .diary, .recent),
                 seeAllIdentifier: AccessibilityID.Profile.library(ProfileSection.diary.name)
             )
+            let days = days
             VStack(alignment: .leading, spacing: 0) {
                 if days.isEmpty {
                     empty
@@ -34,7 +35,7 @@ struct ProfileDiaryCard: View {
 
     /// The newest few days, then the undated episodes if nothing is dated, cut off once the card holds enough lines.
     private var days: [PreviewDay] {
-        let dated = DiaryDay.group(model.diary)
+        let dated = DiaryDay.group(Array(model.diary.prefix(ProfileViewConstants.diaryPreviewLines)))
             .prefix(ProfileViewConstants.diaryPreviewDays)
             .map { PreviewDay(heading: DayHeading(day: $0.day).text, entries: $0.entries) }
         let all = dated.isEmpty && !model.undatedDiary.isEmpty
@@ -56,13 +57,10 @@ struct ProfileDiaryCard: View {
                 .foregroundStyle(Palette.secondaryText)
                 .accessibilityAddTraits(.isHeader)
             ForEach(day.entries) { entry in
-                NavigationLink(value: owner.route(for: entry.showRoute)) {
+                NavigationLink(value: owner.route(for: ShowRoute(entry.show))) {
                     HStack(spacing: Metrics.spacingSmall) {
                         DiaryRow(entry: entry)
-                        Image(systemName: ProfileViewConstants.Symbol.disclosure)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.secondaryText)
-                            .accessibilityHidden(true)
+                        DisclosureChevron()
                     }
                     .contentShape(.rect)
                 }
@@ -86,33 +84,6 @@ struct ProfileDiaryCard: View {
 private struct PreviewDay {
     let heading: Text
     let entries: [DiaryEntry]
-}
-
-/// A quiet note in a card where its rows would be, for a part of the profile with nothing in it yet.
-struct CardPlaceholder: View {
-    let title: LocalizedStringKey
-    let message: Text
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            Text(title)
-                .textRole(.rowTitle)
-            message
-                .textRole(.rowDetail)
-                .foregroundStyle(Palette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Metrics.spacingMedium)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-extension View {
-    /// The rounded card every part of the profile sits on, over the grouped background.
-    func profileCard() -> some View {
-        background(Palette.card, in: .rect(cornerRadius: ProfileViewConstants.cardCornerRadius, style: .continuous))
-    }
 }
 
 #Preview {

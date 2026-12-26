@@ -53,7 +53,7 @@ struct SearchGrid: View {
                         .matchedTransitionSource(id: source, in: zoom)
                 }
                 .buttonStyle(.pressable)
-                .contextMenu { SearchPosterMenu(show: show, library: library, userID: user.id) }
+                .contextMenu { SearchPosterMenu(show: show, library: library) }
                 .shelfEntrance(at: index)
             }
         }

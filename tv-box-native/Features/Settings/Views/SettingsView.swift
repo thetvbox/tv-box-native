@@ -71,7 +71,6 @@ struct SettingsView: View {
             .interactiveDismissDisabled(account.isDeleting || signingOut)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .accessibilityIdentifier(AccessibilityID.Settings.screen)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
@@ -100,7 +99,6 @@ struct SettingsView: View {
             }
             .fullScreenCover(item: $recap) { recap in
                 RecapView(model: recap)
-                    .privacyCovered(environment.appLock.isObscured)
             }
             .task { await profile.load() }
             .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
@@ -198,7 +196,8 @@ struct SettingsView: View {
             NavigationLink {
                 BlockedMembersView(
                     blocks: environment.data.members.blocks(for: user.id),
-                    directory: environment.data.members.directory(for: user.id)
+                    directory: environment.data.members.directory(for: user.id),
+                    activity: environment.data.members.activity(for: user.id)
                 )
             } label: {
                 SettingsLabel("Blocked Members", symbol: SettingsViewConstants.Symbol.blocked, tint: .red)

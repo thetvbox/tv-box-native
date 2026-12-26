@@ -40,7 +40,7 @@ struct EpisodeListRow: View {
             if hasAired {
                 Button(
                     isWatched ? "Unwatch" : "Watched",
-                    systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.watched
+                    systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.checked
                 ) {
                     Task { await model.toggleWatched(episode) }
                 }
@@ -70,7 +70,7 @@ struct EpisodeListRow: View {
                 Task { await model.toggleWatched(episode) }
             }
         } else {
-            Button("Mark Watched", systemImage: ShowDetailViewConstants.Symbol.watched) {
+            Button("Mark Watched", systemImage: ShowDetailViewConstants.Symbol.checked) {
                 Task { await model.markWatched(episode, on: .now) }
             }
         }

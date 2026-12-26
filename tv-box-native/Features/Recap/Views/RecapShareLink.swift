@@ -17,6 +17,6 @@ struct RecapShareLink<Label: View>: View {
 
 #Preview {
     RecapShareLink(card: AppMark.image, year: 2026) {
-        Label("Share Your Year", systemImage: RecapViewConstants.Symbol.share)
+        Label("Share Your Year", systemImage: AppSymbols.share)
     }
 }

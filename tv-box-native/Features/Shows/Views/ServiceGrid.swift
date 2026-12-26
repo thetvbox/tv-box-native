@@ -20,7 +20,7 @@ struct ServiceGrid: View {
     @ScaledMetric(relativeTo: .caption) private var width = ShowsViewConstants.serviceTileWidth
 
     var body: some View {
-        // Not a lazy grid: in a form's row on iPhone Duo, one scrolled into view stayed empty.
+        // Every tile at once, not lazily, since a form's row holds the grid.
         TileGrid(minimumWidth: width, spacing: Metrics.spacingXSmall, rowSpacing: Metrics.spacingMedium) {
             ForEach(services) { tile($0) }
         }

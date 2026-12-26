@@ -21,14 +21,14 @@ extension WatchTimeComparison.Kind {
     /// The SF Symbol beside the comparison.
     var symbol: String {
         switch self {
-        case .orbits: "globe.americas.fill"
-        case .flights: "airplane"
-        case .movies: "popcorn.fill"
-        case .matches: "soccerball"
-        case .marathons: "figure.run"
-        case .moonTrips: "moon.stars.fill"
-        case .roadTrips: "car.fill"
-        case .nights: "bed.double.fill"
+        case .orbits: ProfileViewConstants.Symbol.orbits
+        case .flights: ProfileViewConstants.Symbol.flights
+        case .movies: ProfileViewConstants.Symbol.movies
+        case .matches: ProfileViewConstants.Symbol.matches
+        case .marathons: ProfileViewConstants.Symbol.marathons
+        case .moonTrips: ProfileViewConstants.Symbol.moonTrips
+        case .roadTrips: ProfileViewConstants.Symbol.roadTrips
+        case .nights: ProfileViewConstants.Symbol.nights
         }
     }
 }

@@ -14,7 +14,7 @@ struct ProblemReportSheet: View {
         _model = State(initialValue: ProblemReportModel(
             backend: backend,
             username: user.username,
-            appVersion: Bundle.main.object(forInfoDictionaryKey: SettingsViewConstants.versionKey) as? String ?? "",
+            appVersion: AppVersion.current,
             device: DeviceDescription.current
         ))
     }

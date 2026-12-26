@@ -18,6 +18,7 @@ struct CatchUpSheet: View {
                             Label("Couldn't Catch You Up", systemImage: CatchUpConstants.symbol)
                         } description: {
                             failureText
+                                .foregroundStyle(Palette.secondaryText)
                         } actions: {
                             Button("Try Again") { attempt += 1 }
                                 .secondaryActionStyle()
@@ -67,7 +68,6 @@ struct CatchUpSheet: View {
                 .background(.fill.quinary, in: .rect(cornerRadius: CatchUpConstants.cornerRadius, style: .continuous))
                 .intelligenceGlow(model.phase != .written)
                 .motionSensitiveAnimation(value: model.text)
-                .accessibilityIdentifier(AccessibilityID.ShowDetail.catchUpText)
             Label(
                 "Written on your device by Apple Intelligence from episode summaries, with nothing past where you are.",
                 systemImage: CatchUpConstants.symbol

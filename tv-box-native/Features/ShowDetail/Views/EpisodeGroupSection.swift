@@ -15,7 +15,6 @@ struct EpisodeGroupSection: View {
             content
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeGroup)
     }
 
     @ViewBuilder private var content: some View {
@@ -47,17 +46,12 @@ struct EpisodeGroupSection: View {
             VStack(alignment: .leading) {
                 Text(verbatim: "@\(watch.username)")
                     .font(.body.weight(.semibold))
-                when(watch)
+                EpisodeFormat.watchedLine(on: watch.watchedAt)
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func when(_ watch: GroupWatch) -> Text {
-        guard let day = watch.watchedAt else { return Text("Watched, date unknown") }
-        return Text("Watched \(day.formatted(date: .abbreviated, time: .omitted))")
     }
 }
 

@@ -16,7 +16,7 @@ struct RecapPager: View {
             let insets = proxy.safeAreaInsets
             ScrollViewReader { reader in
                 ScrollView {
-                    // A plain stack of its dozen pages: on iOS 26 a lazy one kept re-measuring pages it paged past and never settled.
+                    // Every page at once, not lazily, so none is measured again as it's passed.
                     VStack(spacing: 0) {
                         ForEach(Array(recap.chapters.enumerated()), id: \.element) { index, chapter in
                             let height = proxy.size.height + insets.top + insets.bottom
@@ -35,7 +35,6 @@ struct RecapPager: View {
                 // The glow runs up behind the bar's glass buttons rather than under a band that dims it.
                 .hidesScrollEdgeEffect(for: .top)
                 .ignoresSafeArea()
-                .accessibilityIdentifier(AccessibilityID.Recap.screen)
                 // Pages change height with the text size, so the open one is lined back up rather than left part-scrolled.
                 .onChange(of: typeSize) {
                     if let chapter { reader.scrollTo(chapter, anchor: .top) }

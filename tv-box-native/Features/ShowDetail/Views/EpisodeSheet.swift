@@ -72,7 +72,7 @@ struct EpisodeSheet: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
             if let watch {
-                EpisodeFormat.watchedLine(watch)
+                EpisodeFormat.watchedLine(on: watch.day)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.opacity)
@@ -80,16 +80,10 @@ struct EpisodeSheet: View {
         }
     }
 
-    /// "Aired Feb 18, 2022 · 57 min", or whichever of the two is known.
-    @ViewBuilder private func details(hasAired: Bool) -> some View {
-        let air = EpisodeFormat.airLine(model.airDate(of: episode), hasAired: hasAired)
-        let length = episode.runtime.map(EpisodeFormat.length(minutes:))
-        switch (air, length) {
-        case let (air?, length?): Text("\(air) · \(length)")
-        case let (air?, nil): air
-        case let (nil, length?): Text(verbatim: length)
-        case (nil, nil): EmptyView()
-        }
+    private func details(hasAired: Bool) -> Text? {
+        EpisodeFormat.facts(
+            EpisodeFormat.airLine(model.airDate(of: episode), hasAired: hasAired), episode.runtime.map(EpisodeFormat.length(minutes:))
+        )
     }
 
     /// Mark Watched, or Unmark, beside a menu for a day picked on the calendar or none at all.
@@ -97,8 +91,7 @@ struct EpisodeSheet: View {
         AdaptiveGlassGroup {
             FittingRow {
                 markButton(isWatched: isWatched)
-                    .prominentActionStyle()
-                    .tint(isWatched ? Palette.secondaryFill : Palette.prominentFill)
+                    .prominentActionStyle(fill: isWatched ? Palette.secondaryFill : Palette.prominentFill)
                 Menu {
                     Button("On a Date…", systemImage: ShowsViewConstants.Symbol.calendar) { choosingDate = true }
                     Button("Date Unknown", systemImage: ShowsViewConstants.Symbol.unknownDate) {
@@ -110,8 +103,7 @@ struct EpisodeSheet: View {
                         .foregroundStyle(Palette.secondaryFillLabel)
                         .frame(maxWidth: .infinity)
                 }
-                .prominentActionStyle()
-                .tint(Palette.secondaryFill)
+                .prominentActionStyle(fill: Palette.secondaryFill)
                 .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeDate)
             }
             .controlSize(.large)
@@ -124,7 +116,7 @@ struct EpisodeSheet: View {
         } label: {
             Label(
                 isWatched ? "Unmark" : "Mark Watched",
-                systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.watched
+                systemImage: isWatched ? ShowDetailViewConstants.Symbol.unmark : ShowDetailViewConstants.Symbol.checked
             )
             .fontWeight(.semibold)
             .foregroundStyle(isWatched ? Palette.secondaryFillLabel : Palette.prominentFillLabel)
@@ -139,7 +131,7 @@ struct EpisodeSheet: View {
             Button {
                 model.reveal(episode)
             } label: {
-                Label("Spoilers hidden. Tap to Reveal", systemImage: ShowDetailViewConstants.Symbol.spoiler)
+                Label("Spoilers hidden. Tap to Reveal", systemImage: ShowDetailViewConstants.Symbol.hidden)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }

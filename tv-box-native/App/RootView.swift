@@ -52,11 +52,13 @@ struct RootView: View {
                             .transition(.opacity)
                     } else {
                         AgeGateView(gate: environment.ageGate, signal: environment.ageSignal) {
-                            Task { await authModel.signOut() }
+                            Task {
+                                await environment.push.signOut()
+                                await authModel.signOut()
+                            }
                         } content: {
                             MainTabView(user: user, environment: environment)
                         }
-                        .privacyCovered(appLock.isObscured)
                     }
                 }
                 .motionSensitiveAnimation(value: appLock.coversApp)
@@ -76,7 +78,7 @@ struct RootView: View {
         .privacyWindow(appLock.isObscured)
         .onOpenURL(perform: environment.routes.openLink)
         .onContinueUserActivity(ShowHandoff.activityType, perform: environment.routes.continueHandoff)
-        .task { await authModel.resolveAccount() }
+        .task { await authModel.resolveAtLaunch() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             Task { await appLock.sceneChanged(to: phase) }
             // Leaving the app keeps what Home and the profiles read, so the next launch shows them at once.
@@ -88,7 +90,7 @@ struct RootView: View {
             case .loading, .accountError, .ready: break
             }
             // Signing out leaves nothing of anyone's library on the phone.
-            if case .signedOut = new { environment.data.members.forgetSnapshots() }
+            if case .signedOut = new { environment.data.members.forgetEverything() }
             guard !(old.isReady && new.isReady) else { return }
             Task { await accountChanged(ready: new.isReady) }
         }
@@ -112,16 +114,7 @@ struct RootView: View {
         } else {
             environment.push.accountEnded()
             environment.pictures.reset()
-            environment.routes.showingNotifications = false
-            environment.routes.showingSettings = false
-            environment.routes.selectedTab = .home
-            environment.routes.homePath = []
-            environment.routes.searchPath = []
-            environment.routes.activityPath = []
-            environment.routes.profilePath = []
-            environment.routes.notificationsPath = []
-            environment.routes.searchQuery = ""
-            environment.routes.searchTokens = []
+            environment.routes.reset()
             await environment.notifications.reset()
             await environment.glance.signedOut()
         }

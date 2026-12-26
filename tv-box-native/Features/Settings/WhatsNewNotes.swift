@@ -17,7 +17,7 @@ enum WhatsNewNotes {
     static let features = [
         WhatsNewFeature(
             title: "New Show Pages",
-            detail: "Your next episode first, and IMDb and Rotten Tomatoes without leaving the app.",
+            detail: "Start a show with one tap, see your next episode first, and check its scores.",
             symbol: "play.tv.fill"
         ),
         WhatsNewFeature(

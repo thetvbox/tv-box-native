@@ -8,10 +8,10 @@ import UniformTypeIdentifiers
 import Vision
 
 /// The import's eyes: Vision reads pictures, PDFKit reads PDFs, and Quick Look draws any other file so Vision can read that too.
-struct AppDocumentVision: DocumentVision {
+nonisolated struct AppDocumentVision: DocumentVision {
     let artwork: ImagePipeline
 
-    func text(inImage data: Data) async -> PictureText {
+    @concurrent func text(inImage data: Data) async -> PictureText {
         guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return PictureText() }
         return await Self.read(image)
     }
@@ -20,7 +20,7 @@ struct AppDocumentVision: DocumentVision {
         await PosterLikeness(artwork: artwork).distances(from: picture, to: posters)
     }
 
-    func text(inPDF data: Data) async -> String {
+    @concurrent func text(inPDF data: Data) async -> String {
         guard let document = PDFDocument(data: data) else { return "" }
         if let text = document.string, text.contains(where: \.isLetter) { return text }
         var pages: [String] = []
@@ -32,7 +32,7 @@ struct AppDocumentVision: DocumentVision {
         return pages.joined(separator: "\n")
     }
 
-    func text(previewing data: Data, named name: String) async -> String {
+    @concurrent func text(previewing data: Data, named name: String) async -> String {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let file = folder.appending(path: name.isEmpty ? ImportViewConstants.Reading.unnamedFile : name)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -84,7 +84,7 @@ struct AppDocumentVision: DocumentVision {
 }
 
 /// A run of recognized text and where it sits, in Vision's coordinates where y grows upwards.
-private struct TextBox {
+private nonisolated struct TextBox {
     let text: String
     let frame: CGRect
 

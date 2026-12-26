@@ -20,8 +20,6 @@ nonisolated struct OfflinePictureBackend: PictureBackend {
 /// A drawn sunrise standing in for people's photos, so no real face is in a test or a screenshot.
 nonisolated enum OfflinePictures {
     static let base = URL(filePath: "/uitest-pictures")
-    private static let seededArgument = "-uitest-pictures"
-    private static let chosenArgument = "-uitest-picture"
     private static let width: CGFloat = 600
     private static let height: CGFloat = 800
     private static let middle: CGFloat = 0.5
@@ -36,12 +34,12 @@ nonisolated enum OfflinePictures {
 
     /// Where a member's seeded picture is, when the launch asked for them.
     static func path(of username: String) -> String? {
-        ProcessInfo.processInfo.arguments.contains(seededArgument) ? "\(username).jpg" : nil
+        ProcessInfo.processInfo.arguments.contains(UITestArgument.pictures) ? "\(username).jpg" : nil
     }
 
     /// The photo a UI test chooses, since it can't answer the system's picker.
     static var chosen: Data? {
-        ProcessInfo.processInfo.arguments.contains(chosenArgument) ? sunrise : nil
+        ProcessInfo.processInfo.arguments.contains(UITestArgument.picture) ? sunrise : nil
     }
 
     static var sunrise: Data {

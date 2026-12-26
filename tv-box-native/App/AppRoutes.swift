@@ -19,7 +19,13 @@ final class AppRoutes {
     var notificationsPath: [PeopleRoute] = []
     var showingSettings = false
     /// Import, when it's open over the app: with files another app handed over.
-    var importing: ImportRequest?
+    var importing: ImportRequest? {
+        didSet { if importing == nil { openWaitingNotifications() } }
+    }
+    /// Whether that import has something to lose, so a tapped push or widget opens its page behind it instead of closing it.
+    var importHoldsWork = false
+    /// Whether the notifications were asked for while an import was being reviewed, to open once it closes.
+    @ObservationIgnored private var notificationsWait = false
     @ObservationIgnored private var arriving: [URL] = []
     @ObservationIgnored private var gathering: Task<Void, Never>?
 
@@ -30,8 +36,43 @@ final class AppRoutes {
 
     /// Opens the notifications sheet, on the page a tapped push is about when there is one.
     func openNotifications(at route: PeopleRoute? = nil) {
-        showingSettings = false
+        closeSheets()
         notificationsPath = route.map { [$0] } ?? []
+        if importing == nil { showingNotifications = true } else { notificationsWait = true }
+    }
+
+    /// Opens Settings, as iOS's own notification settings ask for.
+    func openSettings() {
+        closeSheets()
+        if importing == nil { showingSettings = true }
+    }
+
+    /// Puts everything back where a launch starts, as signing out does.
+    func reset() {
+        importHoldsWork = false
+        notificationsWait = false
+        closeSheets()
+        selectedTab = .home
+        homePath = []
+        searchPath = []
+        activityPath = []
+        profilePath = []
+        notificationsPath = []
+        searchQuery = ""
+        searchTokens = []
+    }
+
+    /// Closes whatever is open over the tabs, except an import with something to lose.
+    private func closeSheets() {
+        showingNotifications = false
+        showingSettings = false
+        if !importHoldsWork { importing = nil }
+    }
+
+    private func openWaitingNotifications() {
+        importHoldsWork = false
+        guard notificationsWait else { return }
+        notificationsWait = false
         showingNotifications = true
     }
 
@@ -39,7 +80,7 @@ final class AppRoutes {
     func openLink(_ url: URL) {
         if url.isFileURL { return receive(url) }
         guard let show = GlanceLink.show(from: url) else { return }
-        openOnHome(ShowRoute(id: show.id, name: show.name, posterPath: show.posterPath))
+        openOnHome(ShowRoute(show.ref))
     }
 
     /// Gathers files shared together, which arrive one by one, into a single import.
@@ -49,8 +90,7 @@ final class AppRoutes {
         gathering = Task {
             try? await Task.sleep(for: ImportRequest.gatheringTime)
             guard !Task.isCancelled else { return }
-            showingNotifications = false
-            showingSettings = false
+            closeSheets()
             importing = ImportRequest(files: arriving)
             arriving = []
         }
@@ -63,8 +103,7 @@ final class AppRoutes {
 
     /// Opens Search filtered to one genre, from anywhere in the app.
     func browse(_ genre: TmdbGenre) {
-        showingNotifications = false
-        showingSettings = false
+        closeSheets()
         searchQuery = ""
         searchTokens = [.genre(genre)]
         searchPath = []
@@ -73,16 +112,14 @@ final class AppRoutes {
 
     /// Opens the top of the Activity feed, as the weekly digest does.
     func openActivity() {
-        showingNotifications = false
-        showingSettings = false
+        closeSheets()
         activityPath = []
         selectedTab = .activity
     }
 
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
-        showingNotifications = false
-        showingSettings = false
+        closeSheets()
         selectedTab = .home
         homePath = [.show(route)]
     }

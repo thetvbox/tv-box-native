@@ -62,3 +62,21 @@ extension WidgetFamily {
 } timeline: {
     UpNextEntry(date: .now, snapshot: .placeholder)
 }
+
+#Preview(as: .systemLarge) {
+    ContinueWatchingWidget()
+} timeline: {
+    UpNextEntry(date: .now, snapshot: .placeholder)
+}
+
+#Preview(as: .accessoryCircular) {
+    ContinueWatchingWidget()
+} timeline: {
+    UpNextEntry(date: .now, snapshot: .placeholder)
+}
+
+#Preview(as: .accessoryInline) {
+    ContinueWatchingWidget()
+} timeline: {
+    UpNextEntry(date: .now, snapshot: .placeholder)
+}

@@ -51,28 +51,23 @@ struct MainTabView: View {
         .environment(\.appRoutes, environment.routes)
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, user: user, data: environment.data, routes: environment.routes)
-                .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(isPresented: $routes.showingSettings) {
             SettingsView(user: user, environment: environment)
-                .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(item: $routes.importing) { request in
             ImportHistoryView(
                 model: environment.data.members.importer(for: user.id, artwork: environment.images), files: request.files
             )
-            .privacyCovered(environment.appLock.isObscured)
         }
         .sheet(isPresented: $whatsNew.isShowing) {
             WhatsNewView { whatsNew.dismiss() }
                 .interactiveDismissDisabled()
-                .privacyCovered(environment.appLock.isObscured)
         }
         .shakeToReport(
             isOn: environment.viewing.reportsOnShake,
             user: user,
-            backend: environment.problemReports,
-            obscured: environment.appLock.isObscured
+            backend: environment.problemReports
         )
         .task { whatsNew.appeared() }
         .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
@@ -94,11 +89,13 @@ struct MainTabView: View {
 
     /// Reads the group feed when the app comes forward, so the tab's badge counts what arrived while it was away.
     private func refreshActivity(_ activity: ActivityModel) async {
+        async let reactions: Void = environment.data.members.reactions(for: user.id).load()
         if activity.phase.needsLoad {
             await activity.load()
         } else {
             await activity.refresh()
         }
+        await reactions
     }
 
     private var bell: NotificationsBellButton {
@@ -117,9 +114,16 @@ private struct HomeFollowers: ViewModifier {
                 guard let old, let new, !new.subtracting(old).isEmpty else { return }
                 environment.rating.finishedShow()
             }
-            // Nil until Home loads, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
-            .task(id: home.phase == .loaded ? home.episodesWaiting : nil) { await environment.glance.sync(home) }
-            .task(id: home.phase == .loaded ? home.trackedShows : nil) { await environment.glance.sync(home) }
+            // Nil until Home can tell, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
+            .task(id: home.phase == .loaded ? Glance(waiting: home.episodesWaiting, tracked: home.trackedShows) : nil) {
+                await environment.glance.sync(home)
+            }
+    }
+
+    /// What the widgets, Spotlight, and Siri show of Home.
+    private struct Glance: Equatable {
+        let waiting: [WaitingEpisode]?
+        let tracked: [ShowEntity]
     }
 }
 

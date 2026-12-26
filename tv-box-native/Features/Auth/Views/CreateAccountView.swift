@@ -134,7 +134,7 @@ struct CreateAccountView: View {
         Binding(get: { model.birthday }, set: { model.pickBirthday($0) })
     }
 
-    /// A name field cut off at its stored limit, moving on to the next field from the keyboard.
+    /// A name field moving on to the next field from the keyboard.
     private func nameField(
         _ title: LocalizedStringKey,
         text: Binding<String>,
@@ -143,10 +143,7 @@ struct CreateAccountView: View {
         next: Field?
     ) -> some View {
         let limit = focus == .display ? OnboardingConstants.maxDisplayNameLength : OnboardingConstants.maxNameLength
-        return TextField(title, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = String($0.prefix(limit)) }))
-            .textContentType(contentType)
-            .textInputAutocapitalization(.words)
-            .autocorrectionDisabled()
+        return NameField(title: title, text: text, contentType: contentType, limit: limit)
             .submitLabel(next == nil ? .done : .next)
             .focused($field, equals: focus)
             .onSubmit { field = next }

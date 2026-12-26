@@ -72,7 +72,8 @@ struct PrivacyPolicyView: View {
             LegalBullet(
                 "Only if you turn them on",
                 """
-                a notification token, so TV Box can tell you about new episodes and follows; \
+                a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or \
+                finish a show, and what friends watched each week; \
                 and a personal token for Siri shortcuts set up on the TV Box website.
                 """
             )

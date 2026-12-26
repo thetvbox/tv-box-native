@@ -15,12 +15,11 @@ struct RatingChart: View {
             // The line under the bars keeps a button's height, so the card doesn't grow when one appears there.
             VStack(alignment: .leading, spacing: 0) {
                 ProfileBars(bars: bars, picked: selected.map(AccessibilityID.Profile.ratingBar), hint: Text("Picks this rating.")) { id in
-                    let rating = steps.first { AccessibilityID.Profile.ratingBar($0) == id }
+                    let rating = distribution.buckets.map(\.rating).first { AccessibilityID.Profile.ratingBar($0) == id }
                     selected = rating == selected ? nil : rating
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text("Ratings"))
-                .accessibilityIdentifier(AccessibilityID.Profile.ratings)
                 selection
             }
         }
@@ -32,7 +31,7 @@ struct RatingChart: View {
         if let selected, let bucket = filled.first(where: { $0.rating == selected }) {
             HStack(spacing: Metrics.spacingSmall) {
                 Label {
-                    Text("\(bucket.rating, format: .number) stars · ^[\(bucket.shows.count) show](inflect: true)")
+                    Text("\(Text.stars(bucket.rating)) · ^[\(bucket.shows.count) show](inflect: true)")
                 } icon: {
                     Image(systemName: ShowDetailViewConstants.Symbol.starFull)
                         .foregroundStyle(Palette.accent)
@@ -44,7 +43,7 @@ struct RatingChart: View {
                     Text("See Shows")
                 }
                 .buttonStyle(ChipButtonStyle(isSelected: true))
-                .accessibilityLabel(Text("See shows rated \(bucket.rating, format: .number) stars"))
+                .accessibilityLabel(Text("See shows rated \(Text.stars(bucket.rating))"))
                 .accessibilityIdentifier(AccessibilityID.Profile.ratingShows)
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -93,15 +92,10 @@ struct RatingChart: View {
                 id: AccessibilityID.Profile.ratingBar(bucket.rating),
                 label: isWhole ? bucket.rating.formatted(.number) : "",
                 value: bucket.shows.count,
-                spokenName: Text("\(bucket.rating, format: .number) stars"),
+                spokenName: .stars(bucket.rating),
                 spokenValue: Text("^[\(bucket.shows.count) show](inflect: true)")
             )
         }
-    }
-
-    /// Every half star from the lowest rating to five.
-    private var steps: [Double] {
-        Array(stride(from: DataLimits.ratingStep, through: DataLimits.maximumRating, by: DataLimits.ratingStep))
     }
 
     /// The ratings that hold at least one show.

@@ -12,6 +12,7 @@ extension View {
 private struct UndoToast: ViewModifier {
     let undo: UndoSlot
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
         content
@@ -31,8 +32,10 @@ private struct UndoToast: ViewModifier {
             }
     }
 
+    /// The message beside its button, or above it at the largest text sizes so neither breaks a word.
     private func toast(_ action: UndoAction) -> some View {
-        HStack(spacing: Metrics.spacingSmall) {
+        let isTall = typeSize.isAccessibilitySize
+        return AdaptiveStack {
             if !action.canUndo {
                 Image(systemName: AppSymbols.warning)
                     .foregroundStyle(Palette.error)
@@ -54,9 +57,9 @@ private struct UndoToast: ViewModifier {
         }
         .frame(minHeight: Metrics.minimumTapTarget)
         .padding(.leading, Metrics.spacingMedium)
-        .padding(.trailing, action.canUndo ? Metrics.spacingTiny : Metrics.spacingMedium)
-        .padding(.vertical, Metrics.spacingTiny)
-        .adaptiveGlass(in: .capsule)
+        .padding(.trailing, action.canUndo && !isTall ? Metrics.spacingTiny : Metrics.spacingMedium)
+        .padding(.vertical, isTall ? Metrics.spacingSmall : Metrics.spacingTiny)
+        .adaptiveGlass(in: isTall ? AnyShape(.rect(cornerRadius: Metrics.cardCornerRadius)) : AnyShape(.capsule))
         .pageMargins()
         .padding(.bottom, Metrics.spacingXSmall)
         .accessibilityElement(children: .contain)

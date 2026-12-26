@@ -20,7 +20,6 @@ enum ProfileViewConstants {
     static let statPosters = 3
     static let libraryRowHeight: CGFloat = 50
     static let rowPosterWidth: CGFloat = 44
-    static let collageWidth: CGFloat = 56
     static let shelfPosterWidth: CGFloat = 112
     static let listCardWidth: CGFloat = 128
     /// How many days of the diary the profile shows before See All.
@@ -40,7 +39,16 @@ enum ProfileViewConstants {
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
     enum Symbol {
-        static let disclosure = "chevron.forward"
+        // What the hours watched are compared with.
+        static let orbits = "globe.americas.fill"
+        static let flights = "airplane"
+        static let movies = "popcorn.fill"
+        static let matches = "soccerball"
+        static let marathons = "figure.run"
+        static let moonTrips = "moon.stars.fill"
+        static let roadTrips = "car.fill"
+        static let nights = "bed.double.fill"
+
         static let filter = "line.3.horizontal.decrease.circle"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let order = "arrow.up.arrow.down"
@@ -58,7 +66,6 @@ enum ProfileViewConstants {
         static let listsEmpty = "list.bullet.rectangle"
         static let shows = "star.circle"
         static let finished = "flag.checkered"
-        static let share = "square.and.arrow.up"
         static let star = "star.fill"
         static let ratingsEmpty = "star"
         static let yearInReview = "sparkles"

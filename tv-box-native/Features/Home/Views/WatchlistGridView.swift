@@ -3,7 +3,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Every show on the watchlist as a searchable poster grid, the App Store's See All for Home's shelf; a long press takes one off.
+/// Every show on the watchlist as a searchable poster grid, behind Home's See All; a long press starts one or takes it off.
 struct WatchlistGridView: View {
     let library: UserLibrary
     @State private var query = ""
@@ -24,7 +24,7 @@ struct WatchlistGridView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: Text("Shows"))
         .accessibilityIdentifier(AccessibilityID.Watchlist.screen)
-        .errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError)
+        .errorAlert(message: library.shelfError, dismiss: library.dismissShelfError)
     }
 
     private var shown: [WatchlistItem] {
@@ -35,41 +35,30 @@ struct WatchlistGridView: View {
 
     private func tile(_ item: WatchlistItem) -> some View {
         let source = HomeViewConstants.watchlistGridZoom(item.showID)
-        return NavigationLink(value: PeopleRoute.show(ShowRoute(item).zooming(from: source))) {
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                PosterImage(path: item.showPosterPath)
-                    .zoomSource(source)
-                Text(item.showName)
-                    .font(.footnote.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
+        return NavigationLink(value: PeopleRoute.show(ShowRoute(item.show).zooming(from: source))) {
+            NamedPoster(show: item.show)
+                .zoomSource(source)
         }
         .buttonStyle(.pressable)
         .accessibilityIdentifier(AccessibilityID.Watchlist.show(item.showID))
         .contextMenu {
+            StartWatchingMenuButton(show: item.show, library: library)
             Button("Remove from Watchlist", systemImage: HomeViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
-                Task { await remove(item) }
+                Task { await library.removeFromWatchlist(item.show) }
             }
         }
     }
 
     @ViewBuilder private var emptyState: some View {
         if library.watchlist.rows.isEmpty {
-            ContentUnavailableView(
+            EmptyState(
                 "Nothing Saved for Later",
                 systemImage: HomeViewConstants.Symbol.removeFromWatchlist,
                 description: Text("Add a show to your watchlist from its page.")
-                    .foregroundStyle(Palette.secondaryText)
             )
         } else if shown.isEmpty {
             ContentUnavailableView.search(text: query)
         }
-    }
-
-    private func remove(_ item: WatchlistItem) async {
-        let message = String(localized: "Removed \(item.showName) from Watchlist")
-        await library.watchlist.remove(showID: item.showID, undoMessage: message)
     }
 }
 

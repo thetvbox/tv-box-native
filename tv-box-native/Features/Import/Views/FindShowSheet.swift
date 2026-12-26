@@ -84,6 +84,7 @@ struct FindShowSheet: View {
             hasFailed = false
         } catch {
             guard !Task.isCancelled else { return }
+            results = []
             hasFailed = true
         }
         searched = name

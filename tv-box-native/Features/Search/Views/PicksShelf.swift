@@ -9,7 +9,6 @@ struct PicksShelf: View {
     let picks: PicksModel
     let zoom: Namespace.ID
     let library: UserLibrary
-    let userID: UUID
     @WideScaledMetric(relativeTo: .headline) private var cardWidth = SearchViewConstants.pickWidth
     @State private var tuning = false
     @State private var position = ScrollPosition(edge: .leading)
@@ -81,7 +80,7 @@ struct PicksShelf: View {
         }
         .buttonStyle(.pressable)
         .contextMenu {
-            SearchPosterMenu(show: pick.show, library: library, userID: userID)
+            SearchPosterMenu(show: pick.show, library: library)
             Section {
                 Button("More Like This", systemImage: SearchViewConstants.Symbol.more) { Task { await picks.suggestMore(like: pick) } }
                 Button("Less Like This", systemImage: SearchViewConstants.Symbol.less) { Task { await picks.suggestLess(like: pick) } }
@@ -99,7 +98,7 @@ struct PicksShelf: View {
     @Previewable @Namespace var zoom
     NavigationStack {
         ScrollView {
-            PicksShelf(picks: picks, zoom: zoom, library: PreviewSamples.library, userID: PreviewSamples.user.id)
+            PicksShelf(picks: picks, zoom: zoom, library: PreviewSamples.library)
         }
     }
     .task { await PreviewSamples.fill(picks, from: search) }

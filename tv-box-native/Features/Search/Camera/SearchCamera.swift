@@ -16,8 +16,8 @@ final class SearchCamera {
     private(set) var state: State = .starting
     private(set) var hasLight = false
     private(set) var isLit = false
-    @ObservationIgnored private let live: LiveCamera?
-    @ObservationIgnored private let still: StillPicture?
+    @ObservationIgnored let live: LiveCamera?
+    @ObservationIgnored let still: StillPicture?
 
     init(still: StillPicture? = .forUITests) {
         self.still = still
@@ -25,14 +25,6 @@ final class SearchCamera {
     }
 
     var feed: any CameraFeed { live ?? still ?? StillPicture(data: nil) }
-
-    @ViewBuilder var preview: some View {
-        if let live {
-            CameraPreview(source: live.source)
-        } else if let picture = still?.data {
-            BroughtPicture(data: picture)
-        }
-    }
 
     func start() async {
         guard let live else {

@@ -3,6 +3,7 @@ import SwiftUI
 import TVBoxAuth
 import TVBoxCore
 import TVBoxData
+import TVBoxHome
 import TVBoxIntents
 import TVBoxNotifications
 import TVBoxSocial
@@ -11,7 +12,7 @@ import UserNotifications
 
 /// Owns the app's services and receives what only an app delegate can: the APNs token and push taps.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    let environment = AppEnvironment()
+    let environment = AppEnvironment.forLaunch()
     private let logger = Logger(subsystem: AppLog.subsystem, category: AppLog.push)
 
     func application(
@@ -21,11 +22,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().setNotificationCategories(PushCategory.all)
         if environment.isOffline {
-            // UI tests skip UIKit's transition animations, so pushes and sheets settle at once and no test waits on them.
+            // Skips UIKit's transition animations in UI tests.
             UIView.setAnimationsEnabled(false)
             Task { await OfflineLocalPush.scheduleIfAsked() }
         } else {
-            // UI tests leave Siri, Spotlight, and the widgets unanswered, so the system asking for the shows never reloads Home mid-test.
+            // Lets Siri, Spotlight, and the widgets reach the member's shows.
             WatchNextRegistry.register(AppWatchNext(environment: environment))
         }
         return true
@@ -39,7 +40,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         logger.error("APNs registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
-    // Main-actor, not nonisolated: iOS takes these answers only on the main thread, and one from elsewhere closed the app.
+    // Answers on the main actor, the only place iOS takes it.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
@@ -82,39 +83,42 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Pushes name a follower by username, so the directory supplies the ID their profile needs.
     private func member(named username: String) async -> MemberRoute? {
-        guard case .ready(let user) = environment.authModel.phase else { return nil }
+        guard let user = await environment.authModel.signedInUser() else { return nil }
         let directory = environment.data.members.directory(for: user.id)
+        return await member(named: username, in: directory).map { MemberRoute(id: $0.id, username: $0.username) }
+    }
+
+    private func member(named username: String, in directory: MembersModel) async -> Member? {
         await directory.load()
-        return directory.members.first { $0.username == username }.map { MemberRoute(id: $0.id, username: $0.username) }
+        return directory.members.first { $0.username == username }
     }
 
     /// Follows the person who followed, straight from the push, without opening the app.
     private func followBack(_ username: String?) async {
-        guard let user = await signedInUser(), let username else { return }
+        guard let user = await environment.authModel.signedInUser(), let username else { return }
         let directory = environment.data.members.directory(for: user.id)
-        await directory.load()
-        guard let member = directory.members.first(where: { $0.username == username }), !directory.isFollowing(member) else { return }
+        guard let member = await member(named: username, in: directory) else {
+            return await PushActionFailure.followBack.post(directory.loadError)
+        }
+        guard !directory.isFollowing(member) else { return }
         await directory.follow(member)
+        guard let message = directory.saveError else { return }
+        directory.dismissSaveError()
+        await PushActionFailure.followBack.post(message)
     }
 
     /// Saves the show a friend rated or finished to the watchlist, straight from the push.
     private func addToWatchlist(_ show: ShowRef?) async {
-        guard let user = await signedInUser(), let show else { return }
-        let library = environment.data.members.library(for: user.id)
-        await library.loadStatuses()
-        guard !library.watchlist.rows.contains(where: { $0.showID == show.id }) else { return }
-        _ = await library.watchlist.save(WatchlistItem.draft(userID: user.id, show: show, at: .now))
-    }
-
-    /// The member, once a session launched in the background for a push button has been read.
-    private func signedInUser() async -> AppUser? {
-        if environment.authModel.phase == .loading { await environment.authModel.resolveAccount() }
-        guard case .ready(let user) = environment.authModel.phase else { return nil }
-        return user
+        guard let user = await environment.authModel.signedInUser(), let show else { return }
+        do {
+            _ = try await environment.data.members.home(for: user.id).addToWatchlist(ShowEntity(show))
+        } catch {
+            environment.data.members.library(for: user.id).watchlist.dismissError()
+            await PushActionFailure.addToWatchlist.post(error.localizedDescription)
+        }
     }
 
     private func openSettings() {
-        environment.routes.showingNotifications = false
-        environment.routes.showingSettings = true
+        environment.routes.openSettings()
     }
 }

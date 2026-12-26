@@ -13,7 +13,7 @@ struct HistorySection: View {
     var body: some View {
         if model.history.isEmpty {
             Section {
-                ContentUnavailableView(
+                EmptyState(
                     "Nothing Finished Yet",
                     systemImage: ProfileViewConstants.Symbol.historyEmpty,
                     description: owner.isYou
@@ -30,7 +30,7 @@ struct HistorySection: View {
                 Section {
                     ForEach(group.shows, id: \.showID) { show in row(show) }
                 } header: {
-                    SectionTitle(group.provider.map { Text($0.name) } ?? Text("Not Streaming"))
+                    SectionTitle(group.service.map { Text($0) } ?? Text("Not Streaming"))
                 }
             }
         } else {
@@ -59,7 +59,7 @@ struct HistorySection: View {
     }
 
     private func row(_ show: ShowActivity) -> some View {
-        NavigationLink(value: owner.route(for: ShowRoute(id: show.showID, name: show.showName, posterPath: show.showPosterPath))) {
+        NavigationLink(value: owner.route(for: ShowRoute(show.show))) {
             ShowRow(
                 name: show.showName, posterPath: show.showPosterPath, detail: detail(show), rating: show.rating,
                 provider: model.providers[show.showID]

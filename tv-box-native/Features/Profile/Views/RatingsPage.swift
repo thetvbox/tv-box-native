@@ -13,7 +13,7 @@ struct RatingsPage: View {
         List {
             if owner.isYou, rating == nil { UnratedSection(model: model) }
             if buckets.isEmpty, !owner.isYou || model.unrated.isEmpty {
-                ContentUnavailableView(
+                EmptyState(
                     "No Ratings Yet",
                     systemImage: ProfileViewConstants.Symbol.ratingsEmpty,
                     description: owner.isYou
@@ -27,7 +27,7 @@ struct RatingsPage: View {
                 } header: {
                     if rating == nil {
                         SectionTitle(Text("\(Image(systemName: ProfileViewConstants.Symbol.star)) \(bucket.rating, format: .number)"))
-                            .accessibilityLabel(Text("\(bucket.rating, format: .number) stars"))
+                            .accessibilityLabel(.stars(bucket.rating))
                     }
                 }
             }
@@ -36,7 +36,7 @@ struct RatingsPage: View {
         .readableContentWidth()
         .navigationBarTitleDisplayMode(.large)
         .accessibilityIdentifier(AccessibilityID.Profile.ratingsPage)
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
     }
 
     private var title: Text {
@@ -45,9 +45,7 @@ struct RatingsPage: View {
 
     /// The ratings in use, highest first, narrowed to one value when a bar was tapped.
     private var buckets: [RatingBucket] {
-        model.ratings.buckets
-            .filter { !$0.shows.isEmpty && (rating == nil || $0.rating == rating) }
-            .reversed()
+        model.ratings.filled.filter { rating == nil || $0.rating == rating }.reversed()
     }
 
     /// When it was rated, or that the stars are the average of its seasons' until the show has its own.
@@ -59,7 +57,7 @@ struct RatingsPage: View {
     }
 
     private func row(_ show: ShowRating) -> some View {
-        NavigationLink(value: owner.route(for: ShowRoute(id: show.showID, name: show.showName, posterPath: show.showPosterPath))) {
+        NavigationLink(value: owner.route(for: ShowRoute(show.show))) {
             ShowRow(
                 name: show.showName,
                 posterPath: show.showPosterPath,
@@ -88,7 +86,6 @@ private struct UnratedSection: View {
                 }
             } header: {
                 SectionTitle("How Were These?")
-                    .accessibilityIdentifier(AccessibilityID.Profile.toRate)
             } footer: {
                 Text("Shows you've finished and haven't rated.")
                     .foregroundStyle(Palette.secondaryText)

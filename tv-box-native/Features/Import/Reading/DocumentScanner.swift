@@ -57,9 +57,15 @@ struct DocumentScanner: UIViewControllerRepresentable {
         }
 
         func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-            let pages = (0 ..< scan.pageCount).compactMap { scan.imageOfPage(at: $0).pngData() }
+            let pages = (0 ..< scan.pageCount).map(scan.imageOfPage)
+            let onScan = scanner.onScan
             scanner.dismiss()
-            scanner.onScan(pages)
+            Task { onScan(await Self.encoded(pages)) }
+        }
+
+        /// The pages as pictures to read, encoded away from the main thread so the camera closes at once.
+        @concurrent private nonisolated static func encoded(_ pages: [UIImage]) async -> [Data] {
+            pages.compactMap { $0.jpegData(compressionQuality: ImportViewConstants.Reading.scanQuality) }
         }
 
         func documentCameraViewControllerDidCancel(_ camera: VNDocumentCameraViewController) {
@@ -70,4 +76,8 @@ struct DocumentScanner: UIViewControllerRepresentable {
             scanner.dismiss()
         }
     }
+}
+
+#Preview {
+    ScanImportTile {}
 }

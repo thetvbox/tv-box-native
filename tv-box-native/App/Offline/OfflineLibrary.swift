@@ -23,7 +23,7 @@ nonisolated enum OfflineRows {
 
     /// The time some days before now, as the database writes it.
     static func timestamp(daysAgo: Int, now: Date) -> String {
-        timestamp(now.addingTimeInterval(-TimeInterval(daysAgo) * OfflineConstants.Watching.secondsPerDay))
+        timestamp(now.addingTimeInterval(-TimeInterval(daysAgo) * DataLimits.secondsPerDay))
     }
 
     /// A seeded row's poster: none in UI tests, and one the App Store screenshots swap for the show's real poster.

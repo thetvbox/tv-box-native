@@ -57,7 +57,7 @@ struct ShowPosterCard: View {
     }
 
     private var year: String? {
-        show.firstAirDate.map { String($0.prefix(ShowsViewConstants.yearLength)) }.flatMap { $0.isEmpty ? nil : $0 }
+        show.firstYear.map(String.init)
     }
 }
 

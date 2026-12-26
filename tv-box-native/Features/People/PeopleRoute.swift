@@ -42,7 +42,7 @@ struct ListRoute: Hashable {
     let name: String
 }
 
-/// Which follow list a sheet shows.
+/// Which of a member's follow lists a page shows.
 enum FollowList {
     case followers
     case following

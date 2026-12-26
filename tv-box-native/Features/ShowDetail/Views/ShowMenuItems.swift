@@ -20,10 +20,10 @@ struct ShowMenuItems: View {
                 systemImage: model.isOnWatchlist ? ShowDetailViewConstants.Symbol.watchlistOn : ShowDetailViewConstants.Symbol.watchlist
             ) { Task { await model.toggleWatchlist() } }
         }
-        if tracking.canTrackNowWatching, !tracking.isDropped {
+        if model.isUnderWay, tracking.canTrackNowWatching, !tracking.isDropped {
             Button(
-                nowWatchingTitle,
-                systemImage: tracking.isNowWatching ? ShowDetailViewConstants.Symbol.hide : ShowDetailViewConstants.Symbol.nowWatching
+                tracking.isNowWatching ? "Remove from Continue Watching" : "Put Back in Continue Watching",
+                systemImage: tracking.isNowWatching ? ShowDetailViewConstants.Symbol.hidden : ShowDetailViewConstants.Symbol.nowWatching
             ) { Task { await model.toggleNowWatching() } }
         }
         Button("Change Service…", systemImage: ShowDetailViewConstants.Symbol.streaming, action: onChangeService)
@@ -49,11 +49,6 @@ struct ShowMenuItems: View {
                 role: tracking.isDropped ? nil : .destructive
             ) { Task { await model.toggleDropped() } }
         }
-    }
-
-    private var nowWatchingTitle: LocalizedStringKey {
-        if model.tracking.isNowWatching { return "Remove from Continue Watching" }
-        return model.isUnderWay ? "Put Back in Continue Watching" : "Start Watching"
     }
 }
 

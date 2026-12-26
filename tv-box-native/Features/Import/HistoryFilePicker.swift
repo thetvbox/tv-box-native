@@ -24,8 +24,8 @@ private struct HistoryFilePicker: ViewModifier {
             content.fileImporter(
                 isPresented: $isPresented, allowedContentTypes: ImportViewConstants.fileTypes, allowsMultipleSelection: true
             ) { result in
-                guard let urls = try? result.get() else { return }
-                Task { onPick(await BroughtFiles.read(urls)) }
+                // Files that can't be opened are read as nothing, which says so.
+                Task { onPick(await BroughtFiles.read((try? result.get()) ?? [])) }
             }
         }
     }

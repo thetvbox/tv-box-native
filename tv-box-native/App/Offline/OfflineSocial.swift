@@ -85,7 +85,7 @@ nonisolated enum OfflineSocialSeeds {
 
     static func follows(now: Date) -> [Follow] {
         let you = AppUser.sample().id
-        let followedAt = now.addingTimeInterval(-Person.followedDaysAgo * OfflineConstants.Watching.secondsPerDay)
+        let followedAt = now.addingTimeInterval(-Person.followedDaysAgo * DataLimits.secondsPerDay)
         let graceFollowedAt = now.addingTimeInterval(-Person.graceFollowedLinusHoursAgo * OfflineConstants.secondsPerHour)
         return [
             Follow.draft(follower: Person.ada, followed: you, at: followedAt),

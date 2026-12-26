@@ -42,6 +42,17 @@ struct CameraPreview: UIViewRepresentable {
     }
 }
 
+extension SearchCamera {
+    /// What the page shows behind its controls: the camera, or a UI test's picture.
+    @ViewBuilder var preview: some View {
+        if let live {
+            CameraPreview(source: live.source)
+        } else if let picture = still?.data {
+            BroughtPicture(data: picture)
+        }
+    }
+}
+
 #Preview {
     CameraPreview(source: CameraSource())
 }

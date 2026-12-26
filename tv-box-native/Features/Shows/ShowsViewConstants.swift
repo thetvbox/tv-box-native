@@ -9,8 +9,8 @@ nonisolated enum ShowsViewConstants {
     static let thumbnailCornerRadius: CGFloat = 6
     static let collageSpacing: CGFloat = 1
     static let collageColumns = 2
+    static let listCoverWidth: CGFloat = 48
     static let gridMinimumWidth: CGFloat = 108
-    static let yearLength = 4
     /// Two lines for a title on a shelf, a little smaller for the longest, so names show whole and never grow their shelf.
     static let shelfTitleLines = 2
     static let shelfTitleMinimumScale = 0.8
@@ -48,6 +48,7 @@ nonisolated enum ShowsViewConstants {
 
     enum Symbol {
         static let watched = "checkmark.circle.fill"
+        static let start = "play.circle"
         static let calendar = "calendar"
         static let unknownDate = "questionmark.circle"
         static let star = "star.fill"

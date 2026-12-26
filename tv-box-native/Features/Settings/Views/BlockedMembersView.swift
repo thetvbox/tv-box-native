@@ -1,4 +1,6 @@
 import SwiftUI
+import TVBoxActivity
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
@@ -7,13 +9,14 @@ import TVBoxSocial
 struct BlockedMembersView: View {
     let blocks: BlockList
     let directory: MembersModel
+    /// The group's feed, which lets their activity through again.
+    let activity: ActivityModel
 
     var body: some View {
         content
             .navigationTitle("Blocked Members")
             .readableContentWidth()
             .navigationBarTitleDisplayMode(.inline)
-            .accessibilityIdentifier(AccessibilityID.BlockedMembers.screen)
             .task { await load() }
             .errorAlert(message: blocks.saveError, dismiss: blocks.dismissSaveError)
     }
@@ -30,11 +33,10 @@ struct BlockedMembersView: View {
         } else if blocks.phase != .loaded || directory.phase != .loaded {
             LoadingIndicator()
         } else if blocked.isEmpty {
-            ContentUnavailableView(
+            EmptyState(
                 "No Blocked Members",
-                systemImage: LegalConstants.blockedSymbol,
+                systemImage: SettingsViewConstants.Symbol.noBlocked,
                 description: Text("To block someone, open their profile and choose Block from the More menu.")
-                    .foregroundStyle(Palette.secondaryText)
             )
         } else {
             List(blocked) { member in
@@ -50,18 +52,9 @@ struct BlockedMembersView: View {
 
     private func row(_ member: Member) -> some View {
         HStack(spacing: Metrics.spacingMedium) {
-            Monogram(name: PersonName(member), size: PeopleViewConstants.rowMonogramSize)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                Text(PersonName(member).full)
-                    .font(.body.weight(.semibold))
-                Text(verbatim: "@\(member.username)")
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            PersonLabel(member: member)
             Button("Unblock") {
-                Task { await blocks.unblock(member.id) }
+                Task { if await blocks.unblock(member.id) { await activity.refresh() } }
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
@@ -74,5 +67,14 @@ struct BlockedMembersView: View {
         async let members: Void = directory.load()
         await blocks.load()
         await members
+    }
+}
+
+#Preview {
+    let (members, user) = (PreviewSamples.environment().data.members, PreviewSamples.user)
+    NavigationStack {
+        BlockedMembersView(
+            blocks: members.blocks(for: user.id), directory: members.directory(for: user.id), activity: members.activity(for: user.id)
+        )
     }
 }

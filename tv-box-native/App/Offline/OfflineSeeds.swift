@@ -6,21 +6,19 @@ nonisolated enum OfflineSeeds {
     private typealias Show = OfflineConstants.Watching
 
     static func watched(userID: UUID, now: Date) -> [EpisodeWatched] {
-        let bear = SeededShow(
-            id: Show.bear, name: "The Bear", total: Show.bearTotalEpisodes, daysAgo: Show.bearDaysAgo, runtime: Show.bearRuntimeMinutes
+        let bear = WatchRun(
+            person: userID, show: Show.bear, name: "The Bear", total: Show.bearTotalEpisodes, watched: Show.bearEpisodesWatched,
+            hoursAgo: Double(Show.bearDaysAgo) * OfflineConstants.hoursPerDay, minutes: Show.bearRuntimeMinutes
         )
-        let severance = SeededShow(
-            id: Show.severance, name: "Severance", total: Show.severanceTotalEpisodes, daysAgo: Show.severanceDaysAgo,
-            runtime: Show.severanceRuntimeMinutes
+        let severance = WatchRun(
+            person: userID, show: Show.severance, name: "Severance", total: Show.severanceTotalEpisodes,
+            watched: Show.severanceSeasonOneEpisodes, hoursAgo: Double(Show.severanceDaysAgo) * OfflineConstants.hoursPerDay,
+            minutes: Show.severanceRuntimeMinutes
         )
-        let bearKeys: [(SeededShow, EpisodeKey)] = (1...Show.bearEpisodesWatched).map { (bear, EpisodeKey(season: 1, episode: $0)) }
-        let firstSeason: [(SeededShow, EpisodeKey)] = (1...Show.severanceSeasonOneEpisodes).map {
-            (severance, EpisodeKey(season: 1, episode: $0))
-        }
-        let secondSeason: [(SeededShow, EpisodeKey)] = (1...Show.severanceSeasonTwoAired).map {
-            (severance, EpisodeKey(season: Show.severanceSecondSeason, episode: $0))
-        }
-        return (bearKeys + firstSeason + secondSeason).compactMap { show, key in episode(userID, of: show, key, now: now) }
+        var secondSeason = severance
+        secondSeason.season = Show.severanceSecondSeason
+        secondSeason.watched = Show.severanceSeasonTwoAired
+        return [bear, severance, secondSeason].flatMap { $0.episodes(now: now) }
     }
 
     static func started(userID: UUID, now: Date) -> [ShowStarted] {
@@ -45,21 +43,4 @@ nonisolated enum OfflineSeeds {
             ]))
         }
     }
-
-    private static func episode(_ userID: UUID, of show: SeededShow, _ key: EpisodeKey, now: Date) -> EpisodeWatched? {
-        let watchedAt = OfflineRows.timestamp(daysAgo: show.daysAgo, now: now)
-        return OfflineRows.decode(EpisodeWatched.self, OfflineRows.showRow(userID, show: show.id, name: show.name, extra: [
-            "show_total_episodes": show.total, "season_number": key.season, "episode_number": key.episode, "episode_name": NSNull(),
-            "watched_at": watchedAt, "watched_at_unknown": false, "runtime_minutes": show.runtime, "created_at": watchedAt
-        ]))
-    }
-}
-
-/// A show the scenario has watched part of, and how long ago.
-private nonisolated struct SeededShow {
-    let id: Int
-    let name: String
-    let total: Int
-    let daysAgo: Int
-    let runtime: Int
 }

@@ -38,15 +38,14 @@ struct ProfileLibraryPage: View {
         .navigationTitle(Text(section.title))
         .readableContentWidth()
         .navigationBarTitleDisplayMode(.large)
-        .accessibilityIdentifier(AccessibilityID.Profile.libraryPage(section.name))
         .toolbar { toolbar }
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
         .motionSensitiveAnimation(.snappy, value: order)
         .sensoryFeedback(.selection, trigger: order)
         .sheet(isPresented: $filtering) {
             HistoryFilterSheet(model: model, filter: $filter)
         }
-        .newListAlert(isPresented: $naming, model: model)
+        .newListAlert(isPresented: $naming) { _ = await model.createList(named: $0) }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

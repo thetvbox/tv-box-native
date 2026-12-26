@@ -8,7 +8,14 @@ struct StarsLabel: View {
         Label { Text(rating, format: .number) } icon: { Image(systemName: ShowsViewConstants.Symbol.star) }
             .labelStyle(.titleAndIcon)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(rating, format: .number) stars"))
+            .accessibilityLabel(.stars(rating))
+    }
+}
+
+extension Text {
+    /// "1 star" or "4.5 stars", for VoiceOver.
+    static func stars(_ rating: Double) -> Text {
+        rating == 1 ? Text("1 star") : Text("\(rating, format: .number) stars")
     }
 }
 
