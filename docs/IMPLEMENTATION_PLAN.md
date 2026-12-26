@@ -67,7 +67,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 ## Production
 
-- **Database:** every migration in `supabase/migrations` is live except `20261226000200_accounts_without_an_email`, which waits for the owner.
+- **Database:** every migration in `supabase/migrations` is live.
 - **Edge Functions:** all are deployed.
 - **Vault:** `send_push_url`, `send_apns_url`, `member_report_alert_url`, `weekly_digest_url`, `reaction_push_url`.
 - **Order for a change:** the migration, then the functions, then the app. Every change is additive, because the website and older versions of the app keep running.
