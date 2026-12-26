@@ -2,6 +2,7 @@ excluded:
   - tv-box-native/Core/Secrets.swift
   - "**/.build"
   - "**/DerivedData"
+  - .build-cache
 
 opt_in_rules:
   - force_unwrapping
