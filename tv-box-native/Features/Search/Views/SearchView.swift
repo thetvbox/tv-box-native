@@ -113,7 +113,7 @@ struct SearchView: View {
 
     @ViewBuilder private var content: some View {
         if model.isSearching {
-            SearchResults(model: model, routes: routes, library: library, user: user, zoom: zoom) { attempt += 1 }
+            SearchResults(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
             SearchHome(model: model, picks: picks, zoom: zoom, library: library) { facet in
                 routes.searchTokens.append(facet)
@@ -121,7 +121,7 @@ struct SearchView: View {
                 Task { await model.loadTrending() }
             }
         } else {
-            SearchBrowsing(model: model, routes: routes, library: library, user: user, zoom: zoom) { attempt += 1 }
+            SearchBrowsing(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
         }
     }
 

@@ -93,5 +93,10 @@ final class ShowProgressUITests: XCTestCase {
         let progress = app.staticTexts[AccessibilityID.ShowDetail.progress]
         XCTAssertTrue(progress.waits(for: \.label, toBe: "9 of 19 watched", timeout: UITimeout.element))
         XCTAssertTrue(app.showLead.waitForLabel(containing: "Season 2, Episode 1"), "the next season's first episode leads the page")
+
+        let question = app.staticTexts["How was Season 1?"]
+        app.scroll(to: question, up: false)
+        app.anyElement(AccessibilityID.ShowDetail.ratingAsk).coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
+        XCTAssertTrue(question.disappears(timeout: UITimeout.element))
     }
 }

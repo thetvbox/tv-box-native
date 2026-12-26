@@ -17,16 +17,10 @@ public nonisolated struct SeasonSplit: Codable, Equatable, Sendable {
 }
 
 /// Where a streamer season sits inside its TMDB season; a nil size means "the rest of the season".
-public nonisolated struct SeasonPart: Equatable, Sendable {
-    public let tmdbSeason: Int
-    public let episodeOffset: Int
-    public let size: Int?
-
-    public init(tmdbSeason: Int, episodeOffset: Int, size: Int?) {
-        self.tmdbSeason = tmdbSeason
-        self.episodeOffset = episodeOffset
-        self.size = size
-    }
+nonisolated struct SeasonPart: Equatable, Sendable {
+    let tmdbSeason: Int
+    let episodeOffset: Int
+    let size: Int?
 
     /// True when the streamer season is the whole TMDB season.
     var isWholeSeason: Bool {

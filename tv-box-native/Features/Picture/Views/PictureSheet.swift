@@ -14,9 +14,7 @@ struct PictureSheet: View {
     /// Whether the member asked to go back to their initials.
     @State private var wantsInitials = false
     @State private var pickingMemoji = false
-    @State private var choosingPhoto = false
-    @State private var takingPhoto = false
-    @State private var creatingImage = false
+    @State private var page: DevicePicturePage?
     /// A picture from the camera or Image Playground is being fitted to its face.
     @State private var fitting = false
     @State private var unreadable = false
@@ -45,9 +43,7 @@ struct PictureSheet: View {
             .toolbar { toolbar }
             .interactiveDismissDisabled(isChanged || pictures.isSaving)
         }
-        .modifier(DevicePicturePages(
-            choosingPhoto: $choosingPhoto, takingPhoto: $takingPhoto, creatingImage: $creatingImage, photo: $photo, onPick: use
-        ))
+        .modifier(DevicePicturePages(page: $page, photo: $photo, onPick: use))
         .errorAlert("Couldn't Save Your Picture", message: pictures.errorMessage, dismiss: pictures.dismissError)
         .alert("Couldn't Read That Picture", isPresented: $unreadable) {
             Button("OK", role: .cancel) {}
@@ -102,16 +98,13 @@ struct PictureSheet: View {
     private var sources: some View {
         Section {
             row("Choose a Photo", symbol: PictureViewConstants.Symbol.photos, tint: .blue, id: AccessibilityID.Picture.photos) {
-                if let sample = OfflinePictures.chosen {
-                    Task { await use(sample) }
-                } else {
-                    choosingPhoto = true
-                }
+                guard let sample = OfflinePictures.chosen else { return page = .photos }
+                Task { await use(sample) }
             }
             row("Memoji or Emoji", symbol: PictureViewConstants.Symbol.memoji, tint: .orange, id: AccessibilityID.Picture.memoji) {
                 pickingMemoji = true
             }
-            DevicePictureRows(takingPhoto: $takingPhoto, creatingImage: $creatingImage)
+            DevicePictureRows(page: $page)
         } footer: {
             Text("Everyone on TV Box can see your picture.")
                 .foregroundStyle(Palette.secondaryText)

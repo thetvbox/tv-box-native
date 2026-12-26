@@ -102,15 +102,3 @@ private struct AppleAgeCheckUnavailable: Error {}
         gate: AgeGate(defaults: .standard), signal: PreviewAgeSignal(age: nil), onSignOut: {}, content: { Text(verbatim: "TV Box") }
     )
 }
-
-/// An age check that's always asked for, answering with one age or not at all.
-private struct PreviewAgeSignal: AgeSignal {
-    let age: DeclaredAge?
-
-    func isRequired() async throws -> Bool { true }
-
-    func standInAge() async throws -> DeclaredAge? {
-        guard let age else { throw AppleAgeCheckUnavailable() }
-        return age
-    }
-}

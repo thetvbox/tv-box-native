@@ -7,6 +7,7 @@ import TVBoxImport
 import TVBoxProfile
 import TVBoxRecap
 import TVBoxSearch
+import TVBoxShell
 import TVBoxShowDetail
 import TVBoxSocial
 
@@ -77,5 +78,17 @@ enum PreviewSamples {
             library: environment.data.members.library(for: user.id),
             services: environment.data.showDetail
         )
+    }
+}
+
+/// An age check that's always asked for, answering with one age or not at all.
+struct PreviewAgeSignal: AgeSignal {
+    let age: DeclaredAge?
+
+    func isRequired() async throws -> Bool { true }
+
+    func standInAge() async throws -> DeclaredAge? {
+        guard let age else { throw URLError(.timedOut) }
+        return age
     }
 }

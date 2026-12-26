@@ -92,6 +92,8 @@ public final class SeasonRatingStore: ReadingStore {
 
 /// One season of one show.
 private nonisolated struct SeasonKey: Hashable {
+    // periphery:ignore - only compared
     let showID: Int
+    // periphery:ignore - only compared
     let season: Int
 }

@@ -2,14 +2,14 @@ import Foundation
 import Supabase
 
 /// Stores season ratings in `season_ratings`.
-public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend {
+nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend {
     private let client: SupabaseClient
 
-    public init(client: SupabaseClient) {
+    init(client: SupabaseClient) {
         self.client = client
     }
 
-    public func fetch(userID: UUID, limit: Int) async throws -> [SeasonRating] {
+    func fetch(userID: UUID, limit: Int) async throws -> [SeasonRating] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.seasonRatings)
                 .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
@@ -20,7 +20,7 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
         }
     }
 
-    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
+    func fetchForShows(showIDs: [Int]) async throws -> [WithUser<SeasonRating>] {
         try await SupabaseRows.batched(showIDs) { [client] batch in
             try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { from, to in
                 client.from(DataSchema.Table.seasonRatings)
@@ -32,7 +32,7 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
         }
     }
 
-    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
+    func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(DataSchema.Table.seasonRatings)
                 .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
@@ -42,7 +42,7 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
         }
     }
 
-    public func upsert(_ rating: SeasonRating) async throws -> SeasonRating {
+    func upsert(_ rating: SeasonRating) async throws -> SeasonRating {
         let payload = try SupabaseRows.payload(of: rating, nullable: DataSchema.seasonRatingNullableColumns)
         return try await SupabaseRows.row(
             client.from(DataSchema.Table.seasonRatings)
@@ -51,7 +51,7 @@ public nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend 
         )
     }
 
-    public func delete(userID: UUID, showID: Int, seasonNumber: Int) async throws {
+    func delete(userID: UUID, showID: Int, seasonNumber: Int) async throws {
         try await client.from(DataSchema.Table.seasonRatings)
             .delete(returning: .minimal)
             .eq(DataSchema.Column.userID, value: userID)

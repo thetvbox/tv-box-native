@@ -2,14 +2,14 @@ import Foundation
 import Supabase
 
 /// Stores one kind of per-user, per-show row in its Supabase table.
-public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: ShowRowBackend {
+nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: ShowRowBackend {
     private let client: SupabaseClient
 
-    public init(client: SupabaseClient) {
+    init(client: SupabaseClient) {
         self.client = client
     }
 
-    public func fetch(userID: UUID, limit: Int) async throws -> [Row] {
+    func fetch(userID: UUID, limit: Int) async throws -> [Row] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(Row.tableName)
                 .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
@@ -20,7 +20,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
         }
     }
 
-    public func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
+    func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
         try await client.from(Row.tableName)
             .select()
             .eq(DataSchema.Column.userID, value: userID)
@@ -30,7 +30,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
             .value
     }
 
-    public func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {
+    func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {
         try await SupabaseRows.batched(showIDs) { [client] batch in
             try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { from, to in
                 client.from(Row.tableName)
@@ -42,7 +42,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
         }
     }
 
-    public func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
+    func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
         try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
             client.from(Row.tableName)
                 .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
@@ -52,7 +52,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
         }
     }
 
-    public func upsert(_ row: Row) async throws -> Row {
+    func upsert(_ row: Row) async throws -> Row {
         try await SupabaseRows.row(
             client.from(Row.tableName)
                 .upsert(SupabaseRows.payload(of: row, nullable: Row.nullableColumns), onConflict: DataSchema.Conflict.userShow)
@@ -60,7 +60,7 @@ public nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: Show
         )
     }
 
-    public func delete(userID: UUID, showID: Int) async throws {
+    func delete(userID: UUID, showID: Int) async throws {
         try await client.from(Row.tableName)
             .delete(returning: .minimal)
             .eq(DataSchema.Column.userID, value: userID)

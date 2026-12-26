@@ -1,195 +1,3275 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ of 5 stars" : {},
-    "%@: %@" : {},
-    "%lld of %lld episodes watched" : {},
-    "%lld of ^[%lld episode](inflect: true)" : {},
-    "%lld. %@" : {},
-    "**@%@** finished %@" : {},
-    "**@%@** finished %@ · ^[%lld episode](inflect: true)" : {},
-    "**@%@** rated %@" : {},
-    "**@%@** rated %@ · %@★" : {},
-    "**@%@** started following you" : {},
-    "3–20 letters, numbers, or underscores." : {},
-    "6-digit code" : {},
-    "A display name is optional. It shows on your profile instead of your first name." : {},
-    "About" : {},
-    "Activity" : {},
-    "Add to List" : {},
-    "Aired %@" : {},
-    "Aired %@ · %@" : {},
-    "Airs %@" : {},
-    "Airs %@ · %@" : {},
-    "Already taken" : {},
-    "Appearance" : {},
-    "Available" : {},
-    "Back" : {},
-    "Birthday" : {},
-    "Cancel" : {},
-    "Change" : {},
-    "Check Your Email" : {},
-    "Check your connection and try again." : {},
-    "Checking…" : {},
-    "Coming soon" : {},
-    "Connect Your Account" : {},
-    "Continue" : {},
-    "Continue with Email" : {},
-    "Couldn't Load Notifications" : {},
-    "Couldn't Load Shows" : {},
-    "Couldn't Load This Show" : {},
-    "Couldn't Save" : {},
-    "Couldn't load your account" : {},
-    "Couldn't use that passkey. Try again or sign in another way." : {},
-    "Create" : {},
-    "Create Your Account" : {},
-    "Create an Account" : {},
-    "Current" : {},
-    "Dark" : {},
-    "Date" : {},
-    "Date Unknown" : {},
-    "Delete" : {},
-    "Delivered Quietly" : {},
-    "Display Name" : {},
-    "Display name" : {},
-    "Done" : {},
-    "Drop Show" : {},
-    "Email" : {},
-    "Enter an email address like name@example.com." : {},
-    "Enter the code we sent to %@." : {},
-    "Enter the email on your TV Box account. We'll send it a code, then this sign-in opens that account from now on." : {},
-    "Episode %lld" : {},
-    "Finish" : {},
-    "Finished" : {},
-    "Finished On" : {},
-    "First Name" : {},
-    "First name" : {},
-    "Group · ^[%lld rating](inflect: true)" : {},
-    "Home" : {},
-    "I Already Have an Account" : {},
-    "IMDb" : {},
-    "If what's collected or how it's used changes meaningfully, this page will be updated and the date above will change." : {},
-    "Last Name" : {},
-    "Last name" : {},
-    "Last updated %@" : {},
-    "Less" : {},
-    "Light" : {},
-    "Lists" : {},
-    "Loading" : {},
-    "Log Rewatch" : {},
-    "Make a list to group shows your way." : {},
-    "Mark All Watched" : {},
-    "Mark Season Watched" : {},
-    "Mark Unwatched" : {},
-    "Mark Watched" : {},
-    "Mark Watched Up to Here" : {},
-    "More" : {},
-    "Name" : {},
-    "New" : {},
-    "New List" : {},
-    "New followers, and ratings and finished shows from people you follow, show up here." : {},
-    "Next" : {},
-    "No Lists Yet" : {},
-    "No episodes yet" : {},
-    "No notifications yet" : {},
-    "Not rated" : {},
-    "Not streaming where you are" : {},
-    "Not watched" : {},
-    "Notification Settings" : {},
-    "Notifications" : {},
-    "Notifications, %lld new" : {},
-    "Now Watching" : {},
-    "Now Watching, new episodes, and your watchlist will live here." : {},
-    "OK" : {},
-    "Off" : {},
-    "On" : {},
-    "On Watchlist" : {},
-    "On a Date…" : {},
-    "Optional. Shown on your profile instead of your first name." : {},
-    "Pick Back Up" : {},
-    "Pick a display name" : {},
-    "Privacy" : {},
-    "Privacy Policy" : {},
-    "Profile" : {},
-    "Progress" : {},
-    "Questions about this policy or your data: [%@](mailto:%@)." : {},
-    "Rate this season" : {},
-    "Require Face ID" : {},
-    "Require Optic ID" : {},
-    "Require Passcode" : {},
-    "Require Touch ID" : {},
-    "Rewatched On" : {},
-    "Rewatches" : {},
-    "Rotten Tomatoes" : {},
-    "Search" : {},
-    "Season" : {},
-    "Season %lld rating" : {},
-    "Season Actions" : {},
-    "Season Watched On" : {},
-    "See what the people you follow finished, rated, and are watching now." : {},
-    "Services" : {},
-    "Set" : {},
-    "Set a passcode for this iPhone in the Settings app to lock TV Box." : {},
-    "Set by your group" : {},
-    "Settings" : {},
-    "Share" : {},
-    "Shows" : {},
-    "Sign Out" : {},
-    "Sign in with Passkey" : {},
-    "Sign out of TV Box?" : {},
-    "Skip" : {},
-    "Some shows didn't load, so these filters may leave them out." : {},
-    "Something good is on the way." : {},
-    "Step %lld of %lld" : {},
-    "Streaming on %@" : {},
-    "Swipe up or down to change." : {},
-    "System" : {},
-    "TV Box" : {},
-    "TV Box Privacy Policy" : {},
-    "TV Box asks for it each time you open the app, and hides your shows in the app switcher." : {},
-    "TV Box is locked" : {},
-    "This changes where the show streams for everyone in your group." : {},
-    "Today" : {},
-    "Track what you're watching, together." : {},
-    "Trending This Week" : {},
-    "Try Again" : {},
-    "Turn On Notifications" : {},
-    "Undo" : {},
-    "Unlock with Face ID" : {},
-    "Unlock with Optic ID" : {},
-    "Unlock with Passcode" : {},
-    "Unlock with Touch ID" : {},
-    "Unmark Season" : {},
-    "Unwatch" : {},
-    "Up to Here" : {},
-    "Use 3–20 letters, numbers, or underscores." : {},
-    "Use TMDB's Answer" : {},
-    "Use a Different Email" : {},
-    "Username" : {},
-    "Version" : {},
-    "Watched" : {},
-    "Watched On" : {},
-    "Watched On…" : {},
-    "Watched, Date Unknown" : {},
-    "Watching" : {},
-    "Watchlist" : {},
-    "We don't share your data with advertisers, data brokers, or anyone outside of running the app itself." : {},
-    "We use this to confirm your age. It stays private." : {},
-    "We'll email you a 6-digit code. No password needed." : {},
-    "Welcome, %@" : {},
-    "What should we call you?" : {},
-    "When's your birthday?" : {},
-    "Where to Watch" : {},
-    "Yesterday" : {},
-    "You're signed in as %@. If you already use TV Box with another email, connect this sign-in to that account." : {},
-    "You're signed in with Apple. If you already use TV Box another way, connect this sign-in to that account." : {},
-    "Your birthday confirms you're %lld or older. It stays private." : {},
-    "Your Rating" : {},
-    "Your first and last name." : {},
-    "Your rating" : {},
-    "Your stats, diary, watchlist, lists, and followers will live here." : {},
-    "^[%lld Season](inflect: true)" : {},
-    "^[%lld show](inflect: true)" : {}
+    "" : {
+
+    },
+    "· %@" : {
+
+    },
+    "@%@ · ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "@%1$@ · ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "@%@ hasn't added any shows yet." : {
+
+    },
+    "@%@ hasn't dropped any shows." : {
+
+    },
+    "@%@ hasn't finished or rated a show yet." : {
+
+    },
+    "@%@ hasn't logged anything yet." : {
+
+    },
+    "@%@ hasn't made any lists." : {
+
+    },
+    "@%@ hasn't rated a show yet." : {
+
+    },
+    "@%@ hasn't saved any shows." : {
+
+    },
+    "@%@ hasn't watched or rated %@ yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "@%1$@ hasn't watched or rated %2$@ yet."
+          }
+        }
+      }
+    },
+    "@%@ Is Blocked" : {
+
+    },
+    "@%@ rated %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "@%1$@ rated %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "@%@'s Diary of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "@%1$@'s Diary of %2$@"
+          }
+        }
+      }
+    },
+    "**@%@** finished %@" : {
+
+    },
+    "**@%@** finished %@ · ^[%lld episode](inflect: true)" : {
+
+    },
+    "**@%@** rated %@" : {
+
+    },
+    "**@%@** rated %@ · %@★" : {
+
+    },
+    "**@%@** started following you" : {
+
+    },
+    "#%lld on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "#%1$lld on %2$@"
+          }
+        }
+      }
+    },
+    "%@" : {
+
+    },
+    "%@\n%@\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@\n%2$@\n%3$@"
+          }
+        }
+      }
+    },
+    "%@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "%@ · about %@ a day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · about %2$@ a day"
+          }
+        }
+      }
+    },
+    "%@ · Follows you" : {
+
+    },
+    "%@ · S%lld, E%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · S%2$lld, E%3$lld"
+          }
+        }
+      }
+    },
+    "%@ · Up to S%lld E%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Up to S%2$lld E%3$lld"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld%%"
+          }
+        }
+      }
+    },
+    "%@ average" : {
+
+    },
+    "%@ averages %@ stars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ averages %2$@ stars"
+          }
+        }
+      }
+    },
+    "%@ finished %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ finished %2$@"
+          }
+        }
+      }
+    },
+    "%@ followed %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ followed %2$@"
+          }
+        }
+      }
+    },
+    "%@ from ^[%lld show](inflect: true). Your profile counts them now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ from ^[%2$lld show](inflect: true). Your profile counts them now."
+          }
+        }
+      }
+    },
+    "%@ hasn't rated any" : {
+
+    },
+    "%@ is on your watchlist." : {
+
+    },
+    "%@ Is Right" : {
+
+    },
+    "%@ marked watched without a date" : {
+
+    },
+    "%@ of %@. Your profile counts them now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@. Your profile counts them now."
+          }
+        }
+      }
+    },
+    "%@ of 5 stars" : {
+
+    },
+    "%@ rated %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ rated %2$@"
+          }
+        }
+      }
+    },
+    "%@ rated Season %lld of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ rated Season %2$lld of %3$@"
+          }
+        }
+      }
+    },
+    "%@ Reviews" : {
+
+    },
+    "%@ Rewatched %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Rewatched %2$@"
+          }
+        }
+      }
+    },
+    "%@ S%lld, E%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ S%2$lld, E%3$lld"
+          }
+        }
+      }
+    },
+    "%@ S%lld, E%lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ S%2$lld, E%3$lld · %4$@"
+          }
+        }
+      }
+    },
+    "%@ since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ since %2$@"
+          }
+        }
+      }
+    },
+    "%@ stars" : {
+
+    },
+    "%@ Stars" : {
+
+    },
+    "%@ Year in Review" : {
+
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, %@, including yours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, including yours"
+          }
+        }
+      }
+    },
+    "%@, %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld"
+          }
+        }
+      }
+    },
+    "%@, %lld without a date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld without a date"
+          }
+        }
+      }
+    },
+    "%@, %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld, %3$@"
+          }
+        }
+      }
+    },
+    "%@, ^[%lld episode](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, ^[%2$lld episode](inflect: true)"
+          }
+        }
+      }
+    },
+    "%@, ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "%@, earlier seasons all watched" : {
+
+    },
+    "%@, name hidden to avoid spoilers" : {
+
+    },
+    "%@, next %@, airs %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, next %2$@, airs %3$@"
+          }
+        }
+      }
+    },
+    "%@, no dates" : {
+
+    },
+    "%@, Season %lld, Episode %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, Season %2$lld, Episode %3$lld, %4$@"
+          }
+        }
+      }
+    },
+    "%@, streaming on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, streaming on %2$@"
+          }
+        }
+      }
+    },
+    "%@, you %@, @%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, you %2$@, @%3$@ %4$@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+
+    },
+    "%@: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@: you %@, %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: you %2$@, %3$@ %4$@"
+          }
+        }
+      }
+    },
+    "%@s" : {
+
+    },
+    "%lld Following" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld watched"
+          }
+        }
+      }
+    },
+    "%lld of ^[%lld episode](inflect: true)" : {
+
+    },
+    "%lld to rate" : {
+
+    },
+    "%lld%%" : {
+
+    },
+    "^[%lld episode](inflect: true)" : {
+
+    },
+    "^[%lld Episode](inflect: true)" : {
+
+    },
+    "^[%lld episode](inflect: true) from ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld episode](inflect: true) from ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld episode](inflect: true) that month." : {
+
+    },
+    "^[%lld filter](inflect: true) on" : {
+
+    },
+    "^[%lld Follower](inflect: true)" : {
+
+    },
+    "^[%lld hour](inflect: true)" : {
+
+    },
+    "^[%lld new update](inflect: true) since you last looked" : {
+
+    },
+    "^[%lld reaction](inflect: true)" : {
+
+    },
+    "^[%lld season](inflect: true)" : {
+
+    },
+    "^[%lld Season](inflect: true)" : {
+
+    },
+    "^[%lld show](inflect: true)" : {
+
+    },
+    "^[%lld Show](inflect: true)" : {
+
+    },
+    "^[%lld show](inflect: true) are on your watchlist." : {
+
+    },
+    "^[%lld time](inflect: true)" : {
+
+    },
+    "+%lld" : {
+
+    },
+    "1 star" : {
+
+    },
+    "3–20 letters, numbers, or underscores." : {
+
+    },
+    "6-digit code" : {
+
+    },
+    "A display name is optional. It shows on your profile instead of your first name." : {
+
+    },
+    "A former member" : {
+
+    },
+    "A New Watch Time" : {
+
+    },
+    "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
+
+    },
+    "A point" : {
+
+    },
+    "A Section" : {
+
+    },
+    "A while ago" : {
+
+    },
+    "A While Ago" : {
+
+    },
+    "About" : {
+
+    },
+    "Account" : {
+
+    },
+    "Acknowledgements" : {
+
+    },
+    "Across ^[%lld show](inflect: true), about ^[%lld hour](inflect: true) of TV." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Across ^[%1$lld show](inflect: true), about ^[%2$lld hour](inflect: true) of TV."
+          }
+        }
+      }
+    },
+    "Across ^[%lld show](inflect: true)." : {
+
+    },
+    "Activity" : {
+
+    },
+    "Actor" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add %@" : {
+
+    },
+    "Add %@ to Watchlist" : {
+
+    },
+    "Add ^[%lld Episode](inflect: true)" : {
+
+    },
+    "Add ^[%lld Show](inflect: true) to Watchlist" : {
+
+    },
+    "Add a Passkey" : {
+
+    },
+    "Add a photo, a Memoji, or an emoji. Tap your initials on Profile." : {
+
+    },
+    "Add a show to your watchlist from its page." : {
+
+    },
+    "Add All of These" : {
+
+    },
+    "Add Another Show" : {
+
+    },
+    "Add More" : {
+
+    },
+    "Add shows to this list from each show's page." : {
+
+    },
+    "Add to Calendar" : {
+
+    },
+    "Add to List" : {
+
+    },
+    "Add to List…" : {
+
+    },
+    "Add to Watchlist" : {
+
+    },
+    "Add What You've Watched" : {
+
+    },
+    "Added %@" : {
+
+    },
+    "Added ^[%lld new episode](inflect: true)" : {
+
+    },
+    "Added Mar 2, 2026" : {
+
+    },
+    "Adds it to Continue Watching." : {
+
+    },
+    "Afternoon, %@" : {
+
+    },
+    "Age" : {
+
+    },
+    "Age range" : {
+
+    },
+    "Air Dates" : {
+
+    },
+    "Aired %@" : {
+
+    },
+    "Airing Soon" : {
+
+    },
+    "Airs %@" : {
+
+    },
+    "All" : {
+
+    },
+    "All ^[%lld episode](inflect: true) watched" : {
+
+    },
+    "All caught up" : {
+
+    },
+    "All Caught Up" : {
+
+    },
+    "All Genres" : {
+
+    },
+    "All of It" : {
+
+    },
+    "All Services" : {
+
+    },
+    "All Set" : {
+
+    },
+    "All Time" : {
+
+    },
+    "Already taken" : {
+
+    },
+    "And %lld more." : {
+
+    },
+    "and what it means." : {
+
+    },
+    "Any" : {
+
+    },
+    "Any Age" : {
+
+    },
+    "Any you don't answer are left out." : {
+
+    },
+    "Anything else we should know? (Optional)" : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Applause" : {
+
+    },
+    "Apple" : {
+
+    },
+    "Apple Intelligence couldn't retell this show right now." : {
+
+    },
+    "Apple's age check didn't answer. Try again." : {
+
+    },
+    "Apple's Licensed Application End User License Agreement also applies to TV Box. These terms are between you and TV Box's developer, not Apple. Apple isn't responsible for TV Box, its content, support, or any claim about it, and Apple and its subsidiaries are third-party beneficiaries of these terms who may enforce them." : {
+
+    },
+    "As long as ^[%lld full night](inflect: true) of sleep" : {
+
+    },
+    "At Least" : {
+
+    },
+    "attack people for who they are, or use slurs." : {
+
+    },
+    "Available" : {
+
+    },
+    "Averaging %@ stars." : {
+
+    },
+    "Back" : {
+
+    },
+    "Based On" : {
+
+    },
+    "Be explicit" : {
+
+    },
+    "Because you watch %@" : {
+
+    },
+    "Because you watched %@" : {
+
+    },
+    "Best Guesses" : {
+
+    },
+    "Birthday" : {
+
+    },
+    "Block" : {
+
+    },
+    "Block @%@" : {
+
+    },
+    "Block @%@?" : {
+
+    },
+    "Block @%@…" : {
+
+    },
+    "Blocked Members" : {
+
+    },
+    "Both" : {
+
+    },
+    "Break the law" : {
+
+    },
+    "Browse by Genre" : {
+
+    },
+    "Browse by Service" : {
+
+    },
+    "bully, threaten, or intimidate anyone." : {
+
+    },
+    "Busiest in %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Busiest in %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Busiest Month" : {
+
+    },
+    "By continuing, you agree to TV Box's %@ and %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "By continuing, you agree to TV Box's %1$@ and %2$@."
+          }
+        }
+      }
+    },
+    "Camera" : {
+
+    },
+    "Camera Is Off" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Catch Me Up" : {
+
+    },
+    "Caught Up" : {
+
+    },
+    "Change Date" : {
+
+    },
+    "Change Profile Picture" : {
+
+    },
+    "Change Service…" : {
+
+    },
+    "Changes" : {
+
+    },
+    "Changes what's picked for you." : {
+
+    },
+    "Changes where it streams." : {
+
+    },
+    "Check" : {
+
+    },
+    "Check %@" : {
+
+    },
+    "Check your connection and try again." : {
+
+    },
+    "Check Your Email" : {
+
+    },
+    "Checking…" : {
+
+    },
+    "Choose a Date…" : {
+
+    },
+    "Choose a Photo" : {
+
+    },
+    "Choose a photo of a poster below to find its show." : {
+
+    },
+    "Choose Seasons…" : {
+
+    },
+    "Choose yours to see only what you can watch." : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear All" : {
+
+    },
+    "Clear All Notifications?" : {
+
+    },
+    "Clear Filters" : {
+
+    },
+    "Coming Up" : {
+
+    },
+    "Community rules" : {
+
+    },
+    "Compare" : {
+
+    },
+    "Compare with @%@" : {
+
+    },
+    "Connect Your Account" : {
+
+    },
+    "Contact" : {
+
+    },
+    "Contact the Developer" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue Watching" : {
+
+    },
+    "Continue with Email" : {
+
+    },
+    "Couldn't Add to Watchlist" : {
+
+    },
+    "Couldn't Catch You Up" : {
+
+    },
+    "Couldn't Clear" : {
+
+    },
+    "Couldn't Compare" : {
+
+    },
+    "Couldn't Confirm Your Age" : {
+
+    },
+    "Couldn't Find" : {
+
+    },
+    "Couldn't Follow Back" : {
+
+    },
+    "Couldn't Import" : {
+
+    },
+    "Couldn't Load" : {
+
+    },
+    "Couldn't Load Activity" : {
+
+    },
+    "Couldn't Load Blocked Members" : {
+
+    },
+    "Couldn't load its episodes" : {
+
+    },
+    "Couldn't Load Members" : {
+
+    },
+    "Couldn't Load Notifications" : {
+
+    },
+    "Couldn't Load Services" : {
+
+    },
+    "Couldn't Load Shows" : {
+
+    },
+    "Couldn't Load This Diary" : {
+
+    },
+    "Couldn't Load This List" : {
+
+    },
+    "Couldn't Load This Profile" : {
+
+    },
+    "Couldn't Load This Show" : {
+
+    },
+    "Couldn't load your account" : {
+
+    },
+    "Couldn't Load Your Lists" : {
+
+    },
+    "Couldn't Load Your Next Episode" : {
+
+    },
+    "Couldn't Load Your Profile" : {
+
+    },
+    "Couldn't Load Your Shows" : {
+
+    },
+    "Couldn't Read That Photo" : {
+
+    },
+    "Couldn't Read That Picture" : {
+
+    },
+    "Couldn't Refresh" : {
+
+    },
+    "Couldn't Save" : {
+
+    },
+    "Couldn't Save Your Picture" : {
+
+    },
+    "Couldn't Search" : {
+
+    },
+    "Couldn't Send" : {
+
+    },
+    "Couldn't use that passkey. Try again or sign in another way." : {
+
+    },
+    "Country" : {
+
+    },
+    "Create" : {
+
+    },
+    "Create Account" : {
+
+    },
+    "Create an Image" : {
+
+    },
+    "Creator" : {
+
+    },
+    "Credits" : {
+
+    },
+    "Current" : {
+
+    },
+    "Dark" : {
+
+    },
+    "Date" : {
+
+    },
+    "Date Finished" : {
+
+    },
+    "Date Unknown" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete Account" : {
+
+    },
+    "Delete List" : {
+
+    },
+    "Delete Your Account?" : {
+
+    },
+    "Deletes your account and everything in it from TV Box, on the web too." : {
+
+    },
+    "Deleting Account…" : {
+
+    },
+    "Delivered Quietly" : {
+
+    },
+    "delivers sign-in codes to your email address through Gmail." : {
+
+    },
+    "Describe a Show" : {
+
+    },
+    "Diary" : {
+
+    },
+    "Did You Mean" : {
+
+    },
+    "Director" : {
+
+    },
+    "Discard Report" : {
+
+    },
+    "Discard This Report?" : {
+
+    },
+    "Display name" : {
+
+    },
+    "Display Name" : {
+
+    },
+    "Done" : {
+
+    },
+    "Drag to move it, pinch to zoom." : {
+
+    },
+    "Drop Show" : {
+
+    },
+    "Dropped" : {
+
+    },
+    "Dropped %@" : {
+
+    },
+    "Each bar shows how much a genre counts toward your picks." : {
+
+    },
+    "Each provider only gets what it needs to do its part, and is bound by its own terms to protect it at least as well as this policy does. Information may be disclosed if the law requires it." : {
+
+    },
+    "Email" : {
+
+    },
+    "Ending your use" : {
+
+    },
+    "Enter an email address like name@example.com." : {
+
+    },
+    "Enter the code we sent to %@." : {
+
+    },
+    "Enter the email on your TV Box account. We'll send it a code, then this sign-in opens that account from now on." : {
+
+    },
+    "Episode %lld" : {
+
+    },
+    "Episode air dates are corrected with TVmaze's schedule, used under %@." : {
+
+    },
+    "Episode name hidden" : {
+
+    },
+    "Episode name hidden to avoid spoilers" : {
+
+    },
+    "Episodes" : {
+
+    },
+    "Episodes Watched" : {
+
+    },
+    "Episodes you've already logged keep their own dates." : {
+
+    },
+    "Evening, %@" : {
+
+    },
+    "Every Episode" : {
+
+    },
+    "Everyone" : {
+
+    },
+    "Everyone on TV Box can see your picture." : {
+
+    },
+    "Everything travels encrypted, and the database only lets each member change their own rows. Passkeys and Sign in with Apple keep passwords out of TV Box altogether, and you can lock the app with Face ID or Touch ID." : {
+
+    },
+    "Filed as a public issue on TV Box's GitHub page, with your username, the TV Box version, and your iPhone's model and iOS version, so leave out anything personal." : {
+
+    },
+    "Files" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Filter (%lld)" : {
+
+    },
+    "Filters (%lld)" : {
+
+    },
+    "Filters On" : {
+
+    },
+    "Find" : {
+
+    },
+    "Find %@" : {
+
+    },
+    "Find a Show" : {
+
+    },
+    "Find a Show with the Camera" : {
+
+    },
+    "Find Another Show…" : {
+
+    },
+    "Find It with Your Camera" : {
+
+    },
+    "Find People" : {
+
+    },
+    "Find This Show" : {
+
+    },
+    "Finding your next episode" : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finished" : {
+
+    },
+    "Finished %@" : {
+
+    },
+    "Finished 2 days ago" : {
+
+    },
+    "Finished a while ago" : {
+
+    },
+    "Finished On" : {
+
+    },
+    "Fire" : {
+
+    },
+    "First Aired" : {
+
+    },
+    "First name" : {
+
+    },
+    "First Name" : {
+
+    },
+    "Follow" : {
+
+    },
+    "Follow @%@" : {
+
+    },
+    "Follow %@" : {
+
+    },
+    "Follow Back" : {
+
+    },
+    "Follow people from Members to see what they watch." : {
+
+    },
+    "Follow People You Know" : {
+
+    },
+    "Follower" : {
+
+    },
+    "Followers" : {
+
+    },
+    "Following" : {
+
+    },
+    "Following %@" : {
+
+    },
+    "Forgot the title? Say what it's about, and typos are fine too." : {
+
+    },
+    "Found ^[%lld show](inflect: true)" : {
+
+    },
+    "From %@" : {
+
+    },
+    "From ^[%lld season rating](inflect: true)" : {
+
+    },
+    "From your ^[%lld season rating](inflect: true). Tap to rate the whole show." : {
+
+    },
+    "Genre" : {
+
+    },
+    "Genres" : {
+
+    },
+    "Genres Being Watched" : {
+
+    },
+    "Genres narrow Watching Now." : {
+
+    },
+    "Get closer, with the show's title in the picture." : {
+
+    },
+    "GitHub" : {
+
+    },
+    "Give the list a name, such as Comfort Shows." : {
+
+    },
+    "Go to Show" : {
+
+    },
+    "Good Afternoon" : {
+
+    },
+    "Good Afternoon, %@" : {
+
+    },
+    "Good Evening" : {
+
+    },
+    "Good Evening, %@" : {
+
+    },
+    "Good Morning" : {
+
+    },
+    "Good Morning, %@" : {
+
+    },
+    "Google" : {
+
+    },
+    "Group average %@★ from ^[%lld rating](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Group average %1$@★ from ^[%2$lld rating](inflect: true)"
+          }
+        }
+      }
+    },
+    "Group rating, %@ stars from ^[%lld rating](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Group rating, %1$@ stars from ^[%2$lld rating](inflect: true)"
+          }
+        }
+      }
+    },
+    "Group Ratings" : {
+
+    },
+    "Group shows any way you like, such as comfort shows or ones to watch together." : {
+
+    },
+    "Ha Ha" : {
+
+    },
+    "handles Sign in with Apple, passkeys, notifications, and age ranges, through iOS's own sign-in and system features." : {
+
+    },
+    "Harass" : {
+
+    },
+    "Harassment or bullying" : {
+
+    },
+    "Hate" : {
+
+    },
+    "Hi, %@" : {
+
+    },
+    "Hide Spoilers" : {
+
+    },
+    "Hides names, stills, and summaries past your next episode, on shows and in friends' diaries. Tap one to reveal it." : {
+
+    },
+    "Highest Rated" : {
+
+    },
+    "History" : {
+
+    },
+    "Home" : {
+
+    },
+    "hosts TV Box's database, sign-in, and server functions, so the information above is stored there." : {
+
+    },
+    "hour" : {
+
+    },
+    "hours" : {
+
+    },
+    "Hours" : {
+
+    },
+    "How it's used" : {
+
+    },
+    "How long it's kept" : {
+
+    },
+    "How Much Have You Seen?" : {
+
+    },
+    "How New" : {
+
+    },
+    "How was %@?" : {
+
+    },
+    "How was Season %lld?" : {
+
+    },
+    "How Were These?" : {
+
+    },
+    "How you rate" : {
+
+    },
+    "How You Rate" : {
+
+    },
+    "I Already Have an Account" : {
+
+    },
+    "If these terms change, this page is updated and the date above changes with it; using TV Box afterwards means you accept them." : {
+
+    },
+    "If what TV Box collects or how it's used changes, this page is updated and the date above changes with it." : {
+
+    },
+    "IMDb" : {
+
+    },
+    "IMDb and Rotten Tomatoes Scores" : {
+
+    },
+    "IMDb rating, %@ out of 10" : {
+
+    },
+    "impersonate someone, spam, or run fake accounts." : {
+
+    },
+    "Import" : {
+
+    },
+    "Import ^[%lld Episode](inflect: true)" : {
+
+    },
+    "Import 13 Episodes" : {
+
+    },
+    "Import from a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt." : {
+
+    },
+    "Import Watch History" : {
+
+    },
+    "In progress" : {
+
+    },
+    "In Search, touch and hold a pick to ask for more or less like it." : {
+
+    },
+    "Information TV Box collects" : {
+
+    },
+    "It isn't streaming where you are." : {
+
+    },
+    "JustWatch" : {
+
+    },
+    "Language" : {
+
+    },
+    "Last name" : {
+
+    },
+    "Last Name" : {
+
+    },
+    "Last updated %@" : {
+
+    },
+    "Leave Out" : {
+
+    },
+    "Leaves %@" : {
+
+    },
+    "Leaving %@ Soon" : {
+
+    },
+    "Left out “%@”, which didn't match anything." : {
+
+    },
+    "Left out ^[%lld title](inflect: true) with no TV episode, such as movies." : {
+
+    },
+    "Left out ^[%lld title](inflect: true) with no TV episode, such as movies. Episodes you've already logged keep their own dates." : {
+
+    },
+    "Less" : {
+
+    },
+    "Less %@" : {
+
+    },
+    "Less Like" : {
+
+    },
+    "Less Like This" : {
+
+    },
+    "Light" : {
+
+    },
+    "List Not Found" : {
+
+    },
+    "Lists" : {
+
+    },
+    "Loading" : {
+
+    },
+    "Loading activity" : {
+
+    },
+    "Loading genres" : {
+
+    },
+    "Loading Photos" : {
+
+    },
+    "Loading Picture" : {
+
+    },
+    "Loading your shows" : {
+
+    },
+    "Log ${show} season ${season} episode ${number}" : {
+
+    },
+    "Log Next Episode" : {
+
+    },
+    "Log Rewatch" : {
+
+    },
+    "Log Rewatch…" : {
+
+    },
+    "Log the next episode of ${show}" : {
+
+    },
+    "Log Up Next" : {
+
+    },
+    "Long enough for ^[%lld drive](inflect: true) from New York to Los Angeles" : {
+
+    },
+    "Long enough for ^[%lld flight](inflect: true) from New York to Tokyo" : {
+
+    },
+    "Long enough for ^[%lld lap](inflect: true) of the Earth on the Space Station" : {
+
+    },
+    "Long enough for ^[%lld movie](inflect: true) back to back" : {
+
+    },
+    "Long enough for ^[%lld soccer match](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld trip](inflect: true) to the Moon at Apollo's pace" : {
+
+    },
+    "Long enough to run ^[%lld marathon](inflect: true)" : {
+
+    },
+    "Looking for shows and episodes…" : {
+
+    },
+    "Looking for the show…" : {
+
+    },
+    "Love" : {
+
+    },
+    "Make a list to group shows your way." : {
+
+    },
+    "Mark %@ %@ Watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mark %1$@ %2$@ Watched"
+          }
+        }
+      }
+    },
+    "Mark All Watched" : {
+
+    },
+    "Mark an episode watched and there'll be a story to catch you up on." : {
+
+    },
+    "Mark an episode watched on any show and it'll show up here." : {
+
+    },
+    "Mark an episode watched or rate a show, and it'll show up here." : {
+
+    },
+    "Mark an episode watched or rate a show, and your days show up here." : {
+
+    },
+    "Mark as Date Unknown" : {
+
+    },
+    "Mark S%lld, E%lld Watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mark S%1$lld, E%2$lld Watched"
+          }
+        }
+      }
+    },
+    "Mark Season" : {
+
+    },
+    "Mark Season %lld, Episode %lld Watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mark Season %1$lld, Episode %2$lld Watched"
+          }
+        }
+      }
+    },
+    "Mark Unwatched" : {
+
+    },
+    "Mark Watched" : {
+
+    },
+    "Mark Watched Up to Here" : {
+
+    },
+    "Marks the episode at the top of Up Next as watched." : {
+
+    },
+    "Members" : {
+
+    },
+    "Memoji or Emoji" : {
+
+    },
+    "Mislead" : {
+
+    },
+    "Month" : {
+
+    },
+    "More" : {
+
+    },
+    "More %@" : {
+
+    },
+    "More Like" : {
+
+    },
+    "More like %@" : {
+
+    },
+    "More Like This" : {
+
+    },
+    "Morning, %@" : {
+
+    },
+    "Most Watched" : {
+
+    },
+    "Most watched · ^[%lld hour](inflect: true)" : {
+
+    },
+    "Most watched, %@, ^[%lld hour](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Most watched, %1$@, ^[%2$lld hour](inflect: true)"
+          }
+        }
+      }
+    },
+    "My %@ in TV" : {
+
+    },
+    "My year in TV" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name or username" : {
+
+    },
+    "New" : {
+
+    },
+    "New Episode" : {
+
+    },
+    "New episode of %@, from TV Box" : {
+
+    },
+    "New episodes show up here." : {
+
+    },
+    "New followers, and ratings and finished shows from people you follow, show up here." : {
+
+    },
+    "New horror shows" : {
+
+    },
+    "New List" : {
+
+    },
+    "New on %@" : {
+
+    },
+    "New Season" : {
+
+    },
+    "New Show Pages" : {
+
+    },
+    "New this year in %@" : {
+
+    },
+    "New, %@" : {
+
+    },
+    "Next" : {
+
+    },
+    "Next time, sign in with Face ID or Touch ID instead of a code." : {
+
+    },
+    "No Activity Yet" : {
+
+    },
+    "No Blocked Members" : {
+
+    },
+    "No Camera Here" : {
+
+    },
+    "No date yet" : {
+
+    },
+    "No Episodes Yet" : {
+
+    },
+    "No finished shows match those filters." : {
+
+    },
+    "No Followers Yet" : {
+
+    },
+    "No Lists Yet" : {
+
+    },
+    "No match yet" : {
+
+    },
+    "No Matching Shows" : {
+
+    },
+    "No Notifications Yet" : {
+
+    },
+    "No one else has watched it yet." : {
+
+    },
+    "No One Found" : {
+
+    },
+    "No one found with username @%@." : {
+
+    },
+    "No Overlap Yet" : {
+
+    },
+    "No Ratings Yet" : {
+
+    },
+    "No Services Listed" : {
+
+    },
+    "No Show Found" : {
+
+    },
+    "No shows here match those filters." : {
+
+    },
+    "No Shows Yet" : {
+
+    },
+    "No synopsis yet." : {
+
+    },
+    "No warranty" : {
+
+    },
+    "No watch date for ^[%lld episode](inflect: true)" : {
+
+    },
+    "Nobody's Watching Right Now" : {
+
+    },
+    "Not Following Anyone" : {
+
+    },
+    "Not Interested" : {
+
+    },
+    "Not rated" : {
+
+    },
+    "Not Rated" : {
+
+    },
+    "Not rated, estimated at %@ of 5 stars" : {
+
+    },
+    "Not Streaming" : {
+
+    },
+    "Not This" : {
+
+    },
+    "Not This Show?" : {
+
+    },
+    "Not watched" : {
+
+    },
+    "Nothing Dropped" : {
+
+    },
+    "Nothing Finished Yet" : {
+
+    },
+    "Nothing fits all of that, so these come closest without “%@”." : {
+
+    },
+    "Nothing fits all of that, so these come closest." : {
+
+    },
+    "Nothing fits all of that. Take something off above." : {
+
+    },
+    "Nothing fits that right now. Let more in below." : {
+
+    },
+    "Nothing fits that right now. Tune it to let more in." : {
+
+    },
+    "Nothing in Progress" : {
+
+    },
+    "Nothing Logged" : {
+
+    },
+    "Nothing logged in %@ yet" : {
+
+    },
+    "Nothing Logged Yet" : {
+
+    },
+    "Nothing Matched Yet" : {
+
+    },
+    "Nothing New Yet" : {
+
+    },
+    "Nothing Saved for Later" : {
+
+    },
+    "Notification Settings" : {
+
+    },
+    "Notifications" : {
+
+    },
+    "Notifications, %lld new" : {
+
+    },
+    "Number %lld" : {
+
+    },
+    "Off" : {
+
+    },
+    "Offensive picture, name, or list" : {
+
+    },
+    "OK" : {
+
+    },
+    "Old and new in %@" : {
+
+    },
+    "Older shows too." : {
+
+    },
+    "On" : {
+
+    },
+    "On %@" : {
+
+    },
+    "On a Date…" : {
+
+    },
+    "On Watchlist" : {
+
+    },
+    "Once you and @%@ rate the same show, it'll show up here." : {
+
+    },
+    "One moment" : {
+
+    },
+    "Only @%@" : {
+
+    },
+    "Only if you turn them on" : {
+
+    },
+    "Only shows on %@." : {
+
+    },
+    "Only to run TV Box: keeping your library in sync between the app and the website, showing your activity to other members, suggesting what to watch, sending the notifications you asked for, reviewing reports, and fixing problems. Nothing is used for advertising, and nothing is sold or rented." : {
+
+    },
+    "Only You" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open %@ to Mark %@ Watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open %1$@ to Mark %2$@ Watched"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+
+    },
+    "Open Show" : {
+
+    },
+    "Open TV Box" : {
+
+    },
+    "Open TV Box to Sign In" : {
+
+    },
+    "Open TV Box to try again." : {
+
+    },
+    "Open-source software TV Box is built with, and its licenses." : {
+
+    },
+    "Opens its page here in the app." : {
+
+    },
+    "Opens the %@ app." : {
+
+    },
+    "Optional. Shown on your profile instead of your first name." : {
+
+    },
+    "or infringe anyone else's rights." : {
+
+    },
+    "Or One of These" : {
+
+    },
+    "Order" : {
+
+    },
+    "Other Day" : {
+
+    },
+    "Other members can see your name, username, profile picture, what you've watched, your ratings, reactions, lists, and follows, in the app and on the website. A picture also opens for anyone who has its web address. Your email address and date of birth are never shown. Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs." : {
+
+    },
+    "Other services and trademarks" : {
+
+    },
+    "Overlap" : {
+
+    },
+    "Passkey Added" : {
+
+    },
+    "People" : {
+
+    },
+    "Period" : {
+
+    },
+    "Person" : {
+
+    },
+    "Person Menu" : {
+
+    },
+    "Photos" : {
+
+    },
+    "Pick a display name" : {
+
+    },
+    "Pick Back Up" : {
+
+    },
+    "Pick one on the keyboard." : {
+
+    },
+    "Picks for You" : {
+
+    },
+    "Picks this rating." : {
+
+    },
+    "Play on %@" : {
+
+    },
+    "Point at a poster, or a show on a screen" : {
+
+    },
+    "Popular" : {
+
+    },
+    "Popular Now" : {
+
+    },
+    "Popular now in %@" : {
+
+    },
+    "Popular on %@" : {
+
+    },
+    "Popular Shows" : {
+
+    },
+    "post sexual, violent, or otherwise offensive content." : {
+
+    },
+    "Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work." : {
+
+    },
+    "Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work. Apple Intelligence reads pictures and notes right on this device." : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Privacy Policy" : {
+
+    },
+    "Producer" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Profile picture" : {
+
+    },
+    "Profile Picture" : {
+
+    },
+    "Put Back in Continue Watching" : {
+
+    },
+    "Questions about these terms, or to report something urgent: %@." : {
+
+    },
+    "Questions or requests about this policy or your data: %@." : {
+
+    },
+    "Rate %@" : {
+
+    },
+    "Rate a show from its page, and it'll show up here." : {
+
+    },
+    "Rate Season %lld" : {
+
+    },
+    "Rated" : {
+
+    },
+    "Rated %@" : {
+
+    },
+    "Rated Season %lld" : {
+
+    },
+    "Rating" : {
+
+    },
+    "Ratings" : {
+
+    },
+    "React" : {
+
+    },
+    "Reactions" : {
+
+    },
+    "Read with Apple Intelligence" : {
+
+    },
+    "Reading" : {
+
+    },
+    "Reading what you've watched…" : {
+
+    },
+    "Reading with Apple Intelligence" : {
+
+    },
+    "Reading your shows…" : {
+
+    },
+    "Reason" : {
+
+    },
+    "receives problem reports you choose to send, filed as public issues on TV Box's GitHub page with your username, so leave personal details out of them." : {
+
+    },
+    "Recent" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove %@ from Watchlist" : {
+
+    },
+    "Remove from Continue Watching" : {
+
+    },
+    "Remove from List" : {
+
+    },
+    "Remove from Watchlist" : {
+
+    },
+    "Remove Reaction" : {
+
+    },
+    "Reorder Shows" : {
+
+    },
+    "Report @%@" : {
+
+    },
+    "Report @%@…" : {
+
+    },
+    "Report a Problem" : {
+
+    },
+    "Report a Problem?" : {
+
+    },
+    "Report anyone who breaks these rules from the menu on their profile, and block anyone you don't want to see. Every report is reviewed within 24 hours. Content that breaks these terms is removed, and members who post it are suspended or removed from TV Box." : {
+
+    },
+    "Reporting and blocking" : {
+
+    },
+    "Reports" : {
+
+    },
+    "Reports are filed as public GitHub issues you can follow." : {
+
+    },
+    "Reports are private; @%@ isn't told who sent one. Each is reviewed within 24 hours, and anything that breaks the Terms of Use is removed." : {
+
+    },
+    "Require Face ID" : {
+
+    },
+    "Require Optic ID" : {
+
+    },
+    "Require Passcode" : {
+
+    },
+    "Require Touch ID" : {
+
+    },
+    "Resend Code" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Retells the show up to your last episode, without spoilers." : {
+
+    },
+    "Rewatched %@" : {
+
+    },
+    "Rewatched On" : {
+
+    },
+    "Rewatches" : {
+
+    },
+    "Rotten Tomatoes audience, %lld percent" : {
+
+    },
+    "Rotten Tomatoes reviews" : {
+
+    },
+    "Rotten Tomatoes, %lld percent" : {
+
+    },
+    "Row Menu" : {
+
+    },
+    "S%lld · %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "S%1$lld · %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "S%lld · E%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "S%1$lld · E%2$lld"
+          }
+        }
+      }
+    },
+    "S%lld, E%lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "S%1$lld, E%2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "Sad" : {
+
+    },
+    "Save" : {
+
+    },
+    "Saved" : {
+
+    },
+    "Saved for later" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search by Actor" : {
+
+    },
+    "Season %lld" : {
+
+    },
+    "Season %lld group rating, %@ stars from ^[%lld rating](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld group rating, %2$@ stars from ^[%3$lld rating](inflect: true)"
+          }
+        }
+      }
+    },
+    "Season %lld rating" : {
+
+    },
+    "Season %lld Ratings" : {
+
+    },
+    "Season %lld, %lld of %lld watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld, %2$lld of %3$lld watched"
+          }
+        }
+      }
+    },
+    "Season %lld, all %lld watched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld, all %2$lld watched"
+          }
+        }
+      }
+    },
+    "Season %lld, Episode %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld, Episode %2$lld"
+          }
+        }
+      }
+    },
+    "Season %lld, Episode %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld, Episode %2$lld, %3$@"
+          }
+        }
+      }
+    },
+    "Season %lld, Episode %lld, coming soon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Season %1$lld, Episode %2$lld, coming soon"
+          }
+        }
+      }
+    },
+    "Season Watched On" : {
+
+    },
+    "Security" : {
+
+    },
+    "See All" : {
+
+    },
+    "See All %@" : {
+
+    },
+    "See Everyone" : {
+
+    },
+    "See Shows" : {
+
+    },
+    "See shows rated %@" : {
+
+    },
+    "See your busiest months, and what else you could've done with the hours." : {
+
+    },
+    "Seen Up to Season %lld" : {
+
+    },
+    "Send" : {
+
+    },
+    "Service" : {
+
+    },
+    "Services" : {
+
+    },
+    "Set a passcode for this iPhone in the Settings app to lock TV Box." : {
+
+    },
+    "Set Service" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Severance" : {
+
+    },
+    "Shake to Report" : {
+
+    },
+    "Share" : {
+
+    },
+    "Share List" : {
+
+    },
+    "Share Profile" : {
+
+    },
+    "Share Your Year" : {
+
+    },
+    "Short British mysteries" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show All %lld" : {
+
+    },
+    "Show and episode details, posters, and cast come from TMDB." : {
+
+    },
+    "Show details and artwork come from TMDB, and other details from Trakt, TVmaze, JustWatch, and Movie of the Night. TV Box isn't endorsed or certified by any of them. Show names, artwork, and the names and logos of streaming services, IMDb, and Rotten Tomatoes belong to their owners and appear only to identify them. Links that open another service are governed by that service's own terms." : {
+
+    },
+    "Show name" : {
+
+    },
+    "Show Spoilers" : {
+
+    },
+    "Showing results for “%@”" : {
+
+    },
+    "Shows" : {
+
+    },
+    "Shows and Artwork" : {
+
+    },
+    "Shows another comparison." : {
+
+    },
+    "Shows everything friends are watching." : {
+
+    },
+    "Shows everything they're in" : {
+
+    },
+    "Shows Finished" : {
+
+    },
+    "Shows friends are partway through land here." : {
+
+    },
+    "Shows in a Top 10, trending, or from the last couple of years." : {
+
+    },
+    "Shows in Common" : {
+
+    },
+    "Shows its episodes." : {
+
+    },
+    "Shows land here once every episode is watched, or once you rate them." : {
+
+    },
+    "Shows more %@ shows in Search." : {
+
+    },
+    "Shows popular %@ shows." : {
+
+    },
+    "Shows Rated" : {
+
+    },
+    "Shows stopped partway" : {
+
+    },
+    "Shows that began in the last year." : {
+
+    },
+    "Shows the episode" : {
+
+    },
+    "Shows the episode's name" : {
+
+    },
+    "Shows this month's hours." : {
+
+    },
+    "Shows this period's watch time." : {
+
+    },
+    "Shows what's popular on %@." : {
+
+    },
+    "Shows who rated it." : {
+
+    },
+    "Shows with Pedro Pascal" : {
+
+    },
+    "Shows you stop watching land here, ready to pick back up." : {
+
+    },
+    "Shows you've finished and haven't rated." : {
+
+    },
+    "Shows, people, and more" : {
+
+    },
+    "Sign in with Face ID or Touch ID instead of a code. Your passkey syncs to your other devices through iCloud Keychain." : {
+
+    },
+    "Sign in with Passkey" : {
+
+    },
+    "Sign Out" : {
+
+    },
+    "Sign out of TV Box?" : {
+
+    },
+    "Sign-In" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Snap a show's poster, or bring a screenshot or a list. TV Box finds the shows for you." : {
+
+    },
+    "Some shows didn't load, so these filters may leave them out." : {
+
+    },
+    "Someone" : {
+
+    },
+    "Something else" : {
+
+    },
+    "Something like The Bear" : {
+
+    },
+    "Something Went Wrong" : {
+
+    },
+    "Spam or a fake account" : {
+
+    },
+    "Spoilers hidden. Tap to Reveal" : {
+
+    },
+    "Start a show with one tap, see your next episode first, and check its scores." : {
+
+    },
+    "Start Here" : {
+
+    },
+    "Start Over" : {
+
+    },
+    "Start Watching" : {
+
+    },
+    "Status" : {
+
+    },
+    "Step %lld of %lld" : {
+
+    },
+    "Still Up, %@?" : {
+
+    },
+    "Still Up?" : {
+
+    },
+    "Streaming Availability API" : {
+
+    },
+    "Streaming availability information is provided by Streaming Availability API by Movie of the Night. Streaming services also come from JustWatch, through TMDB." : {
+
+    },
+    "Streaming on %@" : {
+
+    },
+    "Streaming services" : {
+
+    },
+    "Streaming Services" : {
+
+    },
+    "Supabase" : {
+
+    },
+    "supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs, the show names you search for or import, and your country, never your account." : {
+
+    },
+    "Support" : {
+
+    },
+    "Swipe Up" : {
+
+    },
+    "Swipe up or down to change." : {
+
+    },
+    "System" : {
+
+    },
+    "Take a Photo" : {
+
+    },
+    "Tap a bar to see the shows rated that." : {
+
+    },
+    "Tap a year to see its months." : {
+
+    },
+    "Tap the camera in Search and point it at a poster." : {
+
+    },
+    "Taste Match" : {
+
+    },
+    "Terms of Use" : {
+
+    },
+    "Thanks for Letting Us Know" : {
+
+    },
+    "Thanks for Reporting" : {
+
+    },
+    "That Was Your %@" : {
+
+    },
+    "The episodes you've watched didn't load. Check your connection and try again." : {
+
+    },
+    "The list goes away for good. The shows stay in your library." : {
+
+    },
+    "The Movie Database (TMDB)" : {
+
+    },
+    "The next episode of each show you're watching. Tap the check to mark it watched." : {
+
+    },
+    "The people you follow haven't finished or rated anything yet." : {
+
+    },
+    "the photo, Memoji, or other image you choose, if you add one. Only the finished picture is saved, without where or when the photo was taken, and it's deleted when you change it." : {
+
+    },
+    "The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts." : {
+
+    },
+    "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow, and who you block." : {
+
+    },
+    "The story so far" : {
+
+    },
+    "The story up to S%lld, E%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The story up to S%1$lld, E%2$lld"
+          }
+        }
+      }
+    },
+    "These terms are an agreement between you and TV Box's developer. By creating an account or using TV Box, in the app or on the website, you agree to them and to the Privacy Policy. If you don't agree, please don't use TV Box." : {
+
+    },
+    "They'll count under Date Unknown in Watch Time, or on the day you choose." : {
+
+    },
+    "They'll show up here." : {
+
+    },
+    "They're removed on every device, the website included." : {
+
+    },
+    "This changes where the show streams for everyone in your group." : {
+
+    },
+    "This list may have been deleted." : {
+
+    },
+    "This product uses the TMDB API but is not endorsed or certified by TMDB." : {
+
+    },
+    "Title" : {
+
+    },
+    "Titles" : {
+
+    },
+    "TMDB has no show by these names. Tap Find to pick the right one, or leave them out." : {
+
+    },
+    "TMDB lists no streaming services where you are." : {
+
+    },
+    "TMDB, Trakt, TVmaze, and Movie of the Night" : {
+
+    },
+    "To block someone, open their profile and choose Block from the More menu." : {
+
+    },
+    "Today" : {
+
+    },
+    "Tomorrow" : {
+
+    },
+    "Top 10" : {
+
+    },
+    "Top Rated" : {
+
+    },
+    "Track what you're watching, together." : {
+
+    },
+    "Trakt" : {
+
+    },
+    "Trending" : {
+
+    },
+    "Trending This Week" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Try again, or pick one below." : {
+
+    },
+    "Try another one." : {
+
+    },
+    "Try Searching For" : {
+
+    },
+    "Tune" : {
+
+    },
+    "Tune Picks" : {
+
+    },
+    "Turn it on for TV Box in Settings, or choose a photo of a poster below." : {
+
+    },
+    "Turn off a show that shouldn't shape your picks, like one someone else watched." : {
+
+    },
+    "Turn On Notifications" : {
+
+    },
+    "TV Box" : {
+
+    },
+    "TV Box asks for it each time you open the app, and hides your shows in the app switcher." : {
+
+    },
+    "TV Box has zero tolerance for objectionable content and abusive members. In your name, username, profile picture, lists, and anything else you add, don't:" : {
+
+    },
+    "TV Box is a free app for tracking the shows you watch, rating them, and seeing what the people you follow are watching. It has no ads, doesn't track you across other companies' apps or websites, and never sells your data. This policy explains what TV Box collects, why, who sees it, and the choices you have." : {
+
+    },
+    "TV Box is all TV, so these are shows rather than movies." : {
+
+    },
+    "TV Box Is for Adults" : {
+
+    },
+    "TV Box is for adults 18 and older. It doesn't knowingly collect data from anyone younger; if we learn that someone under 18 has an account, we delete it." : {
+
+    },
+    "TV Box is free and provided as is, without warranties of any kind. Show details, air dates, scores, and where shows stream come from other services and may be wrong or out of date. To the extent the law allows, TV Box's developer isn't liable for any indirect or consequential loss from using it." : {
+
+    },
+    "TV Box is locked" : {
+
+    },
+    "TV Box Privacy Policy" : {
+
+    },
+    "TV Box Terms of Use" : {
+
+    },
+    "TV Box uses Trakt but is not endorsed or certified by Trakt.\n\nShow names, artwork, and the names and logos of streaming services, IMDb, and Rotten Tomatoes belong to their owners and appear only to identify them. TV Box isn't affiliated with or endorsed by any of them." : {
+
+    },
+    "TVmaze" : {
+
+    },
+    "Type a name to see everything they're in, and who they played." : {
+
+    },
+    "Unblock" : {
+
+    },
+    "Unblock @%@" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Unfollow" : {
+
+    },
+    "Unfollow @%@" : {
+
+    },
+    "Unfollows" : {
+
+    },
+    "Unknown" : {
+
+    },
+    "Unlock with Face ID" : {
+
+    },
+    "Unlock with Optic ID" : {
+
+    },
+    "Unlock with Passcode" : {
+
+    },
+    "Unlock with Touch ID" : {
+
+    },
+    "Unmark" : {
+
+    },
+    "Unmark Season" : {
+
+    },
+    "Unwatch" : {
+
+    },
+    "Up Late, %@?" : {
+
+    },
+    "Up Next" : {
+
+    },
+    "Up to Here" : {
+
+    },
+    "Use 3–20 letters, numbers, or underscores." : {
+
+    },
+    "Use a Different Email" : {
+
+    },
+    "Use My Initials" : {
+
+    },
+    "Use TMDB's Answer" : {
+
+    },
+    "Username" : {
+
+    },
+    "Version" : {
+
+    },
+    "View @%@'s Profile" : {
+
+    },
+    "View Report" : {
+
+    },
+    "Watch" : {
+
+    },
+    "Watch on %@" : {
+
+    },
+    "Watch Time" : {
+
+    },
+    "Watch Time by Month" : {
+
+    },
+    "Watch Time by Year" : {
+
+    },
+    "Watched" : {
+
+    },
+    "Watched %@" : {
+
+    },
+    "Watched a while ago" : {
+
+    },
+    "Watched and Rated" : {
+
+    },
+    "Watched by the Group" : {
+
+    },
+    "Watched On" : {
+
+    },
+    "Watched On…" : {
+
+    },
+    "Watched, date unknown" : {
+
+    },
+    "Watched, Date Unknown" : {
+
+    },
+    "Watching ^[%lld show](inflect: true)" : {
+
+    },
+    "Watching Now" : {
+
+    },
+    "Watchlist" : {
+
+    },
+    "We use this to confirm your age. It stays private." : {
+
+    },
+    "We'll email you a 6-digit code." : {
+
+    },
+    "We'll email you a 6-digit code. No password needed." : {
+
+    },
+    "We'll email you a code." : {
+
+    },
+    "Weekly Friends Recap" : {
+
+    },
+    "What happened, and what did you expect?" : {
+
+    },
+    "What should we call you?" : {
+
+    },
+    "What TV Box doesn't collect" : {
+
+    },
+    "What you add" : {
+
+    },
+    "What you add stays yours. You let TV Box store it and show it to other members, in the app and on the website, for as long as it's on your account. You can remove it or delete your account at any time." : {
+
+    },
+    "What you watched, finished, and loved." : {
+
+    },
+    "What's New" : {
+
+    },
+    "What's New in TV Box" : {
+
+    },
+    "What's Next" : {
+
+    },
+    "What's popular right now" : {
+
+    },
+    "What's Wrong?" : {
+
+    },
+    "When anyone in the group finishes or rates a show, it shows up here." : {
+
+    },
+    "When someone follows, they'll show up here." : {
+
+    },
+    "When you follow people, what they watch, finish, and rate shows up here." : {
+
+    },
+    "When you import your history or find a show with the camera, the pictures and files are read on your device and never uploaded. TV Box looks up the show names it finds, and saves only the shows and episodes you confirm." : {
+
+    },
+    "when you report a member: who, why, and anything you add. When you report a problem: what you wrote, your username, your app version, and your iPhone's model and iOS version." : {
+
+    },
+    "When's your birthday?" : {
+
+    },
+    "Where Shows Stream" : {
+
+    },
+    "where the law requires it, iOS tells TV Box your age range with your permission, through Apple's Declared Age Range. TV Box only notes on your iPhone that you're an adult; the range isn't stored anywhere else." : {
+
+    },
+    "Where to Watch" : {
+
+    },
+    "Who can use TV Box" : {
+
+    },
+    "Who sees your activity" : {
+
+    },
+    "Who TV Box shares it with" : {
+
+    },
+    "Working out what you mean…" : {
+
+    },
+    "Wow" : {
+
+    },
+    "Write Again" : {
+
+    },
+    "Writer" : {
+
+    },
+    "Written on your device by Apple Intelligence from episode summaries, with nothing past where you are." : {
+
+    },
+    "Year" : {
+
+    },
+    "Year in Review" : {
+
+    },
+    "Year in Review, so far" : {
+
+    },
+    "Yesterday" : {
+
+    },
+    "you" : {
+
+    },
+    "You" : {
+
+    },
+    "You & @%@" : {
+
+    },
+    "You %@" : {
+
+    },
+    "You and the people you block don't see each other's activity, and neither of you can follow the other." : {
+
+    },
+    "You asked for more %@" : {
+
+    },
+    "You average %@ stars" : {
+
+    },
+    "You can also block @%@ so you don't see each other." : {
+
+    },
+    "You can change your name, profile, and library at any time, remove anything you've added, and delete your account in Settings. Turn notifications off in the Settings app whenever you like. To get a copy of your data, correct it, or ask anything else about it, email %@; you'll hear back within 30 days. Depending on where you live, laws such as the GDPR or CCPA may give you more rights, and you can use them the same way." : {
+
+    },
+    "You can stop using TV Box and delete your account in Settings whenever you like. TV Box's developer may suspend or close accounts that break these terms, and may change or stop TV Box." : {
+
+    },
+    "You don't see each other's activity, ratings, or lists, and neither of you can follow the other." : {
+
+    },
+    "You Finished It" : {
+
+    },
+    "You haven't rated any" : {
+
+    },
+    "You must be 18 or older. Use your own account, give accurate details when you sign up, and keep your sign-in to yourself; you're responsible for what happens on your account." : {
+
+    },
+    "You need to be %lld or older to use TV Box." : {
+
+    },
+    "You shook your iPhone. You can turn this off in Settings." : {
+
+    },
+    "You went back to ^[%lld show](inflect: true)." : {
+
+    },
+    "You'd already logged all of these." : {
+
+    },
+    "You'll stop following each other and won't see each other's activity, ratings, or lists. They won't be told." : {
+
+    },
+    "You're All Caught Up" : {
+
+    },
+    "You're signed in as %@. If you already use TV Box with another email, connect this sign-in to that account." : {
+
+    },
+    "You're signed in with Apple. If you already use TV Box another way, connect this sign-in to that account." : {
+
+    },
+    "Your %@ in TV" : {
+
+    },
+    "Your birthday confirms you're %lld or older. It stays private." : {
+
+    },
+    "Your choices and rights" : {
+
+    },
+    "Your content" : {
+
+    },
+    "your email address, username, name, and date of birth, plus a sign-in identifier from Apple or your passkey if you use either. Your date of birth confirms you're 18 or older and is never shown to anyone." : {
+
+    },
+    "Your first and last name." : {
+
+    },
+    "Your information is kept while you have an account. Delete Account in Settings deletes your account and everything in it right away, on the website too; copies in the database's routine backups expire shortly after. Member reports are kept as long as they're needed to keep TV Box safe, and problem reports stay on GitHub until you ask for them to be removed." : {
+
+    },
+    "Your Lists" : {
+
+    },
+    "Your location, contacts, photo library, browsing, or advertising identifier. TV Box has no analytics, advertising, or tracking software in it." : {
+
+    },
+    "Your New Picture" : {
+
+    },
+    "Your Picture" : {
+
+    },
+    "Your rating" : {
+
+    },
+    "Your Rating" : {
+
+    },
+    "Your ratings, lists, follows, and history are deleted everywhere, the website included. This can't be undone." : {
+
+    },
+    "Your report is filed, and you can follow it on GitHub." : {
+
+    },
+    "Your report will be reviewed within 24 hours." : {
+
+    },
+    "Your report will be reviewed within 24 hours. %@" : {
+
+    },
+    "Your Services" : {
+
+    },
+    "Your year in TV, from the first episode to the last finale." : {
+
+    },
+    "Zooms in or out." : {
+
+    }
   },
   "version" : "1.0"
 }

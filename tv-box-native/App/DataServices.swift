@@ -6,7 +6,6 @@ import TVBoxHome
 import TVBoxProfile
 import TVBoxSearch
 import TVBoxShowDetail
-import TVBoxSocial
 
 /// The catalog, scores, streaming, and library backends every show screen reads from.
 struct DataServices {

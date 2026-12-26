@@ -9,7 +9,6 @@ struct SearchResults: View {
     let model: SearchModel
     let routes: AppRoutes
     let library: UserLibrary
-    let user: AppUser
     let zoom: Namespace.ID
     let onRetry: () -> Void
 
@@ -78,7 +77,7 @@ struct SearchResults: View {
                     .textRole(.meta)
             }
             SearchGrid(
-                model: model, routes: routes, library: library, user: user, zoom: zoom, identifier: AccessibilityID.Search.results
+                model: model, routes: routes, library: library, zoom: zoom, identifier: AccessibilityID.Search.results
             )
         }
     }
@@ -95,7 +94,6 @@ struct SearchBrowsing: View {
     let model: SearchModel
     let routes: AppRoutes
     let library: UserLibrary
-    let user: AppUser
     let zoom: Namespace.ID
     let onRetry: () -> Void
 
@@ -107,7 +105,7 @@ struct SearchBrowsing: View {
             VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
                 SearchGridHeader(model: model, routes: routes, title: title)
                 SearchGrid(
-                    model: model, routes: routes, library: library, user: user, zoom: zoom, identifier: AccessibilityID.Search.browse
+                    model: model, routes: routes, library: library, zoom: zoom, identifier: AccessibilityID.Search.browse
                 )
             }
             .pageMargins()
@@ -132,7 +130,7 @@ struct SearchBrowsing: View {
     NavigationStack {
         ScrollView {
             SearchResults(
-                model: model, routes: environment.routes, library: PreviewSamples.library, user: PreviewSamples.user, zoom: zoom
+                model: model, routes: environment.routes, library: PreviewSamples.library, zoom: zoom
             ) {}
         }
     }

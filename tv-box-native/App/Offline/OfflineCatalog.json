@@ -26,6 +26,7 @@
    "id": 126308,
    "name": "Shōgun",
    "poster_path": "/offline-shogun.png",
+   "backdrop_path": "/offline-shogun-wide.png",
    "first_air_date": "2024-02-27",
    "vote_average": 8.5,
    "genre_ids": [
@@ -1198,7 +1199,7 @@
       {
        "provider_id": 350,
        "provider_name": "Apple TV+",
-       "logo_path": null,
+       "logo_path": "/offline-apple.png",
        "display_priority": 1
       }
      ]

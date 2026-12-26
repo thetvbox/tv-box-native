@@ -106,10 +106,9 @@ private struct ImportFormatsNote: View {
     }
 
     private var note: Text {
-        guard isIntelligent else {
-            return Text("Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work.")
-        }
-        return intelligentNote
+        isIntelligent
+            ? intelligentNote
+            : Text("Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work.")
     }
 
     private var intelligentNote: Text {

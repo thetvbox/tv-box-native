@@ -370,25 +370,16 @@ perf() {
     xcrun xcresulttool get test-results metrics --path "$bundle" --compact | python3 scripts/print-metrics.py
 }
 
-# Brings every String Catalog up to date with the last build: strings the code uses are added, and ones it dropped are removed.
+# Rewrites the app's String Catalog from the words in its code, so none is missing or left over; packages keep theirs by hand.
 strings() {
-    local catalog data=()
-    for catalog in tv-box-native/Localizable.xcstrings Packages/TVBoxKit/Sources/*/Resources/Localizable.xcstrings; do
-        data=()
-        while IFS= read -r file; do data+=(--stringsdata "$file"); done < <(strings_data "$catalog")
-        ((${#data[@]} > 0)) || { echo "No strings built for $catalog; run ./scripts/verify.sh build first." >&2; return 1; }
-        xcrun xcstringstool sync "$catalog" "${data[@]}"
-    done
-}
-
-# The strings the last build found in a catalog's own target.
-strings_data() {
-    local target
-    case "$1" in
-        Packages/*) target="$(cut -d/ -f4 <<<"$1")" ;;
-        *) target="$SCHEME" ;;
-    esac
-    find "$BUILD_DIR/derived/Build/Intermediates.noindex" -path "*/$target.build/*" -name '*.stringsdata'
+    local data=()
+    xcodebuild build -project "$PROJECT" -scheme "$SCHEME" -destination "generic/platform=iOS Simulator" ARCHS=arm64 \
+        -derivedDataPath "$BUILD_DIR/strings" -quiet SWIFT_EMIT_LOC_STRINGS=YES || return
+    while IFS= read -r file; do data+=(--stringsdata "$file"); done < <(
+        find "$BUILD_DIR/strings/Build/Intermediates.noindex" -path "*/$SCHEME.build/*" -name '*.stringsdata'
+    )
+    ((${#data[@]} > 0)) || { echo "No words found in the app" >&2; return 1; }
+    xcrun xcstringstool sync tv-box-native/Localizable.xcstrings "${data[@]}"
 }
 
 # Archives a Release build for TestFlight, numbered by the time it was made so every upload is newer than the last.

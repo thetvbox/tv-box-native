@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Added %@ to Continue Watching" : {},
     "Couldn't undo. %@" : {},
     "Removed %@ from Watchlist" : {},
     "Season %lld" : {},

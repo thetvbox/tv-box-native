@@ -122,7 +122,9 @@ private struct HomeFollowers: ViewModifier {
 
     /// What the widgets, Spotlight, and Siri show of Home.
     private struct Glance: Equatable {
+        // periphery:ignore - only compared
         let waiting: [WaitingEpisode]?
+        // periphery:ignore - only compared
         let tracked: [ShowEntity]
     }
 }

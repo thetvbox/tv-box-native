@@ -9,7 +9,6 @@ struct SearchGrid: View {
     let model: SearchModel
     let routes: AppRoutes
     let library: UserLibrary
-    let user: AppUser
     let zoom: Namespace.ID
     /// Names the shows alone, so loading and nothing found keep their own.
     let identifier: String
@@ -115,7 +114,7 @@ struct SearchFailure: View {
         ScrollView {
             SearchGridHeader(model: model, routes: environment.routes, title: Text(verbatim: "3 Shows"))
             SearchGrid(
-                model: model, routes: environment.routes, library: PreviewSamples.library, user: PreviewSamples.user, zoom: zoom,
+                model: model, routes: environment.routes, library: PreviewSamples.library, zoom: zoom,
                 identifier: AccessibilityID.Search.results
             )
         }

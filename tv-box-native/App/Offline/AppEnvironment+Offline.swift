@@ -4,7 +4,6 @@ import TVBoxCore
 import TVBoxData
 import TVBoxIntents
 import TVBoxNotifications
-import TVBoxOnboarding
 import TVBoxShell
 import TVBoxSocial
 
