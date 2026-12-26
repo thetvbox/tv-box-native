@@ -7,6 +7,7 @@ import {
   charts,
   dayOf,
   links,
+  DAILY_READS,
   MONTHLY_CALLS,
   spend,
   tmdbShowID,
@@ -154,7 +155,7 @@ Deno.test('charts are read once a day in a few calls and served from the cache i
   const calls: string[] = []
   await withFetch(streamingAPI(calls), async () => {
     const now = Date.now()
-    const first = await charts(admin, 'zx', access, now)
+    const first = await charts(admin, crypto.randomUUID(), 'zx', access, now)
     assertEquals(first.map((chart) => chart.service), CHART_SERVICES.map((service) => service.id))
     assertEquals(first[0].top.map((show) => show.title), ['Severance', 'The Bear'])
     assertEquals(first[0].arriving, [{ tmdbId: 95396, title: 'Severance' }])
@@ -162,9 +163,9 @@ Deno.test('charts are read once a day in a few calls and served from the cache i
     assertEquals(first[1].arriving, [{ tmdbId: 95396, title: 'Severance' }])
     assertEquals(calls.length, CHART_REFRESH_CALLS)
 
-    assertEquals(await charts(admin, 'zx', access, now + DAY_MS / 4), first)
+    assertEquals(await charts(admin, crypto.randomUUID(), 'zx', access, now + DAY_MS / 4), first)
     assertEquals(calls.length, CHART_REFRESH_CALLS)
-    await charts(admin, 'zx', access, now + DAY_MS * 2)
+    await charts(admin, crypto.randomUUID(), 'zx', access, now + DAY_MS * 2)
     assertEquals(calls.length, CHART_REFRESH_CALLS * 2)
   })
   await forget('zx')
@@ -174,24 +175,24 @@ Deno.test('a refresh where no top list answers keeps the cached charts, and list
   await forget('zw')
   const now = Date.now()
   await withFetch(streamingAPI([], ['/changes']), async () => {
-    const partial = await charts(admin, 'zw', access, now)
+    const partial = await charts(admin, crypto.randomUUID(), 'zw', access, now)
     assertEquals(partial[0].arriving, [])
     assertEquals(partial[0].top.length, 2)
   })
   await withFetch(streamingAPI([], ['/shows/top']), async () => {
-    const kept = await charts(admin, 'zw', access, now + DAY_MS * 2)
+    const kept = await charts(admin, crypto.randomUUID(), 'zw', access, now + DAY_MS * 2)
     assertEquals(kept[0].top.length, 2)
   })
   await forget('zw')
   const calls: string[] = []
   await withFetch(streamingAPI(calls, ['/shows/top']), async () => {
-    assertEquals(await charts(admin, 'zw', access, now), [])
+    assertEquals(await charts(admin, crypto.randomUUID(), 'zw', access, now), [])
     assertEquals(calls.length, CHART_REFRESH_CALLS)
     // Left alone for an hour after failing, so an outage doesn't spend the month's calls.
-    assertEquals(await charts(admin, 'zw', access, now), [])
+    assertEquals(await charts(admin, crypto.randomUUID(), 'zw', access, now), [])
     assertEquals(calls.length, CHART_REFRESH_CALLS)
   })
-  assertEquals(await charts(admin, 'zw', null, now), [])
+  assertEquals(await charts(admin, crypto.randomUUID(), 'zw', null, now), [])
 })
 
 Deno.test("past the month's allowance, or while another request refreshes, the API is left alone", async () => {
@@ -200,15 +201,15 @@ Deno.test("past the month's allowance, or while another request refreshes, the A
   const now = Date.now()
   await withFetch(streamingAPI(calls), async () => {
     await exhaust('charts')
-    assertEquals(await charts(admin, 'zs', access, now), [])
+    assertEquals(await charts(admin, crypto.randomUUID(), 'zs', access, now), [])
     await exhaust('links')
-    assertEquals(await links(admin, 95396, 'zs', access, now), [])
+    assertEquals(await links(admin, crypto.randomUUID(), 95396, 'zs', access, now), [])
     await admin.from('streaming_api_usage').delete().neq('kind', '')
 
     const claim = { p_region: 'zs', p_stale_before: new Date(now).toISOString(), p_hold: '5 minutes' }
     const { data: claimed } = await admin.rpc('claim_streaming_charts', claim)
     assert(claimed === true)
-    assertEquals(await charts(admin, 'zs', access, now), [])
+    assertEquals(await charts(admin, crypto.randomUUID(), 'zs', access, now), [])
     assertEquals(calls, [])
   })
   await withFetch(failing('POST', '/rest/v1/rpc/spend_streaming_calls'), async () => {
@@ -222,25 +223,44 @@ Deno.test('watch links are read once a month, a show the API lacks has none, and
   const calls: string[] = []
   const now = Date.now()
   await withFetch(streamingAPI(calls), async () => {
-    const found = await links(admin, 95396, 'zv', { ...access }, now)
+    const found = await links(admin, crypto.randomUUID(), 95396, 'zv', { ...access }, now)
     assertEquals(found, [])
     await forget('zv')
   })
   await withFetch(streamingAPI(calls), async () => {
-    const severanceLinks = await links(admin, 95396, 'us', access, now)
+    const severanceLinks = await links(admin, crypto.randomUUID(), 95396, 'us', access, now)
     assertEquals(severanceLinks, [
       { service: 'apple', name: 'Apple TV', link: 'https://tv.apple.com/show/severance', videoLink: 'https://tv.apple.com/episode/1' },
     ])
     const before = calls.length
-    assertEquals(await links(admin, 95396, 'us', access, now + DAY_MS * 20), severanceLinks)
+    assertEquals(await links(admin, crypto.randomUUID(), 95396, 'us', access, now + DAY_MS * 20), severanceLinks)
     assertEquals(calls.length, before)
-    assertEquals(await links(admin, 1, 'us', access, now), [])
+    assertEquals(await links(admin, crypto.randomUUID(), 1, 'us', access, now), [])
   })
   await withFetch(streamingAPI([], ['/shows/tv']), async () => {
-    assertEquals((await links(admin, 95396, 'us', access, now + DAY_MS * 31)).length, 1)
+    assertEquals((await links(admin, crypto.randomUUID(), 95396, 'us', access, now + DAY_MS * 31)).length, 1)
   })
-  assertEquals(await links(admin, 2, 'us', null, now), [])
+  assertEquals(await links(admin, crypto.randomUUID(), 2, 'us', null, now), [])
   await admin.from('show_watch_links').delete().eq('region', 'us').in('show_id', [1, 95396])
+})
+
+Deno.test('one login causes only so many fresh reads in a day, and others still get theirs', async () => {
+  await forget('zr')
+  const login = crypto.randomUUID()
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls), async () => {
+    for (let show = 1; show <= DAILY_READS.links; show++) await links(admin, login, show, 'zr', access)
+    assertEquals(calls.length, DAILY_READS.links)
+    await links(admin, login, 95396, 'zr', access)
+    assertEquals(calls.length, DAILY_READS.links)
+    await links(admin, crypto.randomUUID(), 95396, 'zr', access)
+    assertEquals(calls.length, DAILY_READS.links + 1)
+  })
+  await withFetch(failing('POST', '/rest/v1/rpc/spend_attempt'), async () => {
+    assertEquals(await charts(admin, login, 'zr', access), [])
+  })
+  await admin.from('show_watch_links').delete().eq('region', 'zr')
+  await forget('zr')
 })
 
 Deno.test('a cache that cannot be written still answers with what was just read', async () => {
@@ -251,12 +271,12 @@ Deno.test('a cache that cannot be written still answers with what was just read'
     return (request) => cache(request) ?? api(request)
   }
   await withFetch(unwritable('streaming_charts'), async () => {
-    assertEquals((await charts(admin, 'zt', access))[0].top.length, 2)
+    assertEquals((await charts(admin, crypto.randomUUID(), 'zt', access))[0].top.length, 2)
   })
   await withFetch(unwritable('show_watch_links'), async () => {
-    assertEquals((await links(admin, 95396, 'us', access)).length, 1)
+    assertEquals((await links(admin, crypto.randomUUID(), 95396, 'us', access)).length, 1)
   })
-  assertEquals(await charts(admin, 'zt', null), [])
+  assertEquals(await charts(admin, crypto.randomUUID(), 'zt', null), [])
   await admin.from('show_watch_links').delete().eq('region', 'us').eq('show_id', 95396)
 })
 

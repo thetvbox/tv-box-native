@@ -22,6 +22,8 @@ const LINKS_TTL_MS = 30 * 24 * HOUR_MS
 const CLAIM_HOLD = '5 minutes'
 /** Calls a month each kind may spend, together under the free plan's 1,000 with room to spare. */
 export const MONTHLY_CALLS = { charts: 500, links: 400 } as const
+/** Fresh reads one login may cause in a day, so nobody uses up everyone's month. */
+export const DAILY_READS = { charts: 3, links: 25 } as const
 /** Calls one refresh of a region's charts costs: a top list per service, then arrivals and departures for all of them at once. */
 export const CHART_REFRESH_CALLS = CHART_SERVICES.length + 2
 const TOP_LIMIT = 10
@@ -147,8 +149,21 @@ export async function spend(admin: SupabaseClient, kind: keyof typeof MONTHLY_CA
   return data === true
 }
 
+/** Whether this login may cause another fresh read today; cached answers never count. */
+async function mayRead(admin: SupabaseClient, kind: keyof typeof DAILY_READS, login: string): Promise<boolean> {
+  const { data, error } = await admin.rpc('spend_attempt', { p_kind: `streaming-${kind}`, p_key: login, p_limit: DAILY_READS[kind] })
+  if (error) console.error('Streaming read limit check failed', error)
+  return data === true
+}
+
 /** The region's charts from the cache, refreshed daily by the first request to claim it; otherwise whatever was cached. */
-export async function charts(admin: SupabaseClient, region: string, access: Access | null, now = Date.now()): Promise<ServiceChart[]> {
+export async function charts(
+  admin: SupabaseClient,
+  login: string,
+  region: string,
+  access: Access | null,
+  now = Date.now(),
+): Promise<ServiceChart[]> {
   const { data } = await admin.from('streaming_charts').select('charts, fetched_at').eq('region', region).maybeSingle()
   const cached = (data?.charts ?? []) as ServiceChart[]
   if (!access || (data && now - Date.parse(data.fetched_at) < CHARTS_TTL_MS)) return cached
@@ -156,7 +171,7 @@ export async function charts(admin: SupabaseClient, region: string, access: Acce
   const { data: claimed } = await admin.rpc('claim_streaming_charts', { p_region: region, p_stale_before: staleBefore, p_hold: CLAIM_HOLD })
   if (claimed !== true) return cached
   const holdUntil = (time: string | null) => admin.from('streaming_charts').update({ claimed_until: time }).eq('region', region)
-  if (!(await spend(admin, 'charts', CHART_REFRESH_CALLS))) {
+  if (!(await mayRead(admin, 'charts', login)) || !(await spend(admin, 'charts', CHART_REFRESH_CALLS))) {
     await holdUntil(null)
     return cached
   }
@@ -176,6 +191,7 @@ export async function charts(admin: SupabaseClient, region: string, access: Acce
 /** A show's watch links from the cache, read again when a month old if the allowance has room; otherwise whatever was cached. */
 export async function links(
   admin: SupabaseClient,
+  login: string,
   showID: number,
   region: string,
   access: Access | null,
@@ -184,7 +200,7 @@ export async function links(
   const { data } = await admin.from('show_watch_links').select('links, fetched_at').eq('region', region).eq('show_id', showID).maybeSingle()
   const cached = (data?.links ?? []) as WatchLink[]
   if (!access || (data && now - Date.parse(data.fetched_at) < LINKS_TTL_MS)) return cached
-  if (!(await spend(admin, 'links', 1))) return cached
+  if (!(await mayRead(admin, 'links', login)) || !(await spend(admin, 'links', 1))) return cached
   try {
     const fresh = watchLinks(await getJSON(access, `/shows/tv/${showID}`, { country: region }), region)
     const row = { region, show_id: showID, links: fresh, fetched_at: new Date(now).toISOString() }
