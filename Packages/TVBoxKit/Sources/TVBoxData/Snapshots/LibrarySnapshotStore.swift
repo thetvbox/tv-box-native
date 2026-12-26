@@ -5,18 +5,23 @@ import Synchronization
 /// One small file per member in the caches directory, which the system may clear; only ever a head start, never the truth.
 public nonisolated final class LibrarySnapshotStore: Sendable {
     private let directory: URL?
+    private let options: Data.WritingOptions
     /// The snapshot read ahead at launch, until a snapshot is first asked for.
     private let ahead = Mutex(ReadAhead())
     private let logger = Logger(subsystem: DataLog.subsystem, category: DataLog.cacheCategory)
 
     /// A store in `directory`, or one that keeps nothing when it's nil, as UI tests need so no run sees another's rows.
-    public init(directory: URL?) {
+    public init(directory: URL?, options: Data.WritingOptions = .atomic) {
         self.directory = directory
+        self.options = options
     }
 
-    /// The store the app uses, inside the system caches directory.
+    /// The store the app uses, inside the system caches directory. Nobody can read it off a locked iPhone.
     public static func standard() -> LibrarySnapshotStore {
-        LibrarySnapshotStore(directory: URL.cachesDirectory.appending(path: SnapshotConstants.directoryName))
+        LibrarySnapshotStore(
+            directory: URL.cachesDirectory.appending(path: SnapshotConstants.directoryName),
+            options: [.atomic, .completeFileProtectionUnlessOpen]
+        )
     }
 
     /// The member's last snapshot, or nil when there's none or it can't be read, such as after the rows changed shape.
@@ -52,8 +57,7 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
         guard let directory, let url = fileURL(for: userID) else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            // What someone watched can't be read off a locked iPhone; one just locked can still finish writing it.
-            try JSONEncoder().encode(snapshot).write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
+            try JSONEncoder().encode(snapshot).write(to: url, options: options)
         } catch {
             logger.error("Could not keep a library snapshot: \(error.localizedDescription, privacy: .public)")
         }
