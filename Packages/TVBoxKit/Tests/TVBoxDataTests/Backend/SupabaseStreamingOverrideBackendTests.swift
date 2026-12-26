@@ -18,7 +18,7 @@ struct SupabaseStreamingOverrideBackendTests {
     }
 
     @Test func fetchingOneReturnsTheOverrideOrNil() async throws {
-        let (found, server) = makeBackend { _ in .json(self.overrideJSON(show: 3)) }
+        let (found, server) = makeBackend { _ in .json("[\(self.overrideJSON(show: 3))]") }
         #expect(try await found.fetch(showID: 3)?.providerName == "Netflix")
         #expect(server.requests.first?.query.contains("show_id=eq.3") == true)
 

@@ -25,6 +25,12 @@ nonisolated enum SupabaseRows {
         return try decode(Row.self, from: response.data)
     }
 
+    /// Runs a query that may find nothing, asking for a list of one, since the server logs a missing single row as an error.
+    static func firstRow<Row: Decodable & Sendable>(_ query: PostgrestTransformBuilder) async throws -> Row? {
+        let found: [Row] = try await rows(query.limit(1))
+        return found.first
+    }
+
     /// Reads every row up to a cap by paging the query, counting rows on the first page.
     @concurrent
     static func paged<Row: Decodable & Sendable>(

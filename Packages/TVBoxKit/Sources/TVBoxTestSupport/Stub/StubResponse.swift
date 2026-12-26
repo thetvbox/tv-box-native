@@ -6,7 +6,6 @@ public struct StubResponse: Sendable {
     public let headers: [String: String]
 
     public static let okStatus = 200
-    public static let notAcceptableStatus = 406
 
     public static func json(_ text: String, status: Int = okStatus, headers: [String: String] = [:]) -> StubResponse {
         StubResponse(status: status, body: Data(text.utf8), headers: headers)
@@ -16,10 +15,7 @@ public struct StubResponse: Sendable {
         StubResponse(status: status, body: Data(), headers: [:])
     }
 
-    public static let noRows = StubResponse.json(
-        #"{"code":"PGRST116","details":"The result contains 0 rows","hint":null,"message":"Cannot coerce to a single object"}"#,
-        status: notAcceptableStatus
-    )
+    public static let noRows = StubResponse.json("[]")
 
     public static func page(_ rows: [String], from: Int = 0, total: Int) -> StubResponse {
         let last = rows.indices.last.map { from + $0 } ?? from

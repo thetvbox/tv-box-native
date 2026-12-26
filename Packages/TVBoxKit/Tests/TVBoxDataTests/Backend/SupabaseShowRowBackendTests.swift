@@ -37,7 +37,7 @@ struct SupabaseShowRowBackendTests {
     }
 
     @Test func fetchingOneReturnsTheMatchingRow() async throws {
-        let (backend, server) = makeBackend { _ in .json(self.itemJSON(show: 7)) }
+        let (backend, server) = makeBackend { _ in .json("[\(self.itemJSON(show: 7))]") }
         let row = try await backend.fetchOne(userID: userID, showID: 7)
 
         #expect(row?.showID == 7)

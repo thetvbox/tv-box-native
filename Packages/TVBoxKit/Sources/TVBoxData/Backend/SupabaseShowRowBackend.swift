@@ -21,13 +21,12 @@ nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: ShowRowBack
     }
 
     func fetchOne(userID: UUID, showID: Int) async throws -> Row? {
-        try await client.from(Row.tableName)
-            .select()
-            .eq(DataSchema.Column.userID, value: userID)
-            .eq(DataSchema.Column.showID, value: showID)
-            .maybeSingle()
-            .execute()
-            .value
+        try await SupabaseRows.firstRow(
+            client.from(Row.tableName)
+                .select()
+                .eq(DataSchema.Column.userID, value: userID)
+                .eq(DataSchema.Column.showID, value: showID)
+        )
     }
 
     func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] {

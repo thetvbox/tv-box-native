@@ -10,12 +10,9 @@ public nonisolated final class SupabaseStreamingOverrideBackend: StreamingOverri
     }
 
     public func fetch(showID: Int) async throws -> StreamingOverride? {
-        try await client.from(DataSchema.Table.streamingOverrides)
-            .select()
-            .eq(DataSchema.Column.showID, value: showID)
-            .maybeSingle()
-            .execute()
-            .value
+        try await SupabaseRows.firstRow(
+            client.from(DataSchema.Table.streamingOverrides).select().eq(DataSchema.Column.showID, value: showID)
+        )
     }
 
     public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {

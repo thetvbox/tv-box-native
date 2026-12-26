@@ -47,12 +47,9 @@ nonisolated final class SupabaseListsBackend: ListsBackend {
     }
 
     func fetchList(id: UUID) async throws -> ShowList? {
-        try await client.from(DataSchema.Table.showLists)
-            .select()
-            .eq(DataSchema.Column.id, value: id)
-            .maybeSingle()
-            .execute()
-            .value
+        try await SupabaseRows.firstRow(
+            client.from(DataSchema.Table.showLists).select().eq(DataSchema.Column.id, value: id)
+        )
     }
 
     func fetchItems(listID: UUID) async throws -> [ShowListItem] {

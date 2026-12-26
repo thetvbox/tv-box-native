@@ -79,7 +79,7 @@ struct SupabaseListsBackendTests {
     }
 
     @Test func fetchingOneListReturnsItOrNil() async throws {
-        let (found, _) = makeBackend { _ in .json(self.listJSON(counts: nil)) }
+        let (found, _) = makeBackend { _ in .json("[\(self.listJSON(counts: nil))]") }
         #expect(try await found.fetchList(id: listID)?.id == listID)
 
         let (missing, _) = makeBackend { _ in .noRows }
