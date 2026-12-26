@@ -8,6 +8,17 @@ private enum AppStoreShot {
     static let recapPages = 3
     /// The seasons marked seen on the import's show page.
     static let seasonsSeen = [1, 2]
+    /// The space between Search's field and what's brought up under it.
+    static let gapUnderField: CGFloat = 16
+
+    /// A time zone where it's 9 in the morning now, so Home's greeting agrees with the 9:41 above it.
+    static var morning: [String: String] {
+        let hour = Calendar(identifier: .gregorian).dateComponents(in: .gmt, from: .now).hour ?? 0
+        let behind = hour - 9
+        // These zones' names count the hours behind Greenwich, up to 12.
+        let hours = behind > 12 ? behind - 24 : behind
+        return ["TZ": "Etc/GMT\(hours < 0 ? "" : "+")\(hours)"]
+    }
 }
 
 extension ScreenTourUITests {
@@ -15,7 +26,7 @@ extension ScreenTourUITests {
     @MainActor
     func testAppStoreScreenshots() {
         let live = [UITestArgument.liveCatalog] + style
-        let app = launch(UILaunch.Scenario.watching, [UITestArgument.liveCatalog])
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: live, environment: AppStoreShot.morning)
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureForStore(app, "1-home")
@@ -52,11 +63,26 @@ extension ScreenTourUITests {
     private func storeGenres(_ app: XCUIApplication) {
         app.scroll(to: app.buttons.matching(NSPredicate(format: "label == %@", "Kids")).firstMatch, limit: UITimeout.longPageSwipes)
         // An iPad's longer page is eased back until a whole shelf sits under the search field.
-        if UIDevice.current.userInterfaceIdiom == .pad { drag(app, from: 0.5, to: 0.62) }
+        if UIDevice.current.userInterfaceIdiom == .pad { drag(app, from: 0.5, to: 0.62) } else { bringGenresUnderTheField(app) }
         captureForStore(app, "2a-genres")
         let tune = app.buttons[AccessibilityID.Search.tunePicks]
         // Flung back up, since slow swipes don't reach the top of iPad's long page.
         for _ in 0..<UITimeout.longPageSwipes where !tune.isHittable { app.swipeDown(velocity: .fast) }
+    }
+
+    /// Starts the page at its heading, or at a whole row of tiles where iPhone Duo's shorter screen has passed the heading.
+    @MainActor
+    private func bringGenresUnderTheField(_ app: XCUIApplication) {
+        // Twice, since pulling the page down can bring the large title back and move the field with it.
+        for _ in 0..<2 {
+            let field = app.searchFields.firstMatch.frame, heading = app.staticTexts["Browse by Genre"]
+            let isAhead = heading.exists && heading.frame.minY > field.midY
+            let top = isAhead ? heading : app.buttons["Documentary"]
+            guard top.exists else { return }
+            let distance = field.maxY + AppStoreShot.gapUnderField - top.frame.minY
+            guard abs(distance) > AppStoreShot.gapUnderField / 2 else { return }
+            drag(app, from: 0.5, to: 0.5 + distance / app.windows.firstMatch.frame.height)
+        }
     }
 
     /// The picks being tuned, then a search in plain words, both on real shows.

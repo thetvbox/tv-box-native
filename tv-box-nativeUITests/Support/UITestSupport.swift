@@ -65,7 +65,7 @@ enum UILaunch {
     static let updatedArguments = ["-tvbox.whatsNewSeen", "0.9"]
 
     @MainActor
-    static func app(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
+    static func app(scenario: String, extraArguments: [String] = [], environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         let appearance: XCUIDevice.Appearance = extraArguments.contains(UITestArgument.darkAppearance) ? .dark : .light
         if XCUIDevice.shared.appearance != appearance {
@@ -74,6 +74,7 @@ enum UILaunch {
             XCUIDevice.shared.appearance = appearance
         }
         app.launchArguments = [offlineArgument, scenarioArgument, scenario] + languageArguments + extraArguments
+        app.launchEnvironment = environment
         app.launch()
         return app
     }
