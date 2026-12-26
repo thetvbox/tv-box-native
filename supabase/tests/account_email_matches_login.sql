@@ -94,7 +94,7 @@ begin
      is distinct from '00000000-0000-0000-0000-0000000003a4@no-email.invalid' then
     raise exception 'FAIL a login without an email could not make an account';
   end if;
-  if pg_temp.join_without_email('00000000-0000-0000-0000-0000000003a5', 'hal@test.dev', 'jo')
+  if pg_temp.join_without_email('00000000-0000-0000-0000-0000000003a5', 'hal@test.dev', 'joe')
      is distinct from '00000000-0000-0000-0000-0000000003a5@no-email.invalid' then
     raise exception 'FAIL a second login without an email was refused, or kept an email that isn''t its own';
   end if;

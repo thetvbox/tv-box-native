@@ -32,6 +32,20 @@ async function accountWhere(admin: SupabaseClient, column: 'id' | 'auth_user_id'
   return data as AppUserRow | null
 }
 
+/** The account whose own email this is, whatever its case; emails are kept where only the server can read them. */
+export async function accountForEmail(admin: SupabaseClient, email: string): Promise<AppUserRow | null> {
+  const { data: id, error } = await admin.rpc('account_for_email', { p_email: email })
+  if (error) throw error
+  return typeof id === 'string' ? await accountWhere(admin, 'id', id) : null
+}
+
+/** The email an account was made with, or null when it was made without one. */
+export async function emailForAccount(admin: SupabaseClient, userId: string): Promise<string | null> {
+  const { data, error } = await admin.rpc('email_for_account', { p_user_id: userId })
+  if (error) throw error
+  return typeof data === 'string' ? data : null
+}
+
 export async function authUserFromToken(admin: SupabaseClient, token: string | null): Promise<User | null> {
   if (!token) return null
   const { data, error } = await admin.auth.getUser(token)

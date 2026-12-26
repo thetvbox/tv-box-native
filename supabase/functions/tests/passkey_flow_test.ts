@@ -169,7 +169,7 @@ async function createAccount(label: string, { withAuthIdentity }: { withAuthIden
   assert(!error, error?.message)
   created.userIds.push(data.id)
   if (authUserId) await admin.from('user_auth_links').insert({ auth_user_id: authUserId, user_id: data.id, provider: 'email' })
-  return { user: data as { id: string; email: string; username: string }, authUserId }
+  return { user: { ...data, email } as { id: string; email: string; username: string }, authUserId }
 }
 
 async function storePasskey(userId: string, authenticator: SoftAuthenticator) {
@@ -842,6 +842,32 @@ Deno.test('delete-account still deletes the account and its own login when its o
   })
   assertEquals((await admin.from('users').select('id').eq('id', user.id).maybeSingle()).data, null)
   assertEquals((await admin.auth.admin.getUserById(authUserId!)).data.user, null)
+})
+
+Deno.test('a passkey account made without an email, or whose email cannot be read, is not given a new login', async () => {
+  const { user } = await createAccount('noemail', { withAuthIdentity: false })
+  const authenticator = await SoftAuthenticator.create()
+  await storePasskey(user.id, authenticator)
+  for (const answer of [() => Response.json(null), () => Response.json({ code: 'XX000', message: 'Injected failure' }, { status: 500 })]) {
+    const { challengeId, response } = await login(authenticator, user.id)
+    await withFetch((request) => new URL(request.url).pathname.endsWith('/rpc/email_for_account') ? answer() : undefined, async () => {
+      const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })
+      assertEquals(result.status, 500)
+      assertEquals(result.body.access_token, undefined)
+    })
+  }
+})
+
+Deno.test('link-account joins nothing when accounts cannot be looked up by email', async () => {
+  const relay = uniqueEmail('relay')
+  const unknown = uniqueEmail('unknown')
+  await createAuthUser(relay)
+  await createAuthUser(unknown)
+  const primary = await sessionToken(relay)
+  const secondary = await sessionToken(unknown)
+  await withFetch(failing('POST', '/rest/v1/rpc/account_for_email'), async () => {
+    assertEquals((await callFunction('link-account', { secondary_access_token: secondary.token }, primary.token)).status, 500)
+  })
 })
 
 Deno.test('a JSON body that is not an object names nothing', async () => {

@@ -1,7 +1,7 @@
 // Verifies a native passkey assertion and mints a real Supabase Auth session for the matching account.
 
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
-import { linkAuthIdentity, linkedLoginEmail } from '../_shared/accounts.ts'
+import { emailForAccount, linkAuthIdentity, linkedLoginEmail } from '../_shared/accounts.ts'
 import { base64UrlToBytes, bytesToBase64Url, uuidToBytes } from '../_shared/bytes.ts'
 import { anonClient, serviceClient } from '../_shared/clients.ts'
 import { jsonResponse, readJson, servePost } from '../_shared/http.ts'
@@ -67,7 +67,9 @@ servePost(async (req) => {
 
   let loginEmail = await linkedLoginEmail(admin, user)
   if (!loginEmail) {
-    const created = await admin.auth.admin.createUser({ email: user.email, email_confirm: true })
+    const email = await emailForAccount(admin, user.id)
+    if (!email) return jsonResponse({ error: 'Could not start your session. Try again.' }, 500)
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true })
     if (created.error) {
       const taken = created.error.code === 'email_exists' || /already/i.test(created.error.message)
       console.error('createUser failed', created.error.message)
@@ -75,7 +77,7 @@ servePost(async (req) => {
         ? jsonResponse({ error: 'Sign in with your email once to finish linking this account.' }, 409)
         : jsonResponse({ error: 'Could not start your session. Try again.' }, 500)
     }
-    loginEmail = user.email as string
+    loginEmail = email
   }
 
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: 'magiclink', email: loginEmail })

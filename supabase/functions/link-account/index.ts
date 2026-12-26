@@ -1,6 +1,7 @@
 // Attaches the signed-in identity (e.g. an Apple private-relay login) to the account proven by a second, verified identity.
 
 import {
+  accountForEmail,
   appUserForAuthUser,
   authUserFromToken,
   linkAuthIdentity,
@@ -25,9 +26,7 @@ servePost(async (req) => {
 
   let target = await appUserForAuthUser(admin, secondary.id)
   if (!target && secondary.email && secondary.email_confirmed_at) {
-    // Accounts made on the web before emails were lowercased keep their original case, so match the way the unique index does.
-    const pattern = secondary.email.replace(/[\\%_]/g, (character) => `\\${character}`)
-    const { data } = await admin.from('users').select('*').ilike('email', pattern).maybeSingle()
+    const data = await accountForEmail(admin, secondary.email)
     // As the database's own claim does: an email match joins an account only if its logins all use that email too.
     if (data && !(await loginsShareEmail(admin, data, secondary.email))) {
       return jsonResponse({ error: 'That email belongs to an account another sign-in already uses.' }, 409)
