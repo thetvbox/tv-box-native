@@ -81,10 +81,12 @@ begin
   set local role authenticated;
   begin
     insert into public.users (id, email, username, auth_user_id) values (gen_random_uuid(), address, name, login);
-    select email into saved from public.users where auth_user_id = login;
   exception when insufficient_privilege then saved := 'refused';
   end;
   reset role;
+  if saved is null then
+    select email into saved from public.users where auth_user_id = login;
+  end if;
   return saved;
 end $$;
 

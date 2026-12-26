@@ -52,7 +52,8 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
         guard let directory, let url = fileURL(for: userID) else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
+            // What someone watched can't be read off a locked iPhone; one just locked can still finish writing it.
+            try JSONEncoder().encode(snapshot).write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
         } catch {
             logger.error("Could not keep a library snapshot: \(error.localizedDescription, privacy: .public)")
         }
