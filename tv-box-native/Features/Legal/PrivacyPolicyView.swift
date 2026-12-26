@@ -137,7 +137,15 @@ struct PrivacyPolicyView: View {
                 """
             )
             LegalBullet(
-                "TMDB, Trakt, TVmaze, and Movie of the Night",
+                "Trakt",
+                """
+                supplies IMDb and Rotten Tomatoes scores. The app sends Trakt only a show's ID, never your account, \
+                name, or email, though Trakt sees your IP address, as any website does. TV Box never signs in to a \
+                Trakt account, so there's nothing to disconnect.
+                """
+            )
+            LegalBullet(
+                "TMDB, TVmaze, and Movie of the Night",
                 """
                 supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs, \
                 the show names you search for or import, and your country, never your account.

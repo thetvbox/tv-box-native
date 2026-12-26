@@ -21,7 +21,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Starting from elsewhere | Long-press any poster, or swipe a watchlist show to the right | The show page isn't the only place people decide |
 | Posters | A tap never marks anything watched | Marks come only from words that say so |
 | "New" on Home | New Season until the season is started, New Episode for a show airing now, and nothing otherwise | A blanket New meant nothing |
-| Scores | Trakt is the only source of IMDb and Rotten Tomatoes scores | It knew 146 of 156 test shows, more than OMDb and Wikidata together |
+| Scores | Trakt is the only source of IMDb and Rotten Tomatoes scores, through its read-only Production app (granted December 26, 2026) | It knew 146 of 156 test shows, more than OMDb and Wikidata together |
 | Credits | Sources are named only in Settings › Credits | Credit lines on every page read as clutter |
 | Search | One field for titles, people, moods, and plain words; no Ask button. Rules read it first, and Apple Intelligence only what they can't | Works on every iPhone, at once and offline |
 | Apple Intelligence | On the device only, and everything it says is checked against TMDB | Nothing is taken on trust |
@@ -76,7 +76,6 @@ What is true now, what was decided and why, and what is left. The engineering ru
 ## Open
 
 - [ ] Owner: try what the Simulator can't show, with [`DEVICE_CHECKLIST.md`](DEVICE_CHECKLIST.md): Memoji, the camera, Image Playground, pushes, and a run in Instruments
-- [ ] Owner: ask Trakt for Production access once 1.3 is out
 - [ ] Ask people partway through a show where they are when they start it, instead of leaving them to mark earlier episodes from the season's menu
 - [ ] Describing a plot in words TMDB doesn't use still finds little. Private Cloud Compute could answer, and it needs an entitlement from Apple
 - [ ] The website doesn't show reactions or a list's own order yet

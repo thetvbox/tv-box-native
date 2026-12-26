@@ -4,7 +4,7 @@ import Foundation
 enum LegalConstants {
     static let bulletGlyph = "•"
     static let nonBreakingSpace = "\u{00A0}"
-    static let privacyPolicyLastUpdated = "December 25, 2026"
+    static let privacyPolicyLastUpdated = "December 26, 2026"
     static let termsLastUpdated = "December 25, 2026"
     static let contactEmail = "ravipatitarunkumar@gmail.com"
     static let website = "https://thetvbox.github.io/"

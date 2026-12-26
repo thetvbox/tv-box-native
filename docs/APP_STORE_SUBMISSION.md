@@ -38,7 +38,6 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 - **Screenshots:** all three sets, from `TV Box 1.3 App Store Screenshots.zip`.
 - **Description:** paste the one below. The old one promised alerts for new episodes, a Live Activity, and ratings for single episodes, which TV Box doesn't have, and Trakt asks for its notice.
 - **App Privacy:** press **Edit** under Data Collection, tick **Photos or Videos** under User Content, and answer as for the rest: App Functionality only, linked to the user, not used for tracking. What the camera in Search sees stays on the iPhone.
-- **Once it's out:** ask Trakt for Production access from the app's page at `trakt.tv/oauth/applications` (read-only, with the App Store link, the privacy policy, and Settings › Credits as where its notice shows). Until then its scores work on the Development key, which Trakt deletes after 30 days without use.
 
 ## What the listing says
 

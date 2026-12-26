@@ -2669,6 +2669,9 @@
     "Supabase" : {
 
     },
+    "supplies IMDb and Rotten Tomatoes scores. The app sends Trakt only a show's ID, never your account, name, or email, though Trakt sees your IP address, as any website does. TV Box never signs in to a Trakt account, so there's nothing to disconnect." : {
+
+    },
     "supply show details, artwork, scores, air dates, and where shows stream. They receive show IDs, the show names you search for or import, and your country, never your account." : {
 
     },
@@ -2784,7 +2787,7 @@
     "TMDB lists no streaming services where you are." : {
 
     },
-    "TMDB, Trakt, TVmaze, and Movie of the Night" : {
+    "TMDB, TVmaze, and Movie of the Night" : {
 
     },
     "To block someone, open their profile and choose Block from the More menu." : {
