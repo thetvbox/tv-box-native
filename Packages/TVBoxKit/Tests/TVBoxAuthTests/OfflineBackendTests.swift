@@ -11,7 +11,7 @@ struct OfflineBackendTests {
 
     private func account(of backend: OfflineBackend) async throws -> AppUser {
         guard case .account(let user) = try await backend.resolveAccount() else {
-            throw AuthBackendError.missingEmail
+            throw AuthBackendError.notConfigured
         }
         return user
     }

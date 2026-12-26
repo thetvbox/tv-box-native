@@ -15,8 +15,7 @@
     "This account can't sign in." : {},
     "This device already has a passkey for TV Box." : {},
     "Too many tries. Wait a minute, then try again." : {},
-    "Usernames are 3–20 letters, numbers, or underscores." : {},
-    "Your sign-in didn't include an email address." : {}
+    "Usernames are 3–20 letters, numbers, or underscores." : {}
   },
   "version" : "1.0"
 }

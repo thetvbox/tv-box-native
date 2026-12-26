@@ -81,9 +81,11 @@ struct SupabaseAccountBackendTests {
         #expect(await backend.signedInLogin() == nil)
     }
 
-    @Test func aSessionWithoutAnEmailCannotCreateAnAccount() async throws {
-        let (backend, _) = try await signedInBackend(email: nil) { _ in .empty(status: 201) }
-        await #expect(throws: AuthBackendError.missingEmail) { try await backend.createAccount(newAccount()) }
+    @Test(arguments: [nil, ""]) func aLoginAppleGaveNoEmailStillCreatesAnAccount(email: String?) async throws {
+        let (backend, server) = try await signedInBackend(email: email) { _ in .empty(status: 201) }
+        #expect(await backend.signedInLogin()?.email == nil)
+        try await backend.createAccount(newAccount())
+        #expect(server.requests(forPath: "/rest/v1/users").first?.body.contains(#""email":"""#) == true)
     }
 
     @Test func aTakenUsernameFailsCreation() async throws {

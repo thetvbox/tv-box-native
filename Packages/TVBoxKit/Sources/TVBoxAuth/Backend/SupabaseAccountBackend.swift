@@ -26,8 +26,9 @@ public final class SupabaseAccountBackend: AccountBackend {
 
     public func signedInLogin() async -> SignedInLogin? {
         guard let user = try? await client.auth.session.user else { return nil }
+        let email = user.email?.lowercased() ?? ""
         return SignedInLogin(
-            email: user.email?.lowercased(),
+            email: email.isEmpty ? nil : email,
             firstName: user.userMetadata[SupabaseSchema.Column.firstName]?.stringValue,
             lastName: user.userMetadata[SupabaseSchema.Column.lastName]?.stringValue
         )
@@ -37,7 +38,8 @@ public final class SupabaseAccountBackend: AccountBackend {
         guard AuthConstants.isValidUsername(account.username) else { throw AuthBackendError.invalidUsername }
 
         let user = try await client.auth.session.user
-        guard let email = user.email?.lowercased() else { throw AuthBackendError.missingEmail }
+        // Apple leaves some emails out, and the database then gives the account one of its own.
+        let email = user.email?.lowercased() ?? ""
 
         let row = NewUserRow(
             id: UUID(),
