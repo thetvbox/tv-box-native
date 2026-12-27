@@ -5,7 +5,6 @@ extension AccessibilityID {
     enum Profile {
         static let screen = "profile.screen"
         static let settings = "profile.settings"
-        static let members = "profile.members"
         static let followers = "profile.followers"
         static let following = "profile.following"
         static let newList = "profile.new-list"

@@ -2,16 +2,23 @@ import SwiftUI
 
 /// A row of cards that scrolls sideways and settles on a card, inset to the page's margins, like the shelves in the TV app.
 public struct Shelf<Content: View>: View {
+    private let isLazy: Bool
     private let content: Content
 
-    public init(@ViewBuilder content: () -> Content) {
+    /// Not lazy for a few cards of uneven heights, which a lazy row would squeeze to the height of its first.
+    public init(isLazy: Bool = true, @ViewBuilder content: () -> Content) {
+        self.isLazy = isLazy
         self.content = content()
     }
 
     public var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) {
-                content
+            Group {
+                if isLazy {
+                    LazyHStack(alignment: .top, spacing: Metrics.spacingSmall) { content }
+                } else {
+                    HStack(alignment: .top, spacing: Metrics.spacingSmall) { content }
+                }
             }
             .scrollTargetLayout()
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// A quiet note in a card where its rows would be, for a part of the profile with nothing in it yet.
+/// A quiet note in a card where its rows would be, for a part of a page with nothing in it yet.
 struct CardPlaceholder: View {
     let title: LocalizedStringKey
     let message: Text
@@ -22,14 +22,14 @@ struct CardPlaceholder: View {
 }
 
 extension View {
-    /// The rounded card every part of the profile sits on, over the grouped background.
-    func profileCard() -> some View {
-        background(Palette.card, in: .rect(cornerRadius: ProfileViewConstants.cardCornerRadius, style: .continuous))
+    /// The rounded card each part of Activity and a profile sits on, over the grouped background.
+    func cardBackground() -> some View {
+        background(Palette.card, in: .rect(cornerRadius: Metrics.pageCardCornerRadius, style: .continuous))
     }
 }
 
 #Preview {
     CardPlaceholder(title: "Nothing Logged Yet", message: Text(verbatim: "Your days show up here."))
-        .profileCard()
+        .cardBackground()
         .padding()
 }

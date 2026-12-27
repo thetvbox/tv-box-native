@@ -9,20 +9,16 @@ struct ActivityModelTests {
     let me = DataFixtures.userID
     let adaID = UUID()
     let graceID = UUID()
-    private let now = DataFixtures.date("2026-06-01T12:00:00Z")
+    let now = DataFixtures.date("2026-06-01T12:00:00Z")
     private let watched = FakeWatchedBackend()
-    private let ratings = FakeShowRowBackend<ShowRating>()
-    private let started = FakeShowRowBackend<ShowStarted>()
+    let ratings = FakeShowRowBackend<ShowRating>()
+    let started = FakeShowRowBackend<ShowStarted>()
     private let followsBackend = FakeFollowsBackend()
     private let membersBackend = FakeMembersBackend()
     private let seasonRatings = FakeSeasonRatingBackend()
-    private let tmdb = FakeTmdbService()
     private let changes = FakeGroupChangesBackend()
     private let suite = TestDefaults()
     var defaults: UserDefaults { suite.values }
-
-    static let drama = (id: 18, name: "Drama")
-    static let comedy = (id: 35, name: "Comedy")
 
     init() {
         membersBackend.members = [
@@ -47,19 +43,14 @@ struct ActivityModelTests {
             DataFixtures.follow(follower: adaID, followed: me, at: "2026-06-01T08:00:00Z"),
             DataFixtures.follow(follower: me, followed: graceID)
         ]
-        tmdb.configure { answers in
-            answers.details[4] = TmdbFixtures.showDetail(id: 4, genres: [Self.drama, Self.comedy])
-            answers.details[5] = TmdbFixtures.showDetail(id: 5, genres: [Self.drama])
-        }
     }
 
     private func makeModel(sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> ActivityModel {
         let library = LibraryBackends.fakes(
             watched: watched, ratings: ratings, started: started, follows: followsBackend, seasonRatings: seasonRatings
         )
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(
-            library: library, members: membersBackend, changes: changes, catalog: catalog,
+            library: library, members: membersBackend, changes: changes,
             reactions: FakeReactionsBackend()
         )
         let now = now
@@ -96,9 +87,8 @@ struct ActivityModelTests {
 
         #expect(model.phase == .loaded)
         #expect(showNames(model) == ["Andor"])
-        #expect(model.watching.map(\.activity.showName) == ["The Bear"])
-        #expect(model.people.map(\.member.username) == ["grace"])
-        #expect(model.people.first?.count == 2)
+        #expect(model.watching.map(\.latest.activity.showName) == ["The Bear"])
+        #expect(model.watching.map(\.id) == [graceID])
         #expect(!model.followsNobody)
     }
 
@@ -110,7 +100,7 @@ struct ActivityModelTests {
         #expect(showNames(model) == ["Andor", "Severance", "Lost"])
         let follows = model.days.flatMap(\.items).filter { if case .follow = $0 { true } else { false } }
         #expect(follows.count == 1)
-        #expect(model.watching.map(\.activity.showName) == ["The Bear", "Shōgun"])
+        #expect(model.watching.map(\.latest.activity.showName) == ["The Bear", "Shōgun"])
         #expect(!model.watching.contains { $0.userID == me })
     }
 
@@ -213,7 +203,7 @@ struct ActivityModelTests {
         await model.refresh()
 
         #expect(!model.isMissingSomeone)
-        #expect(model.people.map(\.id).contains(adaID))
+        #expect(model.watching.map(\.userID).contains(adaID))
     }
 
     @Test func aChangeAnywhereInTheGroupReadsTheFeedAgainAndMarksItNew() async {
@@ -260,38 +250,9 @@ extension ActivityModelTests {
 
         #expect(showNames(model) == ["Andor"])
     }
-
-    @Test func refreshingKeepsGenresAlreadyLearned() async {
-        let model = await loadedModel()
-        let genres = model.genres.map(\.genre.name)
-        tmdb.configure { $0.failure = .notFound }
-
-        await model.refresh()
-
-        #expect(model.genres.map(\.genre.name) == genres)
-        #expect(!genres.isEmpty)
-    }
 }
 
 extension ActivityModelTests {
-    @Test func someoneOnlyWatchingIsCountedAndEqualCountsSortByUsername() async {
-        let linID = UUID()
-        let kaiID = UUID()
-        membersBackend.members += [DataFixtures.member(id: linID, username: "lin"), DataFixtures.member(id: kaiID, username: "kai")]
-        started.rows += [
-            DataFixtures.started(user: linID, show: 7, name: "Bluey", at: "2026-05-29T10:00:00Z"),
-            DataFixtures.started(user: kaiID, show: 8, name: "Taskmaster", at: "2026-05-28T10:00:00Z")
-        ]
-        followsBackend.follows += [linID, kaiID].map { DataFixtures.follow(follower: me, followed: $0) }
-        let model = await modelFollowingBoth()
-
-        let newcomers = model.people.filter { [linID, kaiID].contains($0.member.id) }
-        #expect(newcomers.map(\.member.username) == ["kai", "lin"])
-        #expect(newcomers.allSatisfy { $0.count == 1 })
-        model.choose(genre: Self.drama.id)
-        #expect(!model.watchingPage.map(\.activity.showName).contains("Bluey"))
-    }
-
     @Test func aFeedKeepsItsDaysNewestFirstWithEachDayItsOwnID() async {
         let model = await modelFollowingBoth()
 
@@ -326,15 +287,6 @@ extension ActivityModelTests {
 
         #expect(model.phase == .loaded)
         #expect(!model.days.isEmpty)
-    }
-
-    @Test func aGroupWithNobodyWatchingAsksForNoGenres() async {
-        watched.summaries = []
-        started.rows = []
-        let model = await loadedModel()
-
-        #expect(model.watching.isEmpty)
-        #expect(model.genres.isEmpty)
     }
 
     @Test func theDefaultClockReadsTheTimeAndSleeps() async throws {

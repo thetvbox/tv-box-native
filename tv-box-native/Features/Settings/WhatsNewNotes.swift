@@ -27,7 +27,7 @@ enum WhatsNewNotes {
         ),
         WhatsNewFeature(
             title: "Activity Is Your Friends",
-            detail: "Tap a face to see one person, or pick just ratings or finished shows.",
+            detail: "See what each friend is watching now, then what they did, day by day.",
             symbol: "person.crop.circle.badge.checkmark"
         ),
         WhatsNewFeature(

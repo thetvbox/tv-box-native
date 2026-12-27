@@ -31,7 +31,7 @@ struct ProfileView: View {
         NavigationStack(path: $routes.profilePath) {
             content
                 .navigationTitle("Profile")
-                .navigationBarTitleDisplayMode(.inline)
+                .titleBesideButtons()
                 .accessibilityIdentifier(AccessibilityID.Profile.screen)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
@@ -85,19 +85,16 @@ struct ProfileView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            NavigationLink(value: PeopleRoute.findPeople) {
-                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
-            }
-            .accessibilityIdentifier(AccessibilityID.Profile.members)
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItem(placement: .topBarTrailing) {
             if let link = WebLink.profile(user.username) {
                 ShareLink(item: link, subject: Text(PersonName(user).full)) {
                     Label("Share Profile", systemImage: AppSymbols.share)
                 }
                 .accessibilityIdentifier(AccessibilityID.Profile.share)
             }
+        }
+        AdaptiveToolbarSpacer()
+        ToolbarItem(placement: .topBarTrailing) {
             Button("Settings", systemImage: ShellViewConstants.Symbol.settings) {
                 routes.showingSettings = true
             }

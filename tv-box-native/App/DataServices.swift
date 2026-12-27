@@ -50,7 +50,7 @@ struct DataServices {
                 watched: library.watched, catalog: catalog, streaming: streaming, region: region, now: sources.profileNow
             ),
             activity: ActivityServices(
-                library: library, members: shared.members, changes: shared.groupChanges, catalog: catalog, reactions: shared.reactions
+                library: library, members: shared.members, changes: shared.groupChanges, reactions: shared.reactions
             ),
             members: shared.members,
             safety: shared.safety,

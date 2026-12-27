@@ -4,39 +4,32 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Everything friends are watching now, as a grid, narrowed to one of them by face as the feed is, and to a genre.
+/// Everything friends are watching now, friend by friend: their face and name, which open their profile, over their shows.
 struct FriendsWatchingView: View {
     let model: ActivityModel
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Metrics.spacingXSmall) {
-                if model.people.count >= ActivityViewConstants.fewestFaces { PeopleFilterShelf(model: model) }
-                if let genre {
-                    AppliedFilterChip(title: Text(genre.name)) { model.choose(genre: nil) }
+            LazyVStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+                ForEach(model.watching) { friend in
+                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                        FriendLink(userID: friend.userID, username: friend.latest.username, model: model) {
+                            Text("^[\(friend.entries.count) show](inflect: true)")
+                                .textRole(.meta)
+                        }
                         .pageMargins()
-                }
-            }
-            .padding(.top, Metrics.spacingXSmall)
-            .motionSensitiveAnimation(.snappy, value: model.genre)
-            PosterGrid(spacing: Metrics.spacingMedium) {
-                ForEach(model.watchingPage) { entry in
-                    FriendWatchingTile(entry: entry, model: model)
+                        WatchingShelf(cards: friend.entries) { entry in
+                            FriendWatchingTile(entry: entry, caption: .show, model: model)
+                        }
+                    }
                 }
             }
             .padding(.vertical, Metrics.spacingMedium)
-            .pageMargins()
-            .motionSensitiveAnimation(.snappy, value: model.watchingPage.map(\.id))
+            .motionSensitiveAnimation(.snappy, value: model.watching)
         }
         .navigationTitle("Watching Now")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                GenreMenu(genres: model.genres.map(\.genre), chosen: genre) { model.choose(genre: $0?.id) }
-                    .disabled(model.genres.isEmpty)
-            }
-        }
         .overlay {
-            if model.watchingPage.isEmpty {
+            if model.watching.isEmpty {
                 EmptyState(
                     "Nobody's Watching Right Now",
                     systemImage: ActivityViewConstants.Symbol.empty,
@@ -44,10 +37,6 @@ struct FriendsWatchingView: View {
                 )
             }
         }
-    }
-
-    private var genre: TmdbGenre? {
-        model.genres.first { $0.id == model.genre }?.genre
     }
 }
 

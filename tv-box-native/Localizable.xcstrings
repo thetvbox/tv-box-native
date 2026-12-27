@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "· %@" : {
-
-    },
     "@%@ · ^[%lld show](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -174,6 +171,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · Up to S%2$lld E%3$lld"
+          }
+        }
+      }
+    },
+    "%@ · Watching ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Watching ^[%2$lld show](inflect: true)"
           }
         }
       }
@@ -726,9 +733,6 @@
     "Adds it to Continue Watching." : {
 
     },
-    "Afternoon, %@" : {
-
-    },
     "Age" : {
 
     },
@@ -751,6 +755,9 @@
 
     },
     "All ^[%lld episode](inflect: true) watched" : {
+
+    },
+    "All Activity" : {
 
     },
     "All caught up" : {
@@ -781,6 +788,9 @@
 
     },
     "Already taken" : {
+
+    },
+    "and %lld more" : {
 
     },
     "And %lld more." : {
@@ -1280,19 +1290,10 @@
     "Episodes you've already logged keep their own dates." : {
 
     },
-    "Evening, %@" : {
-
-    },
     "Every Episode" : {
 
     },
-    "Everyone" : {
-
-    },
     "Everyone on TV Box can see your picture." : {
-
-    },
-    "Everything" : {
 
     },
     "Everything travels encrypted, and the database only lets each member change their own rows. Passkeys and Sign in with Apple keep passwords out of TV Box altogether, and you can lock the app with Face ID or Touch ID." : {
@@ -1314,9 +1315,6 @@
 
     },
     "Filters (%lld)" : {
-
-    },
-    "Filters On" : {
 
     },
     "Find" : {
@@ -1364,9 +1362,6 @@
     "Finished On" : {
 
     },
-    "Finished Shows" : {
-
-    },
     "Fire" : {
 
     },
@@ -1403,6 +1398,9 @@
     "Follow Requests" : {
 
     },
+    "Followed %@" : {
+
+    },
     "Follower" : {
 
     },
@@ -1413,6 +1411,9 @@
 
     },
     "Following %@" : {
+
+    },
+    "Follows" : {
 
     },
     "Found ^[%lld show](inflect: true)" : {
@@ -1505,9 +1506,6 @@
 
     },
     "Hate" : {
-
-    },
-    "Hi, %@" : {
 
     },
     "Hide Spoilers" : {
@@ -1634,6 +1632,9 @@
 
     },
     "Last updated %@" : {
+
+    },
+    "Latest" : {
 
     },
     "Leave Out" : {
@@ -1843,9 +1844,6 @@
     "More Like This" : {
 
     },
-    "Morning, %@" : {
-
-    },
     "Most Watched" : {
 
     },
@@ -1890,9 +1888,6 @@
 
     },
     "New followers, and ratings and finished shows from people you follow, show up here." : {
-
-    },
-    "New Follows" : {
 
     },
     "New here? This makes your account too, and it's free." : {
@@ -2167,6 +2162,9 @@
 
     },
     "Opens the %@ app." : {
+
+    },
+    "Opens their profile." : {
 
     },
     "or infringe anyone else's rights." : {
@@ -2604,6 +2602,9 @@
     "See shows rated %@" : {
 
     },
+    "See what each friend is watching now, then what they did, day by day." : {
+
+    },
     "See What Friends Watch" : {
 
     },
@@ -2655,6 +2656,9 @@
     "Show" : {
 
     },
+    "Show %lld More" : {
+
+    },
     "Show All %lld" : {
 
     },
@@ -2686,9 +2690,6 @@
 
     },
     "Shows Are Private" : {
-
-    },
-    "Shows everything friends are watching." : {
 
     },
     "Shows everything they're in" : {
@@ -2899,9 +2900,6 @@
 
     },
     "Tap a bar to see the shows rated that." : {
-
-    },
-    "Tap a face to see one person, or pick just ratings or finished shows." : {
 
     },
     "Tap a year to see its months." : {
@@ -3145,9 +3143,6 @@
     "Unwatch" : {
 
     },
-    "Up Late, %@?" : {
-
-    },
     "Up Next" : {
 
     },
@@ -3221,9 +3216,6 @@
 
     },
     "Watched, Date Unknown" : {
-
-    },
-    "Watching ^[%lld show](inflect: true)" : {
 
     },
     "Watching Now" : {

@@ -27,7 +27,7 @@ struct VisitorHomeView: View {
         NavigationStack(path: $routes.homePath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
-                    TodayLine()
+                    HomeGreeting(greeting: .current())
                     FirstShows(model: trending, library: library, zoom: zoom) { show in
                         await library.startWatching(show)
                     } onFind: {
@@ -39,7 +39,7 @@ struct VisitorHomeView: View {
                 .padding(.top, Metrics.spacingXSmall)
                 .padding(.bottom, Metrics.spacingLarge)
             }
-            .navigationTitle(Greeting.current().title)
+            .navigationTitle("Home")
             .titleBesideButtons()
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {

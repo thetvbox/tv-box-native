@@ -33,7 +33,7 @@ struct WatchTimeCard: View {
         }
         .padding(Metrics.spacingMedium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .profileCard()
+        .cardBackground()
         .sensoryFeedback(.selection, trigger: scope)
         .motionSensitiveAnimation(.snappy, value: scope)
         .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.heroRollSeconds), value: shownHours)

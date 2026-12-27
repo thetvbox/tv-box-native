@@ -5,7 +5,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The Activity tab: what the people you follow are watching and did, day by day.
+/// The Activity tab: what the people you follow are watching now, then what each did, day by day.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -28,8 +28,7 @@ struct ActivityView: View {
         @Bindable var routes = routes
         NavigationStack(path: $routes.activityPath) {
             following
-                .readableContentWidth()
-                .accessibilityIdentifier(AccessibilityID.Activity.screen)
+                .background(Palette.groupedBackground)
                 .navigationTitle("Activity")
                 .titleBesideButtons()
                 .toolbar { toolbar }
@@ -66,7 +65,6 @@ struct ActivityView: View {
             .errorAlert(message: reactions.errorMessage, dismiss: reactions.dismissError)
     }
 
-    /// The filters only offer people with something here and kinds of activity they have, so they never hide everything.
     @ViewBuilder private var loaded: some View {
         if model.isEmpty {
             ActivityEmptyState(user: user, model: model, requests: directory.requests)
@@ -76,114 +74,101 @@ struct ActivityView: View {
     }
 
     private var feed: some View {
-        List {
-            FollowRequestsLink(requests: directory.requests)
-            filters
-            if let message = model.loadError {
-                Section {
-                    ErrorText(message: message, alignment: .center)
-                }
-                .listRowBackground(Color.clear)
-            }
-            if model.newCount > 0 {
-                Label("^[\(model.newCount) new update](inflect: true) since you last looked", systemImage: ActivityViewConstants.Symbol.new)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.accent)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+                notices
+                if !model.watching.isEmpty { watching }
+                if let latest = model.days.first { latestHeading(latest) }
+                ForEach(model.days) { day in
+                    VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                        if day.id != model.days.first?.id { heading(of: day) }
+                        cards(of: day)
+                    }
                     .pageMargins()
-                    .usesGroupedRowMargins()
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                    .accessibilityIdentifier(AccessibilityID.Activity.newCount)
-            }
-            if !model.watching.isEmpty {
-                Section {
-                    // Only the shelf runs edge to edge; the header keeps the inset the day headings have.
-                    WatchingShelf(model: model)
-                        .usesGroupedRowMargins()
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                } header: {
-                    Button {
-                        stack.open(.friendsWatching)
-                    } label: {
-                        HStack(spacing: Metrics.spacingTiny) {
-                            SectionTitle("Watching Now")
-                            Image(systemName: AppSymbols.disclosure)
-                                .font(.headline)
-                                .foregroundStyle(Palette.secondaryText)
-                                .accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityHint(Text("Shows everything friends are watching."))
-                    .accessibilityIdentifier(AccessibilityID.Activity.seeAllWatching)
                 }
             }
-            ForEach(model.days) { day in
-                Section {
-                    ForEach(day.items) { item in
-                        ActivityRow(item: item, model: model, library: library, reactions: reactions)
-                    }
-                } header: {
-                    SectionTitle(day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
-                }
-            }
+            .padding(.top, Metrics.spacingXSmall)
+            .padding(.bottom, Metrics.spacingLarge)
+            .motionSensitiveAnimation(.snappy, value: model.itemIDs)
         }
+        .accessibilityIdentifier(AccessibilityID.Activity.screen)
         .pullToRefresh {
             async let reread: Void = reactions.load()
             await model.refresh()
             await reread
             model.markSeen()
         }
-        .motionSensitiveAnimation(.snappy, value: model.itemIDs)
-        .motionSensitiveAnimation(.snappy, value: model.kind)
     }
 
-    /// Whose activity shows, by face once there's more than one to choose from, then the kind picked in the bar's menu.
-    private var filters: some View {
-        Group {
-            if model.people.count >= ActivityViewConstants.fewestFaces { PeopleFilterShelf(model: model) }
-            if model.kind != .everything {
-                AppliedFilterChip(title: model.kind.title) { model.choose(kind: .everything) }
-                    .pageMargins()
+    /// Who's asking to follow, what went wrong, and how much is new, when there's any of it.
+    @ViewBuilder private var notices: some View {
+        FollowRequestsLink(requests: directory.requests, isCard: true)
+            .pageMargins()
+        if let message = model.loadError {
+            ErrorText(message: message, alignment: .center)
+                .frame(maxWidth: .infinity)
+                .pageMargins()
+        }
+        if model.newCount > 0 {
+            Label("^[\(model.newCount) new update](inflect: true) since you last looked", systemImage: ActivityViewConstants.Symbol.new)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.accent)
+                .pageMargins()
+                .accessibilityIdentifier(AccessibilityID.Activity.newCount)
+        }
+    }
+
+    /// A friend a card, what each watched last, like Home's shelves.
+    private var watching: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HomeSectionHeader("Watching Now", seeAll: .friendsWatching, seeAllIdentifier: AccessibilityID.Activity.seeAllWatching)
+            WatchingShelf(cards: Array(model.watching.prefix(ActivityViewConstants.shelfLimit))) { friend in
+                FriendWatchingTile(entry: friend.latest, caption: .friend(others: friend.others.count), model: model)
+            }
+            .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Activity.watching)
+        }
+    }
+
+    /// The feed's name beside the one control that changes it, once there's a choice of kinds, over its newest day.
+    private func latestHeading(_ day: ActivityDay) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(Text("Latest")) {
+                if model.kinds.count > ActivityViewConstants.fewestKinds { ActivityKindPicker(model: model) }
+            }
+            heading(of: day)
+        }
+        .pageMargins()
+        // Belongs to the cards right under it.
+        .padding(.bottom, -Metrics.spacingSmall)
+    }
+
+    private func heading(of day: ActivityDay) -> some View {
+        (day.day.map { DayHeading(day: $0).text } ?? Text("A While Ago"))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.secondaryText)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// A friend a card, side by side where there's room.
+    private func cards(of day: ActivityDay) -> some View {
+        TileGrid(minimumWidth: ActivityViewConstants.cardMinimumWidth, spacing: Metrics.spacingSmall) {
+            ForEach(day.friends) { friend in
+                FriendDayCard(friend: friend, model: model, library: library, reactions: reactions)
             }
         }
-        .usesGroupedRowMargins()
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            // Always in its place, and off while there's nothing to choose between.
-            ActivityKindMenu(model: model)
-                .disabled(model.isEmpty)
+            NavigationLink(value: PeopleRoute.findPeople) {
+                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
+            }
+            .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
         }
         AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) { bell }
-    }
-}
-
-/// What friends are watching now as a row of posters, each with the friend's monogram on its corner.
-private struct WatchingShelf: View {
-    let model: ActivityModel
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        Shelf {
-            ForEach(model.watching.prefix(ActivityViewConstants.shelfLimit)) { entry in
-                FriendWatchingTile(entry: entry, model: model)
-                    .frame(width: typeSize.isAccessibilitySize ? ActivityViewConstants.largeTileWidth : ActivityViewConstants.tileWidth)
-            }
-        }
-        .contentMargins(.vertical, Metrics.spacingXSmall, for: .scrollContent)
-        .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Activity.watching)
     }
 }
 
@@ -210,7 +195,7 @@ private struct ActivityEmptyState: View {
                 Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
             }
             .prominentActionStyle()
-            .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
+            .accessibilityIdentifier(AccessibilityID.Activity.findFirstPeople)
             InviteLink(user: user) { Text("Invite Friends") }
                 .secondaryActionStyle()
         }
@@ -222,26 +207,29 @@ private struct ActivityEmptyState: View {
     }
 }
 
-/// Grey rows in the feed's shape while it loads, so the screen doesn't jump when it arrives.
+/// Grey cards in the feed's shape while it loads, so the screen doesn't jump when it arrives.
 private struct ActivityPlaceholder: View {
     var body: some View {
-        List {
-            Section {
-                ForEach(0..<ActivityViewConstants.placeholderRows, id: \.self) { _ in
-                    HStack(spacing: Metrics.spacingSmall) {
-                        Circle()
-                            .frame(width: ActivityViewConstants.rowMonogramSize, height: ActivityViewConstants.rowMonogramSize)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                Text(verbatim: "Watching Now")
+                    .textRole(.sectionTitle)
+                ForEach(0..<ActivityViewConstants.placeholderCards, id: \.self) { _ in
+                    HStack(alignment: .top, spacing: Metrics.spacingSmall) {
+                        PosterImage(path: nil, compact: true)
+                            .frame(width: ActivityViewConstants.cardPosterWidth)
                         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                             Text(verbatim: "Someone finished a show")
                             Text(verbatim: "Today")
                                 .font(.footnote)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        PosterImage(path: nil, compact: true)
-                            .frame(width: ActivityViewConstants.rowPosterWidth)
                     }
+                    .padding(Metrics.spacingMedium)
+                    .cardBackground()
                 }
             }
+            .pageMargins()
         }
         .redacted(reason: .placeholder)
         .disabled(true)

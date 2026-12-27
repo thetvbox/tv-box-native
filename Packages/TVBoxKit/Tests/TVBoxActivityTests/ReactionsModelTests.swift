@@ -12,10 +12,9 @@ struct ReactionsModelTests {
     private let backend = FakeReactionsBackend()
 
     private func makeModel() -> ReactionsModel {
-        let catalog = ShowCatalog(tmdb: FakeTmdbService(), tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let services = ActivityServices(
             library: .fakes(), members: FakeMembersBackend(), changes: FakeGroupChangesBackend(),
-            catalog: catalog, reactions: backend
+            reactions: backend
         )
         return ReactionsModel(services: services, userID: me)
     }

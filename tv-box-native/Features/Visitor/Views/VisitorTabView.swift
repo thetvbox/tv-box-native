@@ -64,7 +64,7 @@ private struct VisitorPage: View {
                     .accessibilityIdentifier(AccessibilityID.Visitor.signIn)
             }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .titleBesideButtons()
         }
     }
 }

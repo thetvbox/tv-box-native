@@ -2,13 +2,13 @@ import Foundation
 import Observation
 import TVBoxData
 
-/// The feed of finishes, ratings, follows, and what friends are watching, for the people followed, narrowed by filters.
+/// The feed of finishes, ratings, follows, and what friends are watching, for the people followed.
 @MainActor
 @Observable
 public final class ActivityModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var loadError: String?
-    private var choice = ActivityChoice()
+    private var pickedKind = ActivityKind.everything
     /// When the member last looked before this visit; items newer than this are marked new.
     private var previousVisit: Date?
     private var snapshot = ActivitySnapshot() {
@@ -17,11 +17,7 @@ public final class ActivityModel {
             membersByID = Dictionary(snapshot.members.map { ($0.id, $0) }) { first, _ in first }
         }
     }
-    private var genresByShow: [Int: [TmdbGenre]] = [:] {
-        didSet { genresVersion += 1 }
-    }
     private var snapshotVersion = 0
-    private var genresVersion = 0
     private var membersByID: [UUID: Member] = [:]
     private var lastSeen: Date?
     /// Whose rows the snapshot holds.
@@ -82,8 +78,6 @@ public final class ActivityModel {
             }
             phase = .loaded
             if lastSeen == nil { markSeen() }
-            prune()
-            await loadGenres()
         case .failure(let error) where DataError.isCancellation(error):
             if phase == .loading { phase = .idle }
         case .failure(let error):
@@ -114,82 +108,39 @@ public final class ActivityModel {
         }
     }
 
-    /// Learns the genres of the shows friends are watching, for the genre filter.
-    private func loadGenres() async {
-        let ids = Set(snapshot.watching.map(\.activity.showID)).filter { genresByShow[$0] == nil }
-        guard !ids.isEmpty else { return }
-        let details = await services.catalog.showDetails(ids: ids.sorted())
-        genresByShow.merge(details.mapValues(\.genres)) { _, new in new }
-        prune()
-    }
-
-    /// Whose activity is shown; nil for everyone's.
-    public var person: UUID? { feed.choice.person }
-
     /// What kind of activity is shown.
-    public var kind: ActivityKind { feed.choice.kind }
-
-    /// The genre the page of what's being watched is narrowed to.
-    public var genre: Int? { feed.choice.genre }
-
-    /// Shows one person's activity, or everyone's; a kind or genre they have none of is let go.
-    public func choose(person: UUID?) {
-        choice.person = person
-        prune()
-    }
+    public var kind: ActivityKind { feed.kind }
 
     public func choose(kind: ActivityKind) {
-        choice.kind = kind
+        pickedKind = kind
     }
 
-    public func choose(genre: Int?) {
-        choice.genre = genre
-    }
-
-    /// Drops choices that are no longer here.
-    private func prune() {
-        choice = feed.choice
-    }
-
-    /// The feed for the current choices, worked out again only when one of them changed.
+    /// The feed as things stand, worked out again only when something it depends on changed.
     private var feed: ActivityFeed {
         let inputs = ActivityFeed.Inputs(
             snapshotVersion: snapshotVersion,
-            genresVersion: genresVersion,
-            choice: choice,
+            kind: pickedKind,
             following: Set(follows.following.map(\.followedID))
         )
         if let cachedFeed, cachedFeed.inputs == inputs { return cachedFeed.feed }
-        let feed = ActivityFeed(snapshot: snapshot, genresByShow: genresByShow, inputs: inputs, userID: userID, calendar: clock.calendar)
+        let feed = ActivityFeed(snapshot: snapshot, inputs: inputs, userID: userID, calendar: clock.calendar)
         cachedFeed = (inputs, feed)
         return feed
     }
 
-    /// The feed for whoever and whatever is picked, grouped by day.
+    /// The feed, grouped by day and then by friend.
     public var days: [ActivityDay] { feed.days }
 
     /// Everything in the feed in order, for animating it as things arrive and go.
     public var itemIDs: [ActivityFeedItem.ID] { feed.itemIDs }
 
-    /// What the picked friends are watching, for the shelf over the feed; empty when another kind is picked.
-    public var watching: [FriendWatchingEntry] { feed.watching }
+    /// What each friend is partway through, whoever watched something last first.
+    public var watching: [FriendWatching] { feed.watching }
 
-    /// Everything the picked friends are watching, in the picked genre.
-    public var watchingPage: [FriendWatchingEntry] { feed.watchingPage }
-
-    /// The kinds of activity the picked friends have some of, everything first.
+    /// The kinds of activity there's some of, everything first.
     public var kinds: [ActivityKind] { feed.kinds }
 
-    /// Who did something since the member's previous visit.
-    public var peopleWithNews: Set<UUID> { Set(feed.scopedFeed.filter(isNew).map(\.actorID)) }
-
-    /// Everyone followed with something here, the busiest first, each with how much is theirs.
-    public var people: [ActivityPerson] { feed.people }
-
-    /// The genres of what the picked friends are watching, the most watched first, each with how many shows have it.
-    public var genres: [ActivityGenre] { feed.genres }
-
-    /// True when nothing has happened yet, as opposed to the filters hiding it.
+    /// True when nothing has happened yet, as opposed to the kind picked hiding it.
     public var isEmpty: Bool { feed.isEmpty }
 
     /// True once someone was followed after the feed was read, so what they did isn't here yet.
