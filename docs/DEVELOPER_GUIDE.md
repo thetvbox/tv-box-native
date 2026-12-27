@@ -74,6 +74,8 @@ UI tests sit one file per screen, with their helpers in `Support/`, the screensh
 
 `backend` starts the local Supabase stack, runs the SQL tests in `supabase/tests`, then the Edge Function tests in `supabase/functions/tests` with coverage.
 
+`supabase/queries` holds read-only questions for the live database, such as how far new sign-ins get. They return counts, never names.
+
 ## Backend changes
 
 There is one Supabase project, shared with the web app and real people. Changes must be additive (the web app has to keep working), and every migration ships with a test in `supabase/tests`. Only the owner applies migrations and deploys Edge Functions, after your pull request is merged.

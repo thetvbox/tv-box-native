@@ -5,7 +5,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 ## Now
 
 - **Live:** 1.2 on the App Store (December 24, 2026), for iPhone and iPad on iOS 18 and later.
-- **Next:** 1.3, which now carries the security work too. What goes into App Store Connect is in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md).
+- **In review:** 1.3, sent to Apple on December 26, 2026, with the security work in it. Its code is tagged `v1.3`.
+- **Next:** 1.4, the first five minutes, in [`PLAN_1.4.md`](PLAN_1.4.md).
 
 ## Decisions
 
@@ -72,6 +73,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 - An Edge Function's file can't end in `test.ts`, even as `app_attest.ts`, or the coverage report leaves it out.
 - Supabase runs Edge Functions on an older Deno (2.1.4) than the tests; its Web Crypto lacks some pairings, such as P-384 with SHA-256, so check new cryptography there (`npm i deno@2.1.4`).
 - App Attest works only on a real device from TestFlight or the App Store; a build run from Xcode proves nothing to the server.
+- Passkeys in the app need the website's `.well-known/apple-app-site-association`. GitHub's publishing step leaves out hidden folders unless told not to, which broke passkeys from December 11 to 26, 2026; each publish now checks the file. The address `thetvbox.github.io` can't change without everyone making a new passkey.
 - `season_splits`, `send-push`, and `report-bug` belong to the website's repository. Compare `notify_on_show_finished` with production before changing it, since both repositories do.
 
 ## Production
@@ -84,7 +86,6 @@ What is true now, what was decided and why, and what is left. The engineering ru
 ## Open
 
 - [ ] Owner: try what the Simulator can't show, with [`DEVICE_CHECKLIST.md`](DEVICE_CHECKLIST.md): Memoji, the camera, Image Playground, pushes, and a run in Instruments
-- [ ] Ask people partway through a show where they are when they start it, instead of leaving them to mark earlier episodes from the season's menu
 - [ ] Describing a plot in words TMDB doesn't use still finds little. Private Cloud Compute could answer, and it needs an entitlement from Apple
 - [ ] The website doesn't show reactions or a list's own order yet
 - [ ] Turn on `accounts_need_app_check` once `app_checks` shows real devices passing and few people are left on 1.2
