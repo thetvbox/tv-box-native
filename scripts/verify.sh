@@ -384,6 +384,8 @@ strings() {
 
 # Archives a Release build for TestFlight, numbered by the time it was made so every upload is newer than the last.
 archive() {
+    # Made again first, so a version changed in project.yml is the one that's archived.
+    generate || return
     xcodebuild archive -project "$PROJECT" -scheme "$SCHEME" -configuration Release -destination "generic/platform=iOS" \
         -archivePath "$BUILD_DIR/TVBox.xcarchive" -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" | pretty || return
     permissions "$BUILD_DIR/TVBox.xcarchive/Products/Applications/$SCHEME.app/Info.plist"
