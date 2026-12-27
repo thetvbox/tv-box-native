@@ -19,6 +19,8 @@ final class MemberCache {
     private let preferences: UserDefaults
     /// Each member's library as last read, so a launch draws Home and profiles at once while they read the server again.
     private let snapshots: LibrarySnapshotStore
+    /// Asks for an account, and holds what someone tapped until they have one.
+    private let gate: AccountGate
     private var currentLibrary: UserLibrary?
     private var keptSnapshot: LibrarySnapshot?
     private var currentHome: HomeModel?
@@ -36,7 +38,10 @@ final class MemberCache {
     /// The latest write or removal of kept libraries, so the next one waits its turn.
     private var keeping: Task<Void, Never>?
 
-    init(backends: LibraryBackends, services: MemberServices, preferences: UserDefaults, snapshots: LibrarySnapshotStore) {
+    init(
+        backends: LibraryBackends, services: MemberServices, preferences: UserDefaults, snapshots: LibrarySnapshotStore, gate: AccountGate
+    ) {
+        self.gate = gate
         self.backends = backends
         self.services = services
         self.preferences = preferences
@@ -100,7 +105,7 @@ final class MemberCache {
 
     func library(for userID: UUID) -> UserLibrary {
         if let currentLibrary, currentLibrary.userID == userID { return currentLibrary }
-        let library = UserLibrary(userID: userID, backends: backends)
+        let library = UserLibrary(userID: userID, backends: backends, gate: gate)
         keptSnapshot = snapshots.read(userID: userID)
         if let keptSnapshot { library.restore(keptSnapshot) }
         currentLibrary = library

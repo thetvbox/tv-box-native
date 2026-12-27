@@ -20,6 +20,7 @@ struct SearchView: View {
     @State private var scroll = ScrollPosition(edge: .top)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.imagePipeline) private var artwork
+    @Environment(\.visit) private var visit
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -115,7 +116,9 @@ struct SearchView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if isFindingPeople {
+        if isFindingPeople, let visit {
+            VisitorPeople(gate: visit.gate)
+        } else if isFindingPeople {
             SearchMembers(user: user, directory: data.members.directory(for: user.id), finder: finder, query: routes.searchQuery)
         } else if model.isSearching {
             SearchResults(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }

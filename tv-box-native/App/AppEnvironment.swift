@@ -30,6 +30,10 @@ struct AppEnvironment {
     let reactionPushes: PushChoiceModel
     let problemReports: any ProblemReportBackend
     let data: DataServices
+    /// What someone looks around with before they have an account.
+    let visitor: DataServices
+    /// Asks them for one, and holds what they tapped until they do.
+    let gate: AccountGate
     let routes = AppRoutes()
     let glance: GlanceSync
     let images: ImagePipeline
@@ -40,6 +44,10 @@ struct AppEnvironment {
 }
 
 extension AppEnvironment {
+    var visit: Visit {
+        Visit(gate: gate, authModel: authModel, routes: routes, offersSavedPasskey: !isOffline)
+    }
+
     /// The services this launch asks for.
     static func forLaunch(_ mode: LaunchMode = .detect()) -> AppEnvironment {
         if case .uiTest(let scenario) = mode { .offline(scenario: scenario) } else { .live() }
@@ -49,17 +57,16 @@ extension AppEnvironment {
         let factory = SupabaseClientFactory(url: Secrets.supabaseURL, key: Secrets.supabaseAnonKey)
         let client = factory.makeClient()
         let appCheck = SupabaseAppCheck(client: client)
-        let authModel = AuthModel(
-            session: SupabaseSessionBackend(client: client),
-            signIn: SupabaseSignInBackend(client: client),
-            account: SupabaseAccountBackend(client: client, linkClient: factory.makeEphemeralClient(), appCheck: appCheck),
-            settings: SupabaseAccountSettingsBackend(client: client)
-        )
+        let (gate, sources) = (AccountGate(), ShowSources.live())
+        let splits = SupabaseSeasonSplitBackend(client: client)
         let pictures = MemberPictures(
             backend: SupabasePictureBackend(client: client), base: MemberPictures.base(of: Secrets.supabaseURL)
         )
         return AppEnvironment(
-            authModel: authModel,
+            authModel: .supabase(
+                client: client, linkClient: factory.makeEphemeralClient(), appCheck: appCheck,
+                history: DeviceHistory(defaults: .standard, earlierSigns: [ShellConstants.whatsNewKey])
+            ),
             appCheck: appCheck,
             profileBackend: SupabaseProfileBackend(client: client),
             appLock: AppLock(authenticator: LocalDeviceAuthenticator()),
@@ -78,10 +85,10 @@ extension AppEnvironment {
             weeklyDigest: PushChoiceModel(backend: SupabasePushChoiceBackend.weeklyDigest(client: client)),
             reactionPushes: PushChoiceModel(backend: SupabasePushChoiceBackend.reactions(client: client)),
             problemReports: SupabaseProblemReportBackend(client: client),
-            data: .live(
+            data: DataServices(
                 library: .supabase(client: client),
                 shared: SharedBackends(
-                    splits: SupabaseSeasonSplitBackend(client: client),
+                    splits: splits,
                     overrides: SupabaseStreamingOverrideBackend(client: client),
                     members: PicturedMembers(SupabaseMembersBackend(client: client), pictures: pictures),
                     groupChanges: SupabaseGroupChangesBackend(client: client),
@@ -90,8 +97,17 @@ extension AppEnvironment {
                     reactions: SupabaseReactionsBackend(client: client),
                     privacy: SupabasePrivacyBackend(client: client),
                     popular: SupabasePopularShowsBackend(client: client)
-                )
+                ),
+                sources: sources,
+                snapshots: .standard(),
+                gate: gate
             ),
+            visitor: .visitor(
+                // A guide of its own, so a member never gets the charts kept from before they signed in.
+                splits: splits, guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)), sources: sources,
+                gate: gate
+            ),
+            gate: gate,
             glance: GlanceSync(publisher: .live),
             images: ImagePipeline(),
             pictures: pictures,

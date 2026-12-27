@@ -111,7 +111,7 @@ struct ShowDetailView: View {
         } onRewatch: {
             prompt = .rewatch
         } onChangeService: {
-            showingProviders = true
+            changeService()
         }
         .detailRow()
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
@@ -223,15 +223,19 @@ struct ShowDetailView: View {
         }
         AdaptiveOverflowMenu {
             ShowMenuItems(model: model) {
-                showingLists = true
+                showingLists = model.mayOpenWithAccount()
             } onChangeService: {
-                showingProviders = true
+                changeService()
             } onChooseFinishDate: {
                 prompt = .allEpisodes
             } onRewatch: {
                 prompt = .rewatch
             }
         }
+    }
+
+    private func changeService() {
+        showingProviders = model.mayOpenWithAccount()
     }
 
     private func title(for prompt: DatePrompt) -> LocalizedStringKey {

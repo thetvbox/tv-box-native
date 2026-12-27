@@ -12,6 +12,8 @@ struct HomeView: View {
     let routes: AppRoutes
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
+    /// Counts the shows started from an empty Home, so each one gets a confirming haptic.
+    @State private var startedCount = 0
     @State private var stack: PeopleStack
     /// How wide the page is, for picking a greeting that fits beside the bell.
     @State private var width = CGFloat.infinity
@@ -68,7 +70,8 @@ struct HomeView: View {
             }
         }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
-        .sensoryFeedback(.success, trigger: model.markedCount)
+        .sensoryFeedback(.success, trigger: model.markedCount + startedCount)
+        .background { Color.clear.errorAlert(message: library.shelfError, dismiss: library.dismissShelfError) }
         .undoToast(model.undo)
     }
 
@@ -100,7 +103,7 @@ struct HomeView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            today
+            TodayLine()
             PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { placeholder }
         }
     }
@@ -111,7 +114,10 @@ struct HomeView: View {
                 ErrorText(message: message, alignment: .leading)
                     .pageMargins()
             }
-            if sections.cards.isEmpty {
+            if model.hasNoShows {
+                firstShows
+                    .transition(.blurReplace)
+            } else if sections.cards.isEmpty {
                 empty
             } else if model.isSettling {
                 // Shows kept from last launch wait here until each one's place is known, instead of landing and then moving.
@@ -131,12 +137,20 @@ struct HomeView: View {
         .motionSensitiveAnimation(.snappy, value: sections.cards.map(\.id))
     }
 
-    /// Today's date under the greeting, as on the lock screen; how many shows are on sits with them below.
-    private var today: some View {
-        Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.secondaryText)
-            .pageMargins()
+    private var library: UserLibrary {
+        data.members.library(for: user.id)
+    }
+
+    /// Popular shows to begin with, until there's one of the member's own.
+    private var firstShows: some View {
+        FirstShows(model: data.members.trending(for: user.id), library: library, zoom: zoom) { show in
+            if await library.startWatching(show) { startedCount += 1 }
+        } onFind: {
+            routes.selectedTab = .search
+        } onImport: {
+            routes.importing = ImportRequest()
+        }
+        .padding(.top, Metrics.spacingLarge)
     }
 
     /// Leaves the line for how many shows are on, so the tiles land where their stand-ins were.

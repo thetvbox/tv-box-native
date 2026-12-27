@@ -4,6 +4,8 @@ extension XCUIApplication {
     private static let yearWheel = 2
     private static let adultYear = "1990"
     private static let margin = 0.03
+    private static let email = "a@b.co"
+    private static let username = "new_user"
 
     /// Turns the birthday's year wheel to an adult's, which counts as picking it.
     @MainActor
@@ -26,6 +28,27 @@ extension XCUIApplication {
             drags += 1
         }
         XCTAssertTrue(element.isHittable, "\(element) never scrolled into view")
+    }
+
+    /// Signs in with an emailed code, which leads to making an account.
+    @MainActor
+    func signInWithEmail() {
+        buttons[AccessibilityID.SignIn.email].tapWhenReady()
+        textFields[AccessibilityID.Form.emailField].tapAndType(Self.email)
+        buttons[AccessibilityID.Form.emailSubmit].tap()
+        textFields[AccessibilityID.Form.codeField].tapAndType(UILaunch.validCode)
+        XCTAssertTrue(textFields[AccessibilityID.AccountSetup.usernameField].appears(timeout: UITimeout.element))
+    }
+
+    /// Signs in with an emailed code and makes a new account.
+    @MainActor
+    func signUp() {
+        signInWithEmail()
+        fillInNewAccount(username: Self.username)
+        let submit = buttons[AccessibilityID.Form.submit]
+        submit.tapWhenReady()
+        // iOS 18's year wheel can still be settling, and takes the first tap to stop.
+        if !submit.disappears(timeout: UITimeout.navigation) { submit.tap() }
     }
 
     /// Answers the new-account form, leaving Create Account to tap.

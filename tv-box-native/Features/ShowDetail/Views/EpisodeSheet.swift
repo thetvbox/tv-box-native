@@ -11,6 +11,7 @@ struct EpisodeSheet: View {
     @State private var choosingDate = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.hidesSpoilers) private var hidesSpoilers
+    @Environment(\.visit) private var visit
 
     init(model: ShowDetailModel, episode: TmdbEpisode) {
         self.model = model
@@ -35,7 +36,7 @@ struct EpisodeSheet: View {
                     heading(watch: watch, hasAired: hasAired)
                     if hasAired { actions(isWatched: watch != nil) }
                     synopsis
-                    EpisodeGroupSection(group: group)
+                    if visit == nil { EpisodeGroupSection(group: group) }
                 }
                 .padding(.horizontal, Metrics.spacingReadingInset)
                 .padding(.bottom, Metrics.spacingLarge)
@@ -54,6 +55,10 @@ struct EpisodeSheet: View {
                     Task { await model.markWatched(episode, on: .on(date)) }
                 }
             }
+        }
+        .asksForAccount()
+        .onChange(of: visit?.gate.isLeaving) { _, isLeaving in
+            if isLeaving == true { dismiss() }
         }
         .accessibilityIdentifier(AccessibilityID.ShowDetail.episodeSheet)
         .task { await group.load() }

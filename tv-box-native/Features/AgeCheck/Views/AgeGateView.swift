@@ -8,7 +8,8 @@ import TVBoxShell
 struct AgeGateView<Content: View>: View {
     let gate: AgeGate
     let signal: any AgeSignal
-    let onSignOut: () -> Void
+    /// Nil for someone who hasn't signed in.
+    let onSignOut: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -25,7 +26,7 @@ struct AgeGateView<Content: View>: View {
 private struct AppleAgeGate<Content: View>: View {
     let gate: AgeGate
     let signal: any AgeSignal
-    let onSignOut: () -> Void
+    let onSignOut: (() -> Void)?
     let content: Content
     @Environment(\.requestAgeRange) private var requestAgeRange
 
@@ -44,7 +45,7 @@ private struct AgeGateBody<Content: View>: View {
     let signal: any AgeSignal
     /// Apple's sheet, which iOS 18 doesn't have.
     let askApple: (() async throws -> DeclaredAge)?
-    let onSignOut: () -> Void
+    let onSignOut: (() -> Void)?
     let content: Content
 
     var body: some View {
@@ -61,9 +62,11 @@ private struct AgeGateBody<Content: View>: View {
                     Text("You need to be \(AgePolicy.minimumAge) or older to use TV Box.")
                         .foregroundStyle(Palette.secondaryText)
                 } actions: {
-                    Button("Sign Out", action: onSignOut)
-                        .secondaryActionStyle()
-                        .accessibilityIdentifier(AccessibilityID.AgeCheck.signOut)
+                    if let onSignOut {
+                        Button("Sign Out", action: onSignOut)
+                            .secondaryActionStyle()
+                            .accessibilityIdentifier(AccessibilityID.AgeCheck.signOut)
+                    }
                 }
             case .failed:
                 LoadFailureView(

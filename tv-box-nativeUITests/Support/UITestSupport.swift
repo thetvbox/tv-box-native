@@ -35,6 +35,7 @@ enum UIWait {
 enum UILaunch {
     enum Scenario {
         static let signedOut = "signedOut"
+        static let browsing = "browsing"
         static let needsAccount = "needsAccount"
         static let onboarding = "onboarding"
         static let ready = "ready"

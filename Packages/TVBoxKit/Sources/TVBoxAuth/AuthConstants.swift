@@ -19,6 +19,7 @@ public nonisolated enum AuthConstants {
     static let reportTitleLimit = 200
     static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
+    static let hasHadMemberKey = "auth.hasHadMember"
 
     nonisolated enum AppCheck {
         /// How long making an account waits for Apple and the server to agree that this is the real app.

@@ -47,7 +47,11 @@ extension ShowDetailModel {
             group.addTask { await self.syncSeasonSplits() }
         }
         _ = await (scoresRead, datesRead, ratingsRead)
-        if Task.isCancelled, isFresh { phase = .idle }
+        if Task.isCancelled {
+            if isFresh { phase = .idle }
+        } else {
+            await finishWhatWasTapped()
+        }
     }
 
     /// Reads the season in progress when it changes, such as after the last episode of one is marked, so the next is there to watch.

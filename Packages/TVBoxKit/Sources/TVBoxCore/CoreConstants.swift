@@ -18,4 +18,5 @@ nonisolated enum CoreConstants {
     /// 2 reads follow requests and their answers too.
     static let noticesVersion = "2"
     static let sampleUserID = UUID(uuidString: "5A3B1C2D-0000-4000-8000-0000000000A1") ?? UUID()
+    static let visitorID = UUID(uuidString: "00000000-0000-0000-0000-000000000000") ?? UUID()
 }

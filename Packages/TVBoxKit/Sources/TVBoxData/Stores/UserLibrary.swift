@@ -1,5 +1,6 @@
 import Foundation
 import Supabase
+import TVBoxCore
 
 /// Where a member's library is read from and saved to.
 public nonisolated struct LibraryBackends: Sendable {
@@ -54,9 +55,14 @@ public final class UserLibrary {
     public let lists: ListsStore
     public let follows: FollowStore
     public let seasonRatings: SeasonRatingStore
+    /// Asks someone without an account for one, and holds what they tapped until their library is this one.
+    public let gate: AccountGate?
 
     /// `isMine` is false for another member's library, which has no follow requests of its own to read.
-    public init(userID: UUID, backends: LibraryBackends, isMine: Bool = true, undo: UndoSlot = UndoSlot()) {
+    public init(
+        userID: UUID, backends: LibraryBackends, isMine: Bool = true, gate: AccountGate? = nil, undo: UndoSlot = UndoSlot()
+    ) {
+        self.gate = gate
         self.userID = userID
         self.undo = undo
         watched = WatchedStore(backend: backends.watched, userID: userID, undo: undo)
@@ -70,6 +76,9 @@ public final class UserLibrary {
         follows = FollowStore(backend: backends.follows, userID: userID, readsRequests: isMine, undo: undo)
         seasonRatings = SeasonRatingStore(backend: backends.seasonRatings, userID: userID)
     }
+
+    /// Whether this is the empty library of someone looking around without an account.
+    public var isVisitors: Bool { userID == AppUser.visitor.id }
 
     /// True once rows kept from a past launch fill the library, so screens can draw before the server answers.
     public private(set) var isRestored = false
@@ -122,10 +131,18 @@ public final class UserLibrary {
         }
     }
 
+    /// Whether something can be done to a show now; someone without an account is asked to sign in for it instead.
+    public func allows(_ action: AccountAction, for show: ShowRef) -> Bool {
+        guard isVisitors, let gate else { return true }
+        gate.ask(action, for: show)
+        return false
+    }
+
     /// Saves a show to the watchlist.
     @discardableResult
     public func saveForLater(_ show: ShowRef, at date: Date = .now) async -> Bool {
-        await watchlist.save(WatchlistItem.draft(userID: userID, show: show, at: date))
+        guard allows(.save, for: show) else { return false }
+        return await watchlist.save(WatchlistItem.draft(userID: userID, show: show, at: date))
     }
 
     /// Takes a show off the watchlist, with an undo.
@@ -149,6 +166,7 @@ public final class UserLibrary {
     /// Puts a show in Continue Watching from its first episode, and off the watchlist, with an undo for both.
     @discardableResult
     public func startWatching(_ show: ShowRef, totalEpisodes: Int? = nil, at date: Date = .now) async -> Bool {
+        guard allows(.start, for: show) else { return false }
         let row = ShowStarted.draft(userID: userID, show: show, totalEpisodes: totalEpisodes, at: date)
         let message = String(localized: "Added \(show.name) to Continue Watching", bundle: .module)
         guard await started.save(row, undoMessage: message) else { return false }

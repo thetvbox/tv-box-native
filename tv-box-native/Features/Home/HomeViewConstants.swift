@@ -5,6 +5,7 @@ enum HomeViewConstants {
     static let cardZoomPrefix = "home.card."
     static let watchlistZoomPrefix = "home.watchlist."
     static let watchlistGridZoomPrefix = "watchlist.grid."
+    static let firstShowZoomPrefix = "home.first."
 
     /// The zoom source of a show's Continue Watching card, kept apart from its watchlist poster's.
     static func cardZoom(_ showID: Int) -> String {
@@ -18,6 +19,13 @@ enum HomeViewConstants {
     static func watchlistGridZoom(_ showID: Int) -> String {
         watchlistGridZoomPrefix + String(showID)
     }
+
+    static func firstShowZoom(_ showID: Int) -> String {
+        firstShowZoomPrefix + String(showID)
+    }
+
+    /// The popular shows an empty Home offers: whole rows whether they stand three, four, or six across.
+    static let firstShowCount = 12
 
     /// TMDB's wide artwork is 16:9, the shape of a show's preview card.
     static let cardWidthUnits: CGFloat = 16
@@ -74,6 +82,7 @@ enum HomeViewConstants {
         static let removeFromWatchlist = "bookmark.slash"
         static let empty = "play.tv"
         static let findShow = "magnifyingglass"
+        static let importHistory = "square.and.arrow.down"
         static let failed = "exclamationmark.triangle"
         static let airs = "calendar"
         static let news = "sparkles"

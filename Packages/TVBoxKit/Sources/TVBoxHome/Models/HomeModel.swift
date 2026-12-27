@@ -105,6 +105,9 @@ public final class HomeModel {
         return tracked.shows
     }
 
+    /// Whether the member has yet to watch, start, rate, or save anything, so Home offers shows to begin with.
+    public var hasNoShows: Bool { trackedShows.isEmpty }
+
     /// The member's own lists, newest first, for the shelf under the watchlist.
     public var lists: [ShowListSummary] {
         library.lists.lists

@@ -64,7 +64,7 @@ final class EpisodeUITests: XCTestCase {
 
     @MainActor
     func testAnEpisodesPageMarksItWatchedAndShowsWhoElseWatchedIt() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends])
         app.waitForHome()
         app.openShow("Shōgun")
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 1, number: 1)]

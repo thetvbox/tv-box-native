@@ -9,8 +9,11 @@ public enum AuthPhase: Equatable {
     /// The account lookup failed.
     case accountError(message: String)
 
-    /// No session; shows sign-in.
+    /// No session, on an iPhone someone has signed in on before; shows sign-in.
     case signedOut
+
+    /// No session, and nobody has ever had an account here; the app opens to look around.
+    case browsing
 
     /// A session exists but no `public.users` row matched it yet.
     case linkOrCreate

@@ -8,6 +8,34 @@ import TVBoxSearch
 import TVBoxShowDetail
 import TVBoxSocial
 
+/// What one offline launch shares between a visitor's screens and a member's.
+struct OfflineLaunch {
+    let faults: OfflineFaults
+    let pictures: MemberPictures
+    let gate: AccountGate
+    /// TVmaze, Trakt, and the season splits, answered from memory.
+    let scores: OfflineScores
+    let sources: ShowSources
+
+    init(preferences: UserDefaults, faults: OfflineFaults, pictures: MemberPictures, gate: AccountGate) {
+        self.faults = faults
+        self.pictures = pictures
+        self.gate = gate
+        scores = OfflineScores(faults: faults)
+        sources = ShowSources(
+            tmdb: OfflineConstants.usesLiveCatalog ? DataServices.tourCatalog : OfflineCatalog(faults: faults),
+            tvmaze: scores,
+            scores: OfflineConstants.usesLiveCatalog ? DataServices.tourScores : ScoreBook(trakt: scores),
+            region: OfflineConstants.region,
+            catchUp: OfflineCatchUpWriter(faults: faults),
+            interpreter: SearchIntelligence.offline,
+            preferences: preferences,
+            readsWithIntelligence: false,
+            profileNow: { OfflineConstants.today }
+        )
+    }
+}
+
 /// The same services answered from the bundled catalog and memory, for UI tests and the App Store's screenshots.
 extension DataServices {
     /// TMDB itself, for the App Store screenshots' real shows and artwork.
@@ -22,69 +50,39 @@ extension DataServices {
     }
 
     /// The bundled catalog and in-memory rows, so UI tests never touch the network; `watching` starts partway through some shows.
-    static func offline(
-        scenario: UITestScenario, preferences: UserDefaults, faults: OfflineFaults, pictures: MemberPictures
-    ) -> DataServices {
-        let tmdb: any TmdbService = OfflineConstants.usesLiveCatalog ? tourCatalog : OfflineCatalog(faults: faults)
-        let scores = OfflineScores(faults: faults)
-        let overrides = OfflineStreamingOverrideBackend(faults: faults)
+    static func offline(scenario: UITestScenario, launch: OfflineLaunch) -> DataServices {
+        let faults = launch.faults
         let seeded = scenario == .watching
         let now = Date.now
         let ratings = OfflineRatings(seeded: seeded, now: now, faults: faults)
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
-        let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
         let people = seeded ? OfflineSocialSeeds.members(now: now) : []
         let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.rows(now: now) : .init(), people: people, faults: faults)
-        let library = offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults)
-        let guide = OfflineStreamingGuide(faults: faults)
-        let scoreBook = OfflineConstants.usesLiveCatalog ? tourScores : ScoreBook(trakt: scores)
-        let groupRatings = GroupRatingsBook(shows: library.ratings, seasons: library.seasonRatings)
-        let services = ShowDetailServices(
-            catalog: catalog,
-            tmdb: tmdb,
-            scores: scoreBook,
-            tvmaze: scores,
-            streaming: streaming,
-            overrides: overrides,
-            groupRatings: groupRatings,
-            groupWatched: library.watched,
-            guide: guide,
-            region: OfflineConstants.region,
-            catchUp: OfflineCatchUpWriter(faults: faults)
-        )
-        let region = OfflineConstants.region
-        let home = HomeServices(
-            catalog: catalog, tvmaze: scores, streaming: streaming, scores: scoreBook, groupRatings: groupRatings, region: region
-        )
-        let profile = ProfileServices(
-            watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region,
-            now: { OfflineConstants.today }
-        )
-        let directory = PicturedMembers(OfflineMembersBackend(people: people, follows: follows, faults: faults), pictures: pictures)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(UITestArgument.liveActivity)
-        let activity = ActivityServices(
-            library: library, members: directory,
-            changes: OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives), catalog: catalog,
-            reactions: OfflineReactionsBackend(seeded: seeded, faults: faults)
-        )
-        let members = MemberServices(
-            home: home, profile: profile, activity: activity, members: directory,
-            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), privacy: OfflinePrivacyBackend(faults: faults),
-            popular: OfflinePopularShowsBackend(seeded: seeded, faults: faults), streaming: streaming, region: region,
-            catalog: catalog, tmdb: tmdb
-        )
         return DataServices(
-            showDetail: services,
-            search: SearchServices(tmdb: tmdb, streaming: streaming, guide: guide, region: OfflineConstants.region),
-            guide: guide,
-            region: OfflineConstants.region,
-            // Nothing kept between UI test runs, so no test starts from another's rows.
-            members: MemberCache(
-                backends: library, services: members, preferences: preferences, snapshots: LibrarySnapshotStore(directory: nil)
+            library: offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults),
+            shared: SharedBackends(
+                splits: launch.scores,
+                overrides: OfflineStreamingOverrideBackend(faults: faults),
+                members: PicturedMembers(
+                    OfflineMembersBackend(people: people, follows: follows, faults: faults), pictures: launch.pictures
+                ),
+                groupChanges: OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives),
+                guide: OfflineStreamingGuide(faults: faults),
+                safety: OfflineMemberSafetyBackend(follows: follows, faults: faults),
+                reactions: OfflineReactionsBackend(seeded: seeded, faults: faults),
+                privacy: OfflinePrivacyBackend(faults: faults),
+                popular: OfflinePopularShowsBackend(seeded: seeded, faults: faults)
             ),
-            preferences: preferences,
-            interpreter: SearchIntelligence.offline
+            sources: launch.sources,
+            // Nothing kept between UI test runs, so no test starts from another's rows.
+            snapshots: LibrarySnapshotStore(directory: nil),
+            gate: launch.gate
         )
+    }
+
+    /// What someone looking around sees, offline.
+    static func offlineVisitor(launch: OfflineLaunch) -> DataServices {
+        .visitor(splits: launch.scores, guide: OfflineStreamingGuide(faults: launch.faults), sources: launch.sources, gate: launch.gate)
     }
 
     /// The member's library and, in the `watching` scenario, the rest of the group's rows beside it.

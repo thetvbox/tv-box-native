@@ -5,7 +5,7 @@ import TVBoxData
 extension ShowDetailModel {
     /// Puts the show in Continue Watching from its first episode, with an undo.
     public func startWatching() async {
-        guard let show else { return }
+        guard let show, isAllowed(.start) else { return }
         let started = await library.startWatching(show.ref, totalEpisodes: show.numberOfEpisodes, at: services.now())
         confirm(report(started, library.started.errorMessage))
     }
@@ -23,7 +23,7 @@ extension ShowDetailModel {
 
     /// Adds the show to the watchlist, or takes it off with an undo.
     public func toggleWatchlist() async {
-        guard let show else { return }
+        guard let show, isAllowed(.save) else { return }
         if isOnWatchlist {
             let message = String(localized: "Removed from Watchlist", bundle: .module)
             confirm(report(await library.watchlist.remove(showID: showID, undoMessage: message), library.watchlist.errorMessage))

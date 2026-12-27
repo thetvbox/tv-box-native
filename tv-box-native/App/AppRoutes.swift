@@ -128,6 +128,13 @@ final class AppRoutes {
         selectedTab = .activity
     }
 
+    /// Comes back to the show someone signed in for: on the page they left it on, or over whatever they found it from.
+    func comeBack(to show: ShowRef) {
+        let path: ReferenceWritableKeyPath<AppRoutes, [PeopleRoute]> = selectedTab == .search ? \.searchPath : \.homePath
+        if case .show(let open) = self[keyPath: path].last, open.id == show.id { return }
+        self[keyPath: path].append(.show(ShowRoute(show)))
+    }
+
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
         closeSheets()

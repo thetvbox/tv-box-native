@@ -25,6 +25,13 @@ struct HomeIntentsTests {
         #expect(waiting.first?.show.name == severance.name)
     }
 
+    @Test func homeOffersShowsToBeginWithOnlyUntilTheresOneOfYourOwn() async {
+        let model = harness.model()
+        #expect(model.hasNoShows)
+        await model.load()
+        #expect(!model.hasNoShows)
+    }
+
     @Test func trackedShowsListEveryShowOnceIncludingTheWatchlist() async {
         harness.watchlist.rows = [
             DataFixtures.watchlistItem(show: 50, name: "Slow Horses"),

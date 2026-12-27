@@ -68,6 +68,7 @@ extension ShowDetailModel {
     public func rate(_ rating: Double?) async {
         guard let show else { return }
         if let rating {
+            guard isAllowed(.rate(rating)) else { return }
             let row = ShowRating.draft(userID: user.id, show: show.ref, rating: rating, at: services.now())
             report(await library.ratings.save(row), library.ratings.errorMessage)
         } else {
@@ -83,6 +84,7 @@ extension ShowDetailModel {
             report(await library.seasonRatings.remove(showID: showID, season: number), library.seasonRatings.errorMessage)
             return
         }
+        guard isAllowed(.rateSeason(number, rating: rating)) else { return }
         let season = SeasonRef(number: number, name: realSeasons.first { $0.seasonNumber == number }?.name)
         let row = SeasonRating.draft(userID: user.id, show: show.ref, season: season, rating: rating, at: services.now())
         report(await library.seasonRatings.save(row), library.seasonRatings.errorMessage)

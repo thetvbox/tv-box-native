@@ -6,10 +6,11 @@ import TVBoxData
 @MainActor
 @Observable
 public final class EpisodeGroupModel {
-    public private(set) var watches: [GroupWatch] = []
     public private(set) var phase: LoadPhase = .idle
     public private(set) var errorMessage: String?
 
+    /// Everyone's watches the server let the member see, followed or not.
+    private var rows: [WithUser<EpisodeWatched>] = []
     @ObservationIgnored private let showID: Int
     @ObservationIgnored private let episode: EpisodeKey
     @ObservationIgnored private let follows: FollowStore
@@ -22,14 +23,18 @@ public final class EpisodeGroupModel {
         self.backend = backend
     }
 
-    /// Reads the episode's watches, keeping those of people followed.
+    /// The watches of the people followed, who may still be loading when the episode's come.
+    public var watches: [GroupWatch] {
+        rows.filter { follows.isFollowing($0.row.userID) }.map(GroupWatch.init).sorted()
+    }
+
+    /// Reads the episode's watches.
     public func load() async {
         phase = .loading
         errorMessage = nil
         do {
-            let rows = try await backend.fetchEpisodeAllUsers(showID: showID, episode: episode)
+            rows = try await backend.fetchEpisodeAllUsers(showID: showID, episode: episode)
             if follows.phase.needsLoad { await follows.load() }
-            watches = rows.filter { follows.isFollowing($0.row.userID) }.map(GroupWatch.init).sorted()
             phase = .loaded
         } catch {
             errorMessage = DataError.message(for: error)

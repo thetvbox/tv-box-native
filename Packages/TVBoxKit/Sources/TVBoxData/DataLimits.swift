@@ -30,6 +30,10 @@ public nonisolated enum DataLimits {
     public static let specialsSeason = 0
     static let newEpisodeWindowDays = 7
     public static let ratingStep = 0.5
+    /// How often, and how many times, someone leaving a page checks that the sheets over it have closed: two seconds at most.
+    static let sheetClosingCheck: Duration = .milliseconds(sheetClosingMilliseconds)
+    private static let sheetClosingMilliseconds = 50
+    static let sheetClosingChecks = 40
     public static let maximumRating = 5.0
     public static let secondsPerMinute = 60
     public static let secondsPerDay: TimeInterval = 86_400

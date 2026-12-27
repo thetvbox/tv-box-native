@@ -16,19 +16,27 @@ public final class AuthModel {
     private let signIn: SignInBackend
     private let account: AccountBackend
     private let settings: AccountSettingsBackend
+    /// Nil where nobody looks around first, so no session always means the welcome page.
+    private let history: DeviceHistory?
+    /// Runs before someone looking around moves on to their account, so the app can close what's open over the page they leave.
+    @ObservationIgnored public var beforeLeavingBrowsing: (() async -> Void)?
     private var appleSignIn = AppleSignInCoordinator()
     private var offeredSavedPasskey = false
     @ObservationIgnored private var launching: Task<Void, Never>?
 
-    public init(session: SessionBackend, signIn: SignInBackend, account: AccountBackend, settings: AccountSettingsBackend) {
+    public init(
+        session: SessionBackend, signIn: SignInBackend, account: AccountBackend, settings: AccountSettingsBackend,
+        history: DeviceHistory? = nil
+    ) {
+        self.history = history
         self.session = session
         self.signIn = signIn
         self.account = account
         self.settings = settings
     }
 
-    public convenience init(backend: AuthBackend = UnconfiguredAuthBackend()) {
-        self.init(session: backend, signIn: backend, account: backend, settings: backend)
+    public convenience init(backend: AuthBackend = UnconfiguredAuthBackend(), history: DeviceHistory? = nil) {
+        self.init(session: backend, signIn: backend, account: backend, settings: backend, history: history)
     }
 
     public func prepareAppleSignInRequest(_ request: ASAuthorizationAppleIDRequest) {
@@ -95,20 +103,24 @@ public final class AuthModel {
         }
     }
 
-    /// Resolves the current session to an auth phase.
+    /// Resolves the current session to an auth phase; whoever was looking around stays on their page until it's known.
     public func resolveAccount() async {
-        phase = .loading
+        if phase != .browsing { phase = .loading }
+        let found = await resolvedPhase()
+        if phase == .browsing, found != .browsing { await beforeLeavingBrowsing?() }
+        phase = found
+        if found.isReady { history?.memberArrived() }
+    }
+
+    private func resolvedPhase() async -> AuthPhase {
         do {
-            switch try await session.resolveAccount() {
-            case .signedOut:
-                phase = .signedOut
-            case .needsAccount:
-                phase = .linkOrCreate
-            case .account(let user):
-                phase = user.profileCompletedAt == nil ? .onboarding(user) : .ready(user)
+            return switch try await session.resolveAccount() {
+            case .signedOut: signedOutPhase
+            case .needsAccount: .linkOrCreate
+            case .account(let user): user.profileCompletedAt == nil ? .onboarding(user) : .ready(user)
             }
         } catch {
-            phase = .accountError(message: AuthErrorMessage.message(for: error))
+            return .accountError(message: AuthErrorMessage.message(for: error))
         }
     }
 
@@ -146,7 +158,12 @@ public final class AuthModel {
     public func signOut() async {
         let session = session
         try? await Deadline.run(within: Deadline.signOut) { try await session.signOut() }
-        phase = .signedOut
+        phase = signedOutPhase
+    }
+
+    /// The welcome page for someone who's been a member here, and the app itself for anyone new.
+    private var signedOutPhase: AuthPhase {
+        history?.hasHadMember == false ? .browsing : .signedOut
     }
 
     /// Shows a name just changed in Settings everywhere at once, without reading the account again.

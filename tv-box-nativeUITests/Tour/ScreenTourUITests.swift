@@ -47,6 +47,24 @@ final class ScreenTourUITests: XCTestCase {
     }
 
     @MainActor
+    func testLookingAround() {
+        let app = launch(UILaunch.Scenario.browsing)
+        let start = app.buttons[AccessibilityID.Home.startShow(ShowID.severance)]
+        XCTAssertTrue(start.appears())
+        capture(app, "04a-looking-around")
+        app.scroll(clearOfTabBar: start)
+        start.tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Visitor.close].appears())
+        capture(app, "04b-sign-in-sheet")
+        app.buttons[AccessibilityID.Visitor.close].tap()
+        for (tab, name) in [("Activity", "04c-activity-visitor"), ("Profile", "04d-profile-visitor")] {
+            app.openTab(tab)
+            XCTAssertTrue(app.buttons[AccessibilityID.Visitor.signIn].appears())
+            capture(app, name)
+        }
+    }
+
+    @MainActor
     func testHome() {
         let empty = launch(UILaunch.Scenario.ready)
         empty.waitForHome()

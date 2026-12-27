@@ -105,7 +105,7 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
 
     private static func resolution(for scenario: UITestScenario) -> AccountResolution {
         switch scenario {
-        case .signedOut: .signedOut
+        case .signedOut, .browsing: .signedOut
         case .needsAccount: .needsAccount
         case .onboarding: .account(.sample(firstName: nil, lastName: nil, profileCompletedAt: nil))
         case .ready, .watching, .locked: .account(.sample())

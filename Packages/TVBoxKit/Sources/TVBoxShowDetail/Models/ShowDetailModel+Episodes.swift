@@ -8,12 +8,13 @@ extension ShowDetailModel {
             let message = String(localized: "Unmarked S\(episode.seasonNumber), E\(episode.episodeNumber)", bundle: .module)
             await unmark([episode.key], undoMessage: message)
         } else {
-            await mark([episode], on: .now, undoMessage: nil)
+            await markWatched(episode, on: .now)
         }
     }
 
     /// Marks one episode watched on a chosen day, or with the day unknown.
     public func markWatched(_ episode: TmdbEpisode, on date: WatchDate) async {
+        guard isAllowed(.mark(episode, on: date)) else { return }
         await mark([episode], on: date, undoMessage: nil)
     }
 
@@ -26,6 +27,7 @@ extension ShowDetailModel {
 
     /// Marks every aired, unwatched episode of the episode's season up to and including it.
     public func markWatchedUpTo(_ episode: TmdbEpisode) async {
+        guard isAllowed(.markUpTo(episode)) else { return }
         await markNew(unwatchedUpTo(episode), on: .now)
     }
 
@@ -36,6 +38,7 @@ extension ShowDetailModel {
 
     /// Marks every aired episode of the selected season watched, keeping the days already noted for watched ones.
     public func markSeasonWatched(on date: WatchDate) async {
+        guard let selectedSeason, isAllowed(.markSeason(selectedSeason, on: date)) else { return }
         await markNew(airedForBulk(selectedSeasonDetail?.episodes ?? []), on: date)
     }
 
@@ -49,7 +52,7 @@ extension ShowDetailModel {
 
     /// Marks every aired episode of every season watched.
     public func markAllWatched(on date: WatchDate) async {
-        guard !isMarkingAll else { return }
+        guard !isMarkingAll, isAllowed(.markAll(on: date)) else { return }
         isMarkingAll = true
         defer { isMarkingAll = false }
         let numbers = realSeasons.map(\.seasonNumber)

@@ -26,9 +26,11 @@ extension AppEnvironment {
         }
         let quietPush = ProcessInfo.processInfo.arguments.contains(UITestArgument.quietPush)
         let pictures = MemberPictures(backend: OfflinePictureBackend(faults: faults), base: OfflinePictures.base)
+        let gate = AccountGate()
+        let launch = OfflineLaunch(preferences: defaults, faults: faults, pictures: pictures, gate: gate)
         let hasPasscode = !ProcessInfo.processInfo.arguments.contains(UITestArgument.noPasscode)
         return AppEnvironment(
-            authModel: AuthModel(backend: backend),
+            authModel: AuthModel(backend: backend, history: scenario == .browsing ? DeviceHistory(defaults: defaults) : nil),
             appCheck: NoAppCheck(),
             profileBackend: backend,
             appLock: AppLock(
@@ -57,7 +59,9 @@ extension AppEnvironment {
             weeklyDigest: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             reactionPushes: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             problemReports: OfflineProblemReportBackend(faults: faults),
-            data: .offline(scenario: scenario, preferences: defaults, faults: faults, pictures: pictures),
+            data: .offline(scenario: scenario, launch: launch),
+            visitor: .offlineVisitor(launch: launch),
+            gate: gate,
             glance: GlanceSync(publisher: UpNextPublisher(fetchPoster: { _ in nil }, reloadWidgets: {})),
             images: ImagePipeline(
                 loader: OfflineConstants.usesLiveCatalog ? TourArtworkLoader(tmdb: DataServices.tourCatalog) : OfflineArtworkLoader()

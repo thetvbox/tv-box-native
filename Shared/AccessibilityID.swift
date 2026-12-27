@@ -57,6 +57,15 @@ enum AccessibilityID {
             "home.watchlist.\(showID)"
         }
         static let findShow = "home.find-show"
+        static let importHistory = "home.import-history"
+        static let firstShows = "home.first-shows"
+        static let retryFirstShows = "home.first-shows.retry"
+
+        /// The button that starts one of the popular shows on an empty Home.
+        static func startShow(_ showID: Int) -> String {
+            "home.start.\(showID)"
+        }
+
         static let retry = "home.retry"
 
         /// One show's tile on Home, such as `home.card.136315`.
@@ -64,6 +73,13 @@ enum AccessibilityID {
             "home.card.\(showID)"
         }
 
+    }
+
+    enum Visitor {
+        static let sheet = "visitor.sign-in"
+        static let close = "visitor.sign-in.close"
+        static let signIn = "visitor.sign-in.open"
+        static let signInBar = "visitor.sign-in.bar"
     }
 
     enum AgeCheck {

@@ -69,7 +69,10 @@ struct MainTabView: View {
             user: user,
             backend: environment.problemReports
         )
-        .task { whatsNew.appeared() }
+        .task {
+            whatsNew.appeared()
+            if let show = environment.gate.request?.show { environment.routes.comeBack(to: show) }
+        }
         .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
         .modifier(HomeFollowers(home: home, environment: environment))
         .task(id: scenePhase) {

@@ -9,12 +9,6 @@ import TVBoxShowDetail
 
 /// The catalog, scores, streaming, and library backends every show screen reads from.
 struct DataServices {
-    /// Apple Intelligence's writer from iOS 26; before it, no catch-up is offered.
-    private static func onDeviceCatchUp() -> any CatchUpWriter {
-        guard #available(iOS 26, *) else { return NoCatchUpWriter() }
-        return OnDeviceCatchUpWriter()
-    }
-
     let showDetail: ShowDetailServices
     let search: SearchServices
     /// Each service's charts and the links that open a show in its app.
@@ -27,52 +21,105 @@ struct DataServices {
     /// Apple Intelligence reading the searches the app can't place by itself; nil where the device doesn't have it.
     let interpreter: (any SearchInterpreter)?
 
-    /// TMDB, Trakt, and TVmaze over the network with a disk cache, and the member's rows in Supabase.
-    static func live(library: LibraryBackends, shared: SharedBackends) -> DataServices {
-        let cache = ExpiringDiskCache.standard()
-        Task(priority: .utility) { await cache.prune() }
-        let http = CachedHTTPClient(cache: cache)
-        let tmdb = TmdbClient(http: http, apiKey: Secrets.tmdbAPIKey)
-        let tvmaze = TvmazeClient(http: http)
-        let catalog = ShowCatalog(tmdb: tmdb, tvmaze: tvmaze, splits: shared.splits)
-        let streaming = StreamingResolver(tmdb: tmdb, overrides: shared.overrides)
-        let region = RegionResolver.current()
-        let scores = ScoreBook(trakt: TraktClient(http: http, clientID: Secrets.traktClientID))
+    /// Everything the screens read, for one library: the signed-in member's, or the empty one of someone looking around.
+    init(library: LibraryBackends, shared: SharedBackends, sources: ShowSources, snapshots: LibrarySnapshotStore, gate: AccountGate) {
+        let region = sources.region
+        let catalog = ShowCatalog(tmdb: sources.tmdb, tvmaze: sources.tvmaze, splits: shared.splits)
+        let streaming = StreamingResolver(tmdb: sources.tmdb, overrides: shared.overrides)
         let groupRatings = GroupRatingsBook(shows: library.ratings, seasons: library.seasonRatings)
-        let services = ShowDetailServices(
+        showDetail = ShowDetailServices(
             catalog: catalog,
-            tmdb: tmdb,
-            scores: scores,
-            tvmaze: tvmaze,
+            tmdb: sources.tmdb,
+            scores: sources.scores,
+            tvmaze: sources.tvmaze,
             streaming: streaming,
             overrides: shared.overrides,
             groupRatings: groupRatings,
             groupWatched: library.watched,
             guide: shared.guide,
             region: region,
-            catchUp: Self.onDeviceCatchUp()
+            catchUp: sources.catchUp
         )
-        let home = HomeServices(
-            catalog: catalog, tvmaze: tvmaze, streaming: streaming, scores: scores, groupRatings: groupRatings, region: region
-        )
-        let profile = ProfileServices(watched: library.watched, catalog: catalog, streaming: streaming, region: region)
-        let activity = ActivityServices(
-            library: library, members: shared.members, changes: shared.groupChanges, catalog: catalog,
-            reactions: shared.reactions
-        )
-        let members = MemberServices(
-            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, privacy: shared.privacy,
-            popular: shared.popular, streaming: streaming, region: region, catalog: catalog, tmdb: tmdb, readsWithIntelligence: true
-        )
-        return DataServices(
-            showDetail: services,
-            search: SearchServices(tmdb: tmdb, streaming: streaming, guide: shared.guide, region: region),
-            guide: shared.guide,
+        search = SearchServices(tmdb: sources.tmdb, streaming: streaming, guide: shared.guide, region: region)
+        let services = MemberServices(
+            home: HomeServices(
+                catalog: catalog, tvmaze: sources.tvmaze, streaming: streaming, scores: sources.scores, groupRatings: groupRatings,
+                region: region
+            ),
+            profile: ProfileServices(
+                watched: library.watched, catalog: catalog, streaming: streaming, region: region, now: sources.profileNow
+            ),
+            activity: ActivityServices(
+                library: library, members: shared.members, changes: shared.groupChanges, catalog: catalog, reactions: shared.reactions
+            ),
+            members: shared.members,
+            safety: shared.safety,
+            privacy: shared.privacy,
+            popular: shared.popular,
+            streaming: streaming,
             region: region,
-            members: MemberCache(backends: library, services: members, preferences: .standard, snapshots: .standard()),
-            preferences: .standard,
-            interpreter: SearchIntelligence.onDevice
+            catalog: catalog,
+            tmdb: sources.tmdb,
+            readsWithIntelligence: sources.readsWithIntelligence
         )
+        members = MemberCache(
+            backends: library, services: services, preferences: sources.preferences, snapshots: snapshots, gate: gate
+        )
+        guide = shared.guide
+        self.region = region
+        preferences = sources.preferences
+        interpreter = sources.interpreter
+    }
+
+    /// What someone without an account looks around with: the same shows, and nothing of any member's.
+    static func visitor(splits: any SeasonSplitBackend, guide: any StreamingGuideBackend, sources: ShowSources, gate: AccountGate) -> Self {
+        let nobody = VisitorShared()
+        return DataServices(
+            library: .visitor,
+            shared: SharedBackends(
+                splits: VisitorSeasonSplits(reading: splits), overrides: nobody, members: nobody, groupChanges: nobody, guide: guide,
+                safety: nobody, reactions: nobody, privacy: nobody, popular: nobody
+            ),
+            sources: sources, snapshots: LibrarySnapshotStore(directory: nil), gate: gate
+        )
+    }
+}
+
+/// Where shows come from, whoever is looking: TMDB, TVmaze, the scores, and what this device can do.
+struct ShowSources {
+    let tmdb: any TmdbService
+    let tvmaze: any TvmazeService
+    let scores: ScoreBook
+    let region: String
+    let catchUp: any CatchUpWriter
+    let interpreter: (any SearchInterpreter)?
+    let preferences: UserDefaults
+    /// Whether imports read with Apple Intelligence; never offline, so UI tests read the same way every time.
+    let readsWithIntelligence: Bool
+    /// The day the profile's figures are worked out for.
+    var profileNow: @Sendable () -> Date = { .now }
+
+    /// Over the network, with one disk cache.
+    static func live() -> ShowSources {
+        let cache = ExpiringDiskCache.standard()
+        Task(priority: .utility) { await cache.prune() }
+        let http = CachedHTTPClient(cache: cache)
+        return ShowSources(
+            tmdb: TmdbClient(http: http, apiKey: Secrets.tmdbAPIKey),
+            tvmaze: TvmazeClient(http: http),
+            scores: ScoreBook(trakt: TraktClient(http: http, clientID: Secrets.traktClientID)),
+            region: RegionResolver.current(),
+            catchUp: onDeviceCatchUp(),
+            interpreter: SearchIntelligence.onDevice,
+            preferences: .standard,
+            readsWithIntelligence: true
+        )
+    }
+
+    /// Apple Intelligence's writer from iOS 26; before it, no catch-up is offered.
+    private static func onDeviceCatchUp() -> any CatchUpWriter {
+        guard #available(iOS 26, *) else { return NoCatchUpWriter() }
+        return OnDeviceCatchUpWriter()
     }
 }
 
@@ -104,6 +151,5 @@ struct MemberServices {
     let catalog: ShowCatalog
     /// TMDB itself, for finding the shows in another tracker's history.
     let tmdb: any TmdbService
-    /// Whether imports read with Apple Intelligence; never offline, so UI tests read the same way every time.
-    var readsWithIntelligence = false
+    let readsWithIntelligence: Bool
 }

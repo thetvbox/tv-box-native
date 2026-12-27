@@ -7,7 +7,9 @@ import TVBoxTestSupport
 
 struct DataErrorTests {
     @Test func everyErrorHasAMessageToShow() {
-        let errors: [DataError] = [.notConfigured, .notFound, .requestFailed(status: 502), .invalidResponse, .unreadableResponse]
+        let errors: [DataError] = [
+            .notConfigured, .notFound, .requestFailed(status: 502), .invalidResponse, .unreadableResponse, .needsAccount
+        ]
         for error in errors {
             #expect(error.errorDescription?.isEmpty == false)
         }

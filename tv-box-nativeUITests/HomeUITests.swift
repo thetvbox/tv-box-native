@@ -102,13 +102,20 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testAnEmptyHomeOffersToFindAShow() {
+    func testAnEmptyHomeOffersShowsToStartOrFind() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         XCTAssertFalse(app.otherElements[AccessibilityID.Home.continueWatching].exists)
 
-        app.buttons[AccessibilityID.Home.findShow].tapWhenReady()
+        app.buttons[AccessibilityID.Home.startShow(ShowID.bear)].tapWhenReady()
+        app.waitForHomeTile(ShowID.bear)
+        XCTAssertFalse(app.anyElement(AccessibilityID.Home.firstShows).exists)
+        app.tapUndo()
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.startShow(ShowID.bear)].appears(timeout: UITimeout.element))
 
+        let find = app.buttons[AccessibilityID.Home.findShow]
+        app.scroll(to: find)
+        find.tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.Search.topChart).appears(timeout: UITimeout.element))
     }
 }

@@ -38,6 +38,12 @@ struct TrendingModelTests {
         #expect(model.popular.count == 3)
     }
 
+    @Test func firstShowsLeadWithOurOwnAndRepeatNone() async {
+        backend.shows = popular(3)
+        tmdb.configure { $0.shows = [TmdbFixtures.showSummary(2, "Show 2"), TmdbFixtures.showSummary(9, "Everywhere")] }
+        #expect(await loadedModel().firstShows.map(\.id) == [1, 2, 3, 9])
+    }
+
     @Test func postersSayWhereTheirShowsStream() async {
         backend.shows = popular(3)
         tmdb.configure { answers in

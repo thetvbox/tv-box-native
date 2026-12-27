@@ -1,6 +1,7 @@
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
+import TVBoxData
 import TVBoxDesignSystem
 import TVBoxNotifications
 import TVBoxOnboarding
@@ -10,7 +11,6 @@ import TVBoxSocial
 /// Switches on `AuthModel.phase`; each branch is a full screen, and the signed-in app sits behind the app lock.
 struct RootView: View {
     @State private var authModel: AuthModel
-    @State private var legalDocument: LegalDocument?
     @State private var signedInThisLaunch = false
     @Environment(\.scenePhase) private var scenePhase
     private let environment: AppEnvironment
@@ -37,7 +37,12 @@ struct RootView: View {
                 }
 
             case .signedOut:
-                SignInView(authModel: authModel, offersSavedPasskey: !environment.isOffline) { legalDocument = $0 }
+                SignInView(authModel: authModel, offersSavedPasskey: !environment.isOffline)
+
+            case .browsing:
+                AgeGateView(gate: environment.ageGate, signal: environment.ageSignal, onSignOut: nil) {
+                    VisitorTabView(environment: environment)
+                }
 
             case .linkOrCreate:
                 LinkOrCreateView(authModel: authModel)
@@ -78,7 +83,10 @@ struct RootView: View {
         .privacyWindow(appLock.isObscured)
         .onOpenURL(perform: environment.routes.openLink)
         .onContinueUserActivity(ShowHandoff.activityType, perform: environment.routes.continueHandoff)
-        .task { await authModel.resolveAtLaunch() }
+        .task {
+            authModel.beforeLeavingBrowsing = { [gate = environment.gate] in await gate.leave() }
+            await authModel.resolveAtLaunch()
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             Task { await appLock.sceneChanged(to: phase) }
             // Leaving the app keeps what Home and the profiles read, so the next launch shows them at once.
@@ -86,26 +94,19 @@ struct RootView: View {
         }
         .onChange(of: authModel.phase) { old, new in
             switch new {
-            case .signedOut, .linkOrCreate, .onboarding: signedInThisLaunch = true
+            case .signedOut, .browsing, .linkOrCreate, .onboarding: signedInThisLaunch = true
             case .loading, .accountError, .ready: break
             }
             // Signing out leaves nothing of anyone's library on the phone, and the next sign-in starts from nothing.
             if new == .signedOut { environment.data.members.forgetEverything() }
-            if old == .signedOut { environment.data.members.startAfresh() }
+            if old == .signedOut || old == .browsing { environment.data.members.startAfresh() }
+            // Backing out of making an account forgets what it was for.
+            if new == .browsing { environment.gate.cancel() }
             guard !(old.isReady && new.isReady) else { return }
+            if old.isReady { environment.routes.reset() }
             Task { await accountChanged(ready: new.isReady) }
         }
         .sensoryFeedback(.error, trigger: authModel.signInError) { _, error in error != nil }
-        .sheet(item: $legalDocument) { document in
-            NavigationStack {
-                document.page
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            CloseButton { legalDocument = nil }
-                        }
-                    }
-            }
-        }
     }
 
     private func accountChanged(ready: Bool) async {
@@ -117,7 +118,6 @@ struct RootView: View {
         } else {
             environment.push.accountEnded()
             environment.pictures.reset()
-            environment.routes.reset()
             await environment.notifications.reset()
             await environment.glance.signedOut()
         }

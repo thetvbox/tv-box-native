@@ -8,6 +8,7 @@ public nonisolated enum DataError: LocalizedError, Equatable {
     case requestFailed(status: Int)
     case invalidResponse
     case unreadableResponse
+    case needsAccount
 
     /// A message safe to show for any failure, including ones thrown by the network and the database client.
     public static func message(for error: any Error) -> String {
@@ -54,6 +55,7 @@ public nonisolated enum DataError: LocalizedError, Equatable {
             String(localized: "The server couldn't complete the request (\(status)). Try again.", bundle: .module)
         case .invalidResponse: String(localized: "The server sent an unexpected response. Try again.", bundle: .module)
         case .unreadableResponse: String(localized: "The response couldn't be read. Try again.", bundle: .module)
+        case .needsAccount: String(localized: "Sign in to do that.", bundle: .module)
         }
     }
 }

@@ -25,6 +25,12 @@ public final class TrendingModel {
         self.region = region
     }
 
+    /// What to offer someone with no shows yet: TV Box's own popular shows, then what's trending everywhere, each once.
+    public var firstShows: [TmdbShowSummary] {
+        var seen = Set<Int>()
+        return (popular.map { TmdbShowSummary($0.ref) } + everywhere).filter { seen.insert($0.id).inserted }
+    }
+
     public func load() async {
         guard phase.needsLoad else { return }
         phase = .loading
