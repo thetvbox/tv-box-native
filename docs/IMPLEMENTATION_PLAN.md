@@ -5,8 +5,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 ## Now
 
 - **Live:** 1.2 on the App Store (December 24, 2026), for iPhone and iPad on iOS 18 and later.
-- **In review:** 1.3, submitted December 26, 2026.
-- **Next:** 1.4, the security release. What goes into App Store Connect is in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md).
+- **Next:** 1.3, which now carries the security work too. What goes into App Store Connect is in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md).
 
 ## Decisions
 
@@ -45,7 +44,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Project file | Generated from `project.yml` by XcodeGen, never committed | New targets need no Xcode |
 | Sign-in | Apple, passkey, or email code on Supabase Auth | Real sessions, shared with the web |
 | Siri and widgets | App Intents run in the app with its session | One sign-in, nothing to copy or revoke |
-| New accounts | Made only in the app, which proves itself with Apple's App Attest (`app-attest`); the website only signs in. The switch `accounts_need_app_check` in `private.switches` is off until most people have 1.4, since older versions can't prove themselves | Scripts can't make accounts, and nobody on an older version is locked out |
+| New accounts | Made only in the app, which proves itself with Apple's App Attest (`app-attest`); the website only signs in. The switch `accounts_need_app_check` in `private.switches` is off until most people have 1.3, since older versions can't prove themselves | Scripts can't make accounts, and nobody on an older version is locked out |
 | Emails | In `private.member_emails`; `public.users` holds a stand-in | Any member could read everyone's |
 | Limits | Every table a member writes has a daily limit (`private.attempts`), set far above real use; imports fit | Nothing automated can flood the database or anyone's phone |
 | Season numbering | Only a moderator's `record_season_splits` is taken | It rewrites everyone's history and can't be undone |
@@ -87,7 +86,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 - [ ] Ask people partway through a show where they are when they start it, instead of leaving them to mark earlier episodes from the season's menu
 - [ ] Describing a plot in words TMDB doesn't use still finds little. Private Cloud Compute could answer, and it needs an entitlement from Apple
 - [ ] The website doesn't show reactions or a list's own order yet
-- [ ] Turn on `accounts_need_app_check` once `app_checks` shows real devices passing and few people are left on 1.3
+- [ ] Turn on `accounts_need_app_check` once `app_checks` shows real devices passing and few people are left on 1.2
 - [ ] Removing `user_preferences` and `expo_push_tokens`, after checking the website
 - [ ] `swift-crypto` 5, once `supabase-swift` allows it
 - [ ] Another way to install Periphery before Homebrew turns its formula off on August 12, 2027
@@ -99,5 +98,4 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | 1.0 | The app: Home, Activity, Search, Profile, show pages, widgets, Siri, pushes, Year in Review |
 | 1.1 | iOS 18 and later, the graphite icon, Search's front page, Activity's filters |
 | 1.2 | Import from almost any file or photo, plain-words search, Picks for You and Tune, reactions, the Sunday recap |
-| 1.3 | A new show page with Start Watching, profile pictures, Watch Time, search by person and by camera, faster pages |
-| 1.4 | Accounts only from the real app, private emails, daily limits |
+| 1.3 | A new show page with Start Watching, profile pictures, Watch Time, search by person and by camera, faster pages, accounts checked with Apple, private emails, daily limits |

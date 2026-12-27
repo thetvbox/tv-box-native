@@ -20,18 +20,6 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 6. **Release.** **Manually release** to pick the day yourself, or **Automatically release**. Then **Save**.
 7. **Submit.** **Add for Review**, then **Submit for Review**. Updates usually clear in a day.
 
-## Version 1.4
-
-**What's New in This Version:**
-
-```
-• Real people only: Apple confirms that new accounts come from the real TV Box.
-• Your email and when you were last here stay hidden from everyone.
-• Following or rating again and again tells you only once.
-```
-
-Screenshots, the description, and App Privacy stay as they are.
-
 ## Version 1.3
 
 **What's New in This Version:**
@@ -42,6 +30,7 @@ Screenshots, the description, and App Privacy stay as they are.
 • Watch Time by month and year.
 • Search by actor, by mood, or by what a show is about, or point your camera at a poster.
 • Quicker sign-up, and change your name in Settings.
+• Safer and more private: your email stays hidden from everyone, and new accounts are checked with Apple.
 • Faster pages and many fixes.
 ```
 
