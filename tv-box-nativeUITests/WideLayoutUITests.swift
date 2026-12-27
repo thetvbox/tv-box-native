@@ -54,7 +54,7 @@ final class WideLayoutUITests: XCTestCase {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
 
         XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element))
-        let row = app.element(containing: "Grace Hopper followed Linus")
+        let row = app.element(containing: "Grace Hopper followed Ada")
         // Dragged from under the Watching Now shelf and beside the tab bar, inside the feed's centred readable column.
         for _ in 0..<UITimeout.swipes where !row.exists {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.9))

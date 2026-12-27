@@ -9,6 +9,8 @@ public nonisolated struct Member: Codable, Identifiable, Equatable, Hashable, Se
     public let lastName: String?
     public let displayName: String?
     public let avatarPath: String?
+    /// Whether anyone can follow them without asking; nil in answers that don't say.
+    private let open: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id, username
@@ -16,7 +18,11 @@ public nonisolated struct Member: Codable, Identifiable, Equatable, Hashable, Se
         case lastName = "last_name"
         case displayName = "preferred_name"
         case avatarPath = "avatar_path"
+        case open = "is_open"
     }
+
+    /// Following someone open to anyone is instant; everyone else is asked.
+    public var isOpen: Bool { open == true }
 
     public var nameForDisplay: String {
         DisplayName.choose(display: displayName, first: firstName, username: username)

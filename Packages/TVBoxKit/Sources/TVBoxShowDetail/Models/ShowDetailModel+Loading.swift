@@ -139,6 +139,7 @@ extension ShowDetailModel {
     }
 
     private func loadRatings() async {
+        if library.follows.phase.needsLoad { await library.follows.load() }
         do {
             groupRatings = try await services.groupRatings.read(showID: showID)
         } catch where DataError.isCancellation(error) {

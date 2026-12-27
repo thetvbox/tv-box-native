@@ -105,16 +105,6 @@ enum UILaunch {
     }
 
     @MainActor
-    static func adasProfile(extraArguments: [String] = []) -> XCUIApplication {
-        let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
-        app.buttons[AccessibilityID.Profile.members].tap()
-        app.element(containing: "Ada Lovelace").tapWhenReady()
-        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.screen).appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
-        return app
-    }
-
-    @MainActor
     static func recap(extraArguments: [String] = []) -> XCUIApplication {
         let app = profile(scenario: Scenario.watching, extraArguments: [UITestArgument.recap] + RecapSeed.december + extraArguments)
         app.buttons[AccessibilityID.Recap.open].tapWhenReady()

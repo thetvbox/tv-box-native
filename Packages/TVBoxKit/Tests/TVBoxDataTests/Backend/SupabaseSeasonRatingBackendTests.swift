@@ -40,9 +40,9 @@ struct SupabaseSeasonRatingBackendTests {
         #expect(request.decodedQuery.contains("show_id=in.(1,2)"))
     }
 
-    @Test func fetchingRecentForEveryonePagesNewestFirst() async throws {
+    @Test func someMembersRatingsPageNewestFirst() async throws {
         let (backend, server) = makeBackend { _ in .page([self.ratingJSON()], total: 1) }
-        let rows = try await backend.fetchRecentAllUsers()
+        let rows = try await backend.fetch(ofMembers: [userID])
 
         #expect(rows.count == 1)
         #expect(server.requests.first?.decodedQuery.contains("order=rated_at.desc.nullslast,id.asc.nullslast") == true)

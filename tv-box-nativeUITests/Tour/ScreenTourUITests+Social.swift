@@ -128,7 +128,8 @@ extension ScreenTourUITests {
     @MainActor
     func testProfilePicture() {
         let app = UILaunch.profile(
-            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.picture, UITestArgument.pictures] + style
+            scenario: UILaunch.Scenario.watching,
+            extraArguments: [UITestArgument.friends, UITestArgument.picture, UITestArgument.pictures] + style
         )
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears())
@@ -152,7 +153,6 @@ extension ScreenTourUITests {
         capture(app, "49e-picture-emoji")
         app.buttons["Close"].tap()
         app.openTab("Activity")
-        app.buttons["Everyone"].tapWhenReady()
         app.waitForStillness()
         capture(app, "49f-activity-pictures")
     }
@@ -175,10 +175,9 @@ extension ScreenTourUITests {
     /// Reactions under friends' entries and the palette in a row's menu.
     @MainActor
     func testReactions() {
-        let app = launch(UILaunch.Scenario.watching)
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.friends])
         app.waitForHome()
         app.openTab("Activity")
-        app.buttons["Everyone"].tapWhenReady()
         XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears())
         capture(app, "48a-activity-reactions")
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
@@ -200,5 +199,40 @@ extension ScreenTourUITests {
         app.chooseFromOverflowMenu("Reorder Shows")
         XCTAssertTrue(app.anyElement(AccessibilityID.ListDetail.reorderSheet).appears())
         capture(app, "48c-list-reorder")
+    }
+
+    /// Finding people, your code, someone private, and answering requests.
+    @MainActor
+    func testFindingPeople() {
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.requests, UITestArgument.pictures])
+        app.waitForHome()
+        app.openTab("Activity")
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.requests].appears())
+        capture(app, "50a-activity-requests")
+        app.buttons["Trending"].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.popular).appears())
+        capture(app, "50b-trending")
+        app.buttons[AccessibilityID.Members.requests].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.accept("katherine")].appears())
+        capture(app, "50c-requests")
+        app.buttons[AccessibilityID.Members.accept("katherine")].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("katherine")].appears())
+        capture(app, "50d-request-accepted")
+        app.openTab("Profile")
+        app.buttons[AccessibilityID.Profile.members].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.myCode].appears())
+        capture(app, "50e-find-people")
+        app.buttons[AccessibilityID.Members.myCode].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears())
+        capture(app, "50f-my-code")
+        app.buttons["Close"].tap()
+        app.findPerson("linus")
+        capture(app, "50g-found")
+        app.buttons[AccessibilityID.Members.row("linus")].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears())
+        capture(app, "50h-private-profile")
+        app.openSharingSettings()
+        XCTAssertTrue(app.buttons[AccessibilityID.Settings.approvedOnly].appears())
+        capture(app, "50i-sharing")
     }
 }

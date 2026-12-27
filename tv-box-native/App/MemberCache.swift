@@ -27,6 +27,8 @@ final class MemberCache {
     private var currentActivity: ActivityModel?
     private var currentReactions: ReactionsModel?
     private var currentBlocks: BlockList?
+    private var currentPrivacy: PrivacyModel?
+    private var currentTrending: TrendingModel?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
     /// Whether the member has left, so nothing of theirs is kept again.
@@ -51,7 +53,11 @@ final class MemberCache {
     /// Keeps the signed-in member's library, once it's been read, and every profile opened this session for the next launch.
     func keepSnapshots() {
         guard !hasSignedOut else { return }
-        var kept = publicProfiles.filter { $0.value.phase == .loaded }.mapValues { $0.snapshot }
+        // Only people the member may still look at, so unfollowing someone private leaves nothing of theirs here.
+        let seen = currentDirectory.map { directory in Set(directory.members.filter(directory.canSee).map(\.id)) }
+        let isKnown = currentDirectory?.phase == .loaded
+        var kept = publicProfiles.filter { $0.value.phase == .loaded && (!isKnown || seen?.contains($0.key) == true) }
+            .mapValues { $0.snapshot }
         if let currentLibrary, currentHome?.phase == .loaded || currentProfile?.phase == .loaded {
             kept[currentLibrary.userID] = currentProfile?.snapshot ?? currentLibrary.snapshot
             preferences.set(currentLibrary.userID.uuidString, forKey: Self.lastMemberKey)
@@ -59,6 +65,7 @@ final class MemberCache {
         let (writing, snapshots) = (keeping, snapshots)
         keeping = Task(priority: .utility) {
             await writing?.value
+            if isKnown, let seen { await Self.forget(except: seen, in: snapshots) }
             await Self.write(kept, to: snapshots)
         }
     }
@@ -66,6 +73,10 @@ final class MemberCache {
     /// Writes away from the main thread, which the app may be drawing on.
     @concurrent private nonisolated static func write(_ kept: [UUID: LibrarySnapshot], to snapshots: LibrarySnapshotStore) async {
         for (memberID, snapshot) in kept { snapshots.write(snapshot, userID: memberID) }
+    }
+
+    @concurrent private nonisolated static func forget(except seen: Set<UUID>, in snapshots: LibrarySnapshotStore) async {
+        snapshots.removeAll(except: seen)
     }
 
     /// Forgets every kept library as signing out does; the screens keep theirs while they fade, or they'd read again with no session.
@@ -105,6 +116,8 @@ final class MemberCache {
         currentActivity = nil
         currentReactions = nil
         currentBlocks = nil
+        currentPrivacy = nil
+        currentTrending = nil
         publicProfiles = [:]
     }
 
@@ -125,7 +138,7 @@ final class MemberCache {
         return profile
     }
 
-    /// Everyone in the group, with the member's follows.
+    /// Everyone the member knows, with who they follow, who follows them, and who asked.
     func directory(for userID: UUID) -> MembersModel {
         let library = library(for: userID)
         if let currentDirectory { return currentDirectory }
@@ -143,7 +156,45 @@ final class MemberCache {
         return blocks
     }
 
-    /// The group feed, sharing the member's follows with Members and Profile.
+    /// Who can see what the member watches, as Settings shows and changes it.
+    func privacy(for userID: UUID) -> PrivacyModel {
+        _ = library(for: userID)
+        if let currentPrivacy { return currentPrivacy }
+        let privacy = PrivacyModel(backend: services.privacy, userID: userID)
+        currentPrivacy = privacy
+        return privacy
+    }
+
+    /// What everyone is watching, never naming who.
+    func trending(for userID: UUID) -> TrendingModel {
+        _ = library(for: userID)
+        if let currentTrending { return currentTrending }
+        let trending = TrendingModel(
+            backend: services.popular, tmdb: services.tmdb, streaming: services.streaming, region: services.region
+        )
+        currentTrending = trending
+        return trending
+    }
+
+    /// Searching for people, fresh each time its page opens.
+    func peopleFinder() -> FindPeopleModel {
+        FindPeopleModel(backend: services.members)
+    }
+
+    /// Whoever has a username, as the viewer may see them.
+    func card(of username: String, viewer userID: UUID) -> MemberCardModel {
+        MemberCardModel(username: username, directory: directory(for: userID), backend: services.members)
+    }
+
+    /// One of a member's follow lists.
+    func followList(_ list: FollowList, of memberID: UUID, viewer userID: UUID) -> FollowListModel {
+        FollowListModel(
+            of: memberID, followers: list == .followers, isMine: memberID == userID, directory: directory(for: userID),
+            backend: backends.follows
+        )
+    }
+
+    /// The feed of the people followed, sharing the member's follows with Find People and Profile.
     func activity(for userID: UUID) -> ActivityModel {
         let library = library(for: userID)
         if let currentActivity { return currentActivity }
@@ -170,10 +221,15 @@ final class MemberCache {
     func publicProfile(of memberID: UUID) -> ProfileModel {
         if let profile = publicProfiles[memberID] { return profile }
         let snapshots = snapshots
-        let library = UserLibrary(userID: memberID, backends: backends)
+        let library = UserLibrary(userID: memberID, backends: backends, isMine: false)
         let profile = ProfileModel(library: library, services: services.profile) { await snapshots.readAside(userID: memberID) }
         publicProfiles[memberID] = profile
         return profile
+    }
+
+    /// Lets go of what was read of someone whose shows are closed to the member again.
+    func forgetProfile(of memberID: UUID) {
+        publicProfiles[memberID] = nil
     }
 
     // periphery:ignore - TMDB for Visual Intelligence's searches, which build only for devices the scan doesn't see

@@ -6,28 +6,44 @@ import Observation
 @Observable
 public final class FollowStore: ReadingStore {
     public private(set) var following: [Follow] = []
-    public private(set) var followers: [Follow] = []
+    public internal(set) var followers: [Follow] = []
+    /// The people asked who haven't let the member in; someone who said no looks the same as someone who hasn't answered.
+    public internal(set) var asked: Set<UUID> = []
+    /// The people waiting for the member's answer, newest first.
+    public internal(set) var requests: [Member] = []
     public internal(set) var phase: LoadPhase = .idle
     public internal(set) var errorMessage: String?
     /// Why the last follow, unfollow, or undo didn't save; separate from read errors so it can be shown as an alert.
-    public private(set) var saveError: String?
+    public internal(set) var saveError: String?
 
     public let undo: UndoSlot
 
-    private let backend: any FollowsBackend
-    private let userID: UUID
-    private var pendingFollows: Set<UUID> = []
-    private var pendingUnfollows: Set<UUID> = []
-    @ObservationIgnored private var changes = LocalChanges<UUID>()
+    let backend: any FollowsBackend
+    let userID: UUID
+    private let readsRequests: Bool
+    var pendingFollows: Set<UUID> = []
+    var pendingUnfollows: Set<UUID> = []
+    @ObservationIgnored var changes = LocalChanges<UUID>()
 
-    public init(backend: any FollowsBackend, userID: UUID, undo: UndoSlot = UndoSlot()) {
+    public init(backend: any FollowsBackend, userID: UUID, readsRequests: Bool = true, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
         self.userID = userID
+        self.readsRequests = readsRequests
         self.undo = undo
     }
 
     public func isFollowing(_ memberID: UUID) -> Bool {
         following.contains { $0.followedID == memberID }
+    }
+
+    /// Whether following someone is still on its way to the server, which won't show their activity until it lands.
+    public func isSaving(_ memberID: UUID) -> Bool {
+        pendingFollows.contains(memberID)
+    }
+
+    public func state(of memberID: UUID) -> FollowState {
+        if isFollowing(memberID) { return .following }
+        return asked.contains(memberID) ? .requested : .none
     }
 
     public func followsYou(_ memberID: UUID) -> Bool {
@@ -42,22 +58,26 @@ public final class FollowStore: ReadingStore {
         phase = .loaded
     }
 
-    /// Reads both lists, keeping any follow or unfollow made while the read ran.
+    /// Reads the lists, keeping any change made here while the read ran.
     public func load() async {
         let before = changes
         await read {
             async let followingRows = backend.fetchFollowing(userID: userID)
             async let followerRows = backend.fetchFollowers(userID: userID)
-            let (readFollowing, readFollowers) = try await (followingRows, followerRows)
+            async let askedIDs = readsRequests ? backend.fetchAsked() : []
+            async let requestRows = readsRequests ? backend.fetchRequests() : []
+            let (readFollowing, readFollowers, readAsked, readRequests) = try await (followingRows, followerRows, askedIDs, requestRows)
             following = changes.merging(readFollowing, into: following, since: before, by: \.followedID)
-            followers = readFollowers
+            followers = changes.merging(readFollowers, into: followers, since: before, by: \.followerID)
+            asked = Set(changes.merging(readAsked, into: Array(asked), since: before, by: \.self))
+            requests = changes.merging(readRequests, into: requests, since: before, by: \.id)
         }
     }
 
-    /// Follows a member at once, putting it back if the save fails.
+    /// Follows someone open to anyone, or asks to, showing it at once and putting it back if the save fails.
     @discardableResult
-    public func follow(_ memberID: UUID, at date: Date) async -> Bool {
-        guard memberID != userID, !isFollowing(memberID), !pendingUnfollows.contains(memberID) else { return true }
+    public func follow(_ memberID: UUID, isOpen: Bool, at date: Date) async -> Bool {
+        guard memberID != userID, state(of: memberID) == .none, !pendingUnfollows.contains(memberID) else { return true }
         let draft = Follow.draft(follower: userID, followed: memberID, at: date)
         saveError = nil
         pendingFollows.insert(memberID)
@@ -66,16 +86,25 @@ public final class FollowStore: ReadingStore {
             pendingFollows.remove(memberID)
             changes.end(memberID)
         }
-        following.insert(draft, at: 0)
+        show(isOpen ? .following : .requested, draft)
         do {
-            let stored = try await backend.follow(draft)
-            following.removeAll { $0.followedID == memberID }
-            following.insert(stored, at: 0)
+            show(try await backend.ask(toFollow: memberID), draft)
             return true
         } catch {
-            following.removeAll { $0.id == draft.id }
+            show(.none, draft)
             saveError = DataError.message(for: error)
             return false
+        }
+    }
+
+    /// Puts someone in the one place their state belongs.
+    private func show(_ state: FollowState, _ draft: Follow) {
+        following.removeAll { $0.followedID == draft.followedID }
+        asked.remove(draft.followedID)
+        switch state {
+        case .none: break
+        case .requested: asked.insert(draft.followedID)
+        case .following: following.insert(draft, at: 0)
         }
     }
 
@@ -96,7 +125,7 @@ public final class FollowStore: ReadingStore {
             try await backend.unfollow(followerID: userID, followedID: memberID)
             if let undoMessage {
                 undo.offer(undoMessage, reverse: { [self] in
-                    await follow(memberID, at: removed.createdAt) ? nil : saveError
+                    await follow(memberID, isOpen: true, at: removed.createdAt) ? nil : saveError
                 })
             }
             return true
@@ -107,10 +136,11 @@ public final class FollowStore: ReadingStore {
         }
     }
 
-    /// Unfollows a member with an undo, the way every removal in the app works.
+    /// Unfollows with an undo for someone open to anyone; following anyone else again means asking, which no undo can promise.
     @discardableResult
     public func unfollow(_ member: Member) async -> Bool {
-        await unfollow(member.id, undoMessage: String(localized: "Unfollowed @\(member.username)", bundle: .module))
+        guard member.isOpen else { return await unfollow(member.id) }
+        return await unfollow(member.id, undoMessage: String(localized: "Unfollowed @\(member.username)", bundle: .module))
     }
 
     public func dismissSaveError() {

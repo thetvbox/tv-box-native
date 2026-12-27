@@ -2,7 +2,7 @@ import Foundation
 
 /// Sizes, limits, and SF Symbols of Activity.
 enum ActivityViewConstants {
-    /// Wide enough for Following and Everyone side by side in the navigation bar.
+    /// Wide enough for Following and Trending side by side in the navigation bar.
     static let scopeWidth: CGFloat = 260
     static let rowMonogramSize: CGFloat = 36
     static let rowPosterWidth: CGFloat = 44
@@ -23,6 +23,7 @@ enum ActivityViewConstants {
     static let shelfLimit = 8
     static let placeholderRows = 6
     static let zoomPrefix = "activity-"
+    static let popularSection = "popular"
 
     /// The point size an emoji is drawn at for the reactions in a row's menu.
     static let reactionImageSize: CGFloat = 28
@@ -38,8 +39,6 @@ enum ActivityViewConstants {
         static let profile = "person.crop.circle"
         static let diary = "book"
         static let empty = "person.2.wave.2"
-        static let findPeople = "person.badge.plus"
-        static let everyone = "person.2.fill"
         static let clearFilters = "xmark.circle"
         static let removeFilter = "xmark"
         static let compare = "chart.bar.xaxis"

@@ -12,8 +12,8 @@ extension View {
         }
     }
 
-    /// Says why a follow, unfollow, or its undo didn't save; one per screen that presents, so it never shows twice.
-    func followSaveErrorAlert(_ members: MembersModel) -> some View {
-        errorAlert(message: members.saveError, dismiss: members.dismissSaveError)
+    /// Says why a follow, unfollow, or its undo didn't save; the tabs share one, and a sheet over them has its own.
+    func followSaveErrorAlert(_ members: MembersModel, isCovered: Bool = false) -> some View {
+        errorAlert(message: isCovered ? nil : members.saveError, dismiss: members.dismissSaveError)
     }
 }

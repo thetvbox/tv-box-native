@@ -4,6 +4,8 @@ import Foundation
 extension AccessibilityID {
     enum Activity {
         static let screen = "activity.screen"
+        static let trending = "activity.trending"
+        static let popular = "activity.popular"
         static let scope = "activity.scope"
         static let filters = "activity.filters"
         static let clearFilters = "activity.clear-filters"

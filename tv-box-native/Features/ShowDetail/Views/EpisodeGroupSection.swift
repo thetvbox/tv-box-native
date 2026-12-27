@@ -3,13 +3,13 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Who else in the group has watched the episode, each with their monogram and the day, newest first.
+/// Which friends have watched the episode, each with their monogram and the day, newest first.
 struct EpisodeGroupSection: View {
     let group: EpisodeGroupModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionTitle("Watched by the Group")
+            SectionTitle("Watched by Friends")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             content
@@ -20,7 +20,7 @@ struct EpisodeGroupSection: View {
     @ViewBuilder private var content: some View {
         switch group.phase {
         case .loaded where group.watches.isEmpty:
-            Text("No one else has watched it yet.")
+            Text("Nobody you follow has watched it yet.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
         case .loaded:

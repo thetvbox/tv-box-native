@@ -23,12 +23,28 @@ struct PushPayloadTests {
         #expect(payload.actor == "grace")
     }
 
-    @Test func followsAndShowsEachOfferTheirButton() {
+    @Test func aFollowRequestOpensTheRequestsAndAnyFollowNewsReadsThemAgain() {
+        let request = NotificationPayload(userInfo: NotificationPayload.followRequestUserInfo(actor: "linus"))
+        #expect(request.isFollowRequest)
+        #expect(request.isAboutFollowing)
+        #expect(request.actor == "linus")
+
+        let accepted = NotificationPayload(userInfo: ["type": "follow_accepted", "actor": "linus"])
+        #expect(!accepted.isFollowRequest)
+        #expect(accepted.isAboutFollowing)
+        #expect(!NotificationPayload(userInfo: userInfo).isAboutFollowing)
+    }
+
+    @Test func eachKindOfPushOffersItsButtons() {
         let categories = PushCategory.all
 
-        #expect(Set(categories.map(\.identifier)) == [PushCategory.follow, PushCategory.show])
-        let actions = Set(categories.flatMap(\.actions).map(\.identifier))
-        #expect(actions == [PushCategory.Action.followBack, PushCategory.Action.addToWatchlist])
+        let buttons = Dictionary(categories.map { ($0.identifier, $0.actions.map(\.identifier)) }) { first, _ in first }
+        #expect(buttons == [
+            PushCategory.follow: [PushCategory.Action.followBack],
+            PushCategory.followRequest: [PushCategory.Action.accept, PushCategory.Action.decline],
+            PushCategory.person: [],
+            PushCategory.show: [PushCategory.Action.addToWatchlist]
+        ])
     }
 
     @Test func aPosterIsFoundInThePayloadAndAttachedFromItsDownload() throws {

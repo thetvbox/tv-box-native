@@ -9,7 +9,7 @@ import TVBoxSocial
 struct BlockedMembersView: View {
     let blocks: BlockList
     let directory: MembersModel
-    /// The group's feed, which lets their activity through again.
+    /// The feed, which lets their activity through again.
     let activity: ActivityModel
 
     var body: some View {
@@ -45,7 +45,7 @@ struct BlockedMembersView: View {
         }
     }
 
-    /// Blocked members still in the group, sorted the way Members sorts them.
+    /// Blocked members still here, sorted by the names they show.
     private var blocked: [Member] {
         directory.people(Array(blocks.blocked)).sorted(using: KeyPathComparator(\.nameForDisplay, comparator: .localizedStandard))
     }

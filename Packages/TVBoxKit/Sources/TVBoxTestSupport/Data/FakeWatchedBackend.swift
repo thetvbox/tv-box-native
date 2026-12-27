@@ -41,9 +41,9 @@ public final class FakeWatchedBackend: WatchedBackend, @unchecked Sendable {
         return episodes.filter { $0.showID == showID && $0.key == episode }.map { WithUser(row: $0, username: "ada") }
     }
 
-    public func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
+    public func fetchShowSummaries(ofMembers memberIDs: [UUID]) async throws -> [ShowWatchSummary] {
         if let failure { throw failure }
-        return summaries
+        return summaries.filter { memberIDs.contains($0.userID) }
     }
 
     public func upsert(_ rows: [EpisodeWatched]) async throws -> [EpisodeWatched] {

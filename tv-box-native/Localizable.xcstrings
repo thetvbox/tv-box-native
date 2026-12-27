@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
     "· %@" : {
 
     },
@@ -61,6 +58,9 @@
         }
       }
     },
+    "@%@ wants to follow you" : {
+
+    },
     "@%@'s Diary of %@" : {
       "localizations" : {
         "en" : {
@@ -77,6 +77,9 @@
     "**@%@** finished %@ · ^[%lld episode](inflect: true)" : {
 
     },
+    "**@%@** let you follow them" : {
+
+    },
     "**@%@** rated %@" : {
 
     },
@@ -84,6 +87,9 @@
 
     },
     "**@%@** started following you" : {
+
+    },
+    "**@%@** wants to follow you" : {
 
     },
     "#%lld on %@" : {
@@ -188,6 +194,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ %2$lld%%"
+          }
+        }
+      }
+    },
+    "%@ and %lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld more"
           }
         }
       }
@@ -327,6 +343,9 @@
 
     },
     "%@ Stars" : {
+
+    },
+    "%@ wants to follow you" : {
 
     },
     "%@ Year in Review" : {
@@ -547,6 +566,9 @@
     "^[%lld hour](inflect: true)" : {
 
     },
+    "^[%lld member](inflect: true)" : {
+
+    },
     "^[%lld new update](inflect: true) since you last looked" : {
 
     },
@@ -583,10 +605,10 @@
     "6-digit code" : {
 
     },
-    "A former member" : {
+    "A code that opens your profile" : {
 
     },
-    "A New Watch Time" : {
+    "A former member" : {
 
     },
     "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
@@ -605,6 +627,12 @@
 
     },
     "About" : {
+
+    },
+    "Accept" : {
+
+    },
+    "Accept @%@" : {
 
     },
     "Account" : {
@@ -648,9 +676,6 @@
 
     },
     "Add a Passkey" : {
-
-    },
-    "Add a photo, a Memoji, or an emoji. Tap your initials on Profile." : {
 
     },
     "Add a show to your watchlist from its page." : {
@@ -761,7 +786,16 @@
     "Any Age" : {
 
     },
+    "Any member can open your profile and follow you." : {
+
+    },
     "Any you don't answer are left out." : {
+
+    },
+    "Anyone else can only ask to follow you." : {
+
+    },
+    "Anyone on TV Box" : {
 
     },
     "Anything else we should know? (Optional)" : {
@@ -786,6 +820,9 @@
 
     },
     "As long as ^[%lld full night](inflect: true) of sleep" : {
+
+    },
+    "Ask a friend to point their iPhone camera at this. It opens your profile, so they can ask to follow you." : {
 
     },
     "At Least" : {
@@ -910,6 +947,9 @@
     "Check %@" : {
 
     },
+    "Check the spelling, or invite them to TV Box." : {
+
+    },
     "Check your connection and try again." : {
 
     },
@@ -979,6 +1019,9 @@
     "Couldn't Add to Watchlist" : {
 
     },
+    "Couldn't Answer the Request" : {
+
+    },
     "Couldn't Catch You Up" : {
 
     },
@@ -1012,10 +1055,10 @@
     "Couldn't load its episodes" : {
 
     },
-    "Couldn't Load Members" : {
+    "Couldn't Load Notifications" : {
 
     },
-    "Couldn't Load Notifications" : {
+    "Couldn't Load Requests" : {
 
     },
     "Couldn't Load Services" : {
@@ -1036,7 +1079,13 @@
     "Couldn't Load This Show" : {
 
     },
+    "Couldn't Load Trending" : {
+
+    },
     "Couldn't load your account" : {
+
+    },
+    "Couldn't Load Your Choices" : {
 
     },
     "Couldn't Load Your Lists" : {
@@ -1108,6 +1157,12 @@
     "Date Unknown" : {
 
     },
+    "Decline" : {
+
+    },
+    "Decline @%@" : {
+
+    },
     "Delete" : {
 
     },
@@ -1133,9 +1188,6 @@
 
     },
     "delivers sign-in codes to your email address through Gmail." : {
-
-    },
-    "Describe a Show" : {
 
     },
     "Diary" : {
@@ -1219,9 +1271,6 @@
     "Every Episode" : {
 
     },
-    "Everyone" : {
-
-    },
     "Everyone on TV Box can see your picture." : {
 
     },
@@ -1261,13 +1310,16 @@
     "Find Another Show…" : {
 
     },
-    "Find It with Your Camera" : {
-
-    },
     "Find People" : {
 
     },
+    "Find people to see what they watch." : {
+
+    },
     "Find This Show" : {
+
+    },
+    "Find Your People" : {
 
     },
     "Finding your next episode" : {
@@ -1306,13 +1358,22 @@
     "Follow %@" : {
 
     },
+    "Follow %@ back" : {
+
+    },
     "Follow Back" : {
 
     },
-    "Follow people from Members to see what they watch." : {
+    "Follow me on TV Box" : {
 
     },
-    "Follow People You Know" : {
+    "Follow me on TV Box to see what I'm watching. I'm @%@." : {
+
+    },
+    "Follow people you know, and what they watch, finish, and rate shows up here." : {
+
+    },
+    "Follow Requests" : {
 
     },
     "Follower" : {
@@ -1327,10 +1388,30 @@
     "Following %@" : {
 
     },
-    "Forgot the title? Say what it's about, and typos are fine too." : {
+    "Found ^[%lld show](inflect: true)" : {
 
     },
-    "Found ^[%lld show](inflect: true)" : {
+    "Friends' average %@★ from ^[%lld rating](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Friends' average %1$@★ from ^[%2$lld rating](inflect: true)"
+          }
+        }
+      }
+    },
+    "Friends' rating, %@ stars from ^[%lld rating](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Friends' rating, %1$@ stars from ^[%2$lld rating](inflect: true)"
+          }
+        }
+      }
+    },
+    "Friends' Ratings" : {
 
     },
     "From %@" : {
@@ -1385,29 +1466,6 @@
 
     },
     "Google" : {
-
-    },
-    "Group average %@★ from ^[%lld rating](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Group average %1$@★ from ^[%2$lld rating](inflect: true)"
-          }
-        }
-      }
-    },
-    "Group rating, %@ stars from ^[%lld rating](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Group rating, %1$@ stars from ^[%2$lld rating](inflect: true)"
-          }
-        }
-      }
-    },
-    "Group Ratings" : {
 
     },
     "Group shows any way you like, such as comfort shows or ones to watch together." : {
@@ -1530,6 +1588,9 @@
     "Information TV Box collects" : {
 
     },
+    "Invite Friends" : {
+
+    },
     "It isn't streaming where you are." : {
 
     },
@@ -1573,6 +1634,12 @@
 
     },
     "Less Like This" : {
+
+    },
+    "Let Anyone See" : {
+
+    },
+    "Let Anyone See What You Watch?" : {
 
     },
     "Light" : {
@@ -1716,9 +1783,6 @@
     "Marks the episode at the top of Up Next as watched." : {
 
     },
-    "Members" : {
-
-    },
     "Memoji or Emoji" : {
 
     },
@@ -1765,6 +1829,9 @@
     "My %@ in TV" : {
 
     },
+    "My Code" : {
+
+    },
     "My year in TV" : {
 
     },
@@ -1801,9 +1868,6 @@
     "New Season" : {
 
     },
-    "New Show Pages" : {
-
-    },
     "New this year in %@" : {
 
     },
@@ -1814,9 +1878,6 @@
 
     },
     "Next time, sign in with Face ID or Touch ID instead of a code." : {
-
-    },
-    "No Activity Yet" : {
 
     },
     "No Blocked Members" : {
@@ -1834,6 +1895,9 @@
     "No finished shows match those filters." : {
 
     },
+    "No Follow Requests" : {
+
+    },
     "No Followers Yet" : {
 
     },
@@ -1847,9 +1911,6 @@
 
     },
     "No Notifications Yet" : {
-
-    },
-    "No one else has watched it yet." : {
 
     },
     "No One Found" : {
@@ -1883,6 +1944,9 @@
 
     },
     "No watch date for ^[%lld episode](inflect: true)" : {
+
+    },
+    "Nobody you follow has watched it yet." : {
 
     },
     "Nobody's Watching Right Now" : {
@@ -2008,6 +2072,12 @@
     "Only if you turn them on" : {
 
     },
+    "Only people @%@ approves can see what they watch." : {
+
+    },
+    "Only people you approve see what you watch now. Everyone who already follows you still does." : {
+
+    },
     "Only shows on %@." : {
 
     },
@@ -2081,6 +2151,18 @@
     "People" : {
 
     },
+    "People find you by name or username. When it's off, only your link or code leads to you." : {
+
+    },
+    "People who follow you now keep seeing it. You can remove them from your followers." : {
+
+    },
+    "People you accept can see what you watch. Nobody is told when you decline." : {
+
+    },
+    "People You Approve" : {
+
+    },
     "Period" : {
 
     },
@@ -2121,6 +2203,9 @@
 
     },
     "Popular on %@" : {
+
+    },
+    "Popular on TV Box" : {
 
     },
     "Popular Shows" : {
@@ -2219,10 +2304,19 @@
     "Remove" : {
 
     },
+    "Remove @%@?" : {
+
+    },
+    "Remove @%@…" : {
+
+    },
     "Remove %@" : {
 
     },
     "Remove %@ from Watchlist" : {
+
+    },
+    "Remove Follower" : {
 
     },
     "Remove from Continue Watching" : {
@@ -2265,6 +2359,12 @@
 
     },
     "Reports are private; @%@ isn't told who sent one. Each is reviewed within 24 hours, and anything that breaks the Terms of Use is removed." : {
+
+    },
+    "Requested" : {
+
+    },
+    "Requested to follow %@" : {
 
     },
     "Require Face ID" : {
@@ -2342,9 +2442,6 @@
     "Sad" : {
 
     },
-    "Safer and More Private" : {
-
-    },
     "Save" : {
 
     },
@@ -2357,18 +2454,21 @@
     "Search" : {
 
     },
-    "Search by Actor" : {
+    "Search by name, or share your link or code. Ask to follow, and answer requests." : {
+
+    },
+    "Search for someone by name or username, or send them your link." : {
 
     },
     "Season %lld" : {
 
     },
-    "Season %lld group rating, %@ stars from ^[%lld rating](inflect: true)" : {
+    "Season %lld friends' rating, %@ stars from ^[%lld rating](inflect: true)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Season %1$lld group rating, %2$@ stars from ^[%3$lld rating](inflect: true)"
+            "value" : "Season %1$lld friends' rating, %2$@ stars from ^[%3$lld rating](inflect: true)"
           }
         }
       }
@@ -2441,16 +2541,19 @@
     "See All %@" : {
 
     },
-    "See Everyone" : {
-
-    },
     "See Shows" : {
 
     },
     "See shows rated %@" : {
 
     },
-    "See your busiest months, and what else you could've done with the hours." : {
+    "See what everyone's watching, on TV Box and everywhere else." : {
+
+    },
+    "See What Friends Watch" : {
+
+    },
+    "See What's Trending" : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2486,6 +2589,9 @@
     "Share List" : {
 
     },
+    "Share My Link" : {
+
+    },
     "Share Profile" : {
 
     },
@@ -2507,6 +2613,9 @@
     "Show details and artwork come from TMDB, and other details from Trakt, TVmaze, JustWatch, and Movie of the Night. TV Box isn't endorsed or certified by any of them. Show names, artwork, and the names and logos of streaming services, IMDb, and Rotten Tomatoes belong to their owners and appear only to identify them. Links that open another service are governed by that service's own terms." : {
 
     },
+    "Show Me in Search" : {
+
+    },
     "Show name" : {
 
     },
@@ -2523,6 +2632,9 @@
 
     },
     "Shows another comparison." : {
+
+    },
+    "Shows Are Private" : {
 
     },
     "Shows everything friends are watching." : {
@@ -2633,9 +2745,6 @@
     "Spoilers hidden. Tap to Reveal" : {
 
     },
-    "Start a show with one tap, see your next episode first, and check its scores." : {
-
-    },
     "Start Here" : {
 
     },
@@ -2693,13 +2802,16 @@
     "Take a Photo" : {
 
     },
+    "Take Back Request" : {
+
+    },
+    "Takes your request back" : {
+
+    },
     "Tap a bar to see the shows rated that." : {
 
     },
     "Tap a year to see its months." : {
-
-    },
-    "Tap the camera in Search and point it at a poster." : {
 
     },
     "Taste Match" : {
@@ -2763,10 +2875,13 @@
     "They'll show up here." : {
 
     },
+    "They'll stop seeing what you watch, and won't be told." : {
+
+    },
     "They're removed on every device, the website included." : {
 
     },
-    "This changes where the show streams for everyone in your group." : {
+    "This changes where the show streams for you. Nobody else's changes." : {
 
     },
     "This is how friends find you. You can add your name in Settings." : {
@@ -2815,6 +2930,9 @@
 
     },
     "Trending" : {
+
+    },
+    "Trending Everywhere" : {
 
     },
     "Trending This Week" : {
@@ -2886,7 +3004,7 @@
     "TVmaze" : {
 
     },
-    "Type a name to see everything they're in, and who they played." : {
+    "Type a name or username after the @." : {
 
     },
     "Unblock" : {
@@ -2902,6 +3020,9 @@
 
     },
     "Unfollow @%@" : {
+
+    },
+    "Unfollow @%@?" : {
 
     },
     "Unfollows" : {
@@ -2994,7 +3115,7 @@
     "Watched and Rated" : {
 
     },
-    "Watched by the Group" : {
+    "Watched by Friends" : {
 
     },
     "Watched On" : {
@@ -3036,6 +3157,9 @@
     "What happened, and what did you expect?" : {
 
     },
+    "What members watched this week. Nobody is named." : {
+
+    },
     "What TV Box doesn't collect" : {
 
     },
@@ -3063,13 +3187,13 @@
     "What's Wrong?" : {
 
     },
-    "When anyone in the group finishes or rates a show, it shows up here." : {
+    "When someone asks to follow you, they show up here." : {
 
     },
     "When someone follows, they'll show up here." : {
 
     },
-    "When you follow people, what they watch, finish, and rate shows up here." : {
+    "When they follow someone, they'll show up here." : {
 
     },
     "When you import your history or find a show with the camera, the pictures and files are read on your device and never uploaded. TV Box looks up the show names it finds, and saves only the shows and episodes you confirm." : {
@@ -3090,7 +3214,13 @@
     "Where to Watch" : {
 
     },
+    "Who Can See It" : {
+
+    },
     "Who can use TV Box" : {
+
+    },
+    "Who Sees What You Watch" : {
 
     },
     "Who sees your activity" : {
@@ -3180,6 +3310,9 @@
     "You'd already logged all of these." : {
 
     },
+    "You'll have to ask again to see what they watch." : {
+
+    },
     "You'll stop following each other and won't see each other's activity, ratings, or lists. They won't be told." : {
 
     },
@@ -3190,6 +3323,9 @@
 
     },
     "You're signed in with Apple." : {
+
+    },
+    "You've asked to follow @%@. You'll see their shows once they accept." : {
 
     },
     "Your %@ in TV" : {
@@ -3207,9 +3343,6 @@
     "your email address, username, name, and date of birth, plus a sign-in identifier from Apple or your passkey if you use either. Your date of birth confirms you're 18 or older and is never shown to anyone." : {
 
     },
-    "Your email stays hidden from everyone, and new accounts are checked with Apple." : {
-
-    },
     "Your information is kept while you have an account. Delete Account in Settings deletes your account and everything in it right away, on the website too; copies in the database's routine backups expire shortly after. Member reports are kept as long as they're needed to keep TV Box safe, and problem reports stay on GitHub until you ask for them to be removed." : {
 
     },
@@ -3220,9 +3353,6 @@
 
     },
     "Your New Picture" : {
-
-    },
-    "Your Picture" : {
 
     },
     "Your profile will say %@. You can change that in Settings." : {
@@ -3249,7 +3379,13 @@
     "Your Services" : {
 
     },
+    "Your shows, ratings, and lists open to every member. You can change this at any time." : {
+
+    },
     "Your year in TV, from the first episode to the last finale." : {
+
+    },
+    "Yours to Share" : {
 
     },
     "Zooms in or out." : {

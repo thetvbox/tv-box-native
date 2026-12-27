@@ -47,12 +47,12 @@ struct SearchGrid: View {
         PosterGrid(rowSpacing: Metrics.spacingMedium) {
             ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
                 let source = SearchViewConstants.zoom(SearchViewConstants.gridSection, show.id)
-                NavigationLink(value: ShowRoute(show).zooming(from: source)) {
+                NavigationLink(value: PeopleRoute.show(ShowRoute(show).zooming(from: source))) {
                     ShowPosterCard(show: show, provider: model.badges[show.id], role: model.understood?.roles[show.id]?.title)
                         .matchedTransitionSource(id: source, in: zoom)
                 }
                 .buttonStyle(.pressable)
-                .contextMenu { SearchPosterMenu(show: show, library: library) }
+                .contextMenu { ShowPosterMenu(show: show, library: library) }
                 .shelfEntrance(at: index)
             }
         }

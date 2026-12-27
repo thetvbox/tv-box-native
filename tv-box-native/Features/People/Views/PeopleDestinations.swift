@@ -26,10 +26,14 @@ private struct PeopleDestination: View {
         switch route {
         case .show(let show):
             showDetail(show)
-        case .members:
-            MembersView(model: data.members.directory(for: user.id))
+        case .findPeople:
+            FindPeopleView(user: user, directory: directory, finder: data.members.peopleFinder())
+        case .followRequests:
+            FollowRequestsView(directory: directory)
         case .member(let member):
             MemberProfileView(route: member, user: user, data: data)
+        case .username(let username):
+            MemberLinkView(username: username, user: user, data: data)
         case .diary(let member, let show):
             ShowDiaryView(member: member, show: show, viewerID: user.id, data: data)
         case .compare(let member):
@@ -45,7 +49,10 @@ private struct PeopleDestination: View {
         case .ratings(let member, let rating):
             RatingsPage(model: profile(of: member), owner: owner(member), rating: rating)
         case .follows(let member, let list):
-            FollowListPage(list: list, people: people(list, of: member), members: directory)
+            FollowListPage(
+                list: list, isYou: member.id == user.id, directory: directory,
+                model: data.members.followList(list, of: member.id, viewer: user.id)
+            )
         }
     }
 
@@ -62,15 +69,6 @@ private struct PeopleDestination: View {
         member.id == user.id ? data.members.profile(for: user.id) : data.members.publicProfile(of: member.id)
     }
 
-    /// Who's in one of a member's follow lists; yours comes from Members, which keeps it current as you follow people.
-    private func people(_ list: FollowList, of member: MemberRoute) -> [Member] {
-        if member.id == user.id {
-            return list == .followers ? directory.followers : directory.following
-        }
-        let model = profile(of: member)
-        return directory.people(list == .followers ? model.followerIDs : model.followingIDs)
-    }
-
     @ViewBuilder private func showDetail(_ show: ShowRoute) -> some View {
         let page = ShowDetailView(route: show, user: user, library: data.members.library(for: user.id), services: data.showDetail)
         if let zoom, let source = show.zoomSource {
@@ -84,7 +82,7 @@ private struct PeopleDestination: View {
 #Preview {
     let environment = PreviewSamples.environment()
     NavigationStack {
-        NavigationLink("Members", value: PeopleRoute.members)
+        NavigationLink("Find People", value: PeopleRoute.findPeople)
             .peopleDestinations(user: PreviewSamples.user, data: environment.data)
     }
 }

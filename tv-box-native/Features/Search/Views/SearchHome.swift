@@ -38,12 +38,12 @@ struct SearchHome: View {
         if model.trendingPhase == .failed {
             SearchFailure(message: model.errorMessage, retry: onRetry)
         } else {
-            SearchPosterShelf(
+            PosterShelf(
                 title: Text("Trending This Week"),
                 section: SearchViewConstants.trendingSection,
                 shows: model.trendingPhase == .loaded ? model.trending : [],
-                expected: SearchViewConstants.shelfLimit,
-                model: model,
+                expected: ShowsViewConstants.shelfLimit,
+                badges: model.badges,
                 zoom: zoom,
                 library: library
             )

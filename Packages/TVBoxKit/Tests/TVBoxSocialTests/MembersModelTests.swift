@@ -7,50 +7,15 @@ import TVBoxTestSupport
 @MainActor
 struct MembersModelTests {
     private let me = DataFixtures.userID
-    private let ada = DataFixtures.member(username: "ada", firstName: "Ada")
+    private let ada = DataFixtures.member(username: "ada", firstName: "Ada", isOpen: true)
     private let ben = DataFixtures.member(username: "ben", displayName: "Benjamin")
-    private let anna = DataFixtures.member(username: "anna")
-    private let numbered = DataFixtures.member(username: "9lives")
     private let backend = FakeMembersBackend()
     private let followsBackend = FakeFollowsBackend()
 
     private func makeModel() -> (MembersModel, FollowStore) {
+        followsBackend.open = [ada.id]
         let follows = FollowStore(backend: followsBackend, userID: me)
         return (MembersModel(backend: backend, follows: follows, userID: me), follows)
-    }
-
-    @Test func membersAreGroupedByFirstLetterWithOthersLast() async {
-        backend.members = [ben, numbered, ada, anna]
-        let (model, _) = makeModel()
-
-        await model.load()
-
-        let sections = model.sections(matching: "")
-        #expect(sections.map(\.letter) == ["A", "B", "#"])
-        #expect(sections.first?.members.map(\.username) == ["ada", "anna"])
-        #expect(sections.first?.id == "A")
-    }
-
-    @Test func membersFileUnderTheNameTheirRowShows() async {
-        let amy = DataFixtures.member(username: "zed", displayName: "Amy")
-        backend.members = [ben, amy, ada]
-        let (model, _) = makeModel()
-
-        await model.load()
-
-        let sections = model.sections(matching: "")
-        #expect(sections.map(\.letter) == ["A", "B"])
-        #expect(sections.first?.members.map(\.username) == ["ada", "zed"])
-    }
-
-    @Test func searchMatchesUsernamesAndNames() async {
-        backend.members = [ada, ben, anna]
-        let (model, _) = makeModel()
-        await model.load()
-
-        #expect(model.sections(matching: "benj").flatMap(\.members) == [ben])
-        #expect(model.sections(matching: " AN ").flatMap(\.members) == [anna])
-        #expect(model.sections(matching: "zz").isEmpty)
     }
 
     @Test func followsAreReadBothWaysAndResolvedToMembers() async {
@@ -62,8 +27,8 @@ struct MembersModelTests {
         let (model, _) = makeModel()
         await model.load()
 
-        #expect(model.isFollowing(ada))
-        #expect(!model.isFollowing(ben))
+        #expect(model.state(of: ada) == .following)
+        #expect(model.state(of: ben) == .none)
         #expect(model.followsYou(ben))
         #expect(model.following == [ada])
         #expect(model.followers == [ben])
@@ -78,9 +43,9 @@ struct MembersModelTests {
         await model.load()
 
         await model.follow(ada)
-        #expect(model.isFollowing(ada))
+        #expect(model.state(of: ada) == .following)
         await model.unfollow(ada)
-        #expect(!model.isFollowing(ada))
+        #expect(model.state(of: ada) == .none)
         #expect(follows.undo.current?.message == "Unfollowed @ada")
     }
 
@@ -139,22 +104,48 @@ struct MembersModelTests {
         #expect(model.loadError != nil)
     }
 
-    @Test func lookingUpSomeoneWhoJoinedLaterReadsTheDirectoryAgain() async {
-        backend.members = [ada]
+    @Test func whoseShowsCanBeSeenIsYoursTheOpenOnesAndThoseWhoLetYouIn() async {
+        let (you, grace) = (DataFixtures.member(id: me, username: "you"), DataFixtures.member(username: "grace"))
+        backend.members = [you, ada, ben, grace]
+        followsBackend.follows = [DataFixtures.follow(follower: me, followed: grace.id)]
         let (model, _) = makeModel()
         await model.load()
-        backend.members = [ada, ben]
 
-        #expect(await model.lookUp(ben.id) == ben)
-        #expect(await model.lookUp(ada.id) == ada)
-        #expect(await model.lookUp(UUID()) == nil)
+        #expect([you, ada, grace].allSatisfy(model.canSee))
+        #expect(!model.canSee(ben))
+        await model.follow(ben)
+        #expect(!model.canSee(ben), "asking isn't being let in")
     }
 
-    @Test func lookingUpWhileTheDirectoryCannotLoadFindsNoOne() async {
-        backend.failure = TestError()
+    @Test func someoneMetBySearchingIsKnownOnceFollowed() async {
         let (model, _) = makeModel()
+        await model.load()
 
-        #expect(await model.lookUp(ada.id) == nil)
+        await model.follow(ada)
+
+        #expect(model.following == [ada])
+    }
+
+    @Test func followersNotFollowedYetCanBeFollowedBack() async {
+        backend.members = [ada, ben]
+        followsBackend.follows = [ada, ben].map { DataFixtures.follow(follower: $0.id, followed: me) }
+        let (model, _) = makeModel()
+        await model.load()
+        #expect(Set(model.toFollowBack) == [ada, ben])
+
+        await model.follow(ben)
+        #expect(model.toFollowBack == [ada])
+    }
+
+    @Test func aPushAboutFollowingReadsWhoAsked() async {
+        let (model, _) = makeModel()
+        await model.load()
+        followsBackend.requests = [ben]
+
+        await model.refreshFollows()
+
+        #expect(model.requests == [ben])
+        #expect(model.member(ben.id) == ben)
     }
 
     @Test func aReadCutShortIsReadAgainNextTime() async {
@@ -167,14 +158,28 @@ struct MembersModelTests {
         #expect(model.loadError == nil)
     }
 
-    @Test func aFollowIsTurnedOnThenOffAgain() async {
-        backend.members = [ada]
+    @Test func someonePrivateIsAskedAndTheRequestCanBeTakenBack() async {
+        backend.members = [ben]
         let (model, _) = makeModel()
         await model.load()
 
-        await model.toggleFollow(ada)
-        #expect(model.isFollowing(ada))
-        await model.toggleFollow(ada)
-        #expect(!model.isFollowing(ada))
+        await model.follow(ben)
+        #expect(model.state(of: ben) == .requested)
+        await model.takeBackRequest(to: ben)
+        #expect(model.state(of: ben) == .none)
+    }
+
+    @Test func lettingSomeoneInAddsThemToThePeopleKnownAndTheyCanBeRemoved() async {
+        followsBackend.requests = [ben]
+        let (model, _) = makeModel()
+        await model.load()
+        #expect(model.requests == [ben])
+
+        await model.answerRequest(from: ben, accept: true)
+        #expect(model.requests.isEmpty)
+        #expect(model.followers == [ben])
+
+        await model.removeFollower(ben)
+        #expect(model.followers.isEmpty)
     }
 }

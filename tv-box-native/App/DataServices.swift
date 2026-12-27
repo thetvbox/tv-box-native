@@ -61,8 +61,8 @@ struct DataServices {
             reactions: shared.reactions
         )
         let members = MemberServices(
-            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, catalog: catalog, tmdb: tmdb,
-            readsWithIntelligence: true
+            home: home, profile: profile, activity: activity, members: shared.members, safety: shared.safety, privacy: shared.privacy,
+            popular: shared.popular, streaming: streaming, region: region, catalog: catalog, tmdb: tmdb, readsWithIntelligence: true
         )
         return DataServices(
             showDetail: services,
@@ -76,7 +76,7 @@ struct DataServices {
     }
 }
 
-/// The group's shared rows that show screens read beside the member's own library.
+/// Everyone's shared rows that show screens read beside the member's own library.
 struct SharedBackends {
     let splits: any SeasonSplitBackend
     let overrides: any StreamingOverrideBackend
@@ -85,6 +85,8 @@ struct SharedBackends {
     let guide: any StreamingGuideBackend
     let safety: any MemberSafetyBackend
     let reactions: any ReactionsBackend
+    let privacy: any PrivacyBackend
+    let popular: any PopularShowsBackend
 }
 
 /// What the per-member screens read from besides the member's library.
@@ -94,6 +96,11 @@ struct MemberServices {
     let activity: ActivityServices
     let members: any MembersBackend
     let safety: any MemberSafetyBackend
+    let privacy: any PrivacyBackend
+    /// What TV Box as a whole is watching.
+    let popular: any PopularShowsBackend
+    let streaming: StreamingResolver
+    let region: String
     let catalog: ShowCatalog
     /// TMDB itself, for finding the shows in another tracker's history.
     let tmdb: any TmdbService

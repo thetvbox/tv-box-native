@@ -37,10 +37,12 @@ struct ShowDetailWatchesTests {
         #expect(!model.mightSpoil(ShowDetailHarness.seasonTwo.episodes[0], after: next, watched: watched))
     }
 
-    @Test func theGroupsWatchesLeaveOutTheMembersOwnAndListTheNewestFirst() async {
+    @Test func friendsWatchesLeaveOutTheMembersOwnAndStrangersAndListTheNewestFirst() async {
         let harness = ShowDetailHarness()
         let grace = UUID()
+        harness.follow(grace)
         harness.watched.episodes = [
+            DataFixtures.episode(user: UUID(), show: show, season: 1, episode: 1),
             DataFixtures.episode(user: harness.user.id, show: show, season: 1, episode: 1),
             DataFixtures.episode(user: DataFixtures.otherUserID, show: show, season: 1, episode: 1, at: "2025-01-01T12:00:00Z"),
             DataFixtures.episode(user: grace, show: show, season: 1, episode: 1, at: "2025-02-01T12:00:00Z"),
@@ -58,7 +60,7 @@ struct ShowDetailWatchesTests {
         #expect(group.errorMessage == nil)
     }
 
-    @Test func theGroupsWatchesSayWhyTheyDidNotLoad() async {
+    @Test func friendsWatchesSayWhyTheyDidNotLoad() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()
         let group = model.groupWatches(of: ShowDetailHarness.seasonOne.episodes[0])

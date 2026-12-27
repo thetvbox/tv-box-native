@@ -18,15 +18,21 @@ nonisolated enum NotificationsConstants {
         static let kind = "type"
         static let weeklyDigest = "weekly_digest"
         static let reaction = "reaction"
+        static let followRequest = "follow_request"
+        static let people = ["follow", followRequest, "follow_accepted"]
     }
 
     nonisolated enum Symbol {
         static let followBack = "person.badge.plus"
         static let addToWatchlist = "bookmark"
+        static let accept = "checkmark"
+        static let decline = "xmark"
     }
 
     nonisolated enum Offline {
         static let actor = "ada"
+        static let asker = "katherine"
+        static let accepter = "linus"
         static let showID = 95_396
         static let showName = "Severance"
         static let rating = 4.5

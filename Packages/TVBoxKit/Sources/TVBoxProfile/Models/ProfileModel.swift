@@ -133,8 +133,6 @@ public final class ProfileModel {
     public var lists: [ShowListSummary] { library.lists.lists }
     public var followingCount: Int { library.follows.following.count }
     public var followerCount: Int { library.follows.followers.count }
-    public var followingIDs: [UUID] { library.follows.following.map(\.followedID) }
-    public var followerIDs: [UUID] { library.follows.followers.map(\.followerID) }
 
     /// Reads who follows the member and whom they follow again, after someone follows or unfollows them.
     public func reloadFollows() async {

@@ -87,7 +87,9 @@ extension AppEnvironment {
                     groupChanges: SupabaseGroupChangesBackend(client: client),
                     guide: CachedStreamingGuide(backend: SupabaseStreamingGuideBackend(client: client)),
                     safety: SupabaseMemberSafetyBackend(client: client),
-                    reactions: SupabaseReactionsBackend(client: client)
+                    reactions: SupabaseReactionsBackend(client: client),
+                    privacy: SupabasePrivacyBackend(client: client),
+                    popular: SupabasePopularShowsBackend(client: client)
                 )
             ),
             glance: GlanceSync(publisher: .live),

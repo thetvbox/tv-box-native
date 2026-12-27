@@ -4,7 +4,7 @@ import Foundation
 public nonisolated protocol StreamingOverrideBackend: Sendable {
     func fetch(showID: Int) async throws -> StreamingOverride?
     func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride]
-    func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride
+    func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride
     func clear(showID: Int) async throws
 }
 

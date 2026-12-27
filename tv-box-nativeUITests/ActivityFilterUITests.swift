@@ -6,16 +6,15 @@ final class ActivityFilterUITests: XCTestCase {
     }
 
     @MainActor
-    private func openEveryone() -> XCUIApplication {
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
-        app.buttons["Everyone"].tapWhenReady()
+    private func openFeed() -> XCUIApplication {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends])
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
         return app
     }
 
     @MainActor
     func testPickingSomeoneNarrowsTheFeedShowsThemAsAChipAndTheChipTakesThemOff() {
-        let app = openEveryone()
+        let app = openFeed()
         let grace = app.element(containing: "Grace Hopper rated Slow Horses")
         let filters = app.navigationBars.buttons[AccessibilityID.Activity.filters]
         filters.tapWhenReady()
@@ -38,7 +37,7 @@ final class ActivityFilterUITests: XCTestCase {
 
     @MainActor
     func testFiltersNarrowWhatFriendsAreWatchingAndClearAllShowsEveryShowAgain() {
-        let app = openEveryone()
+        let app = openFeed()
         app.buttons[AccessibilityID.Activity.seeAllWatching].tap()
         let bar = app.navigationBars["Watching Now"]
         XCTAssertTrue(bar.appears(timeout: UITimeout.element))
@@ -55,8 +54,8 @@ final class ActivityFilterUITests: XCTestCase {
         XCTAssertTrue(grace.appears(timeout: UITimeout.element))
 
         filters.tapWhenReady()
-        pick("You", in: app)
-        XCTAssertTrue(app.element(containing: "No Matching Shows").appears(timeout: UITimeout.element))
+        pick("War & Politics", in: app)
+        XCTAssertTrue(grace.disappears(timeout: UITimeout.element))
         filters.tapWhenReady()
         app.navigationBars["Filter"].buttons[AccessibilityID.Activity.clearFilters].tapWhenReady()
         closeSheet(in: app)
@@ -77,17 +76,19 @@ final class ActivityFilterUITests: XCTestCase {
     }
 
     @MainActor
-    func testALongPressFollowsAndUnfollowsSomeoneAndComparesWithThem() {
-        let app = openEveryone()
+    func testALongPressComparesWithSomeoneAndUnfollowsThemWithAnUndo() {
+        let app = openFeed()
         let row = app.element(containing: "Ada Lovelace finished Andor")
 
         row.press(forDuration: UITimeout.longPress)
-        app.buttons["Follow @ada"].tapWhenReady()
+        app.buttons["Compare with @ada"].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).appears(timeout: UITimeout.element))
+        app.goBack()
+
         row.press(forDuration: UITimeout.longPress)
         app.buttons["Unfollow @ada"].tapWhenReady()
-        row.press(forDuration: UITimeout.longPress)
-        app.buttons["Compare with @ada"].tapWhenReady()
-
-        XCTAssertTrue(app.anyElement(AccessibilityID.Compare.match).appears(timeout: UITimeout.element))
+        XCTAssertTrue(row.disappears(timeout: UITimeout.element), "only people followed are in the feed")
+        app.buttons[AccessibilityID.Undo.button].tapWhenReady()
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
     }
 }

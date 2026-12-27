@@ -70,6 +70,16 @@ public nonisolated final class LibrarySnapshotStore: Sendable {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    /// Forgets the snapshots of everyone but these, such as someone unfollowed since.
+    public func removeAll(except kept: Set<UUID>) {
+        guard let directory, let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        let names = Set(kept.map(\.uuidString))
+        for file in files where !names.contains(file.deletingPathExtension().lastPathComponent) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     private func fileURL(for userID: UUID) -> URL? {
         directory?.appending(path: userID.uuidString + SnapshotConstants.fileExtension)
     }

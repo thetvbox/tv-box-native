@@ -9,7 +9,7 @@ import TVBoxRecap
 import TVBoxShell
 import UIKit
 
-/// Settings laid out like iOS Settings: account, appearance, privacy, members, notifications, support, about, Sign Out, Delete.
+/// Settings laid out like iOS Settings: account, appearance, privacy, notifications, support, about, Sign Out, Delete.
 struct SettingsView: View {
     let user: AppUser
     let environment: AppEnvironment
@@ -49,7 +49,6 @@ struct SettingsView: View {
                     onImport: { importingHistory = true }
                 )
                 privacySection
-                membersSection
                 notificationsSection
                 SupportSettingsSection(viewing: environment.viewing) { reporting = true }
                 AboutSettingsSection()
@@ -176,6 +175,12 @@ struct SettingsView: View {
 
     private var privacySection: some View {
         Section {
+            NavigationLink {
+                SharingSettingsView(user: user, members: environment.data.members)
+            } label: {
+                SettingsLabel("Who Sees What You Watch", symbol: SettingsViewConstants.Symbol.sharing, tint: .blue)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.sharing)
             Toggle(isOn: appLockEnabled) {
                 SettingsLabel(environment.appLock.biometry.requireTitle, symbol: environment.appLock.biometry.symbol, tint: .green)
             }
@@ -192,26 +197,6 @@ struct SettingsView: View {
                 }
             }
             .foregroundStyle(Palette.secondaryText)
-        }
-    }
-
-    private var membersSection: some View {
-        Section {
-            NavigationLink {
-                BlockedMembersView(
-                    blocks: environment.data.members.blocks(for: user.id),
-                    directory: environment.data.members.directory(for: user.id),
-                    activity: environment.data.members.activity(for: user.id)
-                )
-            } label: {
-                SettingsLabel("Blocked Members", symbol: SettingsViewConstants.Symbol.blocked, tint: .red)
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.blockedMembers)
-        } header: {
-            SectionTitle("Members")
-        } footer: {
-            Text("You and the people you block don't see each other's activity, and neither of you can follow the other.")
-                .foregroundStyle(Palette.secondaryText)
         }
     }
 

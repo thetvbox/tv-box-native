@@ -180,11 +180,23 @@ nonisolated enum OfflineConstants {
         static var ada: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ada0") ?? UUID() }
         static var grace: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000064ac") ?? UUID() }
         static var linus: UUID { UUID(uuidString: "00000000-0000-4000-8000-0000000011a5") ?? UUID() }
+        static var katherine: UUID { UUID(uuidString: "00000000-0000-4000-8000-00000000ca7e") ?? UUID() }
         static let adaUsername = SampleNames.username("ada")
         static let graceUsername = SampleNames.username("grace")
         static let linusUsername = SampleNames.username("linus")
+        static let katherineUsername = SampleNames.username("katherine")
         static let followedDaysAgo = 2.0
-        static let graceFollowedLinusHoursAgo = 6.0
+        static let graceFollowedAdaHoursAgo = 6.0
+    }
+
+    /// The week's most watched shows, each watched by a few members fewer than the one before.
+    enum Popular {
+        static let shows = [
+            (id: Watching.severance, name: "Severance"), (id: Watching.bear, name: "The Bear"), (id: Watching.andor, name: "Andor"),
+            (id: Watching.slowHorses, name: "Slow Horses"), (id: Watching.shogun, name: "Shōgun")
+        ]
+        static let most = 24
+        static let step = 4
     }
 
     /// The rating Grace makes while a UI test watches Activity, and how long after Activity starts listening.

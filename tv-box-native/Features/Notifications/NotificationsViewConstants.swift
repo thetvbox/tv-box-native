@@ -15,5 +15,7 @@ enum NotificationsViewConstants {
         static let follow = "person.fill"
         static let rated = "star.fill"
         static let finished = "checkmark"
+        static let request = "questionmark"
+        static let accepted = "person.fill.checkmark"
     }
 }

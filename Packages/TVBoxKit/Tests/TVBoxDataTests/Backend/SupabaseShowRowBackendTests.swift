@@ -65,12 +65,13 @@ struct SupabaseShowRowBackendTests {
         #expect(query.contains("show_id=in.(3,4)"))
     }
 
-    @Test func everyUsersRowsAreReadNewestFirst() async throws {
+    @Test func someMembersRowsAreReadNewestFirst() async throws {
         let (backend, server) = makeBackend { _ in .page([self.itemJSON(show: 1), self.itemJSON(show: 2)], total: 2) }
-        let rows = try await backend.fetchAllUsers()
+        let rows = try await backend.fetch(ofMembers: [userID])
 
         #expect(rows.count == 2)
-        #expect(server.requests.first?.query.contains("user_id=eq.") == false)
+        #expect(server.requests.first?.decodedQuery.contains("user_id=in.(\(userID.uuidString))") == true)
+        #expect(try await backend.fetch(ofMembers: []).isEmpty)
     }
 
     @Test func upsertingSendsOnlyClientColumnsAndReturnsTheStoredRow() async throws {

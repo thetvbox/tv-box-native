@@ -5,11 +5,13 @@ import UserNotifications
 enum PushActionFailure: String {
     case followBack = "follow-back-failed"
     case addToWatchlist = "add-to-watchlist-failed"
+    case answerRequest = "answer-request-failed"
 
     private var title: String {
         switch self {
         case .followBack: String(localized: "Couldn't Follow Back")
         case .addToWatchlist: String(localized: "Couldn't Add to Watchlist")
+        case .answerRequest: String(localized: "Couldn't Answer the Request")
         }
     }
 

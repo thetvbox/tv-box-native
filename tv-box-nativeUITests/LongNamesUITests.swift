@@ -43,9 +43,15 @@ final class LongNamesUITests: XCTestCase {
 
     @MainActor
     func testActivityAndProfilesFitLongNames() throws {
-        let feed = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: arguments)
-        feed.buttons["Everyone"].tapWhenReady()
+        let feed = UILaunch.activity(
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends, UITestArgument.requests] + arguments
+        )
+        XCTAssertTrue(feed.buttons[AccessibilityID.Members.requests].appears(timeout: UITimeout.element))
         try assertNothingCutOff(feed)
+        feed.buttons[AccessibilityID.Members.requests].tap()
+        XCTAssertTrue(feed.anyElement(AccessibilityID.Members.requestsScreen).appears(timeout: UITimeout.element))
+        try assertNothingCutOff(feed)
+        feed.goBack()
 
         feed.openTab("Profile")
         XCTAssertTrue(feed.buttons[AccessibilityID.Profile.followers].appears(timeout: UITimeout.element))

@@ -44,7 +44,20 @@ struct LibrarySnapshotTests {
         let store = LibrarySnapshotStore(directory: nil)
         store.write(kept, userID: DataFixtures.userID)
         store.removeAll()
+        store.removeAll(except: [])
         #expect(store.read(userID: DataFixtures.userID) == nil)
+    }
+
+    @Test func someoneUnfollowedLeavesNothingBehind() {
+        let store = LibrarySnapshotStore(directory: directory)
+        defer { store.removeAll() }
+        store.write(kept, userID: DataFixtures.userID)
+        store.write(kept, userID: other)
+
+        store.removeAll(except: [DataFixtures.userID])
+
+        #expect(store.read(userID: DataFixtures.userID) == kept)
+        #expect(store.read(userID: other) == nil)
     }
 
     @Test func aSnapshotThatCannotBeWrittenIsSkippedAndTheAppsStoreStartsEmptyForAStranger() throws {

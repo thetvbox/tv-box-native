@@ -33,9 +33,9 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
         return rows.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: "ada") }
     }
 
-    public func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
+    public func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<Row>] {
         if let failure { throw failure }
-        return rows.map { WithUser(row: $0, username: "ada") }
+        return rows.filter { memberIDs.contains($0.userID) }.map { WithUser(row: $0, username: "ada") }
     }
 
     public func upsert(_ row: Row) async throws -> Row {

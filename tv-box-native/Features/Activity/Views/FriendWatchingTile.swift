@@ -7,6 +7,8 @@ import TVBoxDesignSystem
 struct FriendWatchingTile: View {
     let entry: FriendWatchingEntry
     let model: ActivityModel
+    // periphery:ignore - read through its binding
+    @State private var leaving: Member?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -31,9 +33,10 @@ struct FriendWatchingTile: View {
         .accessibilityIdentifier(AccessibilityID.Activity.tile(entry.id))
         .contextMenu {
             if let member = model.member(entry.userID) {
-                PersonActions(member: member, model: model)
+                PersonActions(member: member, model: model, leaving: $leaving)
             }
         }
+        .confirmsUnfollow($leaving) { await model.unfollow($0) }
     }
 
     private var zoomID: String {

@@ -24,7 +24,7 @@ public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unch
         return overrides.filter { showIDs.contains($0.key) }
     }
 
-    public func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride {
+    public func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride {
         if let failure { throw failure }
         let value = DataFixtures.streamingOverride(show: showID, provider: provider.name)
         overrides[showID] = value

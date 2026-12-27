@@ -34,7 +34,12 @@ enum Fault {
     static let account = "resolveAccount()"
     static let home = "fetchShowSummaries(userID:)"
     static let markWatched = "upsert(_:)"
-    static let activity = "fetchRecentAllUsers(limit:)"
+    static let activity = "fetch(ofMembers:)Seasons"
+    static let findPeople = "find(_:)"
+    static let memberCard = "fetchCard(username:)"
+    static let answerRequest = "answerRequest(from:accept:)"
+    static let readPrivacy = "fetch(userID:)Privacy"
+    static let savePrivacy = "save(_:userID:)Privacy"
     static let profile = "fetchUndatedSummaries(userID:)" + sampleUserID
     static let members = "fetchAll()"
     static let adasProfile = "fetchUndatedSummaries(userID:)" + adaID

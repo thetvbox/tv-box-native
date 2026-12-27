@@ -50,6 +50,14 @@ public nonisolated struct TmdbShowSummary: Decodable, Identifiable, Equatable, S
 }
 
 public nonisolated extension TmdbShowSummary {
+    /// A show known only by its name and poster, as lists and posters use it.
+    init(_ show: ShowRef) {
+        self.init(
+            id: show.id, name: show.name, posterPath: show.posterPath, firstAirDate: nil, voteAverage: 0, genreIDs: nil,
+            backdropPath: nil, originCountry: nil, originalLanguage: nil
+        )
+    }
+
     /// A show's details as lists and posters use them, for a show known only by its id, such as one on a service's chart.
     init(_ detail: TmdbShowDetail) {
         self.init(

@@ -74,13 +74,13 @@ struct PicksShelf: View {
 
     private func card(_ pick: Pick) -> some View {
         let source = SearchViewConstants.zoom(SearchViewConstants.picksSection, pick.id)
-        return NavigationLink(value: ShowRoute(pick.show).zooming(from: source)) {
+        return NavigationLink(value: PeopleRoute.show(ShowRoute(pick.show).zooming(from: source))) {
             PickCard(pick: pick, source: source, zoom: zoom)
                 .containerRelativeFrame(.horizontal) { room, _ in width(in: room) }
         }
         .buttonStyle(.pressable)
         .contextMenu {
-            SearchPosterMenu(show: pick.show, library: library)
+            ShowPosterMenu(show: pick.show, library: library)
             Section {
                 Button("More Like This", systemImage: SearchViewConstants.Symbol.more) { Task { await picks.suggestMore(like: pick) } }
                 Button("Less Like This", systemImage: SearchViewConstants.Symbol.less) { Task { await picks.suggestLess(like: pick) } }

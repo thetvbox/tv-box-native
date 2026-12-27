@@ -13,10 +13,10 @@ final class MemberProfileUITests: XCTestCase {
         app.buttons[AccessibilityID.MemberProfile.follow].tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].waitForLabel(containing: "Following"))
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "1 Follower"))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "2 Followers"))
 
         app.buttons[AccessibilityID.MemberProfile.follow].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "0 Followers"))
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.followers].waitForLabel(containing: "1 Follower"))
         app.buttons[AccessibilityID.Profile.following].tap()
         XCTAssertTrue(app.element(containing: "Jordan Lee").appears(timeout: UITimeout.element))
     }

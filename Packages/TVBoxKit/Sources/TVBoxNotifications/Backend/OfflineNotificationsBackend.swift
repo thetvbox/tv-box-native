@@ -7,39 +7,24 @@ public nonisolated final class OfflineNotificationsBackend: NotificationsBackend
     private let store: OSAllocatedUnfairLock<[AppNotification]>
     private let faults: OfflineFaults
 
-    public init(userID: UUID, now: Date = .now, faults: OfflineFaults = OfflineFaults()) {
+    /// `withRequests` adds someone asking to follow and someone who let the member in.
+    public init(userID: UUID, now: Date = .now, withRequests: Bool = false, faults: OfflineFaults = OfflineFaults()) {
+        typealias Seed = NotificationsConstants.Offline
         self.faults = faults
         let actorID = UUID()
-        store = OSAllocatedUnfairLock(initialState: [
+        let people: [(String, AppNotification.Kind)] = withRequests ? [(Seed.asker, .followRequest), (Seed.accepter, .followAccepted)] : []
+        let requests = people.map { username, kind in
+            AppNotification(id: UUID(), userID: userID, actorID: UUID(), actorUsername: username, kind: kind, createdAt: now)
+        }
+        store = OSAllocatedUnfairLock(initialState: requests + [
+            AppNotification(id: UUID(), userID: userID, actorID: actorID, actorUsername: Seed.actor, kind: .follow, createdAt: now),
             AppNotification(
-                id: UUID(),
-                userID: userID,
-                actorID: actorID,
-                actorUsername: NotificationsConstants.Offline.actor,
-                kind: .follow,
-                createdAt: now
+                id: UUID(), userID: userID, actorID: actorID, actorUsername: Seed.actor, kind: .showRated,
+                showID: Seed.showID, showName: Seed.showName, rating: Seed.rating, createdAt: now
             ),
             AppNotification(
-                id: UUID(),
-                userID: userID,
-                actorID: actorID,
-                actorUsername: NotificationsConstants.Offline.actor,
-                kind: .showRated,
-                showID: NotificationsConstants.Offline.showID,
-                showName: NotificationsConstants.Offline.showName,
-                rating: NotificationsConstants.Offline.rating,
-                createdAt: now
-            ),
-            AppNotification(
-                id: UUID(),
-                userID: userID,
-                actorID: actorID,
-                actorUsername: NotificationsConstants.Offline.actor,
-                kind: .showFinished,
-                showID: NotificationsConstants.Offline.finishedShowID,
-                showName: NotificationsConstants.Offline.finishedShowName,
-                episodeCount: NotificationsConstants.Offline.finishedEpisodes,
-                createdAt: now
+                id: UUID(), userID: userID, actorID: actorID, actorUsername: Seed.actor, kind: .showFinished,
+                showID: Seed.finishedShowID, showName: Seed.finishedShowName, episodeCount: Seed.finishedEpisodes, createdAt: now
             )
         ])
     }

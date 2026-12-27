@@ -43,13 +43,13 @@ nonisolated enum SupabaseRows {
         }
     }
 
-    /// Reads rows for many shows in a few requests side by side, each naming few enough shows to keep its address short.
+    /// Reads rows for many shows or members in a few requests side by side, each naming few enough to keep its address short.
     @concurrent
-    static func batched<Row: Sendable>(
-        _ showIDs: [Int], fetch: @escaping @Sendable (_ showIDs: [Int]) async throws -> [Row]
+    static func batched<Key: Sendable, Row: Sendable>(
+        _ keys: [Key], by size: Int = DataLimits.showsPerRequest, fetch: @escaping @Sendable (_ keys: [Key]) async throws -> [Row]
     ) async throws -> [Row] {
         try await withThrowingTaskGroup(of: [Row].self) { group in
-            for batch in showIDs.chunked(by: DataLimits.showsPerRequest) {
+            for batch in keys.chunked(by: size) {
                 group.addTask { try await fetch(batch) }
             }
             return try await group.reduce(into: []) { $0 += $1 }

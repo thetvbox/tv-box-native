@@ -157,7 +157,6 @@ struct ActivityFilterChips: View {
     ActivityFilterChips(model: model)
         .task {
             await model.load()
-            model.choose(.everyone)
             if let first = model.people.first { model.toggle(person: first.id) }
         }
 }

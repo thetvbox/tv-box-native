@@ -7,56 +7,58 @@ import TVBoxSocial
 /// Someone's followers or the people they follow, pushed onto the profile like Threads' follower lists; each row opens their profile.
 struct FollowListPage: View {
     let list: FollowList
-    let people: [Member]
-    let members: MembersModel
-    /// Everyone listed since the page opened, so unfollowing someone here leaves their row to follow them back.
-    @State private var shown: [UUID] = []
+    let isYou: Bool
+    let directory: MembersModel
+    @State private var model: FollowListModel
+
+    init(list: FollowList, isYou: Bool, directory: MembersModel, model: @autoclosure () -> FollowListModel) {
+        self.list = list
+        self.isYou = isYou
+        self.directory = directory
+        _model = State(initialValue: model())
+    }
 
     var body: some View {
         content
             .navigationTitle(list == .followers ? "Followers" : "Following")
             .readableContentWidth()
             .navigationBarTitleDisplayMode(.large)
-            .task { await members.load() }
-            .onChange(of: people.map(\.id), initial: true) { _, ids in
-                shown += ids.filter { !shown.contains($0) }
-            }
-            .followSaveErrorAlert(members)
+            .task { await model.load() }
     }
 
-    @ViewBuilder private var content: some View {
-        if members.phase == .failed {
-            LoadFailureView(title: "Couldn't Load Members", message: members.loadError, retryID: AccessibilityID.Profile.retryFollowList) {
-                await members.load()
-            }
-        } else if members.phase != .loaded {
-            LoadingIndicator()
-        } else if listed.isEmpty {
-            EmptyState(
-                list == .followers ? "No Followers Yet" : "Not Following Anyone",
-                systemImage: PeopleViewConstants.Symbol.noFollows,
-                description: list == .followers
-                    ? Text("When someone follows, they'll show up here.")
-                    : Text("Follow people from Members to see what they watch.")
-            )
-        } else {
-            List(listed) { member in
-                MemberRow(member: member, model: members)
+    private var content: some View {
+        let failure = LoadFailureView(
+            title: "Couldn't Load This List", message: model.errorMessage, retryID: AccessibilityID.Profile.retryFollowList
+        ) {
+            await model.load()
+        }
+        return PhasedContent(phase: model.phase, failure: failure) {
+            if model.people.isEmpty {
+                EmptyState(
+                    list == .followers ? "No Followers Yet" : "Not Following Anyone",
+                    systemImage: PeopleViewConstants.Symbol.noFollows,
+                    description: list == .followers
+                        ? Text("When someone follows, they'll show up here.")
+                        : isYou ? Text("Find people to see what they watch.") : Text("When they follow someone, they'll show up here.")
+                )
+            } else {
+                List(model.people) { member in
+                    MemberRow(member: member, model: directory, canRemove: isYou && list == .followers)
+                }
+                .pullToRefresh { await model.refresh() }
+                .motionSensitiveAnimation(.snappy, value: model.people.map(\.id))
             }
         }
-    }
-
-    /// Everyone listed since the page opened, in the order they first appeared.
-    private var listed: [Member] {
-        shown.isEmpty ? people : members.people(shown)
     }
 }
 
 #Preview {
-    let environment = PreviewSamples.environment()
-    let members = environment.data.members.directory(for: PreviewSamples.user.id)
+    let members = PreviewSamples.members
+    let user = PreviewSamples.user
     NavigationStack {
-        FollowListPage(list: .followers, people: members.members, members: members)
+        FollowListPage(
+            list: .followers, isYou: true, directory: members.directory(for: user.id),
+            model: members.followList(.followers, of: user.id, viewer: user.id)
+        )
     }
-    .task { await members.load() }
 }

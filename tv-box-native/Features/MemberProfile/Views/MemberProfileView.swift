@@ -6,17 +6,24 @@ import TVBoxDesignSystem
 import TVBoxProfile
 import TVBoxSocial
 
-/// Another member's profile: follows, stats, and shows, with Follow and Compare, a share link, and Report and Block in a menu.
+/// Another member's profile: their shows with Follow and Compare once they can be seen, and only who they are until then.
 struct MemberProfileView: View {
     let route: MemberRoute
     let user: AppUser
     let data: DataServices
+    @State private var card: MemberCardModel
     @State private var model: ProfileModel?
-    @State private var member: Member?
-    @State private var lookedUp = false
+    @State private var isLoading = false
     @State private var reporting = false
     @State private var confirmingBlock = false
     @Environment(\.peopleStack) private var stack
+
+    init(route: MemberRoute, user: AppUser, data: DataServices) {
+        self.route = route
+        self.user = user
+        self.data = data
+        _card = State(initialValue: data.members.card(of: route.username, viewer: user.id))
+    }
 
     var body: some View {
         content
@@ -34,8 +41,10 @@ struct MemberProfileView: View {
                 if !isYou { safetyMenu }
             }
             .task { await load() }
+            // Being let in, or unfollowing someone private, turns the page into the other kind of profile.
+            .onChange(of: card.canSee) { if !isLoading { Task { await load() } } }
+            .motionSensitiveAnimation(.snappy, value: card.canSee)
             .errorAlert(message: model?.saveError) { model?.dismissSaveError() }
-            .background { Color.clear.followSaveErrorAlert(directory) }
             .background { Color.clear.errorAlert(message: reporting ? nil : blocks.saveError, dismiss: blocks.dismissSaveError) }
             .confirmationDialog(Text("Block @\(route.username)?"), isPresented: $confirmingBlock, titleVisibility: .visible) {
                 Button("Block", role: .destructive) {
@@ -101,24 +110,23 @@ struct MemberProfileView: View {
                 .accessibilityIdentifier(AccessibilityID.MemberProfile.unblock)
             }
             .accessibilityElement(children: .contain)
-        } else if lookedUp, member == nil, directory.phase == .loaded {
-            EmptyState(
-                "No One Found",
-                systemImage: MemberProfileViewConstants.Symbol.missing,
-                description: Text("No one found with username @\(route.username).")
-            )
-        } else if let model, model.phase == .loaded, let member {
+        } else if card.isMissing {
+            NoOneFound(username: route.username)
+        } else if card.canSee, let model, model.phase == .loaded, let member = card.member {
             ProfileBody(model: model, owner: ProfileOwner(member: route, isYou: isYou)) {
                 header(member, model: model)
             }
-        } else if model?.phase == .failed || directory.phase == .failed {
+        } else if card.phase == .failed || (card.canSee && model?.phase == .failed) {
             LoadFailureView(
                 title: "Couldn't Load This Profile",
-                message: model?.loadError ?? directory.loadError,
+                message: card.errorMessage ?? model?.loadError,
                 retryID: AccessibilityID.MemberProfile.retry
             ) {
                 await load()
             }
+        } else if !card.canSee, card.phase == .loaded, let member = card.member {
+            ClosedProfile(member: member, card: card.card, directory: directory)
+                .pullToRefresh { await load() }
         } else {
             LoadingIndicator()
         }
@@ -143,19 +151,27 @@ struct MemberProfileView: View {
         }
     }
 
-    /// Finds the member, rereading the directory if they just joined, then their profile; each part shows as soon as it lands.
+    /// Finds who it is, then reads their shows once they're the member's to see; each part shows as soon as it lands.
     private func load() async {
-        if model == nil {
-            model = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)
-        }
-        let (directory, memberID, blocks, profile) = (directory, route.id, blocks, model)
+        isLoading = true
+        defer { isLoading = false }
+        let blocks = blocks
         async let blocked: Void = blocks.load()
-        async let read: Void? = profile?.load()
-        member = await directory.lookUp(memberID)
-        lookedUp = true
+        var couldSee: Bool
+        repeat {
+            await card.load()
+            couldSee = card.canSee
+            if couldSee {
+                let profile = isYou ? data.members.profile(for: user.id) : data.members.publicProfile(of: route.id)
+                model = profile
+                await profile.load()
+                await profile.refreshIfStale()
+            } else if card.phase == .loaded {
+                model = nil
+                data.members.forgetProfile(of: route.id)
+            }
+        } while couldSee != card.canSee && !Task.isCancelled
         await blocked
-        _ = await read
-        await profile?.refreshIfStale()
     }
 
     /// A block ends the follows both ways and hides each one's activity, so both are read again to match.
@@ -170,6 +186,7 @@ struct MemberProfileView: View {
     private func unblock() async {
         guard await blocks.unblock(route.id) else { return }
         async let feed: Void = activity.refresh()
+        await card.load()
         await model?.refresh()
         await feed
     }
@@ -191,13 +208,8 @@ private struct MemberActions: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        FollowButton(isFollowing: directory.isFollowing(member), name: member.username) {
-            Task {
-                await directory.toggleFollow(member)
-                await onFollowChange()
-            }
-        }
-        .accessibilityIdentifier(AccessibilityID.MemberProfile.follow)
+        FollowControl(member: member, directory: directory, onChange: onFollowChange)
+            .accessibilityIdentifier(AccessibilityID.MemberProfile.follow)
         Button(action: onCompare) {
             Label("Compare", systemImage: MemberProfileViewConstants.Symbol.compare)
                 .font(.subheadline.weight(.semibold))

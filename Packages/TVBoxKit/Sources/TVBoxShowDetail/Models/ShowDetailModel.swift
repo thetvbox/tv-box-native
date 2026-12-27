@@ -34,7 +34,7 @@ public final class ShowDetailModel {
     public internal(set) var providerChoices: [ProviderChoice]?
     /// The few of them most people have, to pick from first.
     public internal(set) var popularChoices: [ProviderChoice] = []
-    /// Everyone's ratings of the show and its seasons, as last read; the member's own come from their library.
+    /// The ratings of the show and its seasons the server let the member see, as last read; the member's own come from their library.
     public internal(set) var groupRatings: GroupRatings
     public internal(set) var errorMessage: String?
     /// Counts saved episode marks, so a haptic confirms the member's own marks and not the page loading.
@@ -47,7 +47,7 @@ public final class ShowDetailModel {
     @ObservationIgnored var hasLoaded = false
     /// Episodes the member chose to see despite Hide Spoilers, while the page is open.
     public internal(set) var revealedEpisodes: Set<EpisodeKey> = []
-    /// Why part of the page (your progress, the group's ratings, or a hand-picked streamer) didn't load while the rest did.
+    /// Why part of the page (your progress, friends' ratings, or a hand-picked streamer) didn't load while the rest did.
     public internal(set) var partError: String?
     /// Why the member's lists, or which of them hold this show, didn't load, so the list picker doesn't guess.
     public internal(set) var listsError: String?
@@ -140,7 +140,7 @@ public final class ShowDetailModel {
         library.seasonRatings.seasons(ofShow: showID)
     }
 
-    /// The average of everyone who rated the show, or any of its seasons.
+    /// The average of the member and the friends who rated the show, or any of its seasons.
     public var groupRating: GroupRating? {
         GroupRating(memberRatings())
     }

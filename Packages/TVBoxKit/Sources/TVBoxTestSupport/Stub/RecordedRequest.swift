@@ -6,6 +6,7 @@ public struct RecordedRequest: Sendable {
     public let query: String
     public let body: String
     public let authorization: String
+    public let headers: [String: String]
 
     public var decodedQuery: String {
         query.removingPercentEncoding ?? query
@@ -13,6 +14,7 @@ public struct RecordedRequest: Sendable {
 
     init(_ request: URLRequest) {
         method = request.httpMethod ?? ""
+        headers = request.allHTTPHeaderFields ?? [:]
         path = request.url?.path ?? ""
         query = request.url?.query ?? ""
         body = String(bytes: Self.bodyData(of: request), encoding: .utf8) ?? ""

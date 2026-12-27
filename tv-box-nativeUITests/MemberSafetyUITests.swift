@@ -84,7 +84,7 @@ final class MemberSafetyUITests: XCTestCase {
         block(app)
         XCTAssertTrue(blockedNotice(app).appears(timeout: UITimeout.element))
 
-        app.openSettings()
+        app.openSharingSettings()
         let blockedMembers = app.buttons[AccessibilityID.Settings.blockedMembers]
         app.scroll(to: blockedMembers)
         blockedMembers.tap()
@@ -96,7 +96,7 @@ final class MemberSafetyUITests: XCTestCase {
     @MainActor
     func testBlockedMembersThatCannotLoadOfferToTryAgain() {
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.failArgument, Fault.blocks])
-        app.openSettings()
+        app.openSharingSettings()
         let blockedMembers = app.buttons[AccessibilityID.Settings.blockedMembers]
         app.scroll(to: blockedMembers)
         blockedMembers.tap()

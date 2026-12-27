@@ -12,7 +12,7 @@ final class DetailFailureUITests: XCTestCase {
         app.openTab("Profile")
         app.buttons[AccessibilityID.Profile.members].tapWhenReady()
 
-        app.element(containing: "Ada Lovelace").tapWhenReady()
+        app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
         app.retry(AccessibilityID.MemberProfile.retry)
         app.showSection("Diary")
         let andor = app.button(startingWith: "Andor")

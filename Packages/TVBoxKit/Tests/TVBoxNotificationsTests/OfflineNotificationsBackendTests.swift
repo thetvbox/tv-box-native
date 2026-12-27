@@ -12,6 +12,11 @@ struct OfflineNotificationsBackendTests {
         #expect(try await backend.fetchRecent(userID: userID, limit: 10).map(\.kind) == [.follow, .showRated, .showFinished])
     }
 
+    @Test func requestsComeFirstWhenAskedFor() async throws {
+        let backend = OfflineNotificationsBackend(userID: userID, withRequests: true)
+        #expect(try await backend.fetchRecent(userID: userID, limit: 2).map(\.kind) == [.followRequest, .followAccepted])
+    }
+
     @Test func markingSeenThenClearingOldOnesEmptiesIt() async throws {
         let now = Date(timeIntervalSince1970: 1_000)
         let backend = OfflineNotificationsBackend(userID: userID, now: now)

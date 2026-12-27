@@ -29,7 +29,7 @@ extension ScreenTourUITests {
         // The capture's audit tries larger text, which can leave the list scrolled elsewhere.
         app.scroll(to: details, limit: UITimeout.longPageSwipes)
         details.tap()
-        XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
+        XCTAssertTrue(app.element(containing: "Watched by Friends").appears())
         capture(app, "64-long-episode-sheet")
         app.buttons["Close"].tap()
         app.openShowLists()
@@ -50,10 +50,11 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.otherElements[AccessibilityID.Search.results].appears())
         capture(app, "69-long-search-results")
 
-        let feed = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.longNamesArgument] + style)
+        let feed = UILaunch.activity(
+            scenario: UILaunch.Scenario.watching,
+            extraArguments: [UILaunch.longNamesArgument, UITestArgument.friends, UITestArgument.requests] + style
+        )
         capture(feed, "70-long-activity")
-        feed.buttons["Everyone"].tapWhenReady()
-        capture(feed, "71-long-activity-everyone")
         feed.swipeUp(velocity: .slow)
         capture(feed, "72-long-activity-more")
     }

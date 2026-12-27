@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TVBoxData
 
-/// The group feed of finishes, ratings, follows, and what friends are watching, for followed people or everyone, narrowed by filters.
+/// The feed of finishes, ratings, follows, and what friends are watching, for the people followed, narrowed by filters.
 @MainActor
 @Observable
 public final class ActivityModel {
@@ -27,6 +27,8 @@ public final class ActivityModel {
     private var membersByID: [UUID: Member] = [:]
     private var lastSeen: Date?
     private var scopeChosen = false
+    /// Whose rows the snapshot holds.
+    private var readPeople: Set<UUID> = []
     private var generation = 0
 
     @ObservationIgnored private let services: ActivityServices
@@ -62,18 +64,19 @@ public final class ActivityModel {
         await refresh()
     }
 
-    /// Reads the whole group again; only the newest read lands.
+    /// Reads who's followed, then what they did; only the newest read lands.
     public func refresh() async {
         generation += 1
         let current = generation
         let services = services
-        async let read = Self.read(services)
         await follows.load()
-        let result = await read
+        let following = follows.following.map(\.followedID)
+        let result = await Self.read(services, following: following)
         guard current == generation else { return }
         switch result {
         case .success(let snapshot):
             self.snapshot = snapshot
+            readPeople = Set(following)
             loadError = follows.errorMessage
             // Without follows the feed would claim the member follows nobody, so a first load fails instead.
             guard follows.phase != .failed || phase == .loaded else {
@@ -105,11 +108,11 @@ public final class ActivityModel {
         settling?.cancel()
     }
 
-    /// Reads the group's rows and builds the feed from them away from the main thread.
+    /// Reads the rows and builds the feed from them away from the main thread.
     @concurrent
-    private nonisolated static func read(_ services: ActivityServices) async -> Result<ActivitySnapshot, any Error> {
+    private nonisolated static func read(_ services: ActivityServices, following: [UUID]) async -> Result<ActivitySnapshot, any Error> {
         do {
-            return .success(try await ActivitySnapshot.load(from: services))
+            return .success(try await ActivitySnapshot.load(from: services, following: following))
         } catch {
             return .failure(error)
         }
@@ -124,17 +127,16 @@ public final class ActivityModel {
         prune()
     }
 
-    /// Shows the whole group the first time the member follows nobody, and never overrides a choice they made.
+    /// Opens on Trending the first time the member follows nobody, and never overrides a choice they made.
     private func chooseScopeOnce() {
         guard !scopeChosen, follows.phase == .loaded else { return }
         scopeChosen = true
-        if follows.following.isEmpty { scope = .everyone }
+        if follows.following.isEmpty { scope = .trending }
     }
 
     public func choose(_ scope: ActivityScope) {
         scopeChosen = true
         self.scope = scope
-        prune()
     }
 
     public func toggle(person id: UUID) {
@@ -155,7 +157,7 @@ public final class ActivityModel {
         !feed.pickedPeople.isEmpty || !feed.pickedGenres.isEmpty
     }
 
-    /// Drops picked people and genres that the scope or the picked people no longer include.
+    /// Drops picked people and genres that are no longer here.
     private func prune() {
         selectedPeople = feed.pickedPeople
         selectedGenres = feed.pickedGenres
@@ -166,7 +168,6 @@ public final class ActivityModel {
         let inputs = ActivityFeed.Inputs(
             snapshotVersion: snapshotVersion,
             genresVersion: genresVersion,
-            scope: scope,
             selectedPeople: selectedPeople,
             selectedGenres: selectedGenres,
             following: Set(follows.following.map(\.followedID))
@@ -177,7 +178,7 @@ public final class ActivityModel {
         return feed
     }
 
-    /// The feed in scope and for the picked people, grouped by day.
+    /// The feed for the picked people, grouped by day.
     public var days: [ActivityDay] { feed.days }
 
     /// Everything in the feed in order, for animating it as things arrive and go.
@@ -186,14 +187,19 @@ public final class ActivityModel {
     /// What the picked friends are watching, in the picked genres.
     public var watching: [FriendWatchingEntry] { feed.watching }
 
-    /// Everyone with something in scope, the busiest first, each with how much is theirs.
+    /// Everyone followed with something here, the busiest first, each with how much is theirs.
     public var people: [ActivityPerson] { feed.people }
 
     /// The genres of what the picked friends are watching, the most watched first, each with how many shows have it.
     public var genres: [ActivityGenre] { feed.genres }
 
-    /// True when nothing in scope has happened yet, as opposed to the filters hiding it.
-    public var isEmptyInScope: Bool { feed.isEmptyInScope }
+    /// True when nothing has happened yet, as opposed to the filters hiding it.
+    public var isEmpty: Bool { feed.isEmpty }
+
+    /// True once someone was followed after the feed was read, so what they did isn't here yet.
+    public var isMissingSomeone: Bool {
+        phase == .loaded && follows.following.contains { !readPeople.contains($0.followedID) && !follows.isSaving($0.followedID) }
+    }
 
     public var followsNobody: Bool {
         follows.following.isEmpty
@@ -232,23 +238,16 @@ public final class ActivityModel {
         id == userID
     }
 
-    public func isFollowing(_ id: UUID) -> Bool {
-        follows.isFollowing(id)
+    public func state(of id: UUID) -> FollowState {
+        follows.state(of: id)
     }
-
-    /// Why the last follow, unfollow, or undo didn't save, wherever in the app it was tapped.
-    public var saveError: String? { follows.saveError }
 
     public func follow(_ member: Member) async {
-        await follows.follow(member.id, at: clock.now())
+        await follows.follow(member.id, isOpen: member.isOpen, at: clock.now())
     }
 
-    /// Unfollows with an undo, the way every removal in the app works.
+    /// Unfollows, with an undo for someone who can be followed again without asking.
     public func unfollow(_ member: Member) async {
         await follows.unfollow(member)
-    }
-
-    public func dismissSaveError() {
-        follows.dismissSaveError()
     }
 }

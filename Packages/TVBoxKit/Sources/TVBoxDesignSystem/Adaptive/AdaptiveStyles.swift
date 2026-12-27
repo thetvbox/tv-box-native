@@ -107,24 +107,6 @@ public extension View {
         }
     }
 
-    /// The letter a section shows in the list's index; iOS 18's lists have no index.
-    @ViewBuilder func adaptiveSectionIndexLabel(_ label: Text) -> some View {
-        if #available(iOS 26, *) {
-            sectionIndexLabel(label)
-        } else {
-            self
-        }
-    }
-
-    /// Shows the list's letter index along its edge; iOS 18's lists have none.
-    @ViewBuilder func showsSectionIndex() -> some View {
-        if #available(iOS 26, *) {
-            listSectionIndexVisibility(.visible)
-        } else {
-            self
-        }
-    }
-
     /// Keeps the bar and its buttons in place on scroll, where iOS 27 would tuck them away on iPhone Duo; earlier systems always do.
     @ViewBuilder func keepsNavigationBarOnScroll() -> some View {
         if #available(iOS 27, *) {

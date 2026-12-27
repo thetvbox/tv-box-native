@@ -11,6 +11,8 @@ struct ProfileHeader: View {
     let member: MemberRoute
     /// The signed-in member, on their own profile.
     var owner: AppUser?
+    /// Off for someone whose lists are closed to the member, whose counts are only numbers.
+    var opensLists = true
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
@@ -29,12 +31,12 @@ struct ProfileHeader: View {
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
             AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall), accessible: VStackLayout(spacing: Metrics.spacingXSmall)) {
-                NavigationLink(value: PeopleRoute.follows(member, .followers)) {
+                counter(.followers) {
                     count(followerCount, label: followerCount == 1 ? "Follower" : "Followers")
                 }
                 .accessibilityLabel(Text("^[\(followerCount) Follower](inflect: true)"))
                 .accessibilityIdentifier(AccessibilityID.Profile.followers)
-                NavigationLink(value: PeopleRoute.follows(member, .following)) {
+                counter(.following) {
                     count(followingCount, label: "Following")
                 }
                 .accessibilityLabel(Text("\(followingCount) Following"))
@@ -43,6 +45,20 @@ struct ProfileHeader: View {
             .buttonStyle(.chip)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// A count that opens its list, or on a closed profile only says how many.
+    @ViewBuilder private func counter(_ list: FollowList, @ViewBuilder label: () -> some View) -> some View {
+        if opensLists {
+            NavigationLink(value: PeopleRoute.follows(member, list), label: label)
+        } else {
+            label()
+                .font(.subheadline)
+                .padding(.horizontal, Metrics.spacingXSmall)
+                .frame(minHeight: Metrics.minimumTapTarget)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
+        }
     }
 
     /// The number in bold before what it counts, like a follower count on Threads.

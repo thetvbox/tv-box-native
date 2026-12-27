@@ -27,8 +27,8 @@ struct ActivityModelTests {
     init() {
         membersBackend.members = [
             DataFixtures.member(id: me, username: "me"),
-            DataFixtures.member(id: adaID, username: "ada", firstName: "Ada"),
-            DataFixtures.member(id: graceID, username: "grace", firstName: "Grace")
+            DataFixtures.member(id: adaID, username: "ada", firstName: "Ada", isOpen: true),
+            DataFixtures.member(id: graceID, username: "grace", firstName: "Grace", isOpen: true)
         ]
         ratings.rows = [
             DataFixtures.showRating(user: graceID, show: 1, name: "Andor", rating: 4.5, at: "2026-06-01T10:00:00Z"),
@@ -42,6 +42,7 @@ struct ActivityModelTests {
             DataFixtures.showSummary(user: me, show: 6, name: "Mine", watched: 2, total: 10, lastWatchedAt: "2026-06-01T11:00:00Z")
         ]
         started.rows = [DataFixtures.started(user: adaID, show: 5, name: "Shōgun", at: "2026-05-30T10:00:00Z")]
+        followsBackend.open = [adaID, graceID]
         followsBackend.follows = [
             DataFixtures.follow(follower: adaID, followed: me, at: "2026-06-01T08:00:00Z"),
             DataFixtures.follow(follower: me, followed: graceID)
@@ -71,6 +72,12 @@ struct ActivityModelTests {
         )
     }
 
+    /// The feed for someone who follows Ada as well as Grace.
+    private func modelFollowingBoth() async -> ActivityModel {
+        followsBackend.follows.append(DataFixtures.follow(follower: me, followed: adaID))
+        return await loadedModel()
+    }
+
     private func loadedModel() async -> ActivityModel {
         let model = makeModel()
         await model.load()
@@ -96,52 +103,60 @@ struct ActivityModelTests {
         #expect(!model.followsNobody)
     }
 
-    @Test func everyoneShowsTheWholeGroupWithFollowsAndTheUndatedLast() async {
-        let model = await loadedModel()
+    @Test func theFeedHasEveryoneFollowedWithWhoTheyFollowAndTheUndatedLast() async {
+        let model = await modelFollowingBoth()
 
-        model.choose(.everyone)
-
-        #expect(model.days.count == 4)
+        #expect(model.days.count == 3)
         #expect(model.days.last?.day == nil)
         #expect(showNames(model) == ["Andor", "Severance", "Lost"])
         let follows = model.days.flatMap(\.items).filter { if case .follow = $0 { true } else { false } }
-        #expect(follows.count == 2)
+        #expect(follows.count == 1)
         #expect(model.watching.map(\.activity.showName) == ["The Bear", "Shōgun"])
         #expect(!model.watching.contains { $0.userID == me })
     }
 
-    @Test func followingNobodyStartsOnEveryoneOnceButAManualChoiceStays() async {
+    @Test func whoAFriendFollowedIsNamedOnlyWhenTheirShowsAreOpenToYou() async {
+        let linus = DataFixtures.member(username: "linus")
+        membersBackend.members.append(linus)
+        followsBackend.follows.append(DataFixtures.follow(follower: graceID, followed: linus.id))
+        let model = await loadedModel()
+
+        let named = model.days.flatMap(\.items).compactMap { item in
+            if case .follow(let event) = item { event.followedUsername } else { nil }
+        }
+        #expect(!named.contains("linus"))
+    }
+
+    @Test func followingNobodyStartsOnTrendingOnceButAManualChoiceStays() async {
         followsBackend.follows = []
         let model = await loadedModel()
-        #expect(model.scope == .everyone)
+        #expect(model.scope == .trending)
         #expect(model.followsNobody)
+        #expect(model.isEmpty)
 
         model.choose(.following)
         await model.refresh()
 
         #expect(model.scope == .following)
-        #expect(model.isEmptyInScope)
     }
 
-    @Test func pickingAPersonNarrowsTheFeedAndTheShelfAndLeavingTheScopeDropsThem() async {
-        let model = await loadedModel()
-        model.choose(.everyone)
+    @Test func pickingAPersonNarrowsTheFeedAndTheShelfAndUnfollowingDropsThem() async {
+        let model = await modelFollowingBoth()
 
         model.toggle(person: adaID)
 
         #expect(model.isFiltering)
         #expect(showNames(model) == ["Severance", "Lost"])
         #expect(model.watching.map(\.userID) == [adaID])
-        model.choose(.following)
-        #expect(model.selectedPeople.isEmpty)
+        await model.unfollow(DataFixtures.member(id: adaID, username: "ada"))
+        #expect(!model.isFiltering)
         model.toggle(person: graceID)
         model.toggle(person: graceID)
         #expect(!model.isFiltering)
     }
 
     @Test func genresNarrowOnlyTheShelfAndCountItsShows() async {
-        let model = await loadedModel()
-        model.choose(.everyone)
+        let model = await modelFollowingBoth()
 
         #expect(model.genres.map(\.genre.name) == ["Drama", "Comedy"])
         #expect(model.genres.first?.count == 2)
@@ -158,8 +173,7 @@ struct ActivityModelTests {
 
     @Test func theBadgeCountsWhatOthersDidSinceTheLastVisitAndAVisitMarksItNew() async {
         defaults.set(DataFixtures.date("2026-06-01T07:00:00Z"), forKey: ActivityConstants.lastSeenKey(for: me))
-        let model = await loadedModel()
-        model.choose(.everyone)
+        let model = await modelFollowingBoth()
 
         #expect(model.newCount == 2)
         let newest = model.days.first?.items.first
@@ -176,7 +190,6 @@ struct ActivityModelTests {
         let model = makeModel()
         model.beginVisit()
         await model.load()
-        model.choose(.everyone)
 
         #expect(!model.days.flatMap(\.items).contains(where: model.isNew))
     }
@@ -218,27 +231,26 @@ struct ActivityModelTests {
         let ada = try #require(model.member(adaID))
 
         #expect(model.isMe(me))
-        #expect(!model.isFollowing(adaID))
+        #expect(model.state(of: adaID) == .none)
         await model.follow(ada)
-        #expect(model.isFollowing(adaID))
+        #expect(model.state(of: adaID) == .following)
         await model.unfollow(ada)
 
-        #expect(!model.isFollowing(adaID))
+        #expect(model.state(of: adaID) == .none)
         #expect(model.undo.current?.message == "Unfollowed @ada")
     }
 
-    @Test func aFailedFollowSaysWhy() async throws {
+    @Test func theFeedKnowsWhenSomeoneNewlyFollowedIsMissingFromIt() async throws {
         let model = await loadedModel()
         let ada = try #require(model.member(adaID))
-        let grace = try #require(model.member(graceID))
-        followsBackend.failure = TestError()
+        #expect(!model.isMissingSomeone)
 
         await model.follow(ada)
-        #expect(model.saveError != nil)
-        model.dismissSaveError()
-        await model.unfollow(grace)
+        #expect(model.isMissingSomeone)
+        await model.refresh()
 
-        #expect(model.saveError != nil)
+        #expect(!model.isMissingSomeone)
+        #expect(model.people.map(\.id).contains(adaID))
     }
 
     @Test func aChangeAnywhereInTheGroupReadsTheFeedAgainAndMarksItNew() async {
@@ -282,7 +294,7 @@ struct ActivityModelTests {
 
         #expect(!model.isFiltering)
         #expect(model.days.isEmpty)
-        #expect(model.isEmptyInScope)
+        #expect(model.isEmpty)
     }
 }
 
@@ -319,8 +331,8 @@ extension ActivityModelTests {
             DataFixtures.started(user: linID, show: 7, name: "Bluey", at: "2026-05-29T10:00:00Z"),
             DataFixtures.started(user: kaiID, show: 8, name: "Taskmaster", at: "2026-05-28T10:00:00Z")
         ]
-        let model = await loadedModel()
-        model.choose(.everyone)
+        followsBackend.follows += [linID, kaiID].map { DataFixtures.follow(follower: me, followed: $0) }
+        let model = await modelFollowingBoth()
 
         let newcomers = model.people.filter { [linID, kaiID].contains($0.member.id) }
         #expect(newcomers.map(\.member.username) == ["kai", "lin"])
@@ -330,13 +342,12 @@ extension ActivityModelTests {
     }
 
     @Test func aFeedKeepsItsDaysNewestFirstWithEachDayItsOwnID() async {
-        let model = await loadedModel()
-        model.choose(.everyone)
+        let model = await modelFollowingBoth()
 
         let dated = model.days.compactMap(\.day)
         #expect(dated == dated.sorted(by: >))
         #expect(model.days.map(\.id) == model.days.map { $0.day ?? .distantPast })
-        #expect(ActivityScope.everyone.id == .everyone)
+        #expect(ActivityScope.trending.id == .trending)
     }
 
     @Test func aLaterRefreshWithoutFollowsKeepsTheFeedAndSaysWhy() async {
@@ -362,8 +373,7 @@ extension ActivityModelTests {
 
     @Test func aMemberListedTwiceStillLoadsTheFeed() async {
         membersBackend.members += membersBackend.members
-        let model = await loadedModel()
-        model.choose(.everyone)
+        let model = await modelFollowingBoth()
 
         #expect(model.phase == .loaded)
         #expect(!model.days.isEmpty)

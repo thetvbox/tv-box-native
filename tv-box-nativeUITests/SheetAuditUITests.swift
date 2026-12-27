@@ -57,14 +57,14 @@ final class SheetAuditUITests: XCTestCase {
         let group = app.buttons[AccessibilityID.ShowDetail.groupScore]
         app.scroll(to: group)
         group.tap()
-        XCTAssertTrue(app.navigationBars["Group Ratings"].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Friends' Ratings"].appears(timeout: UITimeout.navigation))
         try audit(app, skipping: .textClipped)
         app.buttons["Close"].tap()
 
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
         app.scroll(to: details)
         details.tap()
-        XCTAssertTrue(app.element(containing: "Watched by the Group").appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.element(containing: "Watched by Friends").appears(timeout: UITimeout.navigation))
         try audit(app, skipping: .textClipped)
     }
 

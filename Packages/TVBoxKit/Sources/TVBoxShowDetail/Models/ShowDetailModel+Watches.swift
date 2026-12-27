@@ -1,5 +1,4 @@
 import Foundation
-import TVBoxCore
 import TVBoxData
 
 extension ShowDetailModel {
@@ -22,8 +21,8 @@ extension ShowDetailModel {
     /// The member's undo, for a page shown over the tab that usually offers it.
     public var undo: UndoSlot { library.undo }
 
-    /// Who else in the group has watched an episode, for its page.
+    /// Which friends have watched an episode, for its page.
     public func groupWatches(of episode: TmdbEpisode) -> EpisodeGroupModel {
-        EpisodeGroupModel(showID: showID, episode: episode.key, userID: user.id, backend: services.groupWatched)
+        EpisodeGroupModel(showID: showID, episode: episode.key, follows: library.follows, backend: services.groupWatched)
     }
 }

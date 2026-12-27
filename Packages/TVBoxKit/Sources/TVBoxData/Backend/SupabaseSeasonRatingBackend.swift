@@ -32,13 +32,16 @@ nonisolated final class SupabaseSeasonRatingBackend: SeasonRatingBackend {
         }
     }
 
-    func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
-        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
-            client.from(DataSchema.Table.seasonRatings)
-                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
-                .order(DataSchema.Column.ratedAt, ascending: false)
-                .order(DataSchema.Column.id)
-                .range(from: from, to: to)
+    func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<SeasonRating>] {
+        try await SupabaseRows.batched(memberIDs, by: DataLimits.membersPerRequest) { [client] batch in
+            try await SupabaseRows.paged(maxRows: DataLimits.groupActivityFetch) { from, to in
+                client.from(DataSchema.Table.seasonRatings)
+                    .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
+                    .in(DataSchema.Column.userID, values: batch)
+                    .order(DataSchema.Column.ratedAt, ascending: false)
+                    .order(DataSchema.Column.id)
+                    .range(from: from, to: to)
+            }
         }
     }
 

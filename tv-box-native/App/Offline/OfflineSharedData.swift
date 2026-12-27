@@ -22,7 +22,7 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
         return overrides.withLock { stored in stored.filter { showIDs.contains($0.key) } }
     }
 
-    func set(showID: Int, provider: ProviderChoice, updatedBy: UUID) async throws -> StreamingOverride {
+    func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride {
         try await faults.failIfAsked()
         let fields: [String: Any] = [
             "id": UUID().uuidString, "show_id": showID, "provider_id": provider.id as Any? ?? NSNull(),

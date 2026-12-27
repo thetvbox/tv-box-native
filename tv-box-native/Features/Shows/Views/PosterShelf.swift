@@ -1,11 +1,10 @@
 import SwiftUI
-import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
 /// A row of posters, numbered when ranked like the TV app's Top Shows, holding its place with placeholders until the shows land.
-struct SearchPosterShelf: View {
+struct PosterShelf: View {
     /// The shelf's heading, or nil when the section above it gives its own.
     let title: Text?
     /// The zoom section of its posters; when it changes, such as for another service, the shelf starts again from its first card.
@@ -13,17 +12,20 @@ struct SearchPosterShelf: View {
     let shows: [TmdbShowSummary]
     /// How many cards to hold places for while the shows are on the way, so nothing on the page moves as they land.
     let expected: Int
+    /// The most shows the shelf holds.
+    var limit = ShowsViewConstants.shelfLimit
     var ranked = false
     /// A line under a show's poster, such as the day it leaves.
     var captions: [Int: Text] = [:]
-    let model: SearchModel
+    /// Where each show streams, for the mark on its poster.
+    var badges: [Int: ResolvedProvider] = [:]
     let zoom: Namespace.ID
     let library: UserLibrary
-    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = SearchViewConstants.shelfPosterWidth
+    @WideScaledMetric(relativeTo: .footnote) private var posterWidth = ShowsViewConstants.shelfPosterWidth
     @State private var position = ScrollPosition(edge: .leading)
 
     private var shown: [TmdbShowSummary] {
-        Array(shows.prefix(SearchViewConstants.shelfLimit))
+        Array(shows.prefix(limit))
     }
 
     var body: some View {
@@ -50,7 +52,7 @@ struct SearchPosterShelf: View {
     }
 
     private var placeholders: some View {
-        ForEach(0..<min(expected, SearchViewConstants.shelfLimit), id: \.self) { index in
+        ForEach(0..<min(expected, limit), id: \.self) { index in
             HStack(alignment: .posterBottom, spacing: 0) {
                 if ranked { rank(index + 1) }
                 PosterCardPlaceholder()
@@ -64,11 +66,11 @@ struct SearchPosterShelf: View {
 
     private func card(_ show: TmdbShowSummary, place: Int) -> some View {
         let source = SearchViewConstants.zoom(section, show.id)
-        return NavigationLink(value: ShowRoute(show).zooming(from: source)) {
+        return NavigationLink(value: PeopleRoute.show(ShowRoute(show).zooming(from: source))) {
             HStack(alignment: .posterBottom, spacing: 0) {
                 if ranked { rank(place) }
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                    ShowPosterCard(show: show, provider: model.badges[show.id], onShelf: captions[show.id] == nil)
+                    ShowPosterCard(show: show, provider: badges[show.id], onShelf: captions[show.id] == nil)
                         .matchedTransitionSource(id: source, in: zoom)
                     if let caption = captions[show.id] {
                         caption
@@ -83,14 +85,14 @@ struct SearchPosterShelf: View {
         }
         .buttonStyle(.pressable)
         .contextMenu {
-            SearchPosterMenu(show: show, library: library)
+            ShowPosterMenu(show: show, library: library)
         }
     }
 
     /// The show's place in big rounded numerals standing on the poster's bottom edge, like the TV app's Top Shows.
     private func rank(_ place: Int) -> some View {
         Text(place, format: .number)
-            .font(.system(size: SearchViewConstants.rankSize, weight: .heavy, design: .rounded))
+            .font(.system(size: ShowsViewConstants.rankSize, weight: .heavy, design: .rounded))
             .foregroundStyle(Palette.secondaryText)
             .padding(.trailing, Metrics.spacingTiny)
             .alignmentGuide(.posterBottom) { $0[.lastTextBaseline] }
@@ -101,17 +103,15 @@ struct SearchPosterShelf: View {
 #Preview {
     @Previewable @State var model = PreviewSamples.searchModel
     @Previewable @Namespace var zoom
-    let environment = PreviewSamples.environment()
     NavigationStack {
-        SearchPosterShelf(
+        PosterShelf(
             title: Text(verbatim: "Trending This Week"),
             section: SearchViewConstants.trendingSection,
             shows: model.trending,
-            expected: SearchViewConstants.shelfLimit,
+            expected: ShowsViewConstants.shelfLimit,
             ranked: true,
-            model: model,
             zoom: zoom,
-            library: environment.data.members.library(for: PreviewSamples.user.id)
+            library: PreviewSamples.library
         )
     }
     .task { await model.loadTrending() }

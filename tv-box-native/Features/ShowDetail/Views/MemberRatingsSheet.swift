@@ -2,7 +2,7 @@ import SwiftUI
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// Who in the group rated the show or a season and how, highest first, with the member's own row marked.
+/// How the member and their friends rated the show or a season, highest first, with the member's own row marked.
 struct MemberRatingsSheet: View {
     let title: LocalizedStringKey
     let ratings: [MemberRating]
@@ -59,6 +59,6 @@ struct MemberRatingsSheet: View {
 
 #Preview {
     @Previewable @State var model = PreviewSamples.showDetail()
-    MemberRatingsSheet(title: "Group Ratings", ratings: model.memberRatings())
+    MemberRatingsSheet(title: "Friends' Ratings", ratings: model.memberRatings())
         .task { await model.load() }
 }

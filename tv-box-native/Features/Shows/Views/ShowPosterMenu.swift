@@ -5,18 +5,18 @@ import TVBoxDesignSystem
 import TVBoxSearch
 
 /// What a long press on a search result offers, like the TV app's: start the show, save it for later or take it off, and share it.
-struct SearchPosterMenu: View {
+struct ShowPosterMenu: View {
     let show: TmdbShowSummary
     let library: UserLibrary
 
     var body: some View {
         StartWatchingMenuButton(show: show.ref, library: library)
         if library.watchlist.contains(showID: show.id) {
-            Button("Remove from Watchlist", systemImage: SearchViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
+            Button("Remove from Watchlist", systemImage: ShowsViewConstants.Symbol.removeFromWatchlist, role: .destructive) {
                 Task { await library.removeFromWatchlist(show.ref) }
             }
         } else {
-            Button("Add to Watchlist", systemImage: SearchViewConstants.Symbol.addToWatchlist) {
+            Button("Add to Watchlist", systemImage: ShowsViewConstants.Symbol.addToWatchlist) {
                 Task { await library.saveForLater(show.ref) }
             }
         }
@@ -34,7 +34,7 @@ struct SearchPosterMenu: View {
     VStack {
         if let show = model.trending.first {
             Menu(show.name) {
-                SearchPosterMenu(show: show, library: environment.data.members.library(for: PreviewSamples.user.id))
+                ShowPosterMenu(show: show, library: environment.data.members.library(for: PreviewSamples.user.id))
             }
         }
     }

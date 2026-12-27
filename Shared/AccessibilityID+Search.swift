@@ -4,6 +4,7 @@ import Foundation
 extension AccessibilityID {
     enum Search {
         static let screen = "search.screen"
+        static let members = "search.members"
         static let trending = "search.trending"
         static let results = "search.results"
         static let browse = "search.browse"

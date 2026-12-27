@@ -3,8 +3,9 @@ import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
+import TVBoxSocial
 
-/// The Activity tab: what friends are watching now as a shelf, then who finished, rated, and followed what, day by day.
+/// The Activity tab: what the people you follow are watching and did, day by day, or what everyone is watching, naming nobody.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -29,18 +30,18 @@ struct ActivityView: View {
             content
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
                 .navigationTitle("Activity")
-                .readableContentWidth()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
         .environment(\.peopleStack, stack)
         .task { await model.load() }
+        // Someone followed since the feed was read brings what they did with them.
+        .task(id: model.isMissingSomeone) { if model.isMissingSomeone { await model.refresh() } }
         .task { await library.loadStatuses() }
         .task { if library.watched.summariesPhase.needsLoad { await library.watched.loadSummaries() } }
         .task { await reactions.load() }
-        .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
-        .background { Color.clear.errorAlert(message: library.watchlist.errorMessage, dismiss: library.watchlist.dismissError) }
+        .background { Color.clear.errorAlert(message: library.shelfError, dismiss: library.dismissShelfError) }
         .undoToast(model.undo)
     }
 
@@ -52,7 +53,20 @@ struct ActivityView: View {
         data.members.library(for: user.id)
     }
 
-    private var content: some View {
+    @ViewBuilder private var content: some View {
+        switch model.scope {
+        case .following:
+            following.readableContentWidth()
+        case .trending:
+            TrendingView(model: data.members.trending(for: user.id), requests: directory.requests, library: library, zoom: zoom)
+        }
+    }
+
+    private var directory: MembersModel {
+        data.members.directory(for: user.id)
+    }
+
+    private var following: some View {
         let failure = LoadFailureView(title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
             await model.load()
         }
@@ -62,8 +76,8 @@ struct ActivityView: View {
 
     /// The filters only offer people with something here and genres of what they're watching, so they never hide everything.
     @ViewBuilder private var loaded: some View {
-        if model.isEmptyInScope {
-            ActivityEmptyState(model: model)
+        if model.isEmpty {
+            ActivityEmptyState(user: user, model: model, requests: directory.requests)
         } else {
             feed
         }
@@ -71,6 +85,7 @@ struct ActivityView: View {
 
     private var feed: some View {
         List {
+            FollowRequestsLink(requests: directory.requests)
             if model.isFiltering {
                 ActivityFilterChips(model: model)
                     .usesGroupedRowMargins()
@@ -139,24 +154,26 @@ struct ActivityView: View {
         .motionSensitiveAnimation(.snappy, value: model.itemIDs)
     }
 
-    /// Following and Everyone sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
+    /// Following and Trending sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             scopePicker
                 .frame(maxWidth: ActivityViewConstants.scopeWidth)
         }
         ToolbarItem(placement: .topBarTrailing) {
+            // Kept in its place on Trending, which it can't filter, so the segments don't move under a finger.
             ActivityFilterButton(model: model)
+                .disabled(model.scope == .trending)
         }
         AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 
-    /// Following and Everyone as segments; the bar caps its own text size, so they fit at every size.
+    /// Following and Trending as segments; the bar caps its own text size, so they fit at every size.
     private var scopePicker: some View {
         Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
             Text("Following").tag(ActivityScope.following)
-            Text("Everyone").tag(ActivityScope.everyone)
+            Text("Trending").tag(ActivityScope.trending)
         }
         .accessibilityIdentifier(AccessibilityID.Activity.scope)
         .pickerStyle(.segmented)
@@ -183,45 +200,43 @@ private struct WatchingShelf: View {
     }
 }
 
-/// Why the feed is empty and what to do: find people to follow, or look at everyone instead.
+/// Why the feed is empty and what to do: find people to follow, invite them, or look at what's trending instead.
 private struct ActivityEmptyState: View {
+    let user: AppUser
     let model: ActivityModel
+    let requests: [Member]
 
     var body: some View {
-        if model.scope == .following, model.followsNobody {
-            ContentUnavailableView {
-                Label("Follow People You Know", systemImage: ActivityViewConstants.Symbol.empty)
-            } description: {
-                Text("When you follow people, what they watch, finish, and rate shows up here.")
-                    .foregroundStyle(Palette.secondaryText)
-            } actions: {
-                NavigationLink(value: PeopleRoute.members) {
-                    Label("Find People", systemImage: ActivityViewConstants.Symbol.findPeople)
+        ContentUnavailableView {
+            Label(model.followsNobody ? "See What Friends Watch" : "Nothing New Yet", systemImage: ActivityViewConstants.Symbol.empty)
+        } description: {
+            Group {
+                if model.followsNobody {
+                    Text("Follow people you know, and what they watch, finish, and rate shows up here.")
+                } else {
+                    Text("The people you follow haven't finished or rated anything yet.")
+                }
+            }
+            .foregroundStyle(Palette.secondaryText)
+        } actions: {
+            if model.followsNobody {
+                NavigationLink(value: PeopleRoute.findPeople) {
+                    Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
                 }
                 .prominentActionStyle()
                 .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
-                everyoneButton
+                InviteLink(user: user) { Text("Invite Friends") }
+                    .secondaryActionStyle()
+            } else {
+                Button("See What's Trending") { model.choose(.trending) }
+                    .secondaryActionStyle()
             }
-        } else if model.scope == .following {
-            ContentUnavailableView {
-                Label("Nothing New Yet", systemImage: ActivityViewConstants.Symbol.empty)
-            } description: {
-                Text("The people you follow haven't finished or rated anything yet.")
-                    .foregroundStyle(Palette.secondaryText)
-            } actions: {
-                everyoneButton
-            }
-        } else {
-            EmptyState(
-                "No Activity Yet",
-                systemImage: ActivityViewConstants.Symbol.empty,
-                description: Text("When anyone in the group finishes or rates a show, it shows up here.")
-            )
         }
-    }
-
-    private var everyoneButton: some View {
-        Button("See Everyone", systemImage: ActivityViewConstants.Symbol.everyone) { model.choose(.everyone) }
+        .safeAreaInset(edge: .top) {
+            FollowRequestsLink(requests: requests, isCard: true)
+                .pageMargins()
+                .padding(.top, Metrics.spacingXSmall)
+        }
     }
 }
 

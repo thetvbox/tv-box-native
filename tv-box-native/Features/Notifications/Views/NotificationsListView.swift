@@ -50,6 +50,7 @@ struct NotificationsListView: View {
                 .peopleDestinations(user: user, data: data)
         }
         .environment(\.peopleStack, stack)
+        .followSaveErrorAlert(data.members.directory(for: user.id))
         .undoToast(data.members.library(for: user.id).undo)
         .task { await notifications.open(userID: user.id) }
     }

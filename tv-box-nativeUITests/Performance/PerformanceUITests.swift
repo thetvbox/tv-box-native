@@ -60,7 +60,7 @@ final class PerformanceUITests: XCTestCase {
         options.iterationCount = Self.scrollRounds
         let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.heavy])
         app.buttons[AccessibilityID.Profile.members].tap()
-        let ada = app.element(containing: "Ada Lovelace")
+        let ada = app.buttons[AccessibilityID.Members.row("ada")]
         XCTAssertTrue(ada.appears(timeout: UITimeout.element))
         measure(metrics: [XCTClockMetric()], options: options) {
             ada.tap()

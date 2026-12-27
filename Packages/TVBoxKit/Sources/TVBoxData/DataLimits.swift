@@ -10,6 +10,8 @@ public nonisolated enum DataLimits {
     public static let activityFetch = 20_000
     /// Shows named in one request, few enough to keep its address short.
     static let showsPerRequest = 60
+    /// Members named in one request; their ids are longer than a show's.
+    static let membersPerRequest = 50
     public static let groupActivityFetch = 500
     /// Episodes per call when importing history, small enough for one request and large enough to be quick.
     static let episodesPerImportRequest = 500

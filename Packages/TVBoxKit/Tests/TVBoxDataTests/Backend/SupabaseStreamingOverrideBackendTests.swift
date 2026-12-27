@@ -50,15 +50,16 @@ struct SupabaseStreamingOverrideBackendTests {
 
     @Test func settingUpsertsTheChosenProvider() async throws {
         let (backend, server) = makeBackend { _ in .json(self.overrideJSON(show: 3, provider: "Max")) }
-        let stored = try await backend.set(showID: 3, provider: ProviderChoice(id: 9, name: "Max", logoPath: "/max.jpg"), updatedBy: userID)
+        let stored = try await backend.set(showID: 3, provider: ProviderChoice(id: 9, name: "Max", logoPath: "/max.jpg"), memberID: userID)
 
         #expect(stored.providerName == "Max")
         let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/streaming_choices")
         #expect(request.method == "POST")
-        #expect(request.query.contains("on_conflict=show_id"))
+        #expect(request.decodedQuery.contains("on_conflict=user_id,show_id"))
         #expect(request.body.contains(#""provider_name":"Max""#))
         #expect(request.body.contains(#""provider_id":9"#))
-        #expect(request.body.contains(#""updated_by":"#))
+        #expect(request.body.contains(#""user_id":"#))
     }
 
     @Test func clearingDeletesTheShowsOverride() async throws {
@@ -73,7 +74,7 @@ struct SupabaseStreamingOverrideBackendTests {
     @Test func settingAProviderWithoutAnIDOrLogoClearsTheOldOnes() async throws {
         let (backend, server) = makeBackend { _ in .json(self.overrideJSON(show: 3, provider: "Local TV")) }
 
-        _ = try await backend.set(showID: 3, provider: ProviderChoice(id: nil, name: "Local TV", logoPath: nil), updatedBy: userID)
+        _ = try await backend.set(showID: 3, provider: ProviderChoice(id: nil, name: "Local TV", logoPath: nil), memberID: userID)
 
         let body = try #require(server.requests.first?.body)
         #expect(body.contains(#""provider_id":null"#))

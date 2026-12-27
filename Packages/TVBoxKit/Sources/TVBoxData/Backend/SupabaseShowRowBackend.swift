@@ -41,13 +41,16 @@ nonisolated final class SupabaseShowRowBackend<Row: TrackedShowRow>: ShowRowBack
         }
     }
 
-    func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
-        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
-            client.from(Row.tableName)
-                .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
-                .order(Row.timestampColumn, ascending: false)
-                .order(DataSchema.Column.id)
-                .range(from: from, to: to)
+    func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<Row>] {
+        try await SupabaseRows.batched(memberIDs, by: DataLimits.membersPerRequest) { [client] batch in
+            try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { from, to in
+                client.from(Row.tableName)
+                    .select(DataSchema.Select.withUsername, count: SupabaseRows.countOption(from: from))
+                    .in(DataSchema.Column.userID, values: batch)
+                    .order(Row.timestampColumn, ascending: false)
+                    .order(DataSchema.Column.id)
+                    .range(from: from, to: to)
+            }
         }
     }
 

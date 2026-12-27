@@ -10,6 +10,8 @@ struct ActivityRow: View {
     let model: ActivityModel
     let library: UserLibrary
     let reactions: ReactionsModel
+    // periphery:ignore - read through its binding
+    @State private var leaving: Member?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
@@ -22,8 +24,9 @@ struct ActivityRow: View {
             if case .show(let event) = item, !isTracked(event.showID) {
                 WatchlistMenuButton(event: event, library: library)
             }
-            ActivityPersonMenu(item: item, model: model)
+            ActivityPersonMenu(item: item, model: model, leaving: $leaving)
         }
+        .confirmsUnfollow($leaving) { await model.unfollow($0) }
         .swipeActions(edge: .leading) {
             if case .show(let event) = item, !isTracked(event.showID) {
                 WatchlistMenuButton(event: event, library: library)
@@ -178,7 +181,7 @@ struct ActivityRow: View {
     private var suggested: Member? {
         guard case .follow(let event) = item else { return nil }
         let id = model.isMe(event.followedID) ? event.followerID : event.followedID
-        guard !model.isMe(id), !model.isFollowing(id) else { return nil }
+        guard !model.isMe(id), model.state(of: id) == .none else { return nil }
         return model.member(id)
     }
 
@@ -299,6 +302,8 @@ private struct WatchlistMenuButton: View {
 struct ActivityPersonMenu: View {
     let item: ActivityFeedItem
     let model: ActivityModel
+    /// Someone private about to be unfollowed, whom the row checks about first.
+    @Binding var leaving: Member?
     @Environment(\.peopleStack) private var stack
 
     var body: some View {
@@ -312,7 +317,7 @@ struct ActivityPersonMenu: View {
             }
         }
         if let member = model.member(item.actorID), !model.isMe(member.id) {
-            PersonActions(member: member, model: model)
+            PersonActions(member: member, model: model, leaving: $leaving)
         }
     }
 }
@@ -321,6 +326,8 @@ struct ActivityPersonMenu: View {
 struct PersonActions: View {
     let member: Member
     let model: ActivityModel
+    /// Someone private about to be unfollowed, whom the row checks about first.
+    @Binding var leaving: Member?
     @Environment(\.peopleStack) private var stack
 
     var body: some View {
@@ -330,11 +337,14 @@ struct PersonActions: View {
         Button("Compare with @\(member.username)", systemImage: ActivityViewConstants.Symbol.compare) {
             stack?.open(.compare(MemberRoute(member)))
         }
-        if model.isFollowing(member.id) {
+        switch model.state(of: member.id) {
+        case .following:
             Button("Unfollow @\(member.username)", systemImage: PeopleViewConstants.Symbol.unfollow, role: .destructive) {
-                Task { await model.unfollow(member) }
+                $leaving.leave(member) { await model.unfollow($0) }
             }
-        } else {
+        case .requested:
+            EmptyView()
+        case .none:
             Button("Follow @\(member.username)", systemImage: PeopleViewConstants.Symbol.follow) {
                 Task { await model.follow(member) }
             }
@@ -359,10 +369,10 @@ struct PersonActions: View {
     @Previewable @State var model = PreviewSamples.activity
     VStack {
         if let item = model.days.first?.items.first {
-            Menu("Row Menu") { ActivityPersonMenu(item: item, model: model) }
+            Menu("Row Menu") { ActivityPersonMenu(item: item, model: model, leaving: .constant(nil)) }
         }
         if let member = model.people.first?.member {
-            Menu("Person Menu") { PersonActions(member: member, model: model) }
+            Menu("Person Menu") { PersonActions(member: member, model: model, leaving: .constant(nil)) }
         }
     }
     .task { await model.load() }

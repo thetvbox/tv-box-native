@@ -1,50 +1,84 @@
 import XCTest
 
+/// Finding people by searching, following those open to anyone, and asking everyone else.
 final class MembersUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testAMemberIsFollowedBySwipingAndUnfollowedFromTheirRowsMenu() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.buttons[AccessibilityID.Profile.members].tap()
-        let row = app.buttons[AccessibilityID.Members.row("linus")]
+    func testNobodyIsListedUntilTheyreSearchedForExceptFollowersToFollowBack() {
+        let app = UILaunch.findPeople()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.row("ada")].appears(timeout: UITimeout.element), "Ada follows you")
+        XCTAssertFalse(app.buttons[AccessibilityID.Members.row("linus")].exists)
+        XCTAssertFalse(app.buttons[AccessibilityID.Members.row("grace")].exists)
+        app.findPerson("linus")
+        XCTAssertFalse(app.buttons[AccessibilityID.Members.row("ada")].exists)
+    }
+
+    @MainActor
+    func testAskingSomeonePrivateShowsRequestedAndATapTakesItBack() {
+        let app = UILaunch.findPeople()
+        app.findPerson("linus")
         let follow = app.buttons[AccessibilityID.Members.follow("linus")]
-        XCTAssertTrue(row.appears(timeout: UITimeout.element))
+
+        follow.tap()
+        XCTAssertTrue(follow.waitForLabel(containing: "Requested"))
+        follow.tap()
+        XCTAssertTrue(follow.waitForLabel(containing: "Follow linus"))
+    }
+
+    @MainActor
+    func testUnfollowingSomeonePrivateAsksFirst() {
+        let app = UILaunch.findPeople()
+        app.findPerson("grace")
+        let row = app.buttons[AccessibilityID.Members.row("grace")]
+        let follow = app.buttons[AccessibilityID.Members.follow("grace")]
+        XCTAssertTrue(follow.waitForLabel(containing: "Following"))
 
         row.swipeLeft()
-        app.tapSwipeAction("Follow")
-        XCTAssertTrue(follow.waitForLabel(containing: "Following"))
-        row.press(forDuration: UITimeout.longPress)
-        app.buttons["Unfollow @linus"].tapWhenReady()
+        app.tapSwipeAction("Unfollow")
+        XCTAssertTrue(app.element(containing: "You'll have to ask again").appears(timeout: UITimeout.element))
+        app.buttons[AccessibilityID.Members.confirmUnfollow].firstMatch.tapWhenReady()
 
-        XCTAssertTrue(UIWait.until(UITimeout.element) { !follow.label.contains("Following") })
+        XCTAssertTrue(follow.waitForLabel(containing: "Follow grace"))
     }
 
     @MainActor
-    func testMembersThatFailToRefreshStayListedAndSayWhy() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.failArguments(Fault.members, after: 2))
-        app.buttons[AccessibilityID.Profile.members].tap()
-        let grace = app.element(containing: "Grace Hopper")
-        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
+    func testSearchingThatFailsCanBeTriedAgainAndANameNobodyHasOffersToInvite() {
+        let app = UILaunch.findPeople(extraArguments: [UILaunch.failArgument, Fault.findPeople])
+        let field = app.searchFields.firstMatch
+        field.tapWhenReady()
+        field.typeText("zz")
 
-        app.pullDown()
+        app.retry(AccessibilityID.Members.retry)
 
-        XCTAssertTrue(app.element(containing: "You appear to be offline").appears(timeout: UITimeout.element))
-        XCTAssertTrue(grace.exists)
+        XCTAssertTrue(app.element(containing: "No One Found").appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons["Invite Friends"].exists)
     }
 
     @MainActor
-    func testComparingWithSomeoneWhoSharesNoRatingsSaysSo() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.buttons[AccessibilityID.Profile.members].tap()
+    func testMyCodeShowsACodeAndTheLinkToShare() {
+        let app = UILaunch.findPeople()
+
+        app.buttons[AccessibilityID.Members.myCode].tapWhenReady()
+
+        XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].firstMatch.exists)
+    }
+
+    @MainActor
+    func testAnAtNameInTheSearchTabFindsPeopleToo() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openTab("Search")
+        let field = app.searchFields.firstMatch
+        field.tapWhenReady()
+        field.typeText("@linus")
 
         app.buttons[AccessibilityID.Members.row("linus")].tapWhenReady()
-        app.buttons[AccessibilityID.MemberProfile.compare].tapWhenReady()
 
-        let noOverlap = app.element(containing: "No Overlap Yet")
-        app.scroll(to: noOverlap)
-        XCTAssertTrue(noOverlap.exists)
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
     }
 }

@@ -67,13 +67,13 @@ struct EpisodesHeader: View {
         .accessibilityIdentifier(AccessibilityID.ShowDetail.progress)
     }
 
-    /// The group's average for the season, opening who rated it.
+    /// The member's and their friends' average for the season, opening who rated it.
     private func groupAverage(_ group: GroupRating, season: Int) -> some View {
         let average = group.average.formatted(.number.precision(.fractionLength(ShowDetailViewConstants.ratingFractionDigits)))
         return Button { showingRatings = true } label: {
             HStack(spacing: Metrics.spacingTiny) {
                 Image(systemName: ShowDetailViewConstants.Symbol.group)
-                Text("Group average \(average)★ from ^[\(group.count) rating](inflect: true)")
+                Text("Friends' average \(average)★ from ^[\(group.count) rating](inflect: true)")
                 Image(systemName: AppSymbols.disclosure)
                     .imageScale(.small)
                     .fontWeight(.semibold)
@@ -84,7 +84,7 @@ struct EpisodesHeader: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Season \(season) group rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))
+        .accessibilityLabel(Text("Season \(season) friends' rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))
         .accessibilityHint(Text("Shows who rated it."))
         .accessibilityIdentifier(AccessibilityID.ShowDetail.seasonGroupRating)
     }

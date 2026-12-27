@@ -81,8 +81,8 @@ struct ProfileModelTests {
         #expect(model.dropped.map(\.showID) == [8])
         #expect(model.followingCount == 1)
         #expect(model.followerCount == 2)
-        #expect(model.followingIDs.count == 1)
-        #expect(model.followerIDs.count == 2)
+        #expect(model.followingCount == 1)
+        #expect(model.followerCount == 2)
         #expect(model.providers[1]?.name == "Apple TV+")
         #expect(model.providers[7]?.name == "Apple TV+")
         #expect(model.providers[8] == nil)
@@ -293,7 +293,7 @@ struct ProfileModelTests {
         follows.follows = [DataFixtures.follow(follower: DataFixtures.otherUserID, followed: DataFixtures.userID)]
         await model.reloadFollows()
 
-        #expect(model.followerIDs == [DataFixtures.otherUserID])
+        #expect(model.followerCount == 1)
     }
 }
 

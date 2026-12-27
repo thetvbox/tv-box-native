@@ -33,7 +33,7 @@ public final class MemberPictures {
 
     /// Notes the pictures of members just read, whoever asked for them.
     public func learn(_ members: [Member]) {
-        let latest = Dictionary(members.map { ($0.username, Picture(path: $0.avatarPath)) }) { first, _ in first }
+        let latest = known.merging(members.map { ($0.username, Picture(path: $0.avatarPath)) }) { _, new in new }
         if latest != known { known = latest }
     }
 
@@ -97,5 +97,17 @@ public nonisolated struct PicturedMembers: MembersBackend {
         let all = try await members.fetchAll()
         await pictures.learn(all)
         return all
+    }
+
+    public func find(_ query: String) async throws -> [Member] {
+        let found = try await members.find(query)
+        await pictures.learn(found)
+        return found
+    }
+
+    public func fetchCard(username: String) async throws -> MemberCard? {
+        let card = try await members.fetchCard(username: username)
+        await pictures.learn([card?.member].compactMap(\.self))
+        return card
     }
 }

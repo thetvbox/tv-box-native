@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TVBoxData
 
-/// Who else in the group has watched one episode, and when, newest first.
+/// Which of the people followed have watched one episode, and when, newest first.
 @MainActor
 @Observable
 public final class EpisodeGroupModel {
@@ -12,23 +12,24 @@ public final class EpisodeGroupModel {
 
     @ObservationIgnored private let showID: Int
     @ObservationIgnored private let episode: EpisodeKey
-    @ObservationIgnored private let userID: UUID
+    @ObservationIgnored private let follows: FollowStore
     @ObservationIgnored private let backend: any WatchedBackend
 
-    init(showID: Int, episode: EpisodeKey, userID: UUID, backend: any WatchedBackend) {
+    init(showID: Int, episode: EpisodeKey, follows: FollowStore, backend: any WatchedBackend) {
         self.showID = showID
         self.episode = episode
-        self.userID = userID
+        self.follows = follows
         self.backend = backend
     }
 
-    /// Reads everyone's watch of the episode, leaving out the member's own.
+    /// Reads the episode's watches, keeping those of people followed.
     public func load() async {
         phase = .loading
         errorMessage = nil
         do {
             let rows = try await backend.fetchEpisodeAllUsers(showID: showID, episode: episode)
-            watches = rows.filter { $0.row.userID != userID }.map(GroupWatch.init).sorted()
+            if follows.phase.needsLoad { await follows.load() }
+            watches = rows.filter { follows.isFollowing($0.row.userID) }.map(GroupWatch.init).sorted()
             phase = .loaded
         } catch {
             errorMessage = DataError.message(for: error)

@@ -41,7 +41,10 @@ extension AppEnvironment {
             viewing: viewing,
             rating: RatingPrompt(version: WhatsNewNotes.version, defaults: defaults),
             notifications: NotificationsModel(
-                backend: OfflineNotificationsBackend(userID: AppUser.sample().id, faults: faults),
+                backend: OfflineNotificationsBackend(
+                    userID: AppUser.sample().id,
+                    withRequests: ProcessInfo.processInfo.arguments.contains(UITestArgument.requests), faults: faults
+                ),
                 badge: SilentAppBadge()
             ),
             push: PushModel(

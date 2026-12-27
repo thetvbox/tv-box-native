@@ -83,7 +83,7 @@ struct ServiceChartsSection: View {
         if chart == nil || !shows.isEmpty || model.isLoading(chart?.top ?? []) {
             shelf(
                 shows,
-                expected: chart?.top.count ?? SearchViewConstants.shelfLimit,
+                expected: chart?.top.count ?? ShowsViewConstants.shelfLimit,
                 section: section(chart, SearchViewConstants.topList),
                 ranked: true
             )
@@ -108,10 +108,10 @@ struct ServiceChartsSection: View {
 
     private func shelf(
         _ shows: [TmdbShowSummary], expected: Int, section: String, title: Text? = nil, ranked: Bool = false, captions: [Int: Text] = [:]
-    ) -> SearchPosterShelf {
-        SearchPosterShelf(
+    ) -> PosterShelf {
+        PosterShelf(
             title: title, section: section, shows: shows, expected: expected, ranked: ranked, captions: captions,
-            model: model, zoom: zoom, library: library
+            badges: model.badges, zoom: zoom, library: library
         )
     }
 

@@ -22,9 +22,9 @@ public final class FakeSeasonRatingBackend: SeasonRatingBackend, @unchecked Send
         return ratings.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: "ada") }
     }
 
-    public func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
+    public func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<SeasonRating>] {
         if let failure { throw failure }
-        return ratings.map { WithUser(row: $0, username: "ada") }
+        return ratings.filter { memberIDs.contains($0.userID) }.map { WithUser(row: $0, username: "ada") }
     }
 
     public func upsert(_ rating: SeasonRating) async throws -> SeasonRating {

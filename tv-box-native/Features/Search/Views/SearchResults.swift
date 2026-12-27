@@ -83,8 +83,8 @@ struct SearchResults: View {
     }
 
     private func shelf(_ title: Text, _ section: String, _ shows: [TmdbShowSummary]) -> some View {
-        SearchPosterShelf(
-            title: title, section: section, shows: shows, expected: shows.count, model: model, zoom: zoom, library: library
+        PosterShelf(
+            title: title, section: section, shows: shows, expected: shows.count, badges: model.badges, zoom: zoom, library: library
         )
     }
 }

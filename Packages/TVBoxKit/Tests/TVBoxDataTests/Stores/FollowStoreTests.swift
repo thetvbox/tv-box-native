@@ -11,6 +11,7 @@ struct FollowStoreTests {
 
     private func makeStore(_ follows: [Follow] = []) -> (FollowStore, FakeFollowsBackend) {
         let backend = FakeFollowsBackend(follows: follows)
+        backend.open = [ada, ben]
         return (FollowStore(backend: backend, userID: me), backend)
     }
 
@@ -42,12 +43,12 @@ struct FollowStoreTests {
     @Test func followingShowsAtOnceAndSaves() async {
         let (store, backend) = makeStore()
 
-        #expect(await store.follow(ada, at: .now))
+        #expect(await store.follow(ada, isOpen: true, at: .now))
         #expect(store.isFollowing(ada))
         #expect(backend.follows.count == 1)
 
-        #expect(await store.follow(ada, at: .now))
-        #expect(await store.follow(me, at: .now))
+        #expect(await store.follow(ada, isOpen: true, at: .now))
+        #expect(await store.follow(me, isOpen: true, at: .now))
         #expect(store.following.count == 1)
     }
 
@@ -55,7 +56,7 @@ struct FollowStoreTests {
         let (store, backend) = makeStore()
         backend.failure = TestError()
 
-        #expect(!(await store.follow(ada, at: .now)))
+        #expect(!(await store.follow(ada, isOpen: true, at: .now)))
         #expect(!store.isFollowing(ada))
         #expect(store.saveError != nil)
         store.dismissSaveError()
@@ -90,7 +91,7 @@ struct FollowStoreTests {
         let (store, backend) = makeStore([DataFixtures.follow(follower: me, followed: ben)])
         let gate = AsyncGate()
         backend.gate = gate
-        let following = Task { await store.follow(ada, at: .now) }
+        let following = Task { await store.follow(ada, isOpen: true, at: .now) }
         await gate.arrival()
 
         await store.load()
@@ -114,7 +115,7 @@ struct FollowStoreTests {
 
         await store.load()
         #expect(!store.isFollowing(ada))
-        #expect(await store.follow(ada, at: .now))
+        #expect(await store.follow(ada, isOpen: true, at: .now))
         #expect(!store.isFollowing(ada))
         await gate.open()
 
@@ -132,5 +133,144 @@ struct FollowStoreTests {
 
         #expect(!store.isFollowing(ada))
         #expect(store.saveError != nil)
+    }
+}
+
+/// Asking to follow someone who chooses who follows them, and answering those who ask.
+@MainActor
+struct FollowRequestTests {
+    private let me = DataFixtures.userID
+    private let ada = DataFixtures.member(username: "ada")
+    private let ben = DataFixtures.member(username: "ben")
+    private let backend = FakeFollowsBackend()
+
+    private func loadedStore() async -> FollowStore {
+        let store = FollowStore(backend: backend, userID: me)
+        await store.load()
+        return store
+    }
+
+    @Test func askingShowsRequestedUntilTheyLetTheMemberIn() async {
+        let store = await loadedStore()
+
+        #expect(await store.follow(ada.id, isOpen: false, at: .now))
+        #expect(store.state(of: ada.id) == .requested)
+        #expect(!store.isFollowing(ada.id))
+        #expect(await store.follow(ada.id, isOpen: false, at: .now))
+        #expect(backend.asks == [ada.id])
+
+        backend.asked = []
+        backend.follows = [DataFixtures.follow(follower: me, followed: ada.id)]
+        await store.load()
+        #expect(store.state(of: ada.id) == .following)
+    }
+
+    @Test func theServersAnswerWinsOverWhatWasExpected() async {
+        let store = await loadedStore()
+        backend.open = [ada.id]
+
+        #expect(await store.follow(ada.id, isOpen: false, at: .now))
+        #expect(await store.follow(ben.id, isOpen: true, at: .now))
+
+        #expect(store.state(of: ada.id) == .following)
+        #expect(store.state(of: ben.id) == .requested)
+    }
+
+    @Test func aRequestCanBeTakenBackAndComesBackIfThatDoesntSave() async {
+        backend.asked = [ada.id]
+        let store = await loadedStore()
+        backend.failure = TestError()
+
+        #expect(!(await store.takeBackRequest(to: ada.id)))
+        #expect(store.state(of: ada.id) == .requested)
+        #expect(store.saveError != nil)
+
+        backend.failure = nil
+        #expect(await store.takeBackRequest(to: ada.id))
+        #expect(store.state(of: ada.id) == .none)
+        #expect(await store.takeBackRequest(to: ada.id))
+    }
+
+    @Test func lettingSomeoneInMakesThemAFollowerAndTurningThemDownDoesNot() async {
+        backend.requests = [ada, ben]
+        let store = await loadedStore()
+
+        #expect(await store.answerRequest(from: ada, accept: true, at: .now))
+        #expect(await store.answerRequest(from: ben, accept: false, at: .now))
+
+        #expect(store.requests.isEmpty)
+        #expect(store.followsYou(ada.id))
+        #expect(!store.followsYou(ben.id))
+        #expect(backend.answers == [ada.id: true, ben.id: false])
+        #expect(await store.answerRequest(from: ben, accept: true, at: .now))
+        #expect(!store.followsYou(ben.id))
+    }
+
+    @Test func anAnswerThatDoesntSavePutsTheRequestBackInItsPlace() async {
+        backend.requests = [ada, ben]
+        let store = await loadedStore()
+        backend.failure = TestError()
+
+        #expect(!(await store.answerRequest(from: ada, accept: true, at: .now)))
+        #expect(store.requests == [ada, ben])
+        #expect(!store.followsYou(ada.id))
+    }
+
+    @Test func aFollowerCanBeRemovedAndComesBackIfThatDoesntSave() async {
+        backend.follows = [DataFixtures.follow(follower: ada.id, followed: me)]
+        let store = await loadedStore()
+        backend.failure = TestError()
+
+        #expect(!(await store.removeFollower(ada.id)))
+        #expect(store.followsYou(ada.id))
+
+        backend.failure = nil
+        #expect(await store.removeFollower(ada.id))
+        #expect(!store.followsYou(ada.id))
+        #expect(await store.removeFollower(ada.id))
+    }
+
+    @Test func unfollowingSomeoneWhoMustBeAskedOffersNoUndo() async {
+        backend.follows = [DataFixtures.follow(follower: me, followed: ada.id)]
+        let store = await loadedStore()
+
+        #expect(await store.unfollow(ada))
+        #expect(store.undo.current == nil)
+    }
+
+    @Test func aReadWhileARequestIsTakenBackOrAnsweredKeepsTheChange() async {
+        backend.asked = [ada.id]
+        backend.requests = [ben]
+        let store = await loadedStore()
+        let gate = AsyncGate()
+        backend.gate = gate
+        let takingBack = Task { await store.takeBackRequest(to: ada.id) }
+        await gate.arrival()
+        let answering = Task { await store.answerRequest(from: ben, accept: false, at: .now) }
+        while !store.requests.isEmpty { await Task.yield() }
+
+        await store.load()
+        #expect(store.state(of: ada.id) == .none)
+        #expect(store.requests.isEmpty)
+        #expect(await store.follow(ada.id, isOpen: false, at: .now))
+        #expect(backend.asks.isEmpty)
+
+        await gate.open()
+        #expect(await takingBack.value)
+        #expect(await answering.value)
+    }
+
+    @Test func aRequestStillBeingSentCantBeTakenBackYet() async {
+        let store = await loadedStore()
+        let gate = AsyncGate()
+        backend.gate = gate
+        let asking = Task { await store.follow(ada.id, isOpen: false, at: .now) }
+        await gate.arrival()
+
+        #expect(await store.takeBackRequest(to: ada.id))
+        #expect(store.state(of: ada.id) == .requested)
+        await gate.open()
+        #expect(await asking.value)
+        #expect(backend.asked == [ada.id])
     }
 }

@@ -51,7 +51,7 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         }
     }
 
-    /// Every member's watch of one episode with their usernames, most recent first.
+    /// The watches of one episode the member may see, with whose they are, most recent first.
     func fetchEpisodeAllUsers(showID: Int, episode: EpisodeKey) async throws -> [WithUser<EpisodeWatched>] {
         try await SupabaseRows.rows(
             client.from(DataSchema.Table.episodeWatched)
@@ -104,14 +104,16 @@ nonisolated final class SupabaseWatchedBackend: WatchedBackend {
         try await fetchTotals(from: DataSchema.Table.watchSummary, userID: userID)
     }
 
-    /// Every member's per-show totals, one row per member and show, for the group feeds.
-    func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
-        try await SupabaseRows.paged(maxRows: limit) { [client] from, to in
-            client.from(DataSchema.Table.watchSummary)
-                .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
-                .order(DataSchema.Column.userID)
-                .order(DataSchema.Column.showID)
-                .range(from: from, to: to)
+    func fetchShowSummaries(ofMembers memberIDs: [UUID]) async throws -> [ShowWatchSummary] {
+        try await SupabaseRows.batched(memberIDs, by: DataLimits.membersPerRequest) { [client] batch in
+            try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { from, to in
+                client.from(DataSchema.Table.watchSummary)
+                    .select(DataSchema.Select.all, count: SupabaseRows.countOption(from: from))
+                    .in(DataSchema.Column.userID, values: batch)
+                    .order(DataSchema.Column.userID)
+                    .order(DataSchema.Column.showID)
+                    .range(from: from, to: to)
+            }
         }
     }
 

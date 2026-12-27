@@ -180,24 +180,9 @@ final class ProfileUITests: XCTestCase {
         let app = openProfile()
         app.buttons[AccessibilityID.Profile.members].tap()
 
-        let linus = app.buttons[AccessibilityID.Members.follow("linus")]
-        linus.tapWhenReady()
-        XCTAssertTrue(linus.waitForLabel(containing: "Following"))
+        app.buttons[AccessibilityID.Members.follow("ada")].tapWhenReady()
 
         app.goBack()
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].waitForLabel(containing: "2 Following"))
-    }
-
-    @MainActor
-    func testMembersAreSearchable() {
-        let app = openProfile()
-        app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.element(containing: "Grace Hopper").appears(timeout: UITimeout.element))
-
-        let search = app.searchFields.firstMatch
-        search.tapAndType("ada")
-
-        XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Grace Hopper").disappears(timeout: UITimeout.element))
     }
 }

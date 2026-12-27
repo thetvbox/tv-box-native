@@ -101,14 +101,14 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "22-show-episodes")
         app.waitForStillness()
         details.tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Watched by the Group").appears())
+        XCTAssertTrue(app.element(containing: "Watched by Friends").appears())
         capture(app, "22a-episode-sheet")
         app.buttons["Close"].tap()
         let group = app.buttons[AccessibilityID.ShowDetail.groupScore]
         app.scroll(to: group, up: false)
         group.tap()
-        XCTAssertTrue(app.navigationBars["Group Ratings"].appears())
-        capture(app, "22b-group-ratings")
+        XCTAssertTrue(app.navigationBars["Friends' Ratings"].appears())
+        capture(app, "22b-friends-ratings")
         app.buttons["Close"].tap()
 
         app.buttons[AccessibilityID.ShowDetail.catchUp].firstMatch.tap()
@@ -214,7 +214,7 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.members].tapWhenReady()
         let ada = app.element(containing: "Ada Lovelace")
         XCTAssertTrue(ada.appears())
-        capture(app, "39-members")
+        capture(app, "39-find-people")
         app.scroll(to: ada, up: false)
         ada.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears())
@@ -282,7 +282,7 @@ extension ScreenTourUITests {
     @MainActor
     func captureActivityFilters(_ app: XCUIApplication) {
         app.buttons.matching(identifier: AccessibilityID.Activity.filters).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
-        // The tour's feed is Following, where Grace is the friend watching.
+        // Grace is the friend followed, and watching.
         let grace = app.buttons[AccessibilityID.Choice.person("Grace Hopper")]
         XCTAssertTrue(grace.appears())
         capture(app, "31a-activity-filters")

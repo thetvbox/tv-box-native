@@ -1,9 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Accept" : {},
     "Add to Watchlist" : {},
     "Couldn't clear that. Check your connection and try again." : {},
     "Couldn't load your notifications. Try again." : {},
+    "Decline" : {},
     "Follow Back" : {}
   },
   "version" : "1.0"

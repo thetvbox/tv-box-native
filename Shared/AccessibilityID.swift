@@ -75,6 +75,7 @@ enum AccessibilityID {
         static let screen = "member-profile.screen"
         static let follow = "member-profile.follow"
         static let compare = "member-profile.compare"
+        static let locked = "member-profile.locked"
         static let share = "member-profile.share"
         static let retry = "member-profile.retry"
         static let confirmBlock = "member-profile.confirm-block"
@@ -125,6 +126,23 @@ enum AccessibilityID {
     enum Members {
         static let screen = "members.screen"
         static let retry = "members.retry"
+        static let invite = "members.invite"
+        static let myCode = "members.my-code"
+        static let code = "members.code"
+        static let requests = "members.requests"
+        static let requestsScreen = "members.requests.screen"
+        static let confirmUnfollow = "members.confirm-unfollow"
+        static let confirmRemove = "members.confirm-remove"
+
+        /// Accept beside someone's request, such as `members.accept.ada`.
+        static func accept(_ username: String) -> String {
+            "members.accept.\(username)"
+        }
+
+        /// Decline beside someone's request, such as `members.decline.ada`.
+        static func decline(_ username: String) -> String {
+            "members.decline.\(username)"
+        }
 
         /// The Follow button of one member's row, such as `members.follow.ada`.
         static func follow(_ username: String) -> String {
@@ -189,6 +207,12 @@ enum AccessibilityID {
         static let reportCancel = "settings.report.cancel"
         static let reportLink = "settings.report.link"
         static let blockedMembers = "settings.blocked-members"
+        static let sharing = "settings.sharing"
+        static let approvedOnly = "settings.sharing.approved"
+        static let anyone = "settings.sharing.anyone"
+        static let confirmAnyone = "settings.sharing.confirm-anyone"
+        static let findable = "settings.sharing.findable"
+        static let retrySharing = "settings.sharing.retry"
         static let terms = "settings.terms"
         static let privacy = "settings.privacy"
         static let contact = "settings.contact"

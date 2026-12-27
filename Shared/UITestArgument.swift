@@ -38,6 +38,10 @@ nonisolated enum UITestArgument {
     static let heavy = "-uitest-heavy"
     /// Gives the signed-in member as many too, and forty shows partway through.
     static let heavyMine = "-uitest-heavy-mine"
+    /// Follows Ada as well as Grace, so Activity has two people in it.
+    static let friends = "-uitest-friends"
+    /// Katherine asks to follow, and Linus has been asked; with the local push, it's her request that arrives.
+    static let requests = "-uitest-requests"
     /// Gives the group's members profile pictures.
     static let pictures = "-uitest-pictures"
     /// Answers the photo picker with a picture.

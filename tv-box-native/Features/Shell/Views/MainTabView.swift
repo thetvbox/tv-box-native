@@ -37,7 +37,6 @@ struct MainTabView: View {
                 ProfileView(
                     user: user,
                     model: environment.data.members.profile(for: user.id),
-                    members: environment.data.members.directory(for: user.id),
                     data: environment.data,
                     routes: environment.routes
                 )
@@ -49,6 +48,7 @@ struct MainTabView: View {
         .tabViewStyle(.sidebarAdaptable)
         .minimizesTabBarOnScroll()
         .environment(\.appRoutes, environment.routes)
+        .followSaveErrorAlert(environment.data.members.directory(for: user.id), isCovered: routes.showingNotifications)
         .sheet(isPresented: $routes.showingNotifications) {
             NotificationsListView(notifications: environment.notifications, user: user, data: environment.data, routes: environment.routes)
         }

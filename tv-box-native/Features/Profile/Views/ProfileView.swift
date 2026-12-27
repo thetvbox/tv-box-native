@@ -4,14 +4,12 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxProfile
 import TVBoxRecap
-import TVBoxSocial
 import UIKit
 
 /// The Profile tab: you and your follows, your year in review in its season, your stats and ratings, then your library.
 struct ProfileView: View {
     let user: AppUser
     let model: ProfileModel
-    let members: MembersModel
     let data: DataServices
     let routes: AppRoutes
     @State private var recap: RecapModel?
@@ -20,10 +18,9 @@ struct ProfileView: View {
     @State private var stack: PeopleStack
     @Namespace private var zoom
 
-    init(user: AppUser, model: ProfileModel, members: MembersModel, data: DataServices, routes: AppRoutes) {
+    init(user: AppUser, model: ProfileModel, data: DataServices, routes: AppRoutes) {
         self.user = user
         self.model = model
-        self.members = members
         self.data = data
         self.routes = routes
         _stack = State(initialValue: PeopleStack(routes: routes, path: \.profilePath))
@@ -50,7 +47,6 @@ struct ProfileView: View {
         }
         .onDayChange(model.dayChanged)
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
-        .background { Color.clear.followSaveErrorAlert(members) }
         .undoToast(model.undo)
     }
 
@@ -90,8 +86,8 @@ struct ProfileView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            NavigationLink(value: PeopleRoute.members) {
-                Label("Members", systemImage: PeopleViewConstants.Symbol.members)
+            NavigationLink(value: PeopleRoute.findPeople) {
+                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
             }
             .accessibilityIdentifier(AccessibilityID.Profile.members)
         }
@@ -129,7 +125,6 @@ private extension View {
     ProfileView(
         user: user,
         model: environment.data.members.profile(for: user.id),
-        members: environment.data.members.directory(for: user.id),
         data: environment.data,
         routes: environment.routes
     )

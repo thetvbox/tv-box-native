@@ -23,6 +23,24 @@ struct MemberPicturesTests {
         #expect(pictures.url(of: "grace", path: "g/1.jpg") == nil, "taken away since the older row was read")
     }
 
+    @Test func peopleFoundBySearchingShowTheirPicturesToo() async throws {
+        let pictures = MemberPictures(backend: backend, base: base)
+        let stranger = DataFixtures.member(username: "linus", picture: "l/1.jpg")
+        let known = FakeMembersBackend()
+        known.strangers = [stranger]
+        known.cards = ["ada": MemberCard(
+            member: DataFixtures.member(username: "ada", picture: "a/1.jpg"), canSee: false, followerCount: 1, followingCount: 2
+        )]
+        let members = PicturedMembers(known, pictures: pictures)
+
+        #expect(try await members.find("lin") == [stranger])
+        #expect(try await members.fetchCard(username: "ada")?.followerCount == 1)
+        #expect(try await members.fetchCard(username: "gone") == nil)
+
+        #expect(pictures.url(of: "linus") == base.appending(path: "l/1.jpg"))
+        #expect(pictures.url(of: "ada") == base.appending(path: "a/1.jpg"))
+    }
+
     @Test func aNewPictureShowsAtOnceAndAnOlderReadDoesNotUndoIt() async {
         let pictures = MemberPictures(backend: backend, base: base)
         let saved = await pictures.save(Data("one".utf8), userID: userID, username: "ada")

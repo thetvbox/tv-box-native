@@ -74,7 +74,7 @@ extension ShowDetailModel {
     /// Sets where the show streams for the whole group.
     public func chooseProvider(_ choice: ProviderChoice) async {
         do {
-            streamingOverride = try await services.overrides.set(showID: showID, provider: choice, updatedBy: user.id)
+            streamingOverride = try await services.overrides.set(showID: showID, provider: choice, memberID: user.id)
             await refreshProvider()
         } catch {
             errorMessage = DataError.message(for: error)

@@ -46,6 +46,10 @@ struct NotificationRow: View {
         switch notification.kind {
         case .follow:
             return "**@\(actor)** started following you"
+        case .followRequest:
+            return "**@\(actor)** wants to follow you"
+        case .followAccepted:
+            return "**@\(actor)** let you follow them"
         case .showRated:
             guard let rating = notification.rating else { return "**@\(actor)** rated \(show)" }
             let stars = rating.formatted(.number.precision(.fractionLength(NotificationsViewConstants.ratingFractionDigits)))
@@ -81,6 +85,8 @@ private struct KindBadge: View {
     private var symbol: String {
         switch kind {
         case .follow: NotificationsViewConstants.Symbol.follow
+        case .followRequest: NotificationsViewConstants.Symbol.request
+        case .followAccepted: NotificationsViewConstants.Symbol.accepted
         case .showRated: NotificationsViewConstants.Symbol.rated
         case .showFinished: NotificationsViewConstants.Symbol.finished
         }
@@ -88,7 +94,7 @@ private struct KindBadge: View {
 
     private var tint: Color {
         switch kind {
-        case .follow: .blue
+        case .follow, .followRequest, .followAccepted: .blue
         case .showRated: .orange
         case .showFinished: .green
         }

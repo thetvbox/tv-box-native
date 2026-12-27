@@ -36,9 +36,11 @@ final class ShowDetailHarness {
         ]
     ])
     let user = AppUser.sample()
+    /// The member follows Ada, whose ratings and watches a show's page may name.
+    let follows = FakeFollowsBackend(follows: [DataFixtures.follow(follower: AppUser.sample().id, followed: DataFixtures.otherUserID)])
     lazy var library = UserLibrary(userID: user.id, backends: .fakes(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started, dismissed: dismissed, dropped: dropped,
-        rewatches: rewatches, lists: lists, seasonRatings: seasonRatings
+        rewatches: rewatches, lists: lists, follows: follows, seasonRatings: seasonRatings
     ))
 
     init(
@@ -85,6 +87,10 @@ final class ShowDetailHarness {
         let model = model()
         await model.load()
         return model
+    }
+
+    func follow(_ memberID: UUID) {
+        follows.follows.append(DataFixtures.follow(follower: user.id, followed: memberID))
     }
 
     func watch(season: Int, episode: Int) {

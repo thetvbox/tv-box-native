@@ -19,6 +19,7 @@ enum SettingsViewConstants {
     static let lightLineOpacity = 0.2
     static let featureSymbolWidth: CGFloat = 44
     static let selected = "checkmark.circle.fill"
+    static let checked = "checkmark"
     static let reportSentSymbol = "checkmark.bubble.fill"
     static let sendSymbol = "paperplane.fill"
     static let reportMinimumLines = 4
@@ -33,6 +34,8 @@ enum SettingsViewConstants {
         static let yearInReview = "calendar"
         static let importHistory = "square.and.arrow.down.fill"
         static let blocked = "hand.raised.fill"
+        static let sharing = "person.2.fill"
+        static let findable = "magnifyingglass"
         static let noBlocked = "hand.raised"
         static let notifications = "bell.badge.fill"
         static let turnOn = "bell.fill"

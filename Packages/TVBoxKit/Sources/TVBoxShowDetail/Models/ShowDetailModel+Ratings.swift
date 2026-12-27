@@ -10,12 +10,12 @@ extension ShowDetailModel {
         return RatedShows.average(of: values).map { EstimatedRating(average: $0, seasonCount: values.count) }
     }
 
-    /// The group's average for one season, with the member's own rating as it is now.
+    /// The member's and their friends' average for one season, with the member's own rating as it is now.
     public func seasonGroupRating(_ number: Int) -> GroupRating? {
         GroupRating(memberRatings(season: number))
     }
 
-    /// Everyone's rating of the show, or of one season, highest first, with the member's own marked.
+    /// The member's and their friends' ratings of the show, or of one season, highest first, with the member's own marked.
     public func memberRatings(season: Int? = nil) -> [MemberRating] {
         (friends(season: season) + [mine(season: season)].compactMap { $0 })
             .sorted { $0.rating == $1.rating ? ($0.username ?? "") < ($1.username ?? "") : $0.rating > $1.rating }
@@ -32,13 +32,14 @@ extension ShowDetailModel {
         }
     }
 
-    /// The rest of the group's ratings; whoever only rated seasons counts for the show with their average.
+    /// The ratings of the people followed; whoever only rated seasons counts for the show with their average.
     private func friends(season: Int?) -> [MemberRating] {
-        let seasons = groupRatings.seasons.filter { $0.row.userID != user.id }
+        let friends = followedIDs
+        let seasons = groupRatings.seasons.filter { friends.contains($0.row.userID) }
         if let season {
             return seasons.filter { $0.row.seasonNumber == season }.map { rating($0.row.userID, $0.username, $0.row.rating) }
         }
-        let shows = groupRatings.shows.filter { $0.row.userID != user.id }
+        let shows = groupRatings.shows.filter { friends.contains($0.row.userID) }
         let rated = Set(shows.map(\.row.userID))
         let bySeason = Dictionary(grouping: seasons.filter { !rated.contains($0.row.userID) }, by: \.row.userID)
         let averages = bySeason.compactMap { userID, ratings in
@@ -52,6 +53,11 @@ extension ShowDetailModel {
     /// Friends who rated the show, highest first, without the member.
     public var friendRatings: [MemberRating] {
         memberRatings().filter { !$0.isYou }
+    }
+
+    /// Only people followed are named on a show's page, though the server also sends anyone open to everyone.
+    var followedIDs: Set<UUID> {
+        Set(library.follows.following.map(\.followedID))
     }
 
     private func rating(_ userID: UUID, _ username: String?, _ value: Double) -> MemberRating {

@@ -15,7 +15,8 @@ nonisolated enum DataSchema {
         static let watchlist = "watchlist"
         static let showLists = "show_lists"
         static let showListItems = "show_list_items"
-        static let streamingOverrides = "show_streaming_overrides"
+        static let streamingChoices = "streaming_choices"
+        static let popularShows = "popular_shows"
         static let seasonSplits = "season_splits"
         static let follows = "follows"
         static let users = "users"
@@ -56,6 +57,7 @@ nonisolated enum DataSchema {
         static let followedID = "followed_id"
         static let blockerID = "blocker_id"
         static let blockedID = "blocked_id"
+        static let rank = "rank"
     }
 
     nonisolated enum Select {
@@ -68,7 +70,8 @@ nonisolated enum DataSchema {
         static let listOwnerFilter = "show_lists.user_id"
         static let seasonSplit = "tmdb_season, part_sizes"
         static let showSeasonSplit = "show_id, tmdb_season, part_sizes"
-        static let member = "id, username, first_name, last_name, preferred_name, avatar_path"
+        static let privacy = "is_open, is_findable"
+        static let member = "id, username, first_name, last_name, preferred_name, avatar_path, is_open"
     }
 
     /// The Realtime channel the group feed listens on, and the tables whose changes it hears.
@@ -94,6 +97,20 @@ nonisolated enum DataSchema {
         static let recordSeasonSplits = "record_season_splits"
         static let importWatchedEpisodes = "import_watched_episodes"
         static let reorderListItems = "reorder_list_items"
+        static let askToFollow = "ask_to_follow"
+        static let takeBackRequest = "take_back_follow_request"
+        static let answerRequest = "answer_follow_request"
+        static let removeFollower = "remove_follower"
+        static let requestsToFollow = "requests_to_follow_me"
+        static let peopleAsked = "people_i_asked_to_follow"
+        static let followList = "follow_list"
+        static let findMembers = "find_members"
+        static let memberProfile = "member_profile"
+    }
+
+    nonisolated enum Param {
+        static let query = "p_query"
+        static let username = "p_username"
     }
 
     nonisolated enum EdgeFunction {
@@ -108,7 +125,6 @@ nonisolated enum DataSchema {
         static let userEpisode = "user_id,show_id,season_number,episode_number"
         static let userSeason = "user_id,show_id,season_number"
         static let listShow = "list_id,show_id"
-        static let show = "show_id"
     }
 
     static let episodeNullableColumns = [Column.showPosterPath, Column.showTotalEpisodes, Column.episodeName, Column.runtimeMinutes]

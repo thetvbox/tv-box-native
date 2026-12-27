@@ -4,11 +4,11 @@ import TVBoxDesignSystem
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
     static let trendingSection = "trending"
+    static let memberPrefix = "@"
     static let picksSection = "picks"
     static let gridSection = "grid"
     static let titlesSection = "titles"
     static let guessesSection = "guesses"
-    static let shelfLimit = 10
     /// Picks are wide cards like the TV app's, one and a peek of the next on a phone.
     static let pickWidth: CGFloat = 272
     static let widestPickShare = 0.88
@@ -27,12 +27,10 @@ enum SearchViewConstants {
     static let genreBarHeight: CGFloat = 5
     /// Placeholder posters while a grid loads: enough to fill a phone's screen.
     static let gridPlaceholders = 12
-    static let shelfPosterWidth: CGFloat = 112
     static let serviceTileWidth: CGFloat = 76
     static let serviceLogoSize: CGFloat = 60
     static let serviceLogoCorner: CGFloat = 14
     static let serviceNameLines = 2
-    static let rankSize: CGFloat = 56
     static let genreColumns = 2
     static let wideGenreColumns = 4
     static let genreTileHeight: CGFloat = 96
@@ -125,7 +123,5 @@ enum SearchViewConstants {
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let clear = "xmark.circle"
         static let remove = "xmark"
-        static let addToWatchlist = "bookmark"
-        static let removeFromWatchlist = "bookmark.slash"
     }
 }

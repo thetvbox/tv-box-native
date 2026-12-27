@@ -7,13 +7,12 @@ nonisolated struct ActivityFeed {
     struct Inputs: Equatable {
         let snapshotVersion: Int
         let genresVersion: Int
-        let scope: ActivityScope
         let selectedPeople: Set<UUID>
         let selectedGenres: Set<Int>
         let following: Set<UUID>
 
         static func == (lhs: Inputs, rhs: Inputs) -> Bool {
-            lhs.snapshotVersion == rhs.snapshotVersion && lhs.genresVersion == rhs.genresVersion && lhs.scope == rhs.scope
+            lhs.snapshotVersion == rhs.snapshotVersion && lhs.genresVersion == rhs.genresVersion
                 && lhs.selectedPeople == rhs.selectedPeople && lhs.selectedGenres == rhs.selectedGenres && lhs.following == rhs.following
         }
     }
@@ -25,19 +24,21 @@ nonisolated struct ActivityFeed {
     let watching: [FriendWatchingEntry]
     let people: [ActivityPerson]
     let genres: [ActivityGenre]
-    let isEmptyInScope: Bool
-    /// The picked people and genres still in view; someone unfollowed or out of scope drops out on their own.
+    let isEmpty: Bool
+    /// The picked people and genres still in view; someone unfollowed drops out on their own.
     let pickedPeople: Set<UUID>
     let pickedGenres: Set<Int>
 
     init(snapshot: ActivitySnapshot, genresByShow: [Int: [TmdbGenre]], inputs: Inputs, userID: UUID, calendar: Calendar) {
-        let inScope = { (id: UUID) in inputs.scope == .everyone || inputs.following.contains(id) }
+        let inScope = inputs.following.contains
+        // Someone a friend followed is named only when the member may look at them too.
+        let isShown = Set(snapshot.members.filter(\.isOpen).map(\.id)).union(inputs.following).union([userID]).contains
         scopedFeed = GroupActivity.feed(
             showEvents: snapshot.events.filter { inScope($0.userID) },
-            followEvents: snapshot.followEvents.filter { inScope($0.followerID) }
+            followEvents: snapshot.followEvents.filter { inScope($0.followerID) && isShown($0.followedID) }
         )
         let scopedWatching = snapshot.watching.filter { $0.userID != userID && inScope($0.userID) }
-        isEmptyInScope = scopedFeed.isEmpty && scopedWatching.isEmpty
+        isEmpty = scopedFeed.isEmpty && scopedWatching.isEmpty
         people = Self.people(feed: scopedFeed, watching: scopedWatching, members: snapshot.members)
         let picked = inputs.selectedPeople.intersection(people.map(\.id))
         pickedPeople = picked
@@ -53,7 +54,7 @@ nonisolated struct ActivityFeed {
         }
     }
 
-    /// Everyone with something in scope, the busiest first, each with how much is theirs.
+    /// Everyone followed with something here, the busiest first, each with how much is theirs.
     private static func people(feed: [ActivityFeedItem], watching: [FriendWatchingEntry], members: [Member]) -> [ActivityPerson] {
         var counts: [UUID: Int] = [:]
         for item in feed { counts[item.actorID, default: 0] += 1 }

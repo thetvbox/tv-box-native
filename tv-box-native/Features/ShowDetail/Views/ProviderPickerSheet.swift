@@ -86,7 +86,7 @@ struct ProviderPickerSheet: View {
     }
 
     private var reach: some View {
-        Text("This changes where the show streams for everyone in your group.")
+        Text("This changes where the show streams for you. Nobody else's changes.")
             .foregroundStyle(Palette.secondaryText)
     }
 

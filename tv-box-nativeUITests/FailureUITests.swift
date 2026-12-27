@@ -42,14 +42,16 @@ final class FailureUITests: XCTestCase {
     }
 
     @MainActor
-    func testProfileAndMembersRetryAfterAFailedLoad() {
-        let app = UILaunch.failing(Fault.profile, Fault.members, times: 3)
+    func testProfileRetriesAfterAFailedLoadAndFindPeopleSaysWhyFollowersAreMissing() {
+        // Activity and Find People each read who's known once before the pull.
+        let app = UILaunch.failing(Fault.profile, Fault.profile, Fault.profile, Fault.members, Fault.members)
         app.waitForHome()
 
         app.openTab("Profile")
         app.retry(AccessibilityID.Profile.retry)
         app.buttons[AccessibilityID.Profile.members].tapWhenReady()
-        app.retry(AccessibilityID.Members.retry)
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].appears(timeout: UITimeout.element), "searching and inviting still work")
+        app.pullDown()
 
         XCTAssertTrue(app.element(containing: "Ada Lovelace").appears(timeout: UITimeout.element))
     }

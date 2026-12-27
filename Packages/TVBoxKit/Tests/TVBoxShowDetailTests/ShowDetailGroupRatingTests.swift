@@ -25,7 +25,9 @@ struct ShowDetailGroupRatingTests {
 
     @Test func whoeverRatedOnlySeasonsCountsForTheShowWithTheirAverage() async {
         let harness = ShowDetailHarness()
-        harness.ratings.rows = [DataFixtures.showRating(user: UUID(), show: show, rating: 5)]
+        let grace = UUID()
+        harness.follow(grace)
+        harness.ratings.rows = [DataFixtures.showRating(user: grace, show: show, rating: 5)]
         harness.seasonRatings.ratings = [
             DataFixtures.seasonRating(user: harness.user.id, show: show, season: 1, rating: 4),
             DataFixtures.seasonRating(user: DataFixtures.otherUserID, show: show, season: 1, rating: 1),
@@ -95,6 +97,17 @@ struct ShowDetailGroupRatingTests {
         #expect(ratings.map(\.isYou) == [true, false])
         #expect(ratings.first?.username == harness.user.username)
         #expect(ratings.last?.username == "ada")
+    }
+
+    @Test func someoneNotFollowedIsNeverNamed() async {
+        let harness = ShowDetailHarness()
+        harness.ratings.rows = [DataFixtures.showRating(user: UUID(), show: show, rating: 1)]
+        harness.seasonRatings.ratings = [DataFixtures.seasonRating(user: UUID(), show: show, season: 1, rating: 1)]
+        let model = await harness.loadedModel()
+
+        #expect(model.memberRatings().isEmpty)
+        #expect(model.groupRating == nil)
+        #expect(model.seasonGroupRating(1) == nil)
     }
 
     @Test func friendsWhoRatedLeaveOutTheMember() async {

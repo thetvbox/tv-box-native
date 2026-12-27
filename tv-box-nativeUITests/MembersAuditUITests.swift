@@ -6,18 +6,29 @@ final class MembersAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testMembersPassesTheAudit() throws {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
-        app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].appears(timeout: UITimeout.element))
-        try audit(app, skipping: .textClipped)
+    func testFindPeopleMyCodeAndAPrivateProfilePassTheAudit() throws {
+        let app = UILaunch.findPeople(extraArguments: [UITestArgument.requests])
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].appears(timeout: UITimeout.element))
+        try audit(app, skipping: [.dynamicType, .textClipped])
+
+        app.buttons[AccessibilityID.Members.myCode].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears(timeout: UITimeout.element))
+        try audit(app, skipping: .dynamicType)
+        app.buttons["Close"].tap()
+
+        app.findPerson("linus")
+        app.buttons[AccessibilityID.Members.row("linus")].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
+        try audit(app, skipping: .dynamicType)
     }
 
     @MainActor
-    func testMembersPassesTheAuditInDarkModeAtTheLargestTextSize() throws {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkLargestArguments)
-        app.buttons[AccessibilityID.Profile.members].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].appears(timeout: UITimeout.element))
+    func testFindPeopleAndRequestsPassTheAuditInDarkModeAtTheLargestTextSize() throws {
+        let app = UILaunch.findPeople(extraArguments: [UITestArgument.requests] + UILaunch.darkLargestArguments)
+        try audit(app, skipping: .textClipped)
+
+        app.buttons[AccessibilityID.Members.requests].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.accept("katherine")].appears(timeout: UITimeout.element))
         try audit(app)
     }
 

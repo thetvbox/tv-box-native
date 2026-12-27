@@ -33,7 +33,8 @@ extension DataServices {
         let ratings = OfflineRatings(seeded: seeded, now: now, faults: faults)
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: scores, splits: scores)
         let streaming = StreamingResolver(tmdb: tmdb, overrides: overrides)
-        let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.follows(now: now) : [], faults: faults)
+        let people = seeded ? OfflineSocialSeeds.members(now: now) : []
+        let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.rows(now: now) : .init(), people: people, faults: faults)
         let library = offlineLibrary(ratings: ratings, follows: follows, seeded: seeded, now: now, faults: faults)
         let guide = OfflineStreamingGuide(faults: faults)
         let scoreBook = OfflineConstants.usesLiveCatalog ? tourScores : ScoreBook(trakt: scores)
@@ -51,25 +52,26 @@ extension DataServices {
             region: OfflineConstants.region,
             catchUp: OfflineCatchUpWriter(faults: faults)
         )
+        let region = OfflineConstants.region
         let home = HomeServices(
-            catalog: catalog, tvmaze: scores, streaming: streaming, scores: scoreBook, groupRatings: groupRatings,
-            region: OfflineConstants.region
+            catalog: catalog, tvmaze: scores, streaming: streaming, scores: scoreBook, groupRatings: groupRatings, region: region
         )
         let profile = ProfileServices(
             watched: library.watched, catalog: catalog, streaming: streaming, region: OfflineConstants.region,
             now: { OfflineConstants.today }
         )
-        let everyone = OfflineMembersBackend(members: seeded ? OfflineSocialSeeds.members(now: now) : [], faults: faults)
-        let directory = PicturedMembers(everyone, pictures: pictures)
+        let directory = PicturedMembers(OfflineMembersBackend(people: people, follows: follows, faults: faults), pictures: pictures)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(UITestArgument.liveActivity)
-        let changes = OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives)
         let activity = ActivityServices(
-            library: library, members: directory, changes: changes, catalog: catalog,
+            library: library, members: directory,
+            changes: OfflineGroupChangesBackend(ratings: ratings.shows, arrives: arrives), catalog: catalog,
             reactions: OfflineReactionsBackend(seeded: seeded, faults: faults)
         )
         let members = MemberServices(
             home: home, profile: profile, activity: activity, members: directory,
-            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), catalog: catalog, tmdb: tmdb
+            safety: OfflineMemberSafetyBackend(follows: follows, faults: faults), privacy: OfflinePrivacyBackend(faults: faults),
+            popular: OfflinePopularShowsBackend(seeded: seeded, faults: faults), streaming: streaming, region: region,
+            catalog: catalog, tmdb: tmdb
         )
         return DataServices(
             showDetail: services,

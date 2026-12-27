@@ -55,7 +55,8 @@ public final class UserLibrary {
     public let follows: FollowStore
     public let seasonRatings: SeasonRatingStore
 
-    public init(userID: UUID, backends: LibraryBackends, undo: UndoSlot = UndoSlot()) {
+    /// `isMine` is false for another member's library, which has no follow requests of its own to read.
+    public init(userID: UUID, backends: LibraryBackends, isMine: Bool = true, undo: UndoSlot = UndoSlot()) {
         self.userID = userID
         self.undo = undo
         watched = WatchedStore(backend: backends.watched, userID: userID, undo: undo)
@@ -66,7 +67,7 @@ public final class UserLibrary {
         dropped = ShowRowStore(backend: backends.dropped, userID: userID, undo: undo)
         rewatches = RewatchStore(backend: backends.rewatches, userID: userID, undo: undo)
         lists = ListsStore(backend: backends.lists, userID: userID, undo: undo)
-        follows = FollowStore(backend: backends.follows, userID: userID, undo: undo)
+        follows = FollowStore(backend: backends.follows, userID: userID, readsRequests: isMine, undo: undo)
         seasonRatings = SeasonRatingStore(backend: backends.seasonRatings, userID: userID)
     }
 

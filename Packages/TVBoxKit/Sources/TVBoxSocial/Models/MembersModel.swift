@@ -3,15 +3,7 @@ import Observation
 import TVBoxCore
 import TVBoxData
 
-/// Members whose usernames start with the same letter.
-public nonisolated struct MemberSection: Identifiable, Equatable, Sendable {
-    public let letter: String
-    public let members: [Member]
-
-    public var id: String { letter }
-}
-
-/// The group's members, who the signed-in member follows, and who follows them, with follows that can be undone.
+/// The people the signed-in member knows, and where they stand with each: who they follow or asked to, who follows them, and who asked.
 @MainActor
 @Observable
 public final class MembersModel {
@@ -69,39 +61,32 @@ public final class MembersModel {
         phase = .loaded
     }
 
-    /// Finds a member, reading the directory again once if they joined after it was read.
-    public func lookUp(_ id: UUID) async -> Member? {
-        await load()
-        if let member = member(id) { return member }
-        guard phase == .loaded else { return nil }
-        await refresh()
-        return member(id)
+    /// Whether the member may see what someone watches: their own, anyone's who's open to it, and anyone's who let them in.
+    public func canSee(_ member: Member) -> Bool {
+        isMe(member) || member.isOpen || state(of: member) == .following
+    }
+
+    /// Keeps someone met by searching, asking, or answering, so every page can name them.
+    func remember(_ member: Member) {
+        if self.member(member.id) == nil { members.append(member) }
+    }
+
+    /// Reads who follows whom again, as when a push says it changed.
+    public func refreshFollows() async {
+        await follows.load()
+        for asker in follows.requests { remember(asker) }
     }
 
     public func isMe(_ member: Member) -> Bool {
         member.id == userID
     }
 
-    public func isFollowing(_ member: Member) -> Bool {
-        follows.isFollowing(member.id)
+    public func state(of member: Member) -> FollowState {
+        follows.state(of: member.id)
     }
 
     public func followsYou(_ member: Member) -> Bool {
         follows.followsYou(member.id)
-    }
-
-    /// Members whose username or name contains the search, grouped and sorted by the name each row shows, like Contacts.
-    public func sections(matching query: String) -> [MemberSection] {
-        let trimmed = query.trimmed
-        let matching = members.filter { member in
-            trimmed.isEmpty || [member.username, member.nameForDisplay].contains { $0.localizedStandardContains(trimmed) }
-        }
-        let grouped = Dictionary(grouping: matching) { Self.letter(for: $0) }
-        return grouped.keys.sorted(by: Self.sectionOrder).map { letter in
-            MemberSection(letter: letter, members: (grouped[letter] ?? []).sorted {
-                $0.nameForDisplay.localizedStandardCompare($1.nameForDisplay) == .orderedAscending
-            })
-        }
     }
 
     /// The people the member follows, most recently followed first.
@@ -128,32 +113,42 @@ public final class MembersModel {
     /// Why the last follow, unfollow, or undo didn't save, wherever in the app it was tapped.
     public var saveError: String? { follows.saveError }
 
+    /// The people waiting for the member's answer, newest first.
+    public var requests: [Member] { follows.requests }
+
+    /// The people following the member they don't follow or haven't asked, most recent first.
+    public var toFollowBack: [Member] {
+        followers.filter { state(of: $0) == .none }
+    }
+
+    /// Follows someone open to anyone, and asks everyone else.
     public func follow(_ member: Member) async {
-        await follows.follow(member.id, at: now())
+        remember(member)
+        await follows.follow(member.id, isOpen: member.isOpen, at: now())
     }
 
-    /// Follows someone, or stops following them.
-    public func toggleFollow(_ member: Member) async {
-        if isFollowing(member) { await unfollow(member) } else { await follow(member) }
+    public func takeBackRequest(to member: Member) async {
+        await follows.takeBackRequest(to: member.id)
     }
 
-    /// Unfollows with an undo, the way every removal in the app works.
+    /// Lets someone in or turns them down; false when that couldn't be saved.
+    @discardableResult
+    public func answerRequest(from member: Member, accept: Bool) async -> Bool {
+        remember(member)
+        return await follows.answerRequest(from: member, accept: accept, at: now())
+    }
+
+    /// Stops someone following the member; they aren't told.
+    public func removeFollower(_ member: Member) async {
+        await follows.removeFollower(member.id)
+    }
+
+    /// Unfollows, with an undo for someone who can be followed again without asking.
     public func unfollow(_ member: Member) async {
         await follows.unfollow(member)
     }
 
     public func dismissSaveError() {
         follows.dismissSaveError()
-    }
-
-    private static func letter(for member: Member) -> String {
-        guard let first = member.nameForDisplay.first, first.isLetter else { return SocialConstants.otherSection }
-        return String(first).uppercased()
-    }
-
-    private static func sectionOrder(_ lhs: String, _ rhs: String) -> Bool {
-        if lhs == SocialConstants.otherSection { return false }
-        if rhs == SocialConstants.otherSection { return true }
-        return lhs.localizedStandardCompare(rhs) == .orderedAscending
     }
 }

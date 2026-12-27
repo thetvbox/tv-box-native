@@ -1,23 +1,23 @@
 import Foundation
 import TVBoxData
 
-/// Everything the group feed is built from: the members, who did what with which show, who follows whom, and who is watching what.
+/// Everything the feed is built from: the people followed, who did what with which show, who they follow, and what they're watching.
 nonisolated struct ActivitySnapshot: Sendable {
     var members: [Member] = []
     var events: [GroupActivityEvent] = []
     var followEvents: [FollowActivityEvent] = []
     var watching: [FriendWatchingEntry] = []
 
-    /// Reads the whole group's rows at once, the most recent season ratings and follows, and builds the feeds from them.
-    static func load(from services: ActivityServices) async throws -> ActivitySnapshot {
+    /// Reads the rows of the people followed at once and builds the feed from them; following nobody reads only who's known.
+    static func load(from services: ActivityServices, following: [UUID]) async throws -> ActivitySnapshot {
         async let members = services.members.fetchAll()
-        async let ratings = services.ratings.fetchAllUsers()
-        async let summaries = services.watched.fetchShowSummariesAllUsers()
-        async let seasonRatings = services.seasonRatings.fetchRecentAllUsers()
-        async let started = services.started.fetchAllUsers()
-        async let dismissed = services.dismissed.fetchAllUsers()
-        async let dropped = services.dropped.fetchAllUsers()
-        async let follows = services.follows.fetchAll(limit: DataLimits.groupActivityFetch)
+        async let ratings = services.ratings.fetch(ofMembers: following)
+        async let summaries = services.watched.fetchShowSummaries(ofMembers: following)
+        async let seasonRatings = services.seasonRatings.fetch(ofMembers: following)
+        async let started = services.started.fetch(ofMembers: following)
+        async let dismissed = services.dismissed.fetch(ofMembers: following)
+        async let dropped = services.dropped.fetch(ofMembers: following)
+        async let follows = services.follows.fetchFollowing(ofMembers: following)
         let group = try await GroupRows(
             members: members, ratings: ratings, summaries: summaries, seasonRatings: seasonRatings,
             started: started, dismissed: dismissed, dropped: dropped, follows: follows
@@ -41,7 +41,7 @@ nonisolated struct ActivitySnapshot: Sendable {
     init() {}
 }
 
-/// The group-wide rows one load reads.
+/// The rows one load reads.
 private nonisolated struct GroupRows {
     let members: [Member]
     let ratings: [WithUser<ShowRating>]

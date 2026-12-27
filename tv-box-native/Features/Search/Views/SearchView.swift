@@ -3,6 +3,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
+import TVBoxSocial
 
 /// The Search tab: services' charts, trending, services, and genres to browse, TMDB's matches as the member types, and filters.
 struct SearchView: View {
@@ -11,8 +12,10 @@ struct SearchView: View {
     let routes: AppRoutes
     @State private var model: SearchModel
     @State private var picks: PicksModel
+    @State private var finder: FindPeopleModel
     @State private var attempt = 0
     @State private var showingCamera = false
+    @State private var stack: PeopleStack
     /// Where the page is scrolled, put back at the top whenever it turns into another page.
     @State private var scroll = ScrollPosition(edge: .top)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -27,6 +30,8 @@ struct SearchView: View {
         _model = State(initialValue: SearchModel(services: data.search, recents: recents, interpreter: data.interpreter))
         let library = data.members.library(for: user.id)
         _picks = State(initialValue: PicksModel(services: data.search, library: library, defaults: data.preferences))
+        _finder = State(initialValue: data.members.peopleFinder())
+        _stack = State(initialValue: PeopleStack(routes: routes, path: \.searchPath))
     }
 
     private var filters: [SearchFacet] { routes.searchTokens }
@@ -68,11 +73,9 @@ struct SearchView: View {
                 isShown: suggesting
             ) { showingCamera = true }
             .accessibilityIdentifier(AccessibilityID.Search.screen)
-            .navigationDestination(for: ShowRoute.self) { route in
-                ShowDetailView(route: route, user: user, library: data.members.library(for: user.id), services: data.showDetail)
-                    .navigationTransition(.zoom(sourceID: zoomSource(of: route), in: zoom))
-            }
+            .peopleDestinations(user: user, data: data, zoom: zoom)
         }
+        .environment(\.peopleStack, stack)
         .searchable(
             text: $routes.searchQuery,
             tokens: $routes.searchTokens,
@@ -95,7 +98,7 @@ struct SearchView: View {
             guard let sources = model.pickSources else { return }
             await picks.load(from: sources)
         }
-        .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await model.search(routes.searchQuery) }
+        .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await search() }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
             await model.browse(filters)
@@ -104,7 +107,7 @@ struct SearchView: View {
         .task { await library.loadStatuses() }
         .fullScreenCover(isPresented: $showingCamera) {
             ShowCameraView(model: data.members.camera(artwork: artwork ?? ImagePipeline())) { show in
-                routes.searchPath.append(ShowRoute(show))
+                routes.searchPath.append(.show(ShowRoute(show)))
             }
         }
         .errorAlert(message: library.shelfError, dismiss: library.dismissShelfError)
@@ -112,7 +115,9 @@ struct SearchView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.isSearching {
+        if isFindingPeople {
+            SearchMembers(user: user, directory: data.members.directory(for: user.id), finder: finder, query: routes.searchQuery)
+        } else if model.isSearching {
             SearchResults(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
             SearchHome(model: model, picks: picks, zoom: zoom, library: library) { facet in
@@ -125,9 +130,18 @@ struct SearchView: View {
         }
     }
 
-    /// The poster a show's page zooms out of: the one tapped, or its place in the grid.
-    private func zoomSource(of route: ShowRoute) -> String {
-        route.zoomSource ?? SearchViewConstants.zoom(SearchViewConstants.gridSection, route.id)
+    /// An @ before what's typed looks for members rather than shows, as it does everywhere else people write names.
+    private var isFindingPeople: Bool {
+        routes.searchQuery.trimmed.hasPrefix(SearchViewConstants.memberPrefix)
+    }
+
+    private func search() async {
+        if isFindingPeople {
+            await model.search("")
+            await finder.search(routes.searchQuery)
+        } else {
+            await model.search(routes.searchQuery)
+        }
     }
 }
 

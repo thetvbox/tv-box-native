@@ -4,7 +4,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxShowDetail
 
-/// What IMDb, Rotten Tomatoes, and the group make of the show, as chips on one line that each open more without leaving the app.
+/// What IMDb, Rotten Tomatoes, and friends make of the show, as chips on one line that each open more without leaving the app.
 struct ScoreStrip: View {
     let model: ShowDetailModel
     @State private var showingRatings = false
@@ -12,6 +12,7 @@ struct ScoreStrip: View {
     /// Keeps the sites' connections warm while the page is open, so they open at once.
     @State private var warmth: SFSafariViewController.PrewarmingToken?
     @Namespace private var chips
+    @ScaledMetric(relativeTo: .footnote) private var faceSize = ShowDetailViewConstants.friendFaceSize
 
     var body: some View {
         // A stack rather than a group, which a list row takes apart, dropping the pages and sheets the chips open.
@@ -27,7 +28,7 @@ struct ScoreStrip: View {
         .onDisappear { warmth?.invalidate() }
         .inAppBrowser($page, from: chips)
         .sheet(isPresented: $showingRatings) {
-            MemberRatingsSheet(title: "Group Ratings", ratings: model.memberRatings())
+            MemberRatingsSheet(title: "Friends' Ratings", ratings: model.memberRatings())
         }
     }
 
@@ -35,7 +36,7 @@ struct ScoreStrip: View {
         [model.imdbURL, model.rottenTomatoesURL].compactMap { $0 }
     }
 
-    /// Both sites are there from the first frame, their numbers filling in as they arrive; the group's joins at the end.
+    /// Both sites are there from the first frame, their numbers filling in as they arrive; friends' joins at the end.
     @ViewBuilder private var scores: some View {
         if let url = model.imdbURL {
             let value = model.externalRatings?.imdbRating
@@ -68,12 +69,13 @@ struct ScoreStrip: View {
             Button { showingRatings = true } label: {
                 HStack(spacing: Metrics.spacingBullet) {
                     Label { Text(verbatim: average) } icon: { Image(systemName: ShowDetailViewConstants.Symbol.starFull) }
-                    FriendFaces(names: model.friendRatings.compactMap(\.username))
+                    let friends = model.friendRatings.compactMap(\.username)
+                    if !friends.isEmpty { FacePile(names: friends.map(PersonName.init(username:)), size: faceSize) }
                 }
             }
             .buttonStyle(.chip)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Group rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))
+            .accessibilityLabel(Text("Friends' rating, \(average) stars from ^[\(group.count) rating](inflect: true)"))
             .accessibilityHint(Text("Shows who rated it."))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(AccessibilityID.ShowDetail.groupScore)
@@ -105,23 +107,6 @@ struct ScoreStrip: View {
             .matchedTransitionSource(id: id, in: chips)
             .accessibilityHint(Text("Opens its page here in the app."))
             .accessibilityIdentifier(id)
-    }
-}
-
-/// A few friends' faces tucked under one another.
-private struct FriendFaces: View {
-    let names: [String]
-    @ScaledMetric(relativeTo: .footnote) private var size = ShowDetailViewConstants.friendFaceSize
-
-    var body: some View {
-        if !names.isEmpty {
-            HStack(spacing: -size * ShowDetailViewConstants.friendFaceOverlap) {
-                ForEach(names.prefix(ShowDetailViewConstants.friendFaces), id: \.self) { name in
-                    Monogram(name: PersonName(username: name), size: size)
-                        .overlay { Circle().strokeBorder(.background, lineWidth: ShowDetailViewConstants.friendFaceRing) }
-                }
-            }
-        }
     }
 }
 

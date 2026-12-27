@@ -107,9 +107,9 @@ nonisolated final class OfflineWatchedBackend: WatchedBackend {
         return summaries(rows.withLock { $0.filter { $0.userID == userID } })
     }
 
-    func fetchShowSummariesAllUsers(limit: Int) async throws -> [ShowWatchSummary] {
+    func fetchShowSummaries(ofMembers memberIDs: [UUID]) async throws -> [ShowWatchSummary] {
         try await faults.failIfAsked()
-        return summaries(rows.withLock { $0 })
+        return summaries(rows.withLock { $0.filter { memberIDs.contains($0.userID) } })
     }
 
     /// One rollup per member and show, newest first, the way the database view makes them.
@@ -166,9 +166,9 @@ nonisolated final class OfflineShowRowBackend<Row: TrackedShowRow>: ShowRowBacke
         return rows.withLock { $0.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
-    func fetchAllUsers(limit: Int) async throws -> [WithUser<Row>] {
+    func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<Row>] {
         try await faults.failIfAsked("\(Row.self)")
-        return rows.withLock { $0.map { WithUser(row: $0, username: usernames[$0.userID]) } }
+        return rows.withLock { $0.filter { memberIDs.contains($0.userID) }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
     func upsert(_ row: Row) async throws -> Row {
@@ -240,9 +240,12 @@ nonisolated final class OfflineSeasonRatingBackend: SeasonRatingBackend {
         return rows.withLock { $0.filter { showIDs.contains($0.showID) }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
     }
 
-    func fetchRecentAllUsers(limit: Int) async throws -> [WithUser<SeasonRating>] {
-        try await faults.failIfAsked()
-        return rows.withLock { $0.sorted { $0.ratedAt > $1.ratedAt }.map { WithUser(row: $0, username: usernames[$0.userID]) } }
+    func fetch(ofMembers memberIDs: [UUID]) async throws -> [WithUser<SeasonRating>] {
+        try await faults.failIfAsked("Seasons")
+        return rows.withLock { stored in
+            stored.filter { memberIDs.contains($0.userID) }.sorted { $0.ratedAt > $1.ratedAt }
+                .map { WithUser(row: $0, username: usernames[$0.userID]) }
+        }
     }
 
     func upsert(_ rating: SeasonRating) async throws -> SeasonRating {

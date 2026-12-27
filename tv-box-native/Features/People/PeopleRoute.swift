@@ -2,11 +2,14 @@ import Foundation
 import TVBoxData
 import TVBoxProfile
 
-/// A page the tabs can push: a show, a member and what they did, a list, Members, friends watching, your watchlist, or part of a profile.
+/// A page the tabs can push: a show, a member and what they did, a list, finding and answering people, or part of a profile.
 enum PeopleRoute: Hashable {
     case show(ShowRoute)
-    case members
+    case findPeople
+    case followRequests
     case member(MemberRoute)
+    /// Someone known only by username, as a shared link or a push names them.
+    case username(String)
     case diary(MemberRoute, ShowRoute)
     case compare(MemberRoute)
     case list(ListRoute)
@@ -43,7 +46,7 @@ struct ListRoute: Hashable {
 }
 
 /// Which of a member's follow lists a page shows.
-enum FollowList {
+enum FollowList: Hashable {
     case followers
     case following
 }

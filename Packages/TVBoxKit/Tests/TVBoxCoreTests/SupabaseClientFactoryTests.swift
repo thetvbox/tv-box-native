@@ -12,5 +12,6 @@ struct SupabaseClientFactoryTests {
         try await factory.makeEphemeralClient().rpc("ping").execute()
 
         #expect(server.requests.map(\.path) == ["/rest/v1/rpc/ping", "/rest/v1/rpc/ping"])
+        #expect(server.requests.allSatisfy { $0.headers["x-tvbox-notices"] == "2" }, "so the server sends every kind of notification")
     }
 }

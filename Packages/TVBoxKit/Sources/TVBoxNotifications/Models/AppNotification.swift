@@ -1,11 +1,15 @@
 import Foundation
 
-/// Something a followed member did that concerns the signed-in person: a new follower, a rating, or a finished show.
+/// News about people for the signed-in person: a new follower or someone asking to be, a friend's rating, or a finished show.
 public nonisolated struct AppNotification: Codable, Identifiable, Equatable, Sendable {
     public nonisolated enum Kind: String, Codable, Sendable {
         case follow
         case showRated = "show_rated"
         case showFinished = "show_finished"
+        /// Someone is asking to follow the member.
+        case followRequest = "follow_request"
+        /// Someone the member asked let them in.
+        case followAccepted = "follow_accepted"
     }
 
     public let id: UUID

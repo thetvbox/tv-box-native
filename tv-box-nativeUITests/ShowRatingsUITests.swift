@@ -6,12 +6,12 @@ final class ShowRatingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheGroupScoreAndTheSeasonsAverageOpenWhoRatedThem() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+    func testFriendsScoreAndTheSeasonsAverageOpenWhoRatedThem() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends])
         app.waitForHome()
         app.openShow()
         app.buttons[AccessibilityID.ShowDetail.groupScore].tapWhenReady()
-        XCTAssertTrue(app.navigationBars["Group Ratings"].appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Friends' Ratings"].appears(timeout: UITimeout.navigation))
         XCTAssertTrue(app.element(containing: "@ada").exists)
         app.buttons["Close"].tap()
 
@@ -49,14 +49,15 @@ final class ShowRatingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testARatingFromSomeoneNoLongerInTheGroupSaysSo() {
+    func testSomeoneYouDontFollowIsNeverNamedOnAShowsPage() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHomeTile(ShowID.shogun)
-        app.buttons[AccessibilityID.Home.card(ShowID.shogun)].tap()
+        app.waitForHome()
+        app.openShow()
 
         app.buttons[AccessibilityID.ShowDetail.groupScore].tapWhenReady()
 
-        XCTAssertTrue(app.element(containing: "A former member").appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Friends' Ratings"].appears(timeout: UITimeout.navigation))
+        XCTAssertFalse(app.element(containing: "@ada").exists)
     }
 
     @MainActor
@@ -133,7 +134,7 @@ final class ShowRatingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testAShowRatedOnlyByItsSeasonsSaysSoToTheGroupAndAsksForItsOwnStarsAtTheEnd() {
+    func testAShowAFriendRatedOnlyByItsSeasonsSaysSoAndYoursAsksForItsOwnStarsAtTheEnd() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
         app.waitForHome()
         app.openSearch()

@@ -10,7 +10,7 @@ import TVBoxSearch
 final class AppRoutes {
     var selectedTab: AppTab = .home
     var homePath: [PeopleRoute] = []
-    var searchPath: [ShowRoute] = []
+    var searchPath: [PeopleRoute] = []
     var activityPath: [PeopleRoute] = []
     var profilePath: [PeopleRoute] = []
     var searchQuery = ""
@@ -76,11 +76,22 @@ final class AppRoutes {
         showingNotifications = true
     }
 
-    /// Opens the show a widget links to, such as `tvbox://show?id=95396&name=Severance`, or a file shared from another app.
+    /// Opens a widget's show, such as `tvbox://show?id=95396&name=Severance`, a shared link to a show or a person, or a shared file.
     func openLink(_ url: URL) {
         if url.isFileURL { return receive(url) }
-        guard let show = GlanceLink.show(from: url) else { return }
-        openOnHome(ShowRoute(show.ref))
+        if let show = GlanceLink.show(from: url) { return openOnHome(ShowRoute(show.ref)) }
+        switch WebLink(url) {
+        case .showPage(let id): openOnHome(ShowRoute(id: id, name: "", posterPath: nil))
+        case .profilePage(let username): openPerson(username)
+        case nil: return
+        }
+    }
+
+    /// Opens someone's profile over Activity, where the people followed are; kept until sign-in when nobody's signed in yet.
+    private func openPerson(_ username: String) {
+        closeSheets()
+        selectedTab = .activity
+        activityPath = [.username(username)]
     }
 
     /// Gathers files shared together, which arrive one by one, into a single import.

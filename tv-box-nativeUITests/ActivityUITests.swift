@@ -5,28 +5,44 @@ final class ActivityUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Activity with Grace followed, or Ada as well.
     @MainActor
-    private func openActivity() -> XCUIApplication {
-        UILaunch.activity(scenario: UILaunch.Scenario.watching)
+    private func openActivity(followingAda: Bool = false) -> XCUIApplication {
+        let app = UILaunch.activity(
+            scenario: UILaunch.Scenario.watching, extraArguments: followingAda ? [UITestArgument.friends] : []
+        )
+        if followingAda {
+            XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
+        }
+        return app
     }
 
     @MainActor
-    private func showEveryone(_ app: XCUIApplication) {
-        app.buttons["Everyone"].tapWhenReady()
-        XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testFollowingShowsThePeopleYouFollowAndEveryoneShowsTheGroup() {
+    func testFollowingShowsOnlyThePeopleYouFollowAndTrendingNamesNobody() {
         let app = openActivity()
 
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "Grace Hopper followed Linus").exists)
-        XCTAssertFalse(app.element(containing: "Ada Lovelace").exists)
+        app.scroll(toExisting: app.element(containing: "Grace Hopper followed Ada"))
+        XCTAssertFalse(app.element(containing: "Ada Lovelace finished").exists)
 
-        showEveryone(app)
-        app.scroll(toExisting: app.element(containing: "Ada Lovelace followed you"))
-        app.scroll(toExisting: app.element(containing: "Someone rated Shōgun"))
+        app.buttons["Trending"].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.popular).appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.element(containing: "24 members").exists)
+        XCTAssertFalse(app.element(containing: "Grace").exists)
+        XCTAssertFalse(app.element(containing: "@").exists)
+    }
+
+    @MainActor
+    func testTrendingOpensAShowAndSaysWhyWhenItCantLoad() {
+        let app = UILaunch.activity(
+            scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.failArgument, Fault.trending]
+        )
+        app.retry(AccessibilityID.Activity.retry)
+
+        XCTAssertTrue(app.element(containing: "Trending Everywhere").appears(timeout: UITimeout.element))
+        XCTAssertFalse(app.anyElement(AccessibilityID.Activity.popular).exists, "too few members yet")
+        app.element(containing: "Severance").tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -42,7 +58,7 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
-    func testUnfollowingTheOnlyFriendWatchingEmptiesTheFeedUntilYouFollowSomeoneQuieter() {
+    func testUnfollowingTheOnlyFriendEmptiesTheFeedUntilYouFollowSomeoneElse() {
         let app = openActivity()
         app.buttons[AccessibilityID.Activity.seeAllWatching].tapWhenReady()
         let tile = app.element(containing: "@grace · 5 of 8")
@@ -50,25 +66,19 @@ final class ActivityUITests: XCTestCase {
 
         tile.press(forDuration: UITimeout.longPress)
         app.buttons["Unfollow @grace"].tapWhenReady()
+        app.buttons[AccessibilityID.Members.confirmUnfollow].firstMatch.tapWhenReady()
         XCTAssertTrue(app.element(containing: "Nobody's Watching Right Now").appears(timeout: UITimeout.element))
         app.goBack()
         app.buttons["Find People"].tapWhenReady()
-        let linus = app.buttons[AccessibilityID.Members.row("linus")]
-        XCTAssertTrue(linus.appears(timeout: UITimeout.element))
-        linus.swipeLeft()
-        app.tapSwipeAction("Follow")
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("linus")].waitForLabel(containing: "Following"))
+        app.buttons[AccessibilityID.Members.follow("ada")].tapWhenReady()
         app.goBack()
 
-        XCTAssertTrue(app.element(containing: "Nothing New Yet").appears(timeout: UITimeout.element))
-        app.buttons["See Everyone"].tap()
         XCTAssertTrue(app.element(containing: "Ada Lovelace finished Andor").appears(timeout: UITimeout.element))
     }
 
     @MainActor
     func testARowOpensItsShow() {
-        let app = openActivity()
-        showEveryone(app)
+        let app = openActivity(followingAda: true)
 
         app.element(containing: "Ada Lovelace finished Andor").tap()
 
@@ -102,8 +112,7 @@ final class ActivityUITests: XCTestCase {
 
     @MainActor
     func testReactingToAFriendsEntryShowsUnderItAndATapOrTheMenuTakesItBack() {
-        let app = openActivity()
-        showEveryone(app)
+        let app = openActivity(followingAda: true)
         XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears(timeout: UITimeout.element))
 
         let row = app.element(containing: "Grace Hopper rated Slow Horses")

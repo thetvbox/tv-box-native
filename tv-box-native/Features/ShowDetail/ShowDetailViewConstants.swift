@@ -37,10 +37,6 @@ nonisolated enum ShowDetailViewConstants {
     static let starSpacing: CGFloat = 6
     static let ratingFractionDigits = 1
     static let friendFaceSize: CGFloat = 20
-    /// How much each friend's face tucks under the one before, as a share of its width.
-    static let friendFaceOverlap: CGFloat = 0.3
-    static let friendFaceRing: CGFloat = 1.5
-    static let friendFaces = 3
     /// Stand in for the sites' numbers while they load; only their shapes show.
     static let placeholderRating = "0.0"
     static let placeholderPercent = "00%"
