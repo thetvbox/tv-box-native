@@ -13,6 +13,7 @@ struct PrivacyPolicyView: View {
             collected
             notCollected
             howItIsUsed
+            withoutAnAccount
             whoSeesIt
             providers
             keepingAndDeleting
@@ -52,7 +53,7 @@ struct PrivacyPolicyView: View {
                 "What you add",
                 """
                 the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, \
-                the streaming services and genres you pick, your reactions, who you follow, and who you block.
+                the streaming services and genres you pick, your reactions, who you follow or ask to, and who you block.
                 """
             )
             LegalBullet(
@@ -104,8 +105,18 @@ struct PrivacyPolicyView: View {
         LegalSection("How it's used") {
             Text("""
             Only to run TV Box: keeping your library in sync between the app and the website, showing your activity to \
-            other members, suggesting what to watch, sending the notifications you asked for, reviewing reports, \
+            the people you let see it, suggesting what to watch, sending the notifications you asked for, reviewing reports, \
             and fixing problems. Nothing is used for advertising, and nothing is sold or rented.
+            """)
+        }
+    }
+
+    private var withoutAnAccount: some View {
+        LegalSection("Looking around without an account") {
+            Text("""
+            You can look at shows before you sign in. TV Box keeps nothing about you then. The app asks TMDB, Trakt, and TVmaze \
+            about the shows you open or search for, and TV Box's server where they stream, as described below. Recent searches \
+            stay on your device.
             """)
         }
     }
@@ -113,11 +124,20 @@ struct PrivacyPolicyView: View {
     private var whoSeesIt: some View {
         LegalSection("Who sees your activity") {
             Text("""
-            Other members can see your name, username, profile picture, what you've watched, your ratings, reactions, lists, \
-            and follows, in the app and on the website. A picture also opens for anyone who has its web address. \
-            Your email address and date of birth are never shown. Anyone you block, and anyone who blocks you, \
-            no longer sees your activity, and you no longer see theirs.
+            Only the people you approve see what you've watched, your ratings, reactions, lists, and follows, in the app and on \
+            the website. In Settings you can let anyone on TV Box see them instead.
             """)
+            Text("""
+            Any member can see the name you show, your username, your profile picture, and how many people you follow and are \
+            followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has \
+            its web address. Your last name is only for the people who can see your shows, and your email address and date of birth \
+            are never shown.
+            """)
+            Text("""
+            TV Box counts how many members watched each show in a week to list what's popular. It lists only shows at least five \
+            members watched, and never says who.
+            """)
+            Text("Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs.")
         }
     }
 

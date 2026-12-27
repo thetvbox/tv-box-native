@@ -25,8 +25,8 @@ struct TermsOfUseView: View {
             }
             LegalSection("Your content") {
                 Text("""
-                What you add stays yours. You let TV Box store it and show it to other members, in the app and on the \
-                website, for as long as it's on your account. You can remove it or delete your account at any time.
+                What you add stays yours. You let TV Box store it and show it to the members you let see it, in the app and on \
+                the website, for as long as it's on your account. You can remove it or delete your account at any time.
                 """)
             }
             thirdParties
