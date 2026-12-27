@@ -280,8 +280,24 @@ Deno.test('a cache that cannot be written still answers with what was just read'
   await admin.from('show_watch_links').delete().eq('region', 'us').eq('show_id', 95396)
 })
 
-Deno.test('streaming-guide answers signed-in members only, and checks what it is asked', async () => {
-  assertEquals((await callGuide({ action: 'charts', region: 'us' })).status, 401)
+Deno.test('someone signed out gets what is already kept, and never spends a call', async () => {
+  await forget('zv')
+  Deno.env.set('STREAMING_AVAILABILITY_KEY', 'test-key')
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls), async () => {
+    assertEquals(await callGuide({ action: 'charts', region: 'zv' }), { status: 200, body: { charts: [] } })
+    assertEquals(await callGuide({ action: 'links', region: 'zv', showID: 95396 }), { status: 200, body: { links: [] } })
+    assertEquals(calls, [])
+    await charts(admin, crypto.randomUUID(), 'zv', access)
+    const spent = calls.length
+    assertEquals((await callGuide({ action: 'charts', region: 'zv' })).body.charts[0].top[0].title, 'Severance')
+    assertEquals(calls.length, spent)
+  })
+  Deno.env.delete('STREAMING_AVAILABILITY_KEY')
+  await forget('zv')
+})
+
+Deno.test('streaming-guide checks what it is asked, and refreshes for a member', async () => {
   const { token, id } = await signedIn()
   assertEquals((await callGuide({ action: 'charts', region: 'usa' }, token)).status, 400)
   assertEquals((await callGuide({ action: 'links', region: 'us', showID: 'severance' }, token)).status, 400)
