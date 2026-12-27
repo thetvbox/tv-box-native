@@ -12,7 +12,7 @@ TV Box 1.4 keeps what you watch between you and people you approve, and makes st
 Please try:
 - Find People, from Activity or Profile: search for a friend and ask to follow them, or share your link or code.
 - Answering a request, from the notification or from Activity.
-- Activity: tap a face to see one friend, or pick a kind of activity from the menu.
+- Activity: what each friend is watching now, then a card for each friend each day.
 - Settings › Who Sees What You Watch.
 - A new show you're already partway through: tap Start Watching, then Already Partway Through?
 - If you can, delete the app and install it again: look around before signing in, then start a show.

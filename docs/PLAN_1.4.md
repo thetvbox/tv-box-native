@@ -85,7 +85,7 @@ Built and tested by December 27, 2026. On the server, everything but step 4 belo
 
 **Privacy, in Settings.** "Who Can See What You Watch": People You Approve (the default) or Anyone on TV Box. "Show Me in Search", on by default. Blocked members, moved here. One line under each says what it does.
 
-**Find People** replaces Members, opened from the same places on Activity and Profile.
+**Find People** replaces Members, opened from Activity's bar.
 - An empty page with a search field, never a list of members. Results start at two characters, 20 at most, exact usernames first
 - A row shows the picture, their first name, and @username. Never a last name, and never what they watch
 - Under the field: Invite Friends, My Code, and Follow Back for people who follow you
