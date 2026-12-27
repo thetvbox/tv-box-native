@@ -19,7 +19,7 @@ What the Simulator can't prove. Run it on a real iPhone, with a TestFlight build
 - [ ] Where the law asks for it, Apple's age range prompt appears once and an answer under 18 closes the door
 
 ## Notifications
-- [ ] iOS's own notification popup appears right after the account is ready, and never as an in-app button first
+- [ ] A new account sees no notification popup until it adds a show, asks to follow someone, or is asked; then iOS's own appears, never an in-app button first
 - [ ] Allow it, then from the web app do something that notifies you (a follow, say): the push arrives with the app closed, the app icon badge counts it, and tapping it opens the notifications list
 - [ ] Opening the list clears the badge
 - [ ] Settings > Notifications shows the status and links to iOS Settings; iOS Settings > TV Box > Notifications links back into the app
@@ -69,10 +69,20 @@ What the Simulator can't prove. Run it on a real iPhone, with a TestFlight build
 - [ ] Create an Image slides up at once, also the second time, and what you make comes back into the circle; it's missing where the iPhone has no Apple Intelligence
 - [ ] The saved picture shows on another member's iPhone after a refresh
 
-## Members
-- [ ] Members lists everyone A to Z; the letter index on the right jumps between sections, and search narrows by name or username
-- [ ] Follow turns into Following with a symbol change and a haptic; a swipe or long-press follows or unfollows too, and Unfollow offers Undo
-- [ ] A follow made here shows up on the web, and the other person gets the follow notification
+## Looking around
+- [ ] Delete the app and install it: it opens on Home with popular shows, and no account is asked for until something needs one
+- [ ] Start a show, sign up from the sheet, and that show is already picked; Home then has it, without tapping it twice
+- [ ] Already Partway Through? on that show's card marks what came before the episode you choose, and Undo takes it back
+
+## People
+With two accounts on two iPhones:
+- [ ] Find People lists nobody until two letters are typed, then finds a name or username
+- [ ] Follow turns into Requested; the other iPhone gets a push whose Accept and Decline work without opening the app
+- [ ] Accepting offers Follow Back; declining tells nobody
+- [ ] A profile you aren't let into shows a lock and two counts, and no shows
+- [ ] Scanning My Code with the Camera app, and opening an invite link from Messages, open the profile in TV Box
+- [ ] Remove a follower, and block someone: each stops seeing what you watch at once
+- [ ] Settings › Who Sees What You Watch: Anyone on TV Box lets a stranger in without asking, and Show Me in Search takes you out of search
 
 ## What's New and Credits
 - [ ] After updating from a build with older notes, What's New appears once and Continue closes it; a fresh install doesn't show it

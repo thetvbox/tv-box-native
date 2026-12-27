@@ -10,9 +10,14 @@ extension ScreenTourUITests {
         app.fillInNewAccount(username: "ada")
         capture(app, "06-create-account-filled")
         app.createAccount()
-        app.buttons[AccessibilityID.FirstPicks.show(ShowID.bear)].tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.FirstPicks.show(ShowID.severance)].appears(timeout: UITimeout.element))
+        let bear = app.buttons[AccessibilityID.FirstPicks.show(ShowID.bear)]
+        app.scroll(to: bear)
+        bear.tap()
         capture(app, "06a-first-picks")
-        app.buttons[AccessibilityID.Form.submit].tapWhenReady()
+        let add = app.buttons[AccessibilityID.Form.submit]
+        app.scroll(to: add)
+        add.tap()
         app.waitForHomeTile(ShowID.bear)
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Partway.open].appears(timeout: UITimeout.element))

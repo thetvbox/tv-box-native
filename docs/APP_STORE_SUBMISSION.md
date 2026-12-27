@@ -40,6 +40,23 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 - **Description:** paste the one below. The old one promised alerts for new episodes, a Live Activity, and ratings for single episodes, which TV Box doesn't have, and Trakt asks for its notice.
 - **App Privacy:** press **Edit** under Data Collection, tick **Photos or Videos** under User Content, and answer as for the rest: App Functionality only, linked to the user, not used for tracking. What the camera in Search sees stays on the iPhone.
 
+## Version 1.4
+
+**What's New in This Version:**
+
+```
+• Only people you approve see what you watch.
+• Find friends by name, or share your link or code.
+• Trending: what everyone's watching, without names.
+• Look around before you sign in.
+• Starting a show partway through? Pick the episode you're on.
+```
+
+**Also change these, once 1.4 is submitted:**
+
+- **App Review Information:** paste the new Notes below, with your own username in the brackets.
+- **Screenshots:** the set for 1.4, since Activity looks different.
+
 ## What the listing says
 
 **Promotional Text:**
@@ -91,14 +108,16 @@ tv,shows,tracker,episodes,watchlist,series,binge,friends,ratings,streaming,diary
 **Uncheck** "Sign-in required"; TV Box has no passwords. The contact is Tarun Kumar Ravipati, `ravipatitarunkumar@gmail.com`, with your phone number.
 
 ```
-TV Box is a show tracker for watching TV with friends. Anyone can create an account; no demo account or code is needed.
+TV Box is a show tracker for watching TV with friends. You can look around without signing in: Home, Search, and every show's page. Anyone can create an account to keep track of shows; no demo account or code is needed.
 
-To sign in: tap Continue with Apple (or Continue with Email with any address you can read, then enter the code that arrives). A new account is one screen: a username (filled in when Apple shares a name) and a birthday (18 or older), then Create Account.
+To sign in: tap Sign In on Home, or Start on any show, then Continue with Apple (or Continue with Email with any address you can read, then enter the code that arrives). A new account is one screen: a username (filled in when Apple shares a name) and a birthday (18 or older), then Create Account.
+
+Members see each other's shows only after a follow request is accepted, unless a member opens up to everyone in Settings › Who Sees What You Watch.
 
 Safeguards for user-generated content (Guideline 1.2):
 - The Terms of Use (https://thetvbox.github.io/terms) have zero tolerance for objectionable content and abusive members. They're agreed to on the sign-in screen and are always in Settings › Terms of Use.
-- To report or block a member: open the Profile tab, tap the Members button at the top left, choose a member, and tap the More (•••) button at the top right. It offers Report @name… and Block @name….
-- Blocking hides that member's activity, profile, and lists from you right away. Blocked members are listed in Settings › Blocked Members.
+- To report or block a member: open the Activity tab, tap the Find People button, search for [your username], open the profile, and tap the More (•••) button at the top right. It offers Report @name… and Block @name….
+- Blocking hides that member's activity, profile, and lists from you right away. Blocked members are listed in Settings › Who Sees What You Watch › Blocked Members.
 - Usernames and list names with slurs or explicit words are refused.
 - Every report alerts the developer's iPhone and is reviewed within 24 hours; content that breaks the Terms is removed and the member is removed from TV Box.
 

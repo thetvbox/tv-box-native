@@ -18,6 +18,14 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | iOS versions | iOS 18 and later from one codebase; 26 and 27 get Liquid Glass and the newest touches | Friends on older iPhones; every difference is behind one helper in `Adaptive/` |
 | Layouts | Home, Activity, and Profile keep 1.0's layouts; nothing gaudy; colour only for data and what can be tapped | Owner's preference |
 | Creating an account | A username filled in from the name Apple shares, and a birthday on wheels. Names are optional and live in Settings › Name. Create Account is always on and says what's missing | Three in four new Apple sign-ins never finished the older page, which asked for five things behind a small button that stayed grey |
+| Who sees what you watch | Only people you approve, for everyone; Settings › Who Sees What You Watch can open it to anyone on TV Box. The server decides, never a screen | Most members are strangers to each other, and any member could read everyone |
+| Finding people | By searching, or by a link or code; members are never listed | As Instagram, Apple Music, and Game Center do |
+| Follow requests | In `follow_requests`, so a row in `follows` always means approved. Nobody is told they were declined | Everything that read `follows` stays right, on older versions and the website too |
+| Trending | Shows with at least five members in a week, worked out once a day, with a total and no names; TMDB's list beside it | Nobody can be picked out, and the page is never empty |
+| Before signing in | A new iPhone opens on Home. Whatever needs an account asks in one sheet and is done afterwards. Someone who signed out gets the welcome page | Most new people never saw a show |
+| A first show | An empty Home and the picks after signing up both offer Popular on TV Box, then TMDB's trending shows, never a service's chart | Charts name shows by service, and need the monthly allowance |
+| Partway through a show | Already Partway Through? on the card of a show just started, or its tile's menu. It marks everything before an episode without a date, and marks without a date tell nobody | Start Watching stays one tap |
+| Asking about notifications | After the first show, or the first request sent or received | A new account has nothing to be told about |
 | Starting a show | A show nobody started leads with one **Start Watching** button, with its service and the watchlist as small round buttons beside it. Starting it turns the same spot into Watch and Mark Watched. A show that isn't out leads with Add to Watchlist | Starting is the likeliest next step on such a page, and Apple's guidance is one prominent button for it. Hidden in the bar's menu, it was found only by ticking an episode |
 | Starting from elsewhere | Long-press any poster, or swipe a watchlist show to the right | The show page isn't the only place people decide |
 | Posters | A tap never marks anything watched | Marks come only from words that say so |
@@ -57,6 +65,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 - Never nest a lazy grid in a lazy stack: iOS 26 can freeze. Use `TileGrid`.
 - A sheet on a `Group` that is a list row never opens, because the list takes the group apart. Use a stack.
+- iOS 18 takes no more taps if the page under a sheet is replaced while the sheet is up. `AccountGate.leave()` closes every sheet first.
+- A page fading away still takes taps, and what they open is there when its path is used again. Turn off its hit testing first.
 - iOS 18 cancels a pull to refresh as soon as the page redraws, so pages use `pullToRefresh`, which runs in a task of its own.
 - A list tints the icon of a `Label`, which hides it on a filled button in the same colour; the show card's buttons lay theirs out themselves.
 - Links in a context menu don't navigate; push through the tab's path.
@@ -78,8 +88,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 ## Production
 
-- **Database:** every migration in `supabase/migrations` is live.
-- **Edge Functions:** all are deployed.
+- **Database:** every migration in `supabase/migrations` up to `20261226` is live. Those of `20261227` are 1.4's and wait for the owner, in the order [`PLAN_1.4.md`](PLAN_1.4.md) gives.
+- **Edge Functions:** all are deployed; 1.4's `send-apns` and `streaming-guide` wait with them.
 - **Vault:** `send_push_url`, `send_apns_url`, `member_report_alert_url`, `weekly_digest_url`, `reaction_push_url`.
 - **Order for a change:** the migration, then the functions, then the app. Every change is additive, because the website and older versions of the app keep running.
 

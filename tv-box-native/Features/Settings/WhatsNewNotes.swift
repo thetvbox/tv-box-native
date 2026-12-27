@@ -29,6 +29,11 @@ enum WhatsNewNotes {
             title: "Trending",
             detail: "See what everyone's watching, on TV Box and everywhere else.",
             symbol: "chart.line.uptrend.xyaxis"
+        ),
+        WhatsNewFeature(
+            title: "Already Partway Through?",
+            detail: "Start a show at the episode you're on, in one step.",
+            symbol: "forward.end.fill"
         )
     ]
 }

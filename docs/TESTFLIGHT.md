@@ -2,22 +2,20 @@
 
 What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Box: Show Tracker › TestFlight) for a build and its testers. Copy each grey box as it is. Anything in **[brackets]** is yours to fill in.
 
-## What to Test (version 1.3)
+## What to Test (version 1.4)
 
 On the build's page, under **Test Details**, paste this into **What to Test**:
 
 ```
-TV Box 1.3 has new show pages, profile pictures, and a smarter Search.
+TV Box 1.4 keeps what you watch between you and people you approve, and makes starting easier.
 
 Please try:
-- A show you haven't started: tap Start Watching, and it joins Continue Watching on Home. The bookmark saves it for later, and the service's logo opens its app.
-- A show you're watching: the next episode is at the top, with Watch and Mark Watched.
-- Your picture: tap your initials on Profile, then pick a photo, a Memoji, an emoji, or make an image.
-- Search: type an actor, a mood, or what a show is about, or tap the camera and point it at a poster.
-- Watch Time on Profile: tap a month.
-- Your name: change it in Settings › Name.
-- Signing out and back in, and if you're new, making an account.
-- Import: share a photo or a file from another app to TV Box.
+- Find People, from Activity or Profile: search for a friend and ask to follow them, or share your link or code.
+- Answering a request, from the notification or from Activity.
+- Trending in Activity.
+- Settings › Who Sees What You Watch.
+- A new show you're already partway through: tap Start Watching, then Already Partway Through?
+- If you can, delete the app and install it again: look around before signing in, then start a show.
 
 Anything that looks wrong, feels slow, or crashes: take a screenshot and use Send Beta Feedback (it appears when you take a screenshot in a TestFlight app).
 ```
