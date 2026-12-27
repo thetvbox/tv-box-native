@@ -9,7 +9,7 @@ Delete this file when 1.4 ships, after moving its decisions into [`IMPLEMENTATIO
 
 ## Why
 
-**Everyone sees everyone.** On December 27, 2026, TV Box had 65 members, about half of whom joined in a week and don't know each other. Members lists all of them, Activity's Everyone names what each one watched, and show pages say who rated what. The screens aren't the whole of it: the server lets any member read every other member's watches, ratings, watchlist, and lists. So the server changes first, and the screens follow.
+**Everyone sees everyone.** On December 27, 2026, TV Box had 65 members, 53 of whom had joined that week, so most are strangers to each other. Members lists all of them, Activity's Everyone names what each one watched, and show pages say who rated what. The screens aren't the whole of it: the server lets any member read every other member's watches, ratings, watchlist, and lists. So the server changes first, and the screens follow.
 
 **Most new people never get to a show.** New sign-ins from December 21 to 26, on 1.2, counted with [`first_week.sql`](../supabase/queries/first_week.sql):
 
@@ -43,11 +43,11 @@ The recommendation is what gets built unless the owner says otherwise.
 | Apple Music | People You Approve, or Everyone | Accept or decline | Search, contacts, invitations |
 | Game Center | Everyone, Friends Only, or Only You | Requests, by contact or link | Contacts, invitations |
 | Strava | Everyone or Followers, for the profile and for activities | Approval when set to Followers | Search, contacts |
-| Plex | Set for each kind of activity | Friend requests | Search, a link to share |
-| TV Time | A Private Account switch | | Search |
-| Serializd | Its App Store reviews include people leaving, or asking, for a private account | | Search |
+| Plex | Set for each kind of activity | Friend requests | Invitations, a link to share |
+| TV Time | A Private Account switch | Not checked | Search |
+| Serializd | An App Store review tells of someone leaving because there was no private account | Not checked | Not checked |
 
-None of them lists every member. TV Box takes Apple Music's two choices and words, Instagram's request flow, and Plex's link.
+None of these describes a list of every member. TV Box takes Apple Music's two choices and words, Instagram's request flow, and Plex's link.
 
 ## Before any code
 
@@ -225,7 +225,7 @@ Each is tried on the live server and undone, and turned on only with the owner's
 
 ## Not in 1.4
 
-- **Finding friends from Contacts.** It needs people's address books, and most members hide their email or never gave one, so it would find few of them
+- **Finding friends from Contacts.** It needs people's address books, and could only match by email, which 26 of 65 members hide
 - **Suggested people.** Only six members follow anyone, so there's nothing to suggest from yet
 - **Choosing who sees a single show or list, and close friends.** Two clear choices first
 - **An Everyone feed without names, and TV Box averages,** until enough members watch the same shows
