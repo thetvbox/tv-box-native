@@ -88,6 +88,10 @@ verify_jwt = false
 [functions.passkey-login-verify]
 verify_jwt = false
 
+# People looking around have no session; the function reads who's asking and gives them only what's already kept.
+[functions.streaming-guide]
+verify_jwt = false
+
 [functions.send-apns]
 verify_jwt = false
 

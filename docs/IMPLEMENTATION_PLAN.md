@@ -68,6 +68,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 - A page fading away still takes taps, and what they open is there when its path is used again. Turn off its hit testing first.
 - iOS 18 cancels a pull to refresh as soon as the page redraws, so pages use `pullToRefresh`, which runs in a task of its own.
 - A list tints the icon of a `Label`, which hides it on a filled button in the same colour; the show card's buttons lay theirs out themselves.
+- The app's key isn't a token, so a function that people without a session call needs `verify_jwt = false` and has to check who's asking itself.
 - Links in a context menu don't navigate; push through the tab's path.
 - Glass buttons near each other share one container, or the contrast audit fails.
 - A word with `minimumScaleFactor` makes the audit call its neighbours clipped.
@@ -87,8 +88,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 ## Production
 
-- **Database:** every migration in `supabase/migrations` up to `20261226` is live. Those of `20261227` are 1.4's and wait for the owner, in the order [`PLAN_1.4.md`](PLAN_1.4.md) gives.
-- **Edge Functions:** all are deployed; 1.4's `send-apns` and `streaming-guide` wait with them.
+- **Database:** every migration in `supabase/migrations` is live except `20261227000400_only_people_you_know.sql`, which waits for the day 1.4 comes out: from then on older versions can follow only people open to anyone.
+- **Edge Functions:** all are deployed.
 - **Vault:** `send_push_url`, `send_apns_url`, `member_report_alert_url`, `weekly_digest_url`, `reaction_push_url`.
 - **Order for a change:** the migration, then the functions, then the app. Every change is additive, because the website and older versions of the app keep running.
 

@@ -68,7 +68,7 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 ## The work, in order
 
-Built and tested by December 27, 2026, and none of it is live. A ticked box means that; "Order on the server" and "Before it's submitted" say what turns it on.
+Built and tested by December 27, 2026. On the server, everything but step 4 below is on since that day; the website's change is built and waits to be published with the app.
 
 ### 1. Small fixes
 
@@ -214,7 +214,7 @@ Built and tested by December 27, 2026, and none of it is live. A ticked box mean
 4. Closing `users`, `follows`, and direct follows, on the day 1.4 comes out. From then on 1.2 and 1.3 show only people you know, and can follow only people open to anyone.
 5. Everyone's setting starts at People You Approve. Follows that exist stay.
 
-Each is tried on the live server and undone, and turned on only with the owner's OK.
+Steps 1, 2, and 5 are on since December 27, 2026, each tried on the live server first. Step 4 is `20261227000400_only_people_you_know.sql`, and the website goes up just before it, since its privacy policy describes both.
 
 ## Before it's submitted
 
@@ -222,7 +222,7 @@ Each is tried on the live server and undone, and turned on only with the owner's
 - [x] New UI test scenarios: `browsing`, and `strangers`, with an open member, a closed one, one who asked, and one who was asked. A test for each thing that asks for an account
 - [ ] `lint`, `coverage`, `deadcode`, `build`, `backend`, and the affected UI tests. The full UI suite, if the owner asks
 - [ ] 1.2 and 1.3 still sign in, make accounts, and save, tried against the live server and undone
-- [ ] As a signed-out person, and as a stranger, try to read every table and call every function on the live server
+- [x] As a signed-out person, and as a stranger, try to read every table and call every function on the live server. Once more after step 4
 - [ ] With two real accounts: ask, accept, decline, remove, block, and open each other's link and code
 - [ ] On the owner's iPhone, from TestFlight: delete the app, install it, and go from nothing to a show on Home
 - [x] Privacy policy and terms, in the app and on the website: who sees what, what search shows, and that Trending counts everyone without naming anyone
