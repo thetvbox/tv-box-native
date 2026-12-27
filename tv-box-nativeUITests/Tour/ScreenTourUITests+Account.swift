@@ -22,7 +22,11 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Partway.open].appears(timeout: UITimeout.element))
         capture(app, "06b-just-started")
-        app.buttons[AccessibilityID.Partway.open].tap()
+        // The undo toast can lie over the row on a short screen.
+        XCTAssertTrue(app.buttons[AccessibilityID.Undo.button].disappears(timeout: UITimeout.element))
+        let partway = app.buttons[AccessibilityID.Partway.open]
+        app.scroll(to: partway)
+        partway.tap()
         XCTAssertTrue(app.pickerWheels.firstMatch.appears(timeout: UITimeout.element))
         capture(app, "06c-already-partway")
 

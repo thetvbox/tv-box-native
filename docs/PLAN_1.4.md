@@ -55,25 +55,27 @@ None of these describes a list of every member. TV Box takes Apple Music's two c
 - [ ] Check that the passkey file is still live: the website's last publish must have passed its own check
 - [ ] Run `first_week.sql` for the days since 1.3 came out, if it has
 - [x] Set `MARKETING_VERSION` to 1.4
-- [ ] Its notes in `WhatsNewNotes.swift`
+- [x] Its notes in `WhatsNewNotes.swift`
 
 ## The early step: follow to see
 
 A server change that needs no app update. The owner approves it, and it waits for 1.3 to be approved so nothing changes under Apple's review.
 
-- [ ] Watches, ratings, season ratings, watchlist, lists, started, dropped, rewatches, and hidden shows are readable by their owner and the owner's followers only
-- [ ] In 1.2, 1.3, and on the website, Everyone then shows only people you follow, show pages show only their ratings, and a stranger's profile has no shows on it. Names stay in Members until step 2
-- [ ] Following is still instant until 1.4, so a stranger can follow someone to see more. The person is told, and can block them
-- [ ] Database test: as a stranger, a follower, a blocked member, and the owner, against every table and both summary views
+- [x] Watches, ratings, season ratings, watchlist, lists, started, dropped, rewatches, and hidden shows are readable by their owner and the owner's followers only
+- [x] In 1.2, 1.3, and on the website, Everyone then shows only people you follow, show pages show only their ratings, and a stranger's profile has no shows on it. Names stay in Members until step 2
+- [x] Following is still instant until 1.4, so a stranger can follow someone to see more. The person is told, and can block them
+- [x] Database test: as a stranger, a follower, a blocked member, and the owner, against every table and both summary views
 
 ## The work, in order
 
+Built and tested by December 27, 2026, and none of it is live. A ticked box means that; "Order on the server" and "Before it's submitted" say what turns it on.
+
 ### 1. Small fixes
 
-- [ ] A passkey that fails says what to do in plain words ("Couldn't use a passkey right now. Continue with Apple or email instead."), never iOS's own text. In `PasskeyAuthorizer` and `AuthModel`
-- [ ] Signing out asks the server for nothing more. Nine reads were refused each time the owner signed out on December 26, probably because the old screens redraw while they fade away
-- [ ] `RootView` runs the app check before the notification prompt, so an unanswered prompt can't hold it up
-- [ ] A notification of a kind the app doesn't know is skipped. Today one unknown kind fails the whole list
+- [x] A passkey that fails says what to do in plain words ("Couldn't use a passkey right now. Continue with Apple or email instead."), never iOS's own text. In `PasskeyAuthorizer` and `AuthModel`
+- [x] Signing out asks the server for nothing more. Nine reads were refused each time the owner signed out on December 26, probably because the old screens redraw while they fade away
+- [x] `RootView` runs the app check before the notification prompt, so an unanswered prompt can't hold it up
+- [x] A notification of a kind the app doesn't know is skipped. Today one unknown kind fails the whole list
 
 **Done when** each has a test that failed before, and signing out on a real iPhone leaves no refused reads in the logs.
 
@@ -111,27 +113,27 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 #### How it works
 
-- [ ] `users.is_open` (default false) and `users.is_findable` (default true). Members change only their own
-- [ ] `follow_requests` (asker, asked, created, answered), its own table, so `follows` keeps meaning approved. Everything that reads `follows` today, such as pushes, the Sunday recap, and the feed, stays right without a change
-- [ ] Functions: `ask_to_follow`, `answer_follow_request`, `take_back_follow_request`, `remove_follower`, `find_members`, `member_card`. Each checks blocks both ways
-- [ ] Inserting into `follows` directly works only for people open to anyone. 1.2, 1.3, and the website get a plain "didn't save" when they follow someone else
-- [ ] `private.members_i_can_see()`: you, people you follow, and people open to anyone, without anyone blocked. Every table of what someone watched, and `activity_reactions`, reads through it, as `blocked_member_ids()` does today
-- [ ] `users` rows are readable for the people you can see, your followers, and either side of a request. Everyone else comes only through `find_members` and `member_card`, which never return a last name, a birthday, or an email
-- [ ] `follows` rows are readable when you're in them or can see the person they're about. `member_card` gives the two counts
-- [ ] Limits per member per day: 30 requests, 200 searches, and one notice per person per week however often someone asks again
-- [ ] Requests and acceptances never go into `notifications`, whose older readers fail on a kind they don't know. 1.4 reads them from `follow_requests` and shows them in the same list
-- [ ] `popular_shows()` gives a show, its rank, and how many members, never who. Five members is the least it lists, and it's worked out once a day, so nobody can watch a number move and tell who moved it
-- [ ] Everyone counts towards Trending, private or not, since no one can be picked out. Accounts less than a day old don't count, so new accounts can't push a show up. Imported history and undated marks don't count either
-- [ ] Members only, and database tests: four members never show, five do, and nothing in the answer identifies anyone
-- [ ] The feed asks for the rows of the people you follow, instead of every member's. That's also faster, and goes on working as TV Box grows
-- [ ] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` becomes Following and Trending, with a `TrendingModel` of its own
-- [ ] Links: `applinks` for `/u/*` in the app's entitlements and in the website's `.well-known` file, and `AppRoutes.openLink` opens a profile
+- [x] `users.is_open` (default false) and `users.is_findable` (default true). Members change only their own
+- [x] `follow_requests` (asker, asked, created, answered), its own table, so `follows` keeps meaning approved. Everything that reads `follows` today, such as pushes, the Sunday recap, and the feed, stays right without a change
+- [x] Functions: `ask_to_follow`, `answer_follow_request`, `take_back_follow_request`, `remove_follower`, `find_members`, `member_card`. Each checks blocks both ways
+- [x] Inserting into `follows` directly works only for people open to anyone. 1.2, 1.3, and the website get a plain "didn't save" when they follow someone else
+- [x] `private.members_i_can_see()`: you, people you follow, and people open to anyone, without anyone blocked. Every table of what someone watched, and `activity_reactions`, reads through it, as `blocked_member_ids()` does today
+- [x] `users` rows are readable for the people you can see, your followers, and either side of a request. Everyone else comes only through `find_members` and `member_card`, which never return a last name, a birthday, or an email
+- [x] `follows` rows are readable when you're in them or can see the person they're about. `member_card` gives the two counts
+- [x] Limits per member per day: 30 requests, 200 searches, and one notice per person per week however often someone asks again
+- [x] Requests and acceptances never go into `notifications`, whose older readers fail on a kind they don't know. 1.4 reads them from `follow_requests` and shows them in the same list
+- [x] `popular_shows()` gives a show, its rank, and how many members, never who. Five members is the least it lists, and it's worked out once a day, so nobody can watch a number move and tell who moved it
+- [x] Everyone counts towards Trending, private or not, since no one can be picked out. Accounts less than a day old don't count, so new accounts can't push a show up. Imported history and undated marks don't count either
+- [x] Members only, and database tests: four members never show, five do, and nothing in the answer identifies anyone
+- [x] The feed asks for the rows of the people you follow, instead of every member's. That's also faster, and goes on working as TV Box grows
+- [x] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` becomes Following and Trending, with a `TrendingModel` of its own
+- [x] Links: `applinks` for `/u/*` in the app's entitlements and in the website's `.well-known` file, and `AppRoutes.openLink` opens a profile
 
 #### The website
 
-- [ ] The same server rules apply to it on the same day, so it changes in the same week
-- [ ] Members becomes a search. Follow asks, and shows Requested. Requests can be answered. A closed profile says so, and offers the app to someone without an account
-- [ ] Activity's Everyone becomes the same Trending
+- [x] The same server rules apply to it on the same day, so it changes in the same week
+- [x] Members becomes a search. Follow asks, and shows Requested. Requests can be answered. A closed profile says so, and offers the app to someone without an account
+- [x] Activity's Everyone becomes the same Trending
 
 #### Going wrong
 
@@ -152,13 +154,13 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **What people see.** The app opens on Home with popular shows. Search and show pages work as they do for members. Activity and Profile each say what they're for, with one Sign In button. Tapping Start Watching, the bookmark, a rating, or a mark opens the sign-in sheet, which names the show: "Sign in to keep track of Severance."
 
-- [ ] `AuthPhase` gains `browsing`: no session, and nobody has signed in here before
-- [ ] After sign-in the app does what was tapped, once, and lands on that show. Cancelling returns to the same page. What was tapped is forgotten when the app quits
-- [ ] The views take a visitor instead of assuming an `AppUser`. One place decides whether something needs an account, so no view checks for itself
-- [ ] Links, Handoff, and Spotlight open a show for a visitor too. A link to a person asks for an account
-- [ ] Apple's age check, where the law asks for it, comes before browsing as it does for members
-- [ ] Server: signed-out people may read `season_splits`, which holds only season numbers, so numbering doesn't change after sign-in. `streaming-guide` gives them the charts it already has and never spends the monthly allowance. Every other table and function stays closed, with a database test that tries each one
-- [ ] Privacy policy, in the app and on the website: what a visitor's iPhone asks for
+- [x] `AuthPhase` gains `browsing`: no session, and nobody has signed in here before
+- [x] After sign-in the app does what was tapped, once, and lands on that show. Cancelling returns to the same page. What was tapped is forgotten when the app quits
+- [x] The views take a visitor instead of assuming an `AppUser`. One place decides whether something needs an account, so no view checks for itself
+- [x] Links, Handoff, and Spotlight open a show for a visitor too. A link to a person asks for an account
+- [x] Apple's age check, where the law asks for it, comes before browsing as it does for members
+- [x] Server: signed-out people may read `season_splits`, which holds only season numbers, so numbering doesn't change after sign-in. `streaming-guide` gives them the charts it already has and never spends the monthly allowance. Every other table and function stays closed, with a database test that tries each one
+- [x] Privacy policy, in the app and on the website: what a visitor's iPhone asks for
 
 **Going wrong.** Offline, Home says so and offers Retry. If the show already belongs to the account they sign in to, nothing is added twice. If sign-in fails, the page behind it is as they left it.
 
@@ -168,9 +170,9 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **What people see.** In place of "Nothing in Progress", a grid of what's popular now with Start Watching on each poster, then Find a Show and Import History. It leaves as soon as there's a show of their own.
 
-- [ ] The same charts as Search, TMDB's trending shows where there are none, and Popular on TV Box first once it has shows. Step 5 uses the same list
-- [ ] The same section is a visitor's Home, so build it with step 3
-- [ ] Starting one moves its poster into Continue Watching, with a haptic and Undo
+- [x] The same charts as Search, TMDB's trending shows where there are none, and Popular on TV Box first once it has shows. Step 5 uses the same list
+- [x] The same section is a visitor's Home, so build it with step 3
+- [x] Starting one moves its poster into Continue Watching, with a haptic and Undo
 
 **Done when** nobody new sees an empty Home, including offline, where it says so and offers Retry.
 
@@ -178,10 +180,10 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **What people see.** Once, right after a new account: "What are you watching?" over a grid of popular posters, with a search field above and a Done button that counts what's picked. Skip is always there, and so is Import History.
 
-- [ ] Uses `PosterGrid` and `chosenMark`. Search results join the grid, and picks stay picked while the search changes
-- [ ] Done starts them all, with one Undo. If some don't save, it says which and keeps them picked
-- [ ] A show they came to sign up for is already picked
-- [ ] Existing members never see it, and neither does someone who quits halfway and comes back with a show
+- [x] Uses `PosterGrid` and `chosenMark`. Search results join the grid, and picks stay picked while the search changes
+- [x] Done starts them all, with one Undo. If some don't save, it says which and keeps them picked
+- [x] A show they came to sign up for is already picked
+- [x] Existing members never see it, and neither does someone who quits halfway and comes back with a show
 
 **Done when** three taps after making an account, Home has shows on it.
 
@@ -189,18 +191,18 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **What people see.** Start Watching stays one tap. The show's card then offers "Already Partway Through?" for a show with more than one episode out. It opens a sheet with two system wheels, season and episode, and one line saying what will be marked: "Marks 42 episodes as watched."
 
-- [ ] Everything before the chosen episode is marked watched with no date, in one save with one Undo
-- [ ] The same choice is in the long-press menu of a Home tile, for shows picked in step 5
-- [ ] It offers only episodes that are out, leaves specials alone, and follows `season_splits`
-- [ ] Friends get no pushes and no feed full of old episodes from it. `trg_notify_on_show_finished` and `GroupActivity` need a test for this
+- [x] Everything before the chosen episode is marked watched with no date, in one save with one Undo
+- [x] The same choice is in the long-press menu of a Home tile, for shows picked in step 5
+- [x] It offers only episodes that are out, leaves specials alone, and follows `season_splits`
+- [x] Friends get no pushes and no feed full of old episodes from it. `trg_notify_on_show_finished` and `GroupActivity` need a test for this
 
 **Done when** starting a show at season 4 takes under ten seconds and tells nobody.
 
 ### 7. Notifications, later
 
-- [ ] The system prompt appears after the first show, the first request sent, or the first request received
-- [ ] Members who already have shows, or already answered, notice no change
-- [ ] Settings still turns it on at any time
+- [x] The system prompt appears after the first show, the first request sent, or the first request received
+- [x] Members who already have shows, or already answered, notice no change
+- [x] Settings still turns it on at any time
 
 **Done when** a new account sees no prompt until it has something to be told about.
 
@@ -217,13 +219,13 @@ Each is tried on the live server and undone, and turned on only with the owner's
 ## Before it's submitted
 
 - [ ] Every new screen: iOS 18, 26, and 27; light, dark, and Increased Contrast; smallest iPhone to 13-inch iPad; largest text; VoiceOver. Add each to `ScreenTourUITests` and `LongNamesUITests`
-- [ ] New UI test scenarios: `browsing`, and `strangers`, with an open member, a closed one, one who asked, and one who was asked. A test for each thing that asks for an account
+- [x] New UI test scenarios: `browsing`, and `strangers`, with an open member, a closed one, one who asked, and one who was asked. A test for each thing that asks for an account
 - [ ] `lint`, `coverage`, `deadcode`, `build`, `backend`, and the affected UI tests. The full UI suite, if the owner asks
 - [ ] 1.2 and 1.3 still sign in, make accounts, and save, tried against the live server and undone
 - [ ] As a signed-out person, and as a stranger, try to read every table and call every function on the live server
 - [ ] With two real accounts: ask, accept, decline, remove, block, and open each other's link and code
 - [ ] On the owner's iPhone, from TestFlight: delete the app, install it, and go from nothing to a show on Home
-- [ ] Privacy policy and terms, in the app and on the website: who sees what, what search shows, and that Trending counts everyone without naming anyone
+- [x] Privacy policy and terms, in the app and on the website: who sees what, what search shows, and that Trending counts everyone without naming anyone
 - [ ] What's New, App Store text, TestFlight notes, and App Review notes that say no account is needed to look around. New screenshots where a pictured screen changed, Activity among them
 
 ## Alongside it

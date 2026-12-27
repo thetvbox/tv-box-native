@@ -2,8 +2,6 @@ import Foundation
 
 /// The library of someone without an account: nothing in it, and nothing saves.
 nonisolated struct VisitorLibrary: WatchedBackend, RewatchBackend, ListsBackend, FollowsBackend, SeasonRatingBackend {
-    init() {}
-
     func fetch(userID: UUID, showID: Int, limit: Int) async throws -> [EpisodeWatched] { [] }
     func fetch(userID: UUID, showIDs: [Int], limit: Int) async throws -> [EpisodeWatched] { [] }
     func fetchRecent(userID: UUID, datedOnly: Bool, limit: Int) async throws -> [EpisodeWatched] { [] }
@@ -51,8 +49,6 @@ nonisolated struct VisitorLibrary: WatchedBackend, RewatchBackend, ListsBackend,
 
 /// One kind of per-show row of someone without an account: none, and none to keep.
 nonisolated struct VisitorRows<Row: TrackedShowRow>: ShowRowBackend {
-    init() {}
-
     func fetch(userID: UUID, limit: Int) async throws -> [Row] { [] }
     func fetchOne(userID: UUID, showID: Int) async throws -> Row? { nil }
     func fetchForShows(showIDs: [Int]) async throws -> [WithUser<Row>] { [] }
