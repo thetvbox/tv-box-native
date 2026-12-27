@@ -1,5 +1,7 @@
 // Checks Apple's App Attest statements, which only the real app on a real Apple device can get. The steps are Apple's own.
 
+import { Buffer } from 'node:buffer'
+import { createPublicKey, verify } from 'node:crypto'
 import 'reflect-metadata'
 import { BasicConstraintsExtension, X509Certificate } from '@peculiar/x509'
 import { isoCBOR } from '@simplewebauthn/server/helpers'
@@ -48,7 +50,7 @@ export async function isGenuineApp(statement: string, keyID: string, clientDataH
   try {
     const { fmt, attStmt, authData } = decode(base64ToBytes(statement))
     if (fmt !== 'apple-appattest') return refused('format')
-    const leaf = await certifiedByApple(attStmt.get('x5c') as Uint8Array<ArrayBuffer>[])
+    const leaf = certifiedByApple(attStmt.get('x5c') as Uint8Array<ArrayBuffer>[])
     if (!leaf) return refused('certificates')
     const key = base64ToBytes(keyID)
     if (!(await answers(leaf, authData, clientDataHash))) return refused('challenge')
@@ -76,13 +78,20 @@ function decode(bytes: Uint8Array<ArrayBuffer>): Statement {
 }
 
 /** The key's certificate, when Apple's intermediate signed it and Apple's root signed that, all in date. */
-async function certifiedByApple(x5c: Uint8Array<ArrayBuffer>[]): Promise<X509Certificate | null> {
+function certifiedByApple(x5c: Uint8Array<ArrayBuffer>[]): X509Certificate | null {
   if (x5c.length !== 2) return null
   const [leaf, issuer] = x5c.map((der) => new X509Certificate(new Uint8Array(der)))
-  const root = new X509Certificate(expected.root)
-  const date = expected.now()
-  const signed = (await leaf.verify({ publicKey: issuer.publicKey, date })) && (await issuer.verify({ publicKey: root.publicKey, date }))
+  const signed = isSigned(leaf, issuer) && isSigned(issuer, new X509Certificate(expected.root))
   return signed && issuer.getExtension(BasicConstraintsExtension)?.ca === true ? leaf : null
+}
+
+/** Whether one certificate signed another that's in date. Web Crypto can't check Apple's pairing of P-384 with SHA-256 where this runs. */
+function isSigned(certificate: X509Certificate, issuer: X509Certificate): boolean {
+  const now = expected.now()
+  if (now < certificate.notBefore || now > certificate.notAfter) return false
+  const key = createPublicKey({ key: Buffer.from(issuer.publicKey.rawData), format: 'der', type: 'spki' })
+  const hash = certificate.signatureAlgorithm.hash.name.replace('-', '').toLowerCase()
+  return verify(hash, Buffer.from(certificate['tbs']), key, Buffer.from(certificate.signature))
 }
 
 /** Whether the certificate was made for these details and this hash, and no others. */

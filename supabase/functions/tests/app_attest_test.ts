@@ -126,6 +126,18 @@ Deno.test("Apple's own sample passes, on its day, for its app, and for nothing e
   }
 })
 
+Deno.test("Apple's signatures are checked without Web Crypto, which can't do it on Supabase's servers", async () => {
+  const web = crypto.subtle.verify
+  crypto.subtle.verify = () => Promise.reject(new Error('Not implemented'))
+  Object.assign(expected, { appID: appleSample.appID, categories: [appleSample.category], now: () => appleSample.day })
+  try {
+    assertEquals(await isGenuineApp(appleSample.statement, appleSample.keyID, text(appleSample.challenge)), true)
+  } finally {
+    crypto.subtle.verify = web
+    Object.assign(expected, ours)
+  }
+})
+
 Deno.test('a statement from the released app passes, and one with anything wrong in it does not', async () => {
   const hash = await sha256(text('challenge'))
   const passes = async (changes?: Changes) => {

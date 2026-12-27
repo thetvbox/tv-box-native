@@ -70,6 +70,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 - The Simulator has no camera, no Image Playground, and a blank emoji keyboard; test those on an iPhone.
 - New tables and functions start closed to members; grant what the app needs in the same migration.
 - An Edge Function's file can't end in `test.ts`, even as `app_attest.ts`, or the coverage report leaves it out.
+- Supabase runs Edge Functions on an older Deno (2.1.4) than the tests; its Web Crypto lacks some pairings, such as P-384 with SHA-256, so check new cryptography there (`npm i deno@2.1.4`).
 - App Attest works only on a real device from TestFlight or the App Store; a build run from Xcode proves nothing to the server.
 - `season_splits`, `send-push`, and `report-bug` belong to the website's repository. Compare `notify_on_show_finished` with production before changing it, since both repositories do.
 
