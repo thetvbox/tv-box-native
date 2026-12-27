@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TVBoxAuth
+@testable import TVBoxAuth
 import TVBoxCore
 import TVBoxTestSupport
 

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import TVBoxCore
-import TVBoxData
+@testable import TVBoxData
 import TVBoxTestSupport
 
 /// Without an account there's nothing to read, and nothing that says it saved.
