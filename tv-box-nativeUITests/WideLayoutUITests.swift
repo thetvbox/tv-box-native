@@ -51,16 +51,11 @@ final class WideLayoutUITests: XCTestCase {
 
     @MainActor
     func testAReadingPageKeepsItsRowsToAReadableWidthInTheMiddle() {
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching)
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
+        app.buttons[AccessibilityID.Profile.library("diary")].tapWhenReady()
 
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element))
-        let row = app.element(containing: "Grace Hopper followed Ada")
-        // Dragged from under the Watching Now shelf and beside the tab bar, inside the feed's centred readable column.
-        for _ in 0..<UITimeout.swipes where !row.exists {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.9))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
-        }
-        XCTAssertTrue(row.exists)
+        let row = app.button(startingWith: "The Bear, Watched")
+        XCTAssertTrue(row.appears(timeout: UITimeout.element))
         let window = app.windows.firstMatch.frame
         XCTAssertLessThanOrEqual(row.frame.width, WideLayout.readableWidth)
         XCTAssertGreaterThanOrEqual(row.frame.minX, (window.width - WideLayout.readableWidth) / 2)

@@ -23,7 +23,7 @@ final class SignedInUITests: XCTestCase {
         app.openTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].appears(timeout: UITimeout.navigation))
         app.openTab("Home")
-        XCTAssertTrue(app.homeTitle(for: UILaunch.sampleName).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Home"].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor

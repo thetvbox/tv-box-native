@@ -191,7 +191,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "30-activity")
         openWatchingNow(app)
         capture(app, "31-watching-now")
-        captureActivityFilters()
+        captureActivityKinds()
     }
 
     @MainActor
@@ -231,7 +231,8 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.followers].tap()
         capture(app, "38-followers")
         back(app)
-        app.buttons[AccessibilityID.Profile.members].tapWhenReady()
+        app.openTab("Activity")
+        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         let ada = app.element(containing: "Ada Lovelace")
         XCTAssertTrue(ada.appears())
         capture(app, "39-find-people")

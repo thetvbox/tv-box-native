@@ -82,8 +82,8 @@ final class PagePerformanceUITests: XCTestCase {
 
     @MainActor
     func testMembers() {
-        measurePage { $0.openTab("Profile") } open: { app in
-            app.buttons[AccessibilityID.Profile.members].tap()
+        measurePage { $0.openTab("Activity") } open: { app in
+            app.buttons[AccessibilityID.Activity.findPeople].tap()
             app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
             XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
             fling(app)
@@ -93,8 +93,8 @@ final class PagePerformanceUITests: XCTestCase {
     @MainActor
     func testCompare() {
         measurePage { app in
-            app.openTab("Profile")
-            app.buttons[AccessibilityID.Profile.members].tap()
+            app.openTab("Activity")
+            app.buttons[AccessibilityID.Activity.findPeople].tap()
             app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
             XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
         } open: { app in

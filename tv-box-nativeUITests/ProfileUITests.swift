@@ -91,7 +91,7 @@ final class ProfileUITests: XCTestCase {
 
         app.button(startingWith: "Finished,").tap()
         XCTAssertTrue(app.navigationBars["Finished"].appears(timeout: UITimeout.navigation))
-        XCTAssertTrue(app.buttons[AccessibilityID.Profile.historyOrder].exists)
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.historyOrder].appears())
         app.goBack()
         app.button(startingWith: "Shows Rated,").tapWhenReady()
         XCTAssertTrue(app.navigationBars["Ratings"].appears(timeout: UITimeout.navigation))
@@ -178,11 +178,12 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testFollowingAMemberCountsOnTheProfile() {
         let app = openProfile()
-        app.buttons[AccessibilityID.Profile.members].tap()
+        app.openTab("Activity")
+        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
 
         app.buttons[AccessibilityID.Members.follow("ada")].tapWhenReady()
 
-        app.goBack()
+        app.openTab("Profile")
         XCTAssertTrue(app.buttons[AccessibilityID.Profile.following].waitForLabel(containing: "2 Following"))
     }
 }

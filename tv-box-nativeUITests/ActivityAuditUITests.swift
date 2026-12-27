@@ -18,7 +18,7 @@ final class ActivityAuditUITests: XCTestCase {
             scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends] + UILaunch.darkLargestArguments
         )
         // Audited where it opens, as iOS 26 flags text half scrolled past the screen's edge as clipped.
-        XCTAssertTrue(app.buttons[AccessibilityID.Choice.person("Ada Lovelace")].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.watching).appears(timeout: UITimeout.element))
         try audit(app)
     }
 

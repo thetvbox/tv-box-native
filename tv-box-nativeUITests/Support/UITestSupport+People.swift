@@ -1,19 +1,19 @@
 import XCTest
 
 extension UILaunch {
-    /// Find People, which Profile opens, with nothing typed yet.
+    /// Find People, which Activity opens, with nothing typed yet.
     @MainActor
     static func findPeople(extraArguments: [String] = []) -> XCUIApplication {
-        let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
-        app.buttons[AccessibilityID.Profile.members].tap()
+        let app = activity(scenario: Scenario.watching, extraArguments: extraArguments)
+        app.buttons[AccessibilityID.Activity.findPeople].tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))
         return app
     }
 
     @MainActor
     static func adasProfile(extraArguments: [String] = []) -> XCUIApplication {
-        let app = profile(scenario: Scenario.watching, extraArguments: extraArguments)
-        app.buttons[AccessibilityID.Profile.members].tap()
+        let app = activity(scenario: Scenario.watching, extraArguments: extraArguments)
+        app.buttons[AccessibilityID.Activity.findPeople].tap()
         app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))

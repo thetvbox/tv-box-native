@@ -7,7 +7,6 @@ enum UITimeout {
     static let longPageSwipes = 30
     static let tabBarSwipes = 3
     /// Enough to reach the end of a feed narrowed to one person.
-    static let shortFeedSwipes = 3
     static let retries = 4
     static let longPress: TimeInterval = 1
     static let stillness: TimeInterval = 3
@@ -43,7 +42,6 @@ enum UILaunch {
         static let locked = "locked"
     }
 
-    static let sampleName = "Jordan"
     static let sampleShow = "Severance"
 
     static let offlineArgument = "-uitest"
@@ -145,8 +143,8 @@ enum RecapSeed {
 
 extension XCUIApplication {
     @MainActor
-    func homeTitle(for name: String) -> XCUIElement {
-        navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", ", \(name)")).firstMatch
+    func homeGreeting(for name: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", ", \(name)")).firstMatch
     }
 
     @MainActor
@@ -157,7 +155,7 @@ extension XCUIApplication {
     @MainActor
     func waitForHome(of name: String? = nil) {
         XCTAssertTrue(homeScreen.appears(timeout: UITimeout.element))
-        if let name { XCTAssertTrue(homeTitle(for: name).appears(timeout: UITimeout.element)) }
+        if let name { XCTAssertTrue(homeGreeting(for: name).appears(timeout: UITimeout.element)) }
         XCTAssertTrue(staticTexts[AccessibilityID.Lock.title].disappears(timeout: UITimeout.element))
     }
 
@@ -317,6 +315,8 @@ extension XCUIElement {
     @MainActor
     func waitForStillness(timeout: TimeInterval = UITimeout.stillness) {
         let deadline = Date.now.addingTimeInterval(timeout)
+        // A menu's rows exist a moment before they're laid out, and one with no size can't be photographed.
+        _ = UIWait.until(timeout) { !frame.isEmpty }
         var previous = screenshot().pngRepresentation
         while Date.now < deadline {
             let current = screenshot().pngRepresentation

@@ -1,19 +1,18 @@
 import XCTest
 
 extension ScreenTourUITests {
-    /// Two friends' faces over the feed, its menu, one kind of activity from one person, and the page of what they're watching.
+    /// Two friends' shows over what each did, then the feed's one menu and only the follows it picks.
     @MainActor
-    func captureActivityFilters() {
+    func captureActivityKinds() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.friends] + style)
-        let ada = app.buttons[AccessibilityID.Choice.person("Ada Lovelace")]
-        XCTAssertTrue(ada.appears())
-        capture(app, "31-activity-faces")
-        ada.tap()
-        app.buttons[AccessibilityID.Activity.filters].tapWhenReady()
-        XCTAssertTrue(app.buttons["Finished Shows"].appears())
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.watching).appears())
+        capture(app, "31-activity-friends")
+        let kind = app.buttons[AccessibilityID.Activity.kind]
+        app.scroll(to: kind)
+        kind.tap()
+        XCTAssertTrue(app.buttons["Follows"].appears())
         capture(app, "31a-activity-kinds")
-        app.buttons["Finished Shows"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Activity.appliedFilter].appears())
-        capture(app, "31b-activity-filtered")
+        app.buttons["Follows"].tap()
+        capture(app, "31b-activity-follows")
     }
 }

@@ -42,15 +42,15 @@ final class ActivityUITests: XCTestCase {
     func testUnfollowingTheOnlyFriendEmptiesTheFeedUntilYouFollowSomeoneElse() {
         let app = openActivity()
         app.buttons[AccessibilityID.Activity.seeAllWatching].tapWhenReady()
-        let tile = app.element(containing: "@grace · 5 of 8")
-        XCTAssertTrue(tile.appears(timeout: UITimeout.element))
+        let grace = app.buttons[AccessibilityID.Activity.friend("grace")]
+        XCTAssertTrue(grace.appears(timeout: UITimeout.element))
 
-        tile.press(forDuration: UITimeout.longPress)
+        grace.press(forDuration: UITimeout.longPress)
         app.buttons["Unfollow @grace"].tapWhenReady()
         app.buttons[AccessibilityID.Members.confirmUnfollow].firstMatch.tapWhenReady()
         XCTAssertTrue(app.element(containing: "Nobody's Watching Right Now").appears(timeout: UITimeout.element))
         app.goBack()
-        app.buttons["Find People"].tapWhenReady()
+        app.buttons[AccessibilityID.Activity.findFirstPeople].tapWhenReady()
         app.buttons[AccessibilityID.Members.follow("ada")].tapWhenReady()
         app.goBack()
 
@@ -137,7 +137,7 @@ final class ActivityUITests: XCTestCase {
     func testFollowingNobodyOffersToFindPeople() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)
 
-        app.buttons["Find People"].tapWhenReady()
+        app.buttons[AccessibilityID.Activity.findFirstPeople].tapWhenReady()
 
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))
     }
