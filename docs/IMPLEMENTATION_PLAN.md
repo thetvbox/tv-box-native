@@ -6,7 +6,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 - **Live:** 1.2 on the App Store (December 24, 2026), for iPhone and iPad on iOS 18 and later.
 - **In review:** 1.3, sent to Apple on December 26, 2026, with the security work in it. Its code is tagged `v1.3`.
-- **Next:** 1.4, the first five minutes, in [`PLAN_1.4.md`](PLAN_1.4.md).
+- **Next:** 1.4, your people and the first five minutes, in [`PLAN_1.4.md`](PLAN_1.4.md).
 
 ## Decisions
 
