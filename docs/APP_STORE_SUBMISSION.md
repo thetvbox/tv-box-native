@@ -55,7 +55,7 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 **Also change these, once 1.4 is submitted:**
 
 - **App Review Information:** paste the new Notes below, with your own username in the brackets.
-- **Screenshots:** the set for 1.4, since Activity looks different.
+- **Screenshots:** all three sets, from `TV Box 1.4 App Store Screenshots.zip`. Activity looks different.
 
 ## What the listing says
 
