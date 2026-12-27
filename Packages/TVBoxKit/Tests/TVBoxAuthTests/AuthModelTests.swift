@@ -150,6 +150,23 @@ struct AuthModelTests {
         #expect(backend.completedPasskeyChallengeIDs.isEmpty)
     }
 
+    @Test func aPasskeyIOSCannotUseOffersTheOtherWays() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+
+        await model.signInWithPasskey { _ in throw ASAuthorizationError(.failed) }
+
+        #expect(model.signInError == "Couldn't use a passkey right now. Continue with Apple or email instead.")
+    }
+
+    @Test func anAppleSheetThatFailsOffersEmail() async {
+        let model = AuthModel(backend: FakeAuthBackend())
+        model.prepareAppleSignInRequest(ASAuthorizationAppleIDProvider().createRequest())
+
+        await model.handleAppleSignInResult(.failure(ASAuthorizationError(.failed)))
+
+        #expect(model.signInError == "Couldn't sign in with Apple right now. Try again, or continue with email.")
+    }
+
     @Test func passkeyAuthorizationFailureSurfacesError() async {
         let model = AuthModel(backend: FakeAuthBackend())
 

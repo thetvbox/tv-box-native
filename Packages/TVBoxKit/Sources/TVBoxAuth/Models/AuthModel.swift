@@ -171,6 +171,8 @@ public final class AuthModel {
             await resolveAccount()
         } catch let error as ASAuthorizationError where error.code == .canceled {
             return
+        } catch is ASAuthorizationError {
+            signInError = AuthErrorMessage.systemFailure(of: method)
         } catch {
             signInError = AuthErrorMessage.message(for: error)
         }

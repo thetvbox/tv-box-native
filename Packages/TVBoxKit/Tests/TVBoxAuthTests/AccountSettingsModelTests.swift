@@ -50,6 +50,14 @@ struct AccountSettingsModelTests {
         #expect(model.errorMessage == "This device already has a passkey for TV Box.")
     }
 
+    @Test func aPasskeyIOSCannotMakeSaysSoInPlainWords() async {
+        let model = makeModel(FakeAuthBackend())
+
+        await model.addPasskey { _ in throw ASAuthorizationError(.failed) }
+
+        #expect(model.errorMessage == "Couldn't add a passkey right now. Try again later.")
+    }
+
     @Test func aServerFailureSaysWhyAndCanBeDismissed() async {
         let backend = FakeAuthBackend()
         backend.settingsError = BackendError.server("nope")

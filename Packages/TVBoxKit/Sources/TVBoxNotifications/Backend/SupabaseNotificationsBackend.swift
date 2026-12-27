@@ -11,13 +11,14 @@ public nonisolated final class SupabaseNotificationsBackend: NotificationsBacken
     }
 
     public func fetchRecent(userID: UUID, limit: Int) async throws -> [AppNotification] {
-        try await client.from(Schema.table)
+        let rows: [KnownNotification] = try await client.from(Schema.table)
             .select(Schema.all)
             .eq(Schema.userID, value: userID)
             .order(Schema.createdAt, ascending: false)
             .limit(limit)
             .execute()
             .value
+        return rows.compactMap(\.notification)
     }
 
     public func unseenCount(userID: UUID) async throws -> Int {
@@ -68,5 +69,19 @@ private nonisolated struct SeenAt: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case seenAt = "seen_at"
+    }
+}
+
+/// A notification, or nothing when it's of a kind this version doesn't know, so a newer kind never hides the rest.
+private nonisolated struct KnownNotification: Decodable {
+    let notification: AppNotification?
+
+    private enum CodingKeys: String, CodingKey {
+        case kind = "type"
+    }
+
+    init(from decoder: any Decoder) throws {
+        let kind = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .kind)
+        notification = AppNotification.Kind(rawValue: kind) == nil ? nil : try AppNotification(from: decoder)
     }
 }

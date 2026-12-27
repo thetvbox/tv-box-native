@@ -35,6 +35,11 @@ struct SupabaseNotificationsBackendTests {
         #expect(request.query.contains("limit=30"))
     }
 
+    @Test func aKindThisVersionDoesNotKnowIsLeftOutAndTheRestStillShow() async throws {
+        let (backend, _) = makeBackend { _ in .json("[\(Self.row(kind: "something_newer")),\(Self.row())]") }
+        #expect(try await backend.fetchRecent(userID: userID, limit: 30).map(\.kind) == [.showRated])
+    }
+
     @Test func theUnseenCountComesFromTheCountHeader() async throws {
         let (backend, server) = makeBackend { _ in .page([], total: 5) }
         #expect(try await backend.unseenCount(userID: userID) == 5)

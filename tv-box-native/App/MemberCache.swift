@@ -29,6 +29,8 @@ final class MemberCache {
     private var currentBlocks: BlockList?
     /// Other members' profiles opened this session, so a page pushed from one shares what the profile already read.
     private var publicProfiles: [UUID: ProfileModel] = [:]
+    /// Whether the member has left, so nothing of theirs is kept again.
+    private var hasSignedOut = false
     /// The latest write or removal of kept libraries, so the next one waits its turn.
     private var keeping: Task<Void, Never>?
 
@@ -48,6 +50,7 @@ final class MemberCache {
 
     /// Keeps the signed-in member's library, once it's been read, and every profile opened this session for the next launch.
     func keepSnapshots() {
+        guard !hasSignedOut else { return }
         var kept = publicProfiles.filter { $0.value.phase == .loaded }.mapValues { $0.snapshot }
         if let currentLibrary, currentHome?.phase == .loaded || currentProfile?.phase == .loaded {
             kept[currentLibrary.userID] = currentProfile?.snapshot ?? currentLibrary.snapshot
@@ -65,17 +68,23 @@ final class MemberCache {
         for (memberID, snapshot) in kept { snapshots.write(snapshot, userID: memberID) }
     }
 
-    /// Forgets every kept library and everything read this session, as signing out does, after any write still under way.
+    /// Forgets every kept library as signing out does; the screens keep theirs while they fade, or they'd read again with no session.
     func forgetEverything() {
+        hasSignedOut = true
         preferences.removeObject(forKey: Self.lastMemberKey)
-        currentLibrary = nil
-        keptSnapshot = nil
-        clearScreens()
         let (writing, snapshots) = (keeping, snapshots)
         keeping = Task {
             await writing?.value
             snapshots.removeAll()
         }
+    }
+
+    /// Lets go of what the last member's screens held, once they're gone and someone is signing in.
+    func startAfresh() {
+        hasSignedOut = false
+        currentLibrary = nil
+        keptSnapshot = nil
+        clearScreens()
     }
 
     func library(for userID: UUID) -> UserLibrary {

@@ -15,6 +15,14 @@ nonisolated enum AuthErrorMessage {
         return error.localizedDescription
     }
 
+    /// When iOS itself couldn't sign someone in: the other ways to, in place of its technical words.
+    static func systemFailure(of method: SignInMethod) -> String {
+        switch method {
+        case .passkey: String(localized: "Couldn't use a passkey right now. Continue with Apple or email instead.", bundle: .module)
+        case .apple, .email: String(localized: "Couldn't sign in with Apple right now. Try again, or continue with email.", bundle: .module)
+        }
+    }
+
     private static func message(for code: ErrorCode) -> String? {
         switch code {
         case .otpExpired:

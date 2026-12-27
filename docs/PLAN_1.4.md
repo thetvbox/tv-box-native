@@ -51,10 +51,11 @@ None of these describes a list of every member. TV Box takes Apple Music's two c
 
 ## Before any code
 
-- [ ] Check what Apple said about 1.3. If it was turned down, fix that first, from the `v1.3` tag
+- [ ] Check what Apple said about 1.3. If it was turned down, fix that first, from commit `14cf95f`, which 1.3 was built from
 - [ ] Check that the passkey file is still live: the website's last publish must have passed its own check
 - [ ] Run `first_week.sql` for the days since 1.3 came out, if it has
-- [ ] Set `MARKETING_VERSION` to 1.4 and start its notes in `WhatsNewNotes.swift`
+- [x] Set `MARKETING_VERSION` to 1.4
+- [ ] Its notes in `WhatsNewNotes.swift`
 
 ## The early step: follow to see
 

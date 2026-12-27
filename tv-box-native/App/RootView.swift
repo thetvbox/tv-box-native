@@ -89,8 +89,9 @@ struct RootView: View {
             case .signedOut, .linkOrCreate, .onboarding: signedInThisLaunch = true
             case .loading, .accountError, .ready: break
             }
-            // Signing out leaves nothing of anyone's library on the phone.
-            if case .signedOut = new { environment.data.members.forgetEverything() }
+            // Signing out leaves nothing of anyone's library on the phone, and the next sign-in starts from nothing.
+            if new == .signedOut { environment.data.members.forgetEverything() }
+            if old == .signedOut { environment.data.members.startAfresh() }
             guard !(old.isReady && new.isReady) else { return }
             Task { await accountChanged(ready: new.isReady) }
         }
@@ -110,8 +111,9 @@ struct RootView: View {
     private func accountChanged(ready: Bool) async {
         await appLock.accountChanged(ready: ready, freshSignIn: signedInThisLaunch)
         if ready {
+            async let checked: Void = environment.appCheck.confirm()
             await environment.push.accountReady()
-            await environment.appCheck.confirm()
+            await checked
         } else {
             environment.push.accountEnded()
             environment.pictures.reset()

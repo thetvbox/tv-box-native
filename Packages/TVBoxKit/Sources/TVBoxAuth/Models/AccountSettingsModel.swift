@@ -35,6 +35,8 @@ public final class AccountSettingsModel {
             return
         } catch let error as ASAuthorizationError where error.code == .matchedExcludedCredential {
             errorMessage = String(localized: "This device already has a passkey for TV Box.", bundle: .module)
+        } catch is ASAuthorizationError {
+            errorMessage = String(localized: "Couldn't add a passkey right now. Try again later.", bundle: .module)
         } catch {
             errorMessage = AuthErrorMessage.message(for: error)
         }
