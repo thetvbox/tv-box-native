@@ -31,8 +31,8 @@ struct NameSettingsView: View {
             } footer: {
                 FormFooter(
                     text: """
-                    All of these are optional. Friends see your first and last name, or your username without them. \
-                    Home greets you by your display name, or else your first name.
+                    All of these are optional. People who follow you see your first and last name, and anyone else only your \
+                    first. Home greets you by your display name, or else your first name.
                     """,
                     error: model.errorMessage
                 )

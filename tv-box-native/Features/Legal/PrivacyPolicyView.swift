@@ -128,7 +128,7 @@ struct PrivacyPolicyView: View {
             the website. In Settings you can let anyone on TV Box see them instead.
             """)
             Text("""
-            Any member can see the name you show, your username, your profile picture, and how many people you follow and are \
+            Any member can see your first name, your username, your profile picture, and how many people you follow and are \
             followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has \
             its web address. Your last name is only for the people who can see your shows, and your email address and date of birth \
             are never shown.

@@ -2,11 +2,10 @@ import Foundation
 import TVBoxCore
 import TVBoxData
 
-/// A person's names and picture, the names formatted the way the system formats names.
+/// A person's names and picture, the names formatted the way the system formats names; a display name is only for Home's greeting.
 struct PersonName: Equatable {
     let firstName: String?
     let lastName: String?
-    let displayName: String?
     let username: String
     /// Where the row this came from says their picture is.
     var avatarPath: String?
@@ -14,7 +13,6 @@ struct PersonName: Equatable {
     init(_ user: AppUser) {
         firstName = user.firstName
         lastName = user.lastName
-        displayName = user.displayName
         username = user.username
         avatarPath = user.avatarPath
     }
@@ -23,14 +21,12 @@ struct PersonName: Equatable {
     init(username: String) {
         firstName = nil
         lastName = nil
-        displayName = nil
         self.username = username
     }
 
     init(_ member: Member) {
         firstName = member.firstName
         lastName = member.lastName
-        displayName = member.displayName
         username = member.username
         avatarPath = member.avatarPath
     }
@@ -39,7 +35,6 @@ struct PersonName: Equatable {
         var name = PersonNameComponents()
         name.givenName = firstName
         name.familyName = lastName
-        name.nickname = displayName
         return name
     }
 
@@ -49,9 +44,14 @@ struct PersonName: Equatable {
         return formatted.isEmpty ? username : formatted
     }
 
+    /// "Jordan", or the username without a first name, for a small space under a picture.
+    var short: String {
+        let first = firstName?.trimmed ?? ""
+        return first.isEmpty ? username : first
+    }
+
     /// "TR", or the username's first letter when there are no names.
     var initials: String {
-        let formatted = components.formatted(.name(style: .abbreviated))
-        return formatted.isEmpty ? String(username.prefix(1)).uppercased() : formatted
+        Initials.of(first: firstName, last: lastName, username: username)
     }
 }

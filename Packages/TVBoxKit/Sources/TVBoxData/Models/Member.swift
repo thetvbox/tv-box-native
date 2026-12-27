@@ -21,6 +21,20 @@ public nonisolated struct Member: Codable, Identifiable, Equatable, Hashable, Se
         case open = "is_open"
     }
 
+    /// A person's row, or the card anyone may see of them, whose one name is their first.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        username = try container.decode(String.self, forKey: .username)
+        avatarPath = try container.decodeIfPresent(String.self, forKey: .avatarPath)
+        open = try container.decodeIfPresent(Bool.self, forKey: .open)
+        lastName = try container.decodeIfPresent(String.self, forKey: .lastName)
+        let first = try container.decodeIfPresent(String.self, forKey: .firstName)
+        let display = try container.decodeIfPresent(String.self, forKey: .displayName)
+        firstName = open == nil ? first ?? display : first
+        displayName = open == nil ? nil : display
+    }
+
     /// Following someone open to anyone is instant; everyone else is asked.
     public var isOpen: Bool { open == true }
 
