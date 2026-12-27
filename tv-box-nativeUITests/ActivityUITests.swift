@@ -34,9 +34,13 @@ final class ActivityUITests: XCTestCase {
 
     @MainActor
     func testTrendingOpensAShowAndSaysWhyWhenItCantLoad() {
-        let app = UILaunch.activity(
-            scenario: UILaunch.Scenario.ready, extraArguments: [UILaunch.failArgument, Fault.trending]
+        let app = UILaunch.app(
+            scenario: UILaunch.Scenario.ready,
+            extraArguments: [UILaunch.failArgument, Fault.trending, UILaunch.failArgument, Fault.trending]
         )
+        // Home offers the same shows first, and opening Activity asks for them again.
+        XCTAssertTrue(app.buttons[AccessibilityID.Home.retryFirstShows].appears(timeout: UITimeout.element))
+        app.openTab("Activity")
         app.retry(AccessibilityID.Activity.retry)
 
         XCTAssertTrue(app.element(containing: "Trending Everywhere").appears(timeout: UITimeout.element))
