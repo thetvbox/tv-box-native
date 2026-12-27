@@ -1,5 +1,5 @@
 import { assert, assertEquals } from '@std/assert'
-import { clock, type DigestEntry, digestAlert, digestPayload, isDigestTime, weekStart } from '../_shared/weekly_digest.ts'
+import { clock, DAY_MS, type DigestEntry, digestAlert, digestPayload, isDigestTime, weekStart } from '../_shared/weekly_digest.ts'
 import { withApple } from './apple_stub.ts'
 import { admin, ok } from './clients.ts'
 import { failing, withFetch } from './fetch_stub.ts'
@@ -61,7 +61,7 @@ Deno.test('weekly-digest answers only POSTs, waits for APNs keys, and says when 
   })
 })
 
-/** A member with an iPhone who follows a friend who watched three Andor today, and a member who turned the digest off. */
+/** A member with an iPhone who follows a friend who watched three Andor the day before the digest, and a member who turned the digest off. */
 async function withWeek(run: (tokens: { me: string; quiet: string }, friend: string) => Promise<void>) {
   const suffix = crypto.randomUUID().slice(0, 8)
   const { data: users, error } = await admin
@@ -78,8 +78,9 @@ async function withWeek(run: (tokens: { me: string; quiet: string }, friend: str
       { token: tokens.quiet, user_id: quiet.id, environment: 'sandbox' },
     ])
     await admin.from('weekly_digest_opt_outs').insert({ user_id: quiet.id })
+    const dayBefore = new Date(clock.now().getTime() - DAY_MS).toISOString()
     const watched = [1, 2, 3].map((episode) => ({
-      user_id: pal.id, show_id: 1, show_name: 'Andor', season_number: 1, episode_number: episode, watched_at: new Date().toISOString(),
+      user_id: pal.id, show_id: 1, show_name: 'Andor', season_number: 1, episode_number: episode, watched_at: dayBefore,
     }))
     const { error: watchError } = await admin.from('episode_watched').insert(watched)
     assert(!watchError, watchError?.message)
