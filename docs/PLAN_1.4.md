@@ -29,7 +29,7 @@ The recommendation is what gets built unless the owner says otherwise.
 | Question | Recommendation |
 |---|---|
 | Who sees what I watch, unless I change it? | Only people I approve, for new and existing members. Anyone can switch to Anyone on TV Box |
-| What happens to Activity's Everyone? | It goes. Without names it would be almost empty: in the last 30 days only one show was watched by three or more members, and none by five. With numbers that small, people could guess who |
+| What happens to Activity's Everyone? | It becomes Trending: what TV Box is watching, as shows and totals, never people. Today no show has the five members it takes to be listed, so it opens with what's trending everywhere, and TV Box's own list takes its place at the top by itself as members join |
 | Close the server before 1.4 is out? | Yes, once Apple has approved 1.3: what someone watches becomes readable only by people who follow them. See "The early step" |
 | Does the app open on the welcome page, or straight in? | Straight in, on Home, for anyone who never signed in on this iPhone. Someone who signed out still gets the welcome page |
 | When does iOS ask about notifications? | After the first show is added, the first person is asked to be followed, or the first request arrives, not as soon as the account is ready. This replaces the rule in `SKILL.md` and a line in `DEVICE_CHECKLIST.md` |
@@ -96,7 +96,11 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **Your followers** each have Remove in their row's menu, with a confirmation. They aren't told.
 
-**Activity** is the people you follow, with no Following and Everyone switch. Before you follow anyone it explains itself and offers Find People and Invite Friends.
+**Activity** has two sides, Following and Trending. Following is the people you follow; before you follow anyone it explains itself and offers Find People and Invite Friends. Trending names no one.
+
+**Trending** has two lists of posters, each with Start Watching and the bookmark in its long-press menu:
+- Popular on TV Box: the 20 shows most members watched or started in the last 7 days, ranked, with a total such as "12 members this week". It appears once three shows have five members each, and isn't mentioned before that
+- Trending Everywhere: TMDB's list for the week, so the page is never empty
 
 **Show pages** name only people you follow: "Friends' Ratings" in place of Group Ratings, and the same for who watched an episode. A TV Box average with no names comes later, for shows at least five members rated.
 
@@ -115,15 +119,18 @@ A server change that needs no app update. The owner approves it, and it waits fo
 - [ ] `follows` rows are readable when you're in them or can see the person they're about. `member_card` gives the two counts
 - [ ] Limits per member per day: 30 requests, 200 searches, and one notice per person per week however often someone asks again
 - [ ] Requests and acceptances never go into `notifications`, whose older readers fail on a kind they don't know. 1.4 reads them from `follow_requests` and shows them in the same list
+- [ ] `popular_shows()` gives a show, its rank, and how many members, never who. Five members is the least it lists, and it's worked out once a day, so nobody can watch a number move and tell who moved it
+- [ ] Everyone counts towards Trending, private or not, since no one can be picked out. Accounts less than a day old don't count, so new accounts can't push a show up. Imported history and undated marks don't count either
+- [ ] Members only, and database tests: four members never show, five do, and nothing in the answer identifies anyone
 - [ ] The feed asks for the rows of the people you follow, instead of every member's. That's also faster, and goes on working as TV Box grows
-- [ ] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` goes
+- [ ] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` becomes Following and Trending, with a `TrendingModel` of its own
 - [ ] Links: `applinks` for `/u/*` in the app's entitlements and in the website's `.well-known` file, and `AppRoutes.openLink` opens a profile
 
 #### The website
 
 - [ ] The same server rules apply to it on the same day, so it changes in the same week
 - [ ] Members becomes a search. Follow asks, and shows Requested. Requests can be answered. A closed profile says so, and offers the app to someone without an account
-- [ ] Activity loses Everyone
+- [ ] Activity's Everyone becomes the same Trending
 
 #### Going wrong
 
@@ -160,7 +167,7 @@ A server change that needs no app update. The owner approves it, and it waits fo
 
 **What people see.** In place of "Nothing in Progress", a grid of what's popular now with Start Watching on each poster, then Find a Show and Import History. It leaves as soon as there's a show of their own.
 
-- [ ] The same charts as Search, and TMDB's trending shows where there are none
+- [ ] The same charts as Search, TMDB's trending shows where there are none, and Popular on TV Box first once it has shows. Step 5 uses the same list
 - [ ] The same section is a visitor's Home, so build it with step 3
 - [ ] Starting one moves its poster into Continue Watching, with a haptic and Undo
 
@@ -215,7 +222,7 @@ Each is tried on the live server and undone, and turned on only with the owner's
 - [ ] As a signed-out person, and as a stranger, try to read every table and call every function on the live server
 - [ ] With two real accounts: ask, accept, decline, remove, block, and open each other's link and code
 - [ ] On the owner's iPhone, from TestFlight: delete the app, install it, and go from nothing to a show on Home
-- [ ] Privacy policy and terms, in the app and on the website: who sees what, and what search shows
+- [ ] Privacy policy and terms, in the app and on the website: who sees what, what search shows, and that Trending counts everyone without naming anyone
 - [ ] What's New, App Store text, TestFlight notes, and App Review notes that say no account is needed to look around. New screenshots where a pictured screen changed, Activity among them
 
 ## Alongside it
@@ -228,5 +235,5 @@ Each is tried on the live server and undone, and turned on only with the owner's
 - **Finding friends from Contacts.** It needs people's address books, and could only match by email, which 26 of 65 members hide
 - **Suggested people.** Only six members follow anyone, so there's nothing to suggest from yet
 - **Choosing who sees a single show or list, and close friends.** Two clear choices first
-- **An Everyone feed without names, and TV Box averages,** until enough members watch the same shows
+- **A TV Box average rating on show pages,** until enough members rate the same shows
 - A paid domain, keeping a visitor's shows on the iPhone before they have an account, and everything else under Open in the plan
