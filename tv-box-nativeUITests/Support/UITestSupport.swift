@@ -118,7 +118,7 @@ enum UILaunch {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
         app.openTab("Activity")
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.scope).appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.navigationBars["Activity"].appears(timeout: UITimeout.element))
         return app
     }
 }

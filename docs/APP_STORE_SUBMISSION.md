@@ -47,7 +47,7 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 ```
 • Only people you approve see what you watch.
 • Find friends by name, or share your link or code.
-• Trending: what everyone's watching, without names.
+• Activity is just your friends. Tap a face to see one.
 • Look around before you sign in.
 • Starting a show partway through? Pick the episode you're on.
 ```

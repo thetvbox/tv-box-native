@@ -29,7 +29,7 @@ The recommendation is what gets built unless the owner says otherwise.
 | Question | Recommendation |
 |---|---|
 | Who sees what I watch, unless I change it? | Only people I approve, for new and existing members. Anyone can switch to Anyone on TV Box |
-| What happens to Activity's Everyone? | It becomes Trending: what TV Box is watching, as shows and totals, never people. Today no show has the five members it takes to be listed, so it opens with what's trending everywhere, and TV Box's own list takes its place at the top by itself as members join |
+| What happens to Activity's Everyone? | It went, on December 27, 2026: Activity is only friends, and Popular on TV Box is in Search. It was going to be Trending: what TV Box is watching, as shows and totals, never people. Today no show has the five members it takes to be listed, so it opens with what's trending everywhere, and TV Box's own list takes its place at the top by itself as members join |
 | Close the server before 1.4 is out? | Yes, once Apple has approved 1.3: what someone watches becomes readable only by people who follow them. See "The early step" |
 | Does the app open on the welcome page, or straight in? | Straight in, on Home, for anyone who never signed in on this iPhone. Someone who signed out still gets the welcome page |
 | When does iOS ask about notifications? | After the first show is added, the first person is asked to be followed, or the first request arrives, not as soon as the account is ready. This replaces the rule in `SKILL.md` and a line in `DEVICE_CHECKLIST.md` |
@@ -87,7 +87,7 @@ Built and tested by December 27, 2026. On the server, everything but step 4 belo
 
 **Find People** replaces Members, opened from the same places on Activity and Profile.
 - An empty page with a search field, never a list of members. Results start at two characters, 20 at most, exact usernames first
-- A row shows the picture, the name they chose to show, and @username. Never a last name, and never what they watch
+- A row shows the picture, their first name, and @username. Never a last name, and never what they watch
 - Under the field: Invite Friends, My Code, and Follow Back for people who follow you
 - `@name` typed in the Search tab finds members too, so there's no wrong place to look
 
@@ -99,11 +99,11 @@ Built and tested by December 27, 2026. On the server, everything but step 4 belo
 
 **Your followers** each have Remove in their row's menu, with a confirmation. They aren't told.
 
-**Activity** has two sides, Following and Trending. Following is the people you follow; before you follow anyone it explains itself and offers Find People and Invite Friends. Trending names no one.
+**Activity** is the people you follow, and nothing else. Before you follow anyone it explains itself and offers Find People and Invite Friends.
 
-**Trending** has two lists of posters, each with Start Watching and the bookmark in its long-press menu:
+**Search** has two lists beside its charts, each with Start Watching and the bookmark in its long-press menu:
 - Popular on TV Box: the 20 shows most members watched or started in the last 7 days, ranked, with a total such as "12 members this week". It appears once three shows have five members each, and isn't mentioned before that
-- Trending Everywhere: TMDB's list for the week, so the page is never empty
+- Trending This Week: TMDB's list, as before
 
 **Show pages** name only people you follow: "Friends' Ratings" in place of Group Ratings, and the same for who watched an episode. A TV Box average with no names comes later, for shows at least five members rated.
 
@@ -126,7 +126,7 @@ Built and tested by December 27, 2026. On the server, everything but step 4 belo
 - [x] Everyone counts towards Trending, private or not, since no one can be picked out. Accounts less than a day old don't count, so new accounts can't push a show up. Imported history and undated marks don't count either
 - [x] Members only, and database tests: four members never show, five do, and nothing in the answer identifies anyone
 - [x] The feed asks for the rows of the people you follow, instead of every member's. That's also faster, and goes on working as TV Box grows
-- [x] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` becomes Following and Trending, with a `TrendingModel` of its own
+- [x] The app: `FindPeopleModel` and `FollowRequestsModel` in `TVBoxSocial`; `FollowStore` learns the four states; `MembersModel` keeps only people you know; `ActivityScope` goes, and `TrendingModel` in `TVBoxSearch` holds Popular on TV Box
 - [x] Links: `applinks` for `/u/*` in the app's entitlements and in the website's `.well-known` file, and `AppRoutes.openLink` opens a profile
 
 #### The website

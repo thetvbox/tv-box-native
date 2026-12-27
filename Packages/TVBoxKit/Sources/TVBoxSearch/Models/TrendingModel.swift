@@ -43,7 +43,7 @@ public final class TrendingModel {
         async let theirs = Result { try await self.tmdb.trendingShows() }
         let (popularRead, trendingRead) = await (ours, theirs)
         if let shows = try? popularRead.get() {
-            popular = shows.count >= ActivityConstants.fewestPopular ? shows : []
+            popular = shows.count >= SearchConstants.fewestPopular ? shows : []
         }
         if let shows = try? trendingRead.get() { everywhere = shows }
         errorMessage = nil

@@ -4,49 +4,50 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Everything friends are watching now, as a grid, narrowed by the same filters as the feed.
+/// Everything friends are watching now, as a grid, narrowed to one of them by face as the feed is, and to a genre.
 struct FriendsWatchingView: View {
     let model: ActivityModel
 
     var body: some View {
         ScrollView {
-            if model.isFiltering {
-                ActivityFilterChips(model: model)
-                    .padding(.top, Metrics.spacingXSmall)
+            VStack(spacing: Metrics.spacingXSmall) {
+                if model.people.count >= ActivityViewConstants.fewestFaces { PeopleFilterShelf(model: model) }
+                if let genre {
+                    AppliedFilterChip(title: Text(genre.name)) { model.choose(genre: nil) }
+                        .pageMargins()
+                }
             }
+            .padding(.top, Metrics.spacingXSmall)
+            .motionSensitiveAnimation(.snappy, value: model.genre)
             PosterGrid(spacing: Metrics.spacingMedium) {
-                ForEach(model.watching) { entry in
+                ForEach(model.watchingPage) { entry in
                     FriendWatchingTile(entry: entry, model: model)
                 }
             }
             .padding(.vertical, Metrics.spacingMedium)
             .pageMargins()
-            .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
+            .motionSensitiveAnimation(.snappy, value: model.watchingPage.map(\.id))
         }
         .navigationTitle("Watching Now")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ActivityFilterButton(model: model)
+                GenreMenu(genres: model.genres.map(\.genre), chosen: genre) { model.choose(genre: $0?.id) }
+                    .disabled(model.genres.isEmpty)
             }
         }
         .overlay {
-            if model.watching.isEmpty {
-                if model.isFiltering {
-                    ContentUnavailableView {
-                        Label("No Matching Shows", systemImage: ActivityViewConstants.Symbol.filter)
-                    } actions: {
-                        Button("Clear Filters") { model.clearFilters() }
-                            .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
-                    }
-                } else {
-                    EmptyState(
-                        "Nobody's Watching Right Now",
-                        systemImage: ActivityViewConstants.Symbol.empty,
-                        description: Text("Shows friends are partway through land here.")
-                    )
-                }
+            if model.watchingPage.isEmpty {
+                EmptyState(
+                    "Nobody's Watching Right Now",
+                    systemImage: ActivityViewConstants.Symbol.empty,
+                    description: Text("Shows friends are partway through land here.")
+                )
             }
         }
+    }
+
+    private var genre: TmdbGenre? {
+        model.genres.first { $0.id == model.genre }?.genre
     }
 }
 

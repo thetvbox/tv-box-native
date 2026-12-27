@@ -5,7 +5,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The Activity tab: what the people you follow are watching and did, day by day, or what everyone is watching, naming nobody.
+/// The Activity tab: what the people you follow are watching and did, day by day.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -27,10 +27,11 @@ struct ActivityView: View {
     var body: some View {
         @Bindable var routes = routes
         NavigationStack(path: $routes.activityPath) {
-            content
+            following
+                .readableContentWidth()
                 .accessibilityIdentifier(AccessibilityID.Activity.screen)
                 .navigationTitle("Activity")
-                .navigationBarTitleDisplayMode(.inline)
+                .titleBesideButtons()
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
         }
@@ -53,15 +54,6 @@ struct ActivityView: View {
         data.members.library(for: user.id)
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.scope {
-        case .following:
-            following.readableContentWidth()
-        case .trending:
-            TrendingView(model: data.members.trending(for: user.id), requests: directory.requests, library: library, zoom: zoom)
-        }
-    }
-
     private var directory: MembersModel {
         data.members.directory(for: user.id)
     }
@@ -74,7 +66,7 @@ struct ActivityView: View {
             .errorAlert(message: reactions.errorMessage, dismiss: reactions.dismissError)
     }
 
-    /// The filters only offer people with something here and genres of what they're watching, so they never hide everything.
+    /// The filters only offer people with something here and kinds of activity they have, so they never hide everything.
     @ViewBuilder private var loaded: some View {
         if model.isEmpty {
             ActivityEmptyState(user: user, model: model, requests: directory.requests)
@@ -86,12 +78,7 @@ struct ActivityView: View {
     private var feed: some View {
         List {
             FollowRequestsLink(requests: directory.requests)
-            if model.isFiltering {
-                ActivityFilterChips(model: model)
-                    .usesGroupedRowMargins()
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
+            filters
             if let message = model.loadError {
                 Section {
                     ErrorText(message: message, alignment: .center)
@@ -152,32 +139,32 @@ struct ActivityView: View {
             model.markSeen()
         }
         .motionSensitiveAnimation(.snappy, value: model.itemIDs)
+        .motionSensitiveAnimation(.snappy, value: model.kind)
     }
 
-    /// Following and Trending sit in the bar itself, like Recents in Phone, so they stay put as the feed scrolls.
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            scopePicker
-                .frame(maxWidth: ActivityViewConstants.scopeWidth)
+    /// Whose activity shows, by face once there's more than one to choose from, then the kind picked in the bar's menu.
+    private var filters: some View {
+        Group {
+            if model.people.count >= ActivityViewConstants.fewestFaces { PeopleFilterShelf(model: model) }
+            if model.kind != .everything {
+                AppliedFilterChip(title: model.kind.title) { model.choose(kind: .everything) }
+                    .pageMargins()
+            }
         }
+        .usesGroupedRowMargins()
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            // Kept in its place on Trending, which it can't filter, so the segments don't move under a finger.
-            ActivityFilterButton(model: model)
-                .disabled(model.scope == .trending)
+            // Always in its place, and off while there's nothing to choose between.
+            ActivityKindMenu(model: model)
+                .disabled(model.isEmpty)
         }
         AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) { bell }
-    }
-
-    /// Following and Trending as segments; the bar caps its own text size, so they fit at every size.
-    private var scopePicker: some View {
-        Picker("Show", selection: Binding(get: { model.scope }, set: { model.choose($0) })) {
-            Text("Following").tag(ActivityScope.following)
-            Text("Trending").tag(ActivityScope.trending)
-        }
-        .accessibilityIdentifier(AccessibilityID.Activity.scope)
-        .pickerStyle(.segmented)
-        .sensoryFeedback(.selection, trigger: model.scope)
     }
 }
 
@@ -200,7 +187,7 @@ private struct WatchingShelf: View {
     }
 }
 
-/// Why the feed is empty and what to do: find people to follow, invite them, or look at what's trending instead.
+/// Why the feed is empty and what to do: find people to follow, or invite them.
 private struct ActivityEmptyState: View {
     let user: AppUser
     let model: ActivityModel
@@ -219,18 +206,13 @@ private struct ActivityEmptyState: View {
             }
             .foregroundStyle(Palette.secondaryText)
         } actions: {
-            if model.followsNobody {
-                NavigationLink(value: PeopleRoute.findPeople) {
-                    Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
-                }
-                .prominentActionStyle()
-                .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
-                InviteLink(user: user) { Text("Invite Friends") }
-                    .secondaryActionStyle()
-            } else {
-                Button("See What's Trending") { model.choose(.trending) }
-                    .secondaryActionStyle()
+            NavigationLink(value: PeopleRoute.findPeople) {
+                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
             }
+            .prominentActionStyle()
+            .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
+            InviteLink(user: user) { Text("Invite Friends") }
+                .secondaryActionStyle()
         }
         .safeAreaInset(edge: .top) {
             FollowRequestsLink(requests: requests, isCard: true)

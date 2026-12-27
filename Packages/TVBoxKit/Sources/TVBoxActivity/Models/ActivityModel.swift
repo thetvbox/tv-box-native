@@ -8,9 +8,7 @@ import TVBoxData
 public final class ActivityModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var loadError: String?
-    public private(set) var scope: ActivityScope = .following
-    public private(set) var selectedPeople: Set<UUID> = []
-    public private(set) var selectedGenres: Set<Int> = []
+    private var choice = ActivityChoice()
     /// When the member last looked before this visit; items newer than this are marked new.
     private var previousVisit: Date?
     private var snapshot = ActivitySnapshot() {
@@ -26,7 +24,6 @@ public final class ActivityModel {
     private var genresVersion = 0
     private var membersByID: [UUID: Member] = [:]
     private var lastSeen: Date?
-    private var scopeChosen = false
     /// Whose rows the snapshot holds.
     private var readPeople: Set<UUID> = []
     private var generation = 0
@@ -85,7 +82,6 @@ public final class ActivityModel {
             }
             phase = .loaded
             if lastSeen == nil { markSeen() }
-            chooseScopeOnce()
             prune()
             await loadGenres()
         case .failure(let error) where DataError.isCancellation(error):
@@ -127,40 +123,32 @@ public final class ActivityModel {
         prune()
     }
 
-    /// Opens on Trending the first time the member follows nobody, and never overrides a choice they made.
-    private func chooseScopeOnce() {
-        guard !scopeChosen, follows.phase == .loaded else { return }
-        scopeChosen = true
-        if follows.following.isEmpty { scope = .trending }
-    }
+    /// Whose activity is shown; nil for everyone's.
+    public var person: UUID? { feed.choice.person }
 
-    public func choose(_ scope: ActivityScope) {
-        scopeChosen = true
-        self.scope = scope
-    }
+    /// What kind of activity is shown.
+    public var kind: ActivityKind { feed.choice.kind }
 
-    public func toggle(person id: UUID) {
-        if selectedPeople.remove(id) == nil { selectedPeople.insert(id) }
+    /// The genre the page of what's being watched is narrowed to.
+    public var genre: Int? { feed.choice.genre }
+
+    /// Shows one person's activity, or everyone's; a kind or genre they have none of is let go.
+    public func choose(person: UUID?) {
+        choice.person = person
         prune()
     }
 
-    public func toggle(genre id: Int) {
-        if selectedGenres.remove(id) == nil { selectedGenres.insert(id) }
+    public func choose(kind: ActivityKind) {
+        choice.kind = kind
     }
 
-    public func clearFilters() {
-        selectedPeople = []
-        selectedGenres = []
+    public func choose(genre: Int?) {
+        choice.genre = genre
     }
 
-    public var isFiltering: Bool {
-        !feed.pickedPeople.isEmpty || !feed.pickedGenres.isEmpty
-    }
-
-    /// Drops picked people and genres that are no longer here.
+    /// Drops choices that are no longer here.
     private func prune() {
-        selectedPeople = feed.pickedPeople
-        selectedGenres = feed.pickedGenres
+        choice = feed.choice
     }
 
     /// The feed for the current choices, worked out again only when one of them changed.
@@ -168,8 +156,7 @@ public final class ActivityModel {
         let inputs = ActivityFeed.Inputs(
             snapshotVersion: snapshotVersion,
             genresVersion: genresVersion,
-            selectedPeople: selectedPeople,
-            selectedGenres: selectedGenres,
+            choice: choice,
             following: Set(follows.following.map(\.followedID))
         )
         if let cachedFeed, cachedFeed.inputs == inputs { return cachedFeed.feed }
@@ -178,14 +165,23 @@ public final class ActivityModel {
         return feed
     }
 
-    /// The feed for the picked people, grouped by day.
+    /// The feed for whoever and whatever is picked, grouped by day.
     public var days: [ActivityDay] { feed.days }
 
     /// Everything in the feed in order, for animating it as things arrive and go.
     public var itemIDs: [ActivityFeedItem.ID] { feed.itemIDs }
 
-    /// What the picked friends are watching, in the picked genres.
+    /// What the picked friends are watching, for the shelf over the feed; empty when another kind is picked.
     public var watching: [FriendWatchingEntry] { feed.watching }
+
+    /// Everything the picked friends are watching, in the picked genre.
+    public var watchingPage: [FriendWatchingEntry] { feed.watchingPage }
+
+    /// The kinds of activity the picked friends have some of, everything first.
+    public var kinds: [ActivityKind] { feed.kinds }
+
+    /// Who did something since the member's previous visit.
+    public var peopleWithNews: Set<UUID> { Set(feed.scopedFeed.filter(isNew).map(\.actorID)) }
 
     /// Everyone followed with something here, the busiest first, each with how much is theirs.
     public var people: [ActivityPerson] { feed.people }

@@ -4,10 +4,11 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
 
-/// Search before typing, like the TV app: picks for the member, each service's charts, trending shows, services, and genres.
+/// Search before typing, like the TV app: picks, each service's charts, what members watch, trending shows, services, and genres.
 struct SearchHome: View {
     let model: SearchModel
     let picks: PicksModel
+    let members: TrendingModel
     let zoom: Namespace.ID
     let library: UserLibrary
     let onPick: (SearchFacet) -> Void
@@ -20,6 +21,7 @@ struct SearchHome: View {
                 PicksShelf(picks: picks, zoom: zoom, library: library)
             }
             ServiceChartsSection(model: model, zoom: zoom, library: library)
+            if !members.popular.isEmpty { popular }
             trending
             if !model.topServices.isEmpty {
                 ServicesRow(services: model.topServices) { onPick(.platform($0)) }
@@ -32,6 +34,34 @@ struct SearchHome: View {
         .opacity(isSearching ? 0 : 1)
         .accessibilityHidden(isSearching)
         .motionSensitiveAnimation(.easeOut, value: isSearching)
+        .task { await members.load() }
+    }
+
+    /// The shows most members watched this week, once enough did, with totals and never names.
+    private var popular: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingXSmall) {
+            PosterShelf(
+                title: Text("Popular on TV Box"),
+                section: SearchViewConstants.popularSection,
+                shows: members.popular.map { TmdbShowSummary($0.ref) },
+                expected: members.popular.count,
+                limit: members.popular.count,
+                ranked: true,
+                captions: totals,
+                badges: members.badges,
+                zoom: zoom,
+                library: library
+            )
+            .accessibilityIdentifier(AccessibilityID.Search.popular)
+            Text("What members watched this week. Nobody is named.")
+                .textRole(.meta)
+                .pageMargins()
+        }
+    }
+
+    /// "12 members" under each show.
+    private var totals: [Int: Text] {
+        members.popular.reduce(into: [:]) { totals, show in totals[show.showID] = Text("^[\(show.memberCount) member](inflect: true)") }
     }
 
     @ViewBuilder private var trending: some View {
@@ -110,6 +140,7 @@ private struct ServicesRow: View {
             SearchHome(
                 model: model,
                 picks: PreviewSamples.picks,
+                members: environment.data.members.trending(for: PreviewSamples.user.id),
                 zoom: zoom,
                 library: environment.data.members.library(for: PreviewSamples.user.id),
                 onPick: { _ in },

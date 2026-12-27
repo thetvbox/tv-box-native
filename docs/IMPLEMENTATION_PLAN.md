@@ -20,7 +20,10 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Who sees what you watch | Only people you approve, for everyone; Settings › Who Sees What You Watch can open it to anyone on TV Box. The server decides, never a screen | Most members are strangers to each other, and any member could read everyone |
 | Finding people | By searching, or by a link or code; members are never listed | As Instagram, Apple Music, and Game Center do |
 | Follow requests | In `follow_requests`, so a row in `follows` always means approved. Nobody is told they were declined | Everything that read `follows` stays right, on older versions and the website too |
-| Trending | Shows with at least five members in a week, worked out once a day, with a total and no names; TMDB's list beside it | Nobody can be picked out, and the page is never empty |
+| Popular on TV Box | In Search, over TMDB's trending shows: shows with at least five members in a week, worked out once a day, with a total and no names | Nobody can be picked out |
+| What each tab is for | Activity is only the people you follow; everything for finding a show is in Search. Someone who follows nobody is asked to find people, not shown a list of shows | Owner, December 27, 2026: Trending in both was the same list twice |
+| Narrowing Activity | One row of faces at the top, one at a time; the bar's menu picks a kind of activity, or a genre in Watching Now, and what it picked stays in sight as a chip. No sheet | Filters people can see get used, and one tap beats a form |
+| Names | Someone you don't follow is shown by first name and @username; a display name is only what Home greets you by | Settings › Name said so, but searching showed display names |
 | Before signing in | A new iPhone opens on Home. Whatever needs an account asks in one sheet and is done afterwards. Someone who signed out gets the welcome page | Most new people never saw a show |
 | A first show | An empty Home and the picks after signing up both offer Popular on TV Box, then TMDB's trending shows, never a service's chart | Charts name shows by service, and need the monthly allowance |
 | Partway through a show | Already Partway Through? on the card of a show just started, or its tile's menu. It marks everything before an episode without a date, and marks without a date tell nobody | Start Watching stays one tap |
@@ -88,7 +91,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 ## Production
 
-- **Database:** every migration in `supabase/migrations` is live except `20261227000400_only_people_you_know.sql`, which waits for the day 1.4 comes out: from then on older versions can follow only people open to anyone.
+- **Database:** every migration in `supabase/migrations` is live except `20261227000390_a_first_name_on_a_card.sql`, which can go on at any time, and `20261227000400_only_people_you_know.sql`, which waits for the day 1.4 comes out: from then on older versions can follow only people open to anyone.
 - **Edge Functions:** all are deployed.
 - **Vault:** `send_push_url`, `send_apns_url`, `member_report_alert_url`, `weekly_digest_url`, `reaction_push_url`.
 - **Order for a change:** the migration, then the functions, then the app. Every change is additive, because the website and older versions of the app keep running.

@@ -18,35 +18,12 @@ final class ActivityUITests: XCTestCase {
     }
 
     @MainActor
-    func testFollowingShowsOnlyThePeopleYouFollowAndTrendingNamesNobody() {
+    func testTheFeedShowsOnlyThePeopleYouFollow() {
         let app = openActivity()
 
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
         app.scroll(toExisting: app.element(containing: "Grace Hopper followed Ada"))
         XCTAssertFalse(app.element(containing: "Ada Lovelace finished").exists)
-
-        app.buttons["Trending"].tapWhenReady()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.popular).appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.element(containing: "24 members").exists)
-        XCTAssertFalse(app.element(containing: "Grace").exists)
-        XCTAssertFalse(app.element(containing: "@").exists)
-    }
-
-    @MainActor
-    func testTrendingOpensAShowAndSaysWhyWhenItCantLoad() {
-        let app = UILaunch.app(
-            scenario: UILaunch.Scenario.ready,
-            extraArguments: [UILaunch.failArgument, Fault.trending, UILaunch.failArgument, Fault.trending]
-        )
-        // Home offers the same shows first, and opening Activity asks for them again.
-        XCTAssertTrue(app.buttons[AccessibilityID.Home.retryFirstShows].appears(timeout: UITimeout.element))
-        app.openTab("Activity")
-        app.retry(AccessibilityID.Activity.retry)
-
-        XCTAssertTrue(app.element(containing: "Trending Everywhere").appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.anyElement(AccessibilityID.Activity.popular).exists, "too few members yet")
-        app.element(containing: "Severance").tapWhenReady()
-        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor
@@ -160,7 +137,6 @@ final class ActivityUITests: XCTestCase {
     func testFollowingNobodyOffersToFindPeople() {
         let app = UILaunch.activity(scenario: UILaunch.Scenario.ready)
 
-        app.buttons["Following"].tapWhenReady()
         app.buttons["Find People"].tapWhenReady()
 
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))

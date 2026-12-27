@@ -17,7 +17,7 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
 
         app.openTab("Activity")
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.scope).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Activity"].appears(timeout: UITimeout.navigation))
         app.openTab("Search")
         XCTAssertTrue(app.navigationBars["Search"].appears(timeout: UITimeout.navigation))
         app.openTab("Profile")

@@ -4,6 +4,7 @@ import TVBoxDesignSystem
 /// Motion and SF Symbols of Search.
 enum SearchViewConstants {
     static let trendingSection = "trending"
+    static let popularSection = "popular"
     static let memberPrefix = "@"
     static let picksSection = "picks"
     static let gridSection = "grid"

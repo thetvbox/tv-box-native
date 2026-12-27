@@ -1,19 +1,25 @@
 import Foundation
 import TVBoxData
 
+/// Whose activity is shown, what kind of it, and which genre of what's being watched; nil means any.
+nonisolated struct ActivityChoice: Equatable {
+    var person: UUID?
+    var kind = ActivityKind.everything
+    var genre: Int?
+}
+
 /// What Activity shows for one set of choices, worked out once and reused until something it depends on changes.
 nonisolated struct ActivityFeed {
     /// Everything the feed depends on; a change to any of them works the feed out again.
     struct Inputs: Equatable {
         let snapshotVersion: Int
         let genresVersion: Int
-        let selectedPeople: Set<UUID>
-        let selectedGenres: Set<Int>
+        let choice: ActivityChoice
         let following: Set<UUID>
 
         static func == (lhs: Inputs, rhs: Inputs) -> Bool {
             lhs.snapshotVersion == rhs.snapshotVersion && lhs.genresVersion == rhs.genresVersion
-                && lhs.selectedPeople == rhs.selectedPeople && lhs.selectedGenres == rhs.selectedGenres && lhs.following == rhs.following
+                && lhs.choice == rhs.choice && lhs.following == rhs.following
         }
     }
 
@@ -21,13 +27,16 @@ nonisolated struct ActivityFeed {
     let days: [ActivityDay]
     /// Every item shown, in order.
     let itemIDs: [ActivityFeedItem.ID]
+    /// The shelf over the feed.
     let watching: [FriendWatchingEntry]
+    /// The page of everything being watched, which genres narrow.
+    let watchingPage: [FriendWatchingEntry]
     let people: [ActivityPerson]
+    let kinds: [ActivityKind]
     let genres: [ActivityGenre]
     let isEmpty: Bool
-    /// The picked people and genres still in view; someone unfollowed drops out on their own.
-    let pickedPeople: Set<UUID>
-    let pickedGenres: Set<Int>
+    /// What's picked and still here; someone unfollowed drops out on their own.
+    let choice: ActivityChoice
 
     init(snapshot: ActivitySnapshot, genresByShow: [Int: [TmdbGenre]], inputs: Inputs, userID: UUID, calendar: Calendar) {
         let inScope = inputs.following.contains
@@ -40,17 +49,33 @@ nonisolated struct ActivityFeed {
         let scopedWatching = snapshot.watching.filter { $0.userID != userID && inScope($0.userID) }
         isEmpty = scopedFeed.isEmpty && scopedWatching.isEmpty
         people = Self.people(feed: scopedFeed, watching: scopedWatching, members: snapshot.members)
-        let picked = inputs.selectedPeople.intersection(people.map(\.id))
-        pickedPeople = picked
-        let isPicked = { (id: UUID) in picked.isEmpty || picked.contains(id) }
+        var choice = inputs.choice
+        if !people.contains(where: { $0.id == choice.person }) { choice.person = nil }
+        let isPicked = { [person = choice.person] (id: UUID) in person == nil || person == id }
+        let pickedFeed = scopedFeed.filter { isPicked($0.actorID) }
         let pickedWatching = scopedWatching.filter { isPicked($0.userID) }
+        kinds = Self.kinds(feed: pickedFeed, isWatching: !pickedWatching.isEmpty)
+        if !kinds.contains(choice.kind) { choice.kind = .everything }
         genres = Self.genres(of: pickedWatching, genresByShow: genresByShow)
-        let genreChoice = genresByShow.isEmpty ? inputs.selectedGenres : inputs.selectedGenres.intersection(genres.map(\.id))
-        pickedGenres = genreChoice
-        days = ActivityDay.group(scopedFeed.filter { isPicked($0.actorID) }, calendar: calendar)
+        if !genresByShow.isEmpty, !genres.contains(where: { $0.id == choice.genre }) { choice.genre = nil }
+        self.choice = choice
+        days = ActivityDay.group(pickedFeed.filter(choice.kind.includes), calendar: calendar)
         itemIDs = days.flatMap(\.items).map(\.id)
-        watching = pickedWatching.filter { entry in
-            genreChoice.isEmpty || !genreChoice.isDisjoint(with: (genresByShow[entry.activity.showID] ?? []).map(\.id))
+        watching = choice.kind.showsWatching ? pickedWatching : []
+        watchingPage = pickedWatching.filter { entry in
+            guard let genre = choice.genre else { return true }
+            return genresByShow[entry.activity.showID]?.contains { $0.id == genre } == true
+        }
+    }
+
+    /// Everything, then each kind the picked friends have some of, so none ever leads to an empty feed.
+    private static func kinds(feed: [ActivityFeedItem], isWatching: Bool) -> [ActivityKind] {
+        ActivityKind.allCases.filter { kind in
+            switch kind {
+            case .everything: true
+            case .watching: isWatching
+            case .finished, .rated, .followed: feed.contains(where: kind.includes)
+            }
         }
     }
 

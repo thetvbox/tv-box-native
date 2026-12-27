@@ -657,6 +657,9 @@
     "Activity" : {
 
     },
+    "Activity Is Your Friends" : {
+
+    },
     "Actor" : {
 
     },
@@ -762,7 +765,7 @@
     "All of It" : {
 
     },
-    "All of these are optional. Friends see your first and last name, or your username without them. Home greets you by your display name, or else your first name." : {
+    "All of these are optional. People who follow you see your first and last name, and anyone else only your first. Home greets you by your display name, or else your first name." : {
 
     },
     "All Services" : {
@@ -795,7 +798,7 @@
     "Any member can open your profile and follow you." : {
 
     },
-    "Any member can see the name you show, your username, your profile picture, and how many people you follow and are followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has its web address. Your last name is only for the people who can see your shows, and your email address and date of birth are never shown." : {
+    "Any member can see your first name, your username, your profile picture, and how many people you follow and are followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has its web address. Your last name is only for the people who can see your shows, and your email address and date of birth are never shown." : {
 
     },
     "Any you don't answer are left out." : {
@@ -1091,9 +1094,6 @@
     "Couldn't Load This Show" : {
 
     },
-    "Couldn't Load Trending" : {
-
-    },
     "Couldn't load your account" : {
 
     },
@@ -1286,7 +1286,13 @@
     "Every Episode" : {
 
     },
+    "Everyone" : {
+
+    },
     "Everyone on TV Box can see your picture." : {
+
+    },
+    "Everything" : {
 
     },
     "Everything travels encrypted, and the database only lets each member change their own rows. Passkeys and Sign in with Apple keep passwords out of TV Box altogether, and you can lock the app with Face ID or Touch ID." : {
@@ -1356,6 +1362,9 @@
 
     },
     "Finished On" : {
+
+    },
+    "Finished Shows" : {
 
     },
     "Fire" : {
@@ -1445,12 +1454,6 @@
 
     },
     "Genres" : {
-
-    },
-    "Genres Being Watched" : {
-
-    },
-    "Genres narrow Watching Now." : {
 
     },
     "Get closer, with the show's title in the picture." : {
@@ -1887,6 +1890,9 @@
 
     },
     "New followers, and ratings and finished shows from people you follow, show up here." : {
+
+    },
+    "New Follows" : {
 
     },
     "New here? This makes your account too, and it's free." : {
@@ -2598,13 +2604,7 @@
     "See shows rated %@" : {
 
     },
-    "See what everyone's watching, on TV Box and everywhere else." : {
-
-    },
     "See What Friends Watch" : {
-
-    },
-    "See What's Trending" : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2901,6 +2901,9 @@
     "Tap a bar to see the shows rated that." : {
 
     },
+    "Tap a face to see one person, or pick just ratings or finished shows." : {
+
+    },
     "Tap a year to see its months." : {
 
     },
@@ -3020,9 +3023,6 @@
 
     },
     "Trending" : {
-
-    },
-    "Trending Everywhere" : {
 
     },
     "Trending This Week" : {

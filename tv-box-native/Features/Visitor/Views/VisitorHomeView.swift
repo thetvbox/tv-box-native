@@ -1,9 +1,9 @@
 import SwiftUI
-import TVBoxActivity
 import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
+import TVBoxSearch
 
 /// Home before there's an account: the same greeting, over popular shows to start with.
 struct VisitorHomeView: View {

@@ -151,6 +151,8 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "26-search")
         app.scroll(to: app.anyElement(AccessibilityID.Search.leaving))
         capture(app, "26a-search-charts")
+        app.scroll(to: app.anyElement(AccessibilityID.Search.popular))
+        capture(app, "26e-search-popular")
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         capture(app, "26b-search-trending")
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
@@ -189,7 +191,7 @@ final class ScreenTourUITests: XCTestCase {
         capture(app, "30-activity")
         openWatchingNow(app)
         capture(app, "31-watching-now")
-        captureActivityFilters(app)
+        captureActivityFilters()
     }
 
     @MainActor
@@ -294,20 +296,6 @@ extension ScreenTourUITests {
             turnPage(app)
             capture(app, "\(page)-recap")
         }
-    }
-
-    /// Watching Now's filter sheet, from the button in reach (Activity's waits under the page), then the chips for the person picked.
-    @MainActor
-    func captureActivityFilters(_ app: XCUIApplication) {
-        app.buttons.matching(identifier: AccessibilityID.Activity.filters).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
-        // Grace is the friend followed, and watching.
-        let grace = app.buttons[AccessibilityID.Choice.person("Grace Hopper")]
-        XCTAssertTrue(grace.appears())
-        capture(app, "31a-activity-filters")
-        grace.tap()
-        app.buttons["Done"].tapWhenReady()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.appliedFilters).appears())
-        capture(app, "31b-activity-filtered")
     }
 
     /// The appearance and text size this run of the tour is for.
