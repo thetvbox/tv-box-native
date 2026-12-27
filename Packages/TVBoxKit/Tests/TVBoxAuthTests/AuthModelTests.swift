@@ -284,6 +284,26 @@ struct AuthModelTests {
         #expect(model.phase == .ready(user))
     }
 
+    @Test func someoneWhoMakesAnAccountIsNewUntilTheyreWelcomedAndLinkingOneIsNot() async {
+        let backend = FakeAuthBackend()
+        backend.resolution = .account(.sample())
+        let model = AuthModel(backend: backend)
+        await model.makeAccountSetupModel().linkAccount(email: "a@b.co", code: "123456")
+        #expect(!model.isNewMember)
+
+        let setup = model.makeAccountSetupModel()
+        setup.username = "ada_l"
+        setup.pickBirthday(.distantPast)
+        await setup.createAccount()
+        #expect(model.isNewMember)
+        model.welcomed()
+        #expect(!model.isNewMember)
+
+        await setup.createAccount()
+        await model.signOut()
+        #expect(!model.isNewMember)
+    }
+
     @Test func onlyTheReadyPhaseCountsAsReady() {
         #expect(AuthPhase.ready(.sample()).isReady)
         #expect(!AuthPhase.loading.isReady)

@@ -11,6 +11,8 @@ struct UpNextActions {
     /// Opens the show in its streaming app, which picks up where the member left off.
     let play: (UpNextCard) -> Void
     let hide: (Int) -> Void
+    /// Asks where someone already is in a show they've just started.
+    var sayWhere: (UpNextCard) -> Void = { _ in }
 }
 
 /// A show's long-press menu on Home: mark the episode now, on a day, or on a day unknown, open the show, or leave Up Next.
@@ -33,6 +35,9 @@ struct UpNextMenu: View {
             Button("Watched, Date Unknown", systemImage: ShowsViewConstants.Symbol.unknownDate) {
                 Task { await actions.mark(card.id, .unknown) }
             }
+        }
+        if card.mayBePartway {
+            Button("Already Partway Through?", systemImage: ShowDetailViewConstants.Symbol.partway) { actions.sayWhere(card) }
         }
         if let provider = card.provider {
             Button("Play on \(provider.name)", systemImage: HomeViewConstants.Symbol.play) { actions.play(card) }

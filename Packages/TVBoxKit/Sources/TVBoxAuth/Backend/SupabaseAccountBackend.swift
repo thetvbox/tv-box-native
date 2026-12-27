@@ -4,14 +4,14 @@ import TVBoxCore
 import TVBoxOnboarding
 
 /// Creates the account and profile for a new session, or links it to an existing account verified on a second session.
-public final class SupabaseAccountBackend: AccountBackend {
+final class SupabaseAccountBackend: AccountBackend {
     private let client: SupabaseClient
     private let linkClient: SupabaseClient
     private let edgeFunctions: EdgeFunctionClient
     private let profile: ProfileBackend
     private let appCheck: any AppCheck
 
-    public init(client: SupabaseClient, linkClient: SupabaseClient, appCheck: any AppCheck) {
+    init(client: SupabaseClient, linkClient: SupabaseClient, appCheck: any AppCheck) {
         self.client = client
         self.linkClient = linkClient
         edgeFunctions = EdgeFunctionClient(client: client)
@@ -19,14 +19,14 @@ public final class SupabaseAccountBackend: AccountBackend {
         self.appCheck = appCheck
     }
 
-    public func isUsernameAvailable(_ username: String) async throws -> Bool {
+    func isUsernameAvailable(_ username: String) async throws -> Bool {
         try await client
             .rpc(SupabaseSchema.RPC.usernameAvailable, params: [SupabaseSchema.Column.candidate: username])
             .execute()
             .value
     }
 
-    public func signedInLogin() async -> SignedInLogin? {
+    func signedInLogin() async -> SignedInLogin? {
         guard let user = try? await client.auth.session.user else { return nil }
         let email = user.email?.lowercased() ?? ""
         return SignedInLogin(
@@ -36,7 +36,7 @@ public final class SupabaseAccountBackend: AccountBackend {
         )
     }
 
-    public func createAccount(_ account: NewAccount) async throws {
+    func createAccount(_ account: NewAccount) async throws {
         guard AuthConstants.isValidUsername(account.username) else { throw AuthBackendError.invalidUsername }
 
         let user = try await client.auth.session.user
@@ -71,7 +71,7 @@ public final class SupabaseAccountBackend: AccountBackend {
         try await profile.completeProfile(userID: userID)
     }
 
-    public func sendLinkCode(email: String) async throws {
+    func sendLinkCode(email: String) async throws {
         do {
             try await linkClient.auth.signInWithOTP(email: email, shouldCreateUser: false)
         } catch let error as AuthError where error.errorCode == .otpDisabled {
@@ -80,7 +80,7 @@ public final class SupabaseAccountBackend: AccountBackend {
         }
     }
 
-    public func linkExistingAccount(email: String, code: String) async throws {
+    func linkExistingAccount(email: String, code: String) async throws {
         let outcome: Result<Void, Error>
         do {
             try await verifyAndLink(email: email, code: code)

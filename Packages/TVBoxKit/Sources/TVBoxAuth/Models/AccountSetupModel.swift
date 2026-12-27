@@ -22,6 +22,7 @@ public final class AccountSetupModel {
     private let backend: AccountBackend
     private let debounce: Duration
     private let digit: () -> Int
+    private let onCreated: () -> Void
     private let onCompleted: () async -> Void
 
     init(
@@ -29,11 +30,13 @@ public final class AccountSetupModel {
         debounce: Duration = AuthConstants.usernameCheckDebounce,
         now: Date = .now,
         digit: @escaping () -> Int = { .random(in: 0...UsernameIdeas.largestDigit) },
+        onCreated: @escaping () -> Void = {},
         onCompleted: @escaping () async -> Void
     ) {
         self.backend = backend
         self.debounce = debounce
         self.digit = digit
+        self.onCreated = onCreated
         self.onCompleted = onCompleted
         birthday = now.addingTimeInterval(-OnboardingConstants.defaultBirthdayOffset)
     }
@@ -110,7 +113,9 @@ public final class AccountSetupModel {
                 throw AuthBackendError.usernameTaken
             }
         }
-        if created { await onCompleted() }
+        guard created else { return }
+        onCreated()
+        await onCompleted()
     }
 
     /// A real name can read as a word the database refuses, so the account is then made without it.

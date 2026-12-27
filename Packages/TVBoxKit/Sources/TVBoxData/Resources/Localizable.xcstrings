@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Added %@ to Continue Watching" : {},
+    "Added ^[%lld show](inflect: true) to Continue Watching" : {},
     "Couldn't undo. %@" : {},
     "Removed %@ from Watchlist" : {},
     "Season %lld" : {},

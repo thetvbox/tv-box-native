@@ -9,6 +9,9 @@ enum ShellViewConstants {
     /// How long the member stays put on Home before being asked for a rating.
     static let ratingPause: Duration = .seconds(ratingPauseSeconds)
     private static let ratingPauseSeconds = 2
+    /// How long after the first show or request iOS asks about notifications, so what was just done shows first.
+    static let notificationPause: Duration = .seconds(notificationPauseSeconds)
+    private static let notificationPauseSeconds = 1
     static let barTitleHeight: CGFloat = 36
 
     enum Symbol {

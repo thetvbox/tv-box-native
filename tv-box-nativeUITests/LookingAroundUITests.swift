@@ -25,7 +25,7 @@ final class LookingAroundUITests: XCTestCase {
     }
 
     @MainActor
-    func testStartingAShowSignsUpAndLandsOnItStarted() {
+    func testStartingAShowSignsUpAndFindsItOnHome() {
         let app = launch()
         let start = app.buttons[AccessibilityID.Home.startShow(ShowID.severance)]
         start.tapWhenReady()
@@ -37,10 +37,11 @@ final class LookingAroundUITests: XCTestCase {
         assertAsked(app)
         app.signUp()
 
-        XCTAssertTrue(app.showLead.appears(timeout: UITimeout.element))
+        let severance = app.buttons[AccessibilityID.FirstPicks.show(ShowID.severance)]
+        XCTAssertTrue(severance.appears(timeout: UITimeout.element))
+        XCTAssertTrue(severance.isSelected, "What they signed up for is picked already")
+        app.buttons[AccessibilityID.Form.submit].tapWhenReady()
         XCTAssertTrue(app.element(containing: "Added Severance to Continue Watching").appears(timeout: UITimeout.element))
-        XCTAssertFalse(app.buttons[AccessibilityID.ShowDetail.start].exists)
-        app.goBack()
         app.waitForHomeTile(ShowID.severance)
         XCTAssertFalse(app.anyElement(AccessibilityID.Home.firstShows).exists)
     }
@@ -62,6 +63,7 @@ final class LookingAroundUITests: XCTestCase {
         app.buttons[AccessibilityID.ShowDetail.episodeMark].tapWhenReady()
         assertAsked(app)
         app.signUp()
+        app.skipFirstPicks()
 
         // Search is where the show was found, so it's where they come back to it.
         XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.markNextUp].appears(timeout: UITimeout.element))

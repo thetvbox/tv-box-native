@@ -21,6 +21,10 @@ struct ShowNextCard: View {
             ShowNextActions(
                 model: model, step: step, onChooseDate: onChooseDate, onRewatch: onRewatch, onChangeService: onChangeService
             )
+            if model.mayBePartway {
+                PartwayRow(model: model)
+                    .transition(.blurReplace)
+            }
             if model.canCatchUp { CatchUpRow(model: model) }
             if let ask = model.ratingAsk {
                 RatingAskRow(model: model, ask: ask)
@@ -32,6 +36,7 @@ struct ShowNextCard: View {
         .motionSensitiveAnimation(.snappy, value: step)
         .motionSensitiveAnimation(.snappy, value: model.startOffer)
         .motionSensitiveAnimation(.snappy, value: model.ratingAsk)
+        .motionSensitiveAnimation(.snappy, value: model.mayBePartway)
     }
 
     @ViewBuilder private func summary(_ step: WatchStep) -> some View {

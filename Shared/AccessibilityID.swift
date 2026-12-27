@@ -82,6 +82,17 @@ enum AccessibilityID {
         static let signInBar = "visitor.sign-in.bar"
     }
 
+    enum FirstPicks {
+        static let screen = "first-picks.screen"
+        static let skip = "first-picks.skip"
+        static let importHistory = "first-picks.import"
+        static let retry = "first-picks.retry"
+
+        static func show(_ showID: Int) -> String {
+            "first-picks.show.\(showID)"
+        }
+    }
+
     enum AgeCheck {
         static let signOut = "age-check.sign-out"
         static let retry = "age-check.retry"

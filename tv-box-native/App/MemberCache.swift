@@ -237,7 +237,7 @@ final class MemberCache {
         publicProfiles[memberID] = nil
     }
 
-    // periphery:ignore - TMDB for Visual Intelligence's searches, which build only for devices the scan doesn't see
+    /// TMDB, for finding a show by name outside Search.
     var tmdb: any TmdbService { services.tmdb }
 
     /// Bringing in history from another tracker; once it's saved, Profile and Home read the member's library again.

@@ -78,7 +78,7 @@ extension ShowDetailModel {
         .map { ordered[$0] }
     }
 
-    private func laterSeasonHasAired(after season: Int) -> Bool {
+    func laterSeasonHasAired(after season: Int) -> Bool {
         realSeasons.contains { summary in
             guard summary.seasonNumber > season, let airDate = summary.airDate else { return false }
             return !AirDates.isFuture(airDate, now: services.now())
@@ -104,7 +104,7 @@ extension ShowDetailModel {
     }
 
     /// Marks the aired episodes not yet watched, leaving watched ones and their days alone; nothing new to mark does nothing.
-    private func markNew(_ aired: [TmdbEpisode], on date: WatchDate) async {
+    func markNew(_ aired: [TmdbEpisode], on date: WatchDate) async {
         let watched = watchedKeys
         let fresh = aired.filter { !watched.contains($0.key) }
         guard aired.isEmpty || !fresh.isEmpty else { return }

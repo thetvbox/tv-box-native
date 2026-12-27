@@ -62,11 +62,20 @@ struct RootView: View {
                                 await authModel.signOut()
                             }
                         } content: {
-                            MainTabView(user: user, environment: environment)
+                            if authModel.isNewMember {
+                                PickShowsView(
+                                    user: user, data: environment.data, gate: environment.gate, artwork: environment.images,
+                                    onDone: authModel.welcomed
+                                )
+                                .transition(.opacity)
+                            } else {
+                                MainTabView(user: user, environment: environment)
+                            }
                         }
                     }
                 }
                 .motionSensitiveAnimation(value: appLock.coversApp)
+                .motionSensitiveAnimation(value: authModel.isNewMember)
                 .sensoryFeedback(.success, trigger: appLock.isLocked) { wasLocked, isLocked in wasLocked && !isLocked }
             }
         }

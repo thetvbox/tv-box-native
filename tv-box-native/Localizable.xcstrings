@@ -672,6 +672,9 @@
     "Add ^[%lld Episode](inflect: true)" : {
 
     },
+    "Add ^[%lld Show](inflect: true)" : {
+
+    },
     "Add ^[%lld Show](inflect: true) to Watchlist" : {
 
     },
@@ -771,6 +774,9 @@
     "All Time" : {
 
     },
+    "Already Partway Through?" : {
+
+    },
     "Already taken" : {
 
     },
@@ -789,6 +795,9 @@
     "Any member can open your profile and follow you." : {
 
     },
+    "Any member can see the name you show, your username, your profile picture, and how many people you follow and are followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has its web address. Your last name is only for the people who can see your shows, and your email address and date of birth are never shown." : {
+
+    },
     "Any you don't answer are left out." : {
 
     },
@@ -796,6 +805,9 @@
 
     },
     "Anyone on TV Box" : {
+
+    },
+    "Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs." : {
 
     },
     "Anything else we should know? (Optional)" : {
@@ -1244,6 +1256,9 @@
     "Enter the email on your TV Box account. We'll send it a code, then this sign-in opens that account from now on." : {
 
     },
+    "Episode" : {
+
+    },
     "Episode %lld" : {
 
     },
@@ -1275,6 +1290,9 @@
 
     },
     "Everything travels encrypted, and the database only lets each member change their own rows. Passkeys and Sign in with Apple keep passwords out of TV Box altogether, and you can lock the app with Face ID or Touch ID." : {
+
+    },
+    "Everything You've Watched" : {
 
     },
     "Filed as a public issue on TV Box's GitHub page, with your username, the TV Box version, and your iPhone's model and iOS version, so leave out anything personal." : {
@@ -1546,6 +1564,9 @@
     "I Already Have an Account" : {
 
     },
+    "I've Seen Everything So Far" : {
+
+    },
     "If these terms change, this page is updated and the date above changes with it; using TV Box afterwards means you accept them." : {
 
     },
@@ -1574,6 +1595,12 @@
 
     },
     "Import from a photo of a poster, a screenshot, a list, or an export from Netflix, TV Time, or Trakt." : {
+
+    },
+    "Import From Another App" : {
+
+    },
+    "Import History" : {
 
     },
     "Import Watch History" : {
@@ -1708,6 +1735,9 @@
     "Long enough to run ^[%lld marathon](inflect: true)" : {
 
     },
+    "Looking around without an account" : {
+
+    },
     "Looking for shows and episodes…" : {
 
     },
@@ -1778,6 +1808,9 @@
 
     },
     "Mark Watched Up to Here" : {
+
+    },
+    "Marks ^[%lld episode](inflect: true) as watched" : {
 
     },
     "Marks the episode at the top of Up Next as watched." : {
@@ -1854,6 +1887,9 @@
 
     },
     "New followers, and ratings and finished shows from people you follow, show up here." : {
+
+    },
+    "New here? This makes your account too, and it's free." : {
 
     },
     "New horror shows" : {
@@ -2081,7 +2117,10 @@
     "Only shows on %@." : {
 
     },
-    "Only to run TV Box: keeping your library in sync between the app and the website, showing your activity to other members, suggesting what to watch, sending the notifications you asked for, reviewing reports, and fixing problems. Nothing is used for advertising, and nothing is sold or rented." : {
+    "Only the people you approve see what you've watched, your ratings, reactions, lists, and follows, in the app and on the website. In Settings you can let anyone on TV Box see them instead." : {
+
+    },
+    "Only to run TV Box: keeping your library in sync between the app and the website, showing your activity to the people you let see it, suggesting what to watch, sending the notifications you asked for, reviewing reports, and fixing problems. Nothing is used for advertising, and nothing is sold or rented." : {
 
     },
     "Only You" : {
@@ -2136,9 +2175,6 @@
     "Other Day" : {
 
     },
-    "Other members can see your name, username, profile picture, what you've watched, your ratings, reactions, lists, and follows, in the app and on the website. A picture also opens for anyone who has its web address. Your email address and date of birth are never shown. Anyone you block, and anyone who blocks you, no longer sees your activity, and you no longer see theirs." : {
-
-    },
     "Other services and trademarks" : {
 
     },
@@ -2175,10 +2211,19 @@
     "Photos" : {
 
     },
+    "Pick a few, and TV Box keeps your place in each one." : {
+
+    },
+    "Pick a Show" : {
+
+    },
     "Pick Back Up" : {
 
     },
     "Pick one on the keyboard." : {
+
+    },
+    "Pick the episode you'll watch next." : {
 
     },
     "Picks for You" : {
@@ -2457,7 +2502,13 @@
     "Search by name, or share your link or code. Ask to follow, and answer requests." : {
 
     },
+    "Search for a show" : {
+
+    },
     "Search for someone by name or username, or send them your link." : {
+
+    },
+    "Season" : {
 
     },
     "Season %lld" : {
@@ -2706,6 +2757,27 @@
     "Shows, people, and more" : {
 
     },
+    "Sign In" : {
+
+    },
+    "Sign in to follow people you know. What they watch, finish, and rate shows up here." : {
+
+    },
+    "Sign in to keep track of %@" : {
+
+    },
+    "Sign in to keep your diary, ratings, lists, and hours watched here." : {
+
+    },
+    "Sign in to look up people you know by username." : {
+
+    },
+    "Sign in to see @%@" : {
+
+    },
+    "Sign in to TV Box" : {
+
+    },
     "Sign in with Face ID or Touch ID instead of a code. Your passkey syncs to your other devices through iCloud Keychain." : {
 
     },
@@ -2719,6 +2791,12 @@
 
     },
     "Sign-In" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skip to the episode you're on" : {
 
     },
     "Snap a show's poster, or bring a screenshot or a list. TV Box finds the shows for you." : {
@@ -2745,6 +2823,12 @@
     "Spoilers hidden. Tap to Reveal" : {
 
     },
+    "Start" : {
+
+    },
+    "Start a show and TV Box keeps your place in it." : {
+
+    },
     "Start Here" : {
 
     },
@@ -2752,6 +2836,9 @@
 
     },
     "Start Watching" : {
+
+    },
+    "Start Watching %@" : {
 
     },
     "Status" : {
@@ -2850,7 +2937,7 @@
     "The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts." : {
 
     },
-    "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow, and who you block." : {
+    "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow or ask to, and who you block." : {
 
     },
     "The story so far" : {
@@ -2969,6 +3056,9 @@
 
     },
     "TV Box asks for it each time you open the app, and hides your shows in the app switcher." : {
+
+    },
+    "TV Box counts how many members watched each show in a week to list what's popular. It lists only shows at least five members watched, and never says who." : {
 
     },
     "TV Box has zero tolerance for objectionable content and abusive members. In your name, username, profile picture, lists, and anything else you add, don't:" : {
@@ -3154,6 +3244,9 @@
     "Weekly Friends Recap" : {
 
     },
+    "What Are You Watching?" : {
+
+    },
     "What happened, and what did you expect?" : {
 
     },
@@ -3166,7 +3259,7 @@
     "What you add" : {
 
     },
-    "What you add stays yours. You let TV Box store it and show it to other members, in the app and on the website, for as long as it's on your account. You can remove it or delete your account at any time." : {
+    "What you add stays yours. You let TV Box store it and show it to the members you let see it, in the app and on the website, for as long as it's on your account. You can remove it or delete your account at any time." : {
 
     },
     "What you watched, finished, and loved." : {
@@ -3212,6 +3305,9 @@
 
     },
     "Where to Watch" : {
+
+    },
+    "Which Episode Are You On?" : {
 
     },
     "Who Can See It" : {
@@ -3281,6 +3377,9 @@
 
     },
     "You can change your name, profile, and library at any time, remove anything you've added, and delete your account in Settings. Turn notifications off in the Settings app whenever you like. To get a copy of your data, correct it, or ask anything else about it, email %@; you'll hear back within 30 days. Depending on where you live, laws such as the GDPR or CCPA may give you more rights, and you can use them the same way." : {
+
+    },
+    "You can look at shows before you sign in. TV Box keeps nothing about you then. The app asks TMDB, Trakt, and TVmaze about the shows you open or search for, and TV Box's server where they stream, as described below. Recent searches stay on your device." : {
 
     },
     "You can stop using TV Box and delete your account in Settings whenever you like. TV Box's developer may suspend or close accounts that break these terms, and may change or stop TV Box." : {

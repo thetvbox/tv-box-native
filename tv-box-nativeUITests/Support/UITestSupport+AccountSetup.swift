@@ -45,10 +45,24 @@ extension XCUIApplication {
     func signUp() {
         signInWithEmail()
         fillInNewAccount(username: Self.username)
+        createAccount()
+    }
+
+    /// Makes the account the form was filled in for, which leads to picking shows.
+    @MainActor
+    func createAccount() {
         let submit = buttons[AccessibilityID.Form.submit]
-        submit.tapWhenReady()
+        // At the largest text sizes the button follows the form instead of floating over it.
+        scrollBesideTheWheel(to: submit)
+        submit.tap()
         // iOS 18's year wheel can still be settling, and takes the first tap to stop.
-        if !submit.disappears(timeout: UITimeout.navigation) { submit.tap() }
+        if !buttons[AccessibilityID.FirstPicks.skip].appears(timeout: UITimeout.navigation) { submit.tap() }
+    }
+
+    /// Goes past what a new member is asked to pick.
+    @MainActor
+    func skipFirstPicks() {
+        buttons[AccessibilityID.FirstPicks.skip].tapWhenReady()
     }
 
     /// Answers the new-account form, leaving Create Account to tap.

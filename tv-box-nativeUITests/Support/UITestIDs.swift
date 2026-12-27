@@ -66,6 +66,7 @@ enum Fault {
     static let block = "block(_:by:)"
     static let memberReport = "report(_:reason:details:)"
     /// Removing a show from a list of the member's rows: the watchlist, dropped, or hidden from Home.
+    static let startShow = "upsert(_:)ShowStarted"
     static let removeRow = "delete(userID:showID:)"
     static let passkeySignIn = "beginPasskeySignIn()"
     static let sendCode = "sendEmailOTP(email:)"

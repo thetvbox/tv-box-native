@@ -74,6 +74,7 @@ struct MainTabView: View {
             if let show = environment.gate.request?.show { environment.routes.comeBack(to: show) }
         }
         .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
+        .asksForNotifications(environment.push, home: home, follows: environment.data.members.library(for: user.id).follows)
         .modifier(HomeFollowers(home: home, environment: environment))
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

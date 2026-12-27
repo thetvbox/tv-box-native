@@ -22,6 +22,12 @@ public nonisolated struct UpNextCard: Identifiable, Equatable, Sendable {
         return nil
     }
 
+    /// True for a show started with nothing marked yet and more than one episode of it out, whose watcher may be partway through already.
+    public var mayBePartway: Bool {
+        guard let first = readyEpisode, let progress, progress.segments.allSatisfy({ $0.watched == 0 }) else { return false }
+        return progress.segments.reduce(0) { $0 + $1.total } > 1 && first.key.episode == 1
+    }
+
     /// True while the show has an episode out to watch, or Home is still working out where the member is in it.
     public var isUpNext: Bool {
         switch status {

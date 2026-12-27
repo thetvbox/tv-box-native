@@ -11,6 +11,8 @@ struct ShowPosterCard: View {
     var onShelf = false
     /// What someone a search named did on it, such as "as Laura Cameron".
     var role: String?
+    /// Whether it's among the shows being picked.
+    var isChosen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
@@ -23,6 +25,7 @@ struct ShowPosterCard: View {
                     }
                 }
                 .motionSensitiveAnimation(.snappy, value: provider?.name)
+                .chosenMark(isChosen, in: .rect(cornerRadius: ShowsViewConstants.posterCornerRadius, style: .continuous))
                 .posterBottomGuide()
             ZStack(alignment: .topLeading) {
                 if onShelf { PosterCardWords().hidden() }

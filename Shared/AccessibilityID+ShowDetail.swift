@@ -2,6 +2,15 @@ import Foundation
 
 /// Show Detail's identifiers.
 extension AccessibilityID {
+    enum Partway {
+        static let open = "partway.open"
+        static let season = "partway.season"
+        static let episode = "partway.episode"
+        static let save = "partway.save"
+        static let everything = "partway.everything"
+        static let retry = "partway.retry"
+    }
+
     enum ShowDetail {
         static let screen = "show-detail.screen"
         static let share = "show-detail.share"

@@ -1,5 +1,4 @@
 import Supabase
-import TVBoxCore
 
 public extension AuthModel {
     /// Signing in and accounts on the TV Box server; `linkClient` signs in to an earlier account beside the member's own session.

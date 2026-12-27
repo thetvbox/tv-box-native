@@ -31,6 +31,7 @@ final class AccountSetupUITests: XCTestCase {
         XCTAssertTrue(error.appears(timeout: UITimeout.element))
         create.tap()
 
+        app.skipFirstPicks()
         app.waitForHome(of: "Jordan")
     }
 

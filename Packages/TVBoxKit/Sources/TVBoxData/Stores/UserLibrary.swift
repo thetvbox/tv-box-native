@@ -174,6 +174,34 @@ public final class UserLibrary {
         return true
     }
 
+    /// Puts several shows in Continue Watching, the first on top, with one undo for them all; returns the ones that didn't save.
+    public func startWatching(_ shows: [ShowRef], at date: Date = .now) async -> [ShowRef] {
+        if shows.count == 1 {
+            let isStarted = await startWatching(shows[0], at: date)
+            started.dismissError()
+            return isStarted ? [] : shows
+        }
+        let places = Dictionary(shows.enumerated().map { ($1, TimeInterval(-$0)) }) { first, _ in first }
+        let saved = await boundedResults(for: shows) { [started, userID] show in
+            let row = ShowStarted.draft(userID: userID, show: show, totalEpisodes: nil, at: date.addingTimeInterval(places[show] ?? 0))
+            return await started.save(row) ? true : nil
+        }
+        started.dismissError()
+        offerUndo(ofStarting: shows.filter { saved[$0] == true })
+        return shows.filter { saved[$0] == nil }
+    }
+
+    private func offerUndo(ofStarting shows: [ShowRef]) {
+        guard !shows.isEmpty else { return }
+        let message = AttributedString(localized: "Added ^[\(shows.count) show](inflect: true) to Continue Watching", bundle: .module)
+        undo.offer(String(message.characters)) { [started] in
+            for show in shows {
+                guard await started.remove(showID: show.id) else { return started.errorMessage ?? DataError.unsavedChange }
+            }
+            return nil
+        }
+    }
+
     /// Why starting a show or saving one for later didn't work, for a page that offers both.
     public var shelfError: String? { started.errorMessage ?? watchlist.errorMessage }
 

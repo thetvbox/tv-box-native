@@ -5,6 +5,7 @@
     "as %@" : {},
     "as themselves" : {},
     "Before %@" : {},
+    "Couldn't add %@. Try again." : {},
     "Episodes under %lld min" : {},
     "Finished" : {},
     "From %@" : {},

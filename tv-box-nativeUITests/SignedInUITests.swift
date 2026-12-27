@@ -75,7 +75,7 @@ final class SignedInUITests: XCTestCase {
         XCTAssertEqual(appLock.value as? String, "0")
         let notificationSettings = app.buttons[AccessibilityID.Settings.notifications]
         app.scroll(to: notificationSettings)
-        XCTAssertEqual(notificationSettings.label, "Notification Settings", "Signing in should have asked for notifications already")
+        XCTAssertEqual(notificationSettings.label, "Turn On Notifications", "Asked before there's a show or a person to hear about")
 
         let digest = app.switches[AccessibilityID.Settings.weeklyDigest]
         let reactions = app.switches[AccessibilityID.Settings.reactionPushes]
@@ -88,6 +88,18 @@ final class SignedInUITests: XCTestCase {
         XCTAssertEqual(reactions.value as? String, "1")
         reactions.flipWhenReady()
         XCTAssertTrue(reactions.waitForValue("0"))
+    }
+
+    @MainActor
+    func testNotificationsAreAskedAboutOnceTheresAShow() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.buttons[AccessibilityID.Home.startShow(ShowID.bear)].tapWhenReady()
+        app.waitForHomeTile(ShowID.bear)
+        app.openSettings()
+        let notifications = app.buttons[AccessibilityID.Settings.notifications]
+        app.scroll(to: notifications)
+        XCTAssertTrue(notifications.waitForLabel(containing: "Notification Settings"))
     }
 
     @MainActor

@@ -56,7 +56,8 @@ struct GroupActivityTests {
     }
 
     @Test func aShowStillInProgressIsNotAnEvent() {
-        let events = GroupActivity.events(ratings: [rating(grace, show: 1)], summaries: [watched(grace, show: 1, total: 5)])
+        let partway = watched(grace, show: 2, total: 50, unknown: true)
+        let events = GroupActivity.events(ratings: [rating(grace, show: 1)], summaries: [watched(grace, show: 1, total: 5), partway])
         #expect(events.isEmpty)
     }
 

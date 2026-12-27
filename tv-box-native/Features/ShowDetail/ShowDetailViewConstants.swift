@@ -73,6 +73,7 @@ nonisolated enum ShowDetailViewConstants {
         static let pickUp = "arrow.uturn.backward.circle"
         static let markAll = "checkmark.circle.badge.plus"
         static let upToHere = "arrow.up.to.line"
+        static let partway = "forward.end.fill"
         static let calendar = ShowsViewConstants.Symbol.calendar
         static let unknownDate = ShowsViewConstants.Symbol.unknownDate
         static let unmark = "minus.circle"

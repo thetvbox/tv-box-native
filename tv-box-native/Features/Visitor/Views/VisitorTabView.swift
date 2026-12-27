@@ -1,5 +1,4 @@
 import SwiftUI
-import TVBoxAuth
 import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
@@ -36,6 +35,8 @@ struct VisitorTabView: View {
         .environment(\.appRoutes, routes)
         .asksForAccount()
         .environment(\.visit, environment.visit)
+        .allowsHitTesting(!environment.gate.isLeaving)
+        .onAppear { environment.gate.returned() }
         // A link to someone's profile takes an account, and opens it once there is one.
         .onChange(of: routes.activityPath, initial: true) { _, path in
             if !path.isEmpty { environment.gate.ask() }

@@ -25,12 +25,16 @@ struct PushModelTests {
         )
     }
 
-    @Test func aNewMemberSeesTheSystemPromptOnceTheAccountIsReadyAndThePhoneRegisters() async {
+    @Test func aNewMemberIsAskedOnlyOnceTheresSomethingToHearAboutAndThenThePhoneRegisters() async {
         let permission = FakePermission(status: .notDetermined)
         let registrar = FakeRegistrar()
         let model = makeModel(permission, registrar: registrar)
 
         await model.accountReady()
+        #expect(permission.alertRequests == 0)
+        #expect(registrar.registrations == 0)
+
+        await model.hasNewsToSend()
 
         #expect(model.authorization == .authorized)
         #expect(permission.alertRequests == 1)
@@ -43,15 +47,25 @@ struct PushModelTests {
         let model = makeModel(permission, registrar: registrar)
 
         await model.accountReady()
+        await model.hasNewsToSend()
 
         #expect(permission.alertRequests == 0)
         #expect(registrar.registrations == 0)
     }
 
+    @Test func nobodySignedInIsAsked() async {
+        let permission = FakePermission(status: .notDetermined)
+        await makeModel(permission).hasNewsToSend()
+        #expect(permission.alertRequests == 0)
+    }
+
     @Test func aMemberOnQuietDeliveryIsAskedOnceAndNeverAgain() async {
         let declined = FakePermission(status: .provisional, answersAlerts: .provisional)
-        await makeModel(declined).accountReady()
-        await makeModel(declined).accountReady()
+        for _ in 1...2 {
+            let model = makeModel(declined)
+            await model.accountReady()
+            await model.hasNewsToSend()
+        }
 
         #expect(declined.alertRequests == 1)
     }
@@ -60,6 +74,7 @@ struct PushModelTests {
         let permission = FakePermission(status: .provisional, answersAlerts: .provisional)
         let model = makeModel(permission)
         await model.accountReady()
+        await model.hasNewsToSend()
         permission.answer = .notDetermined
 
         await model.turnOn()

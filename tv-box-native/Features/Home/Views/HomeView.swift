@@ -3,6 +3,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxHome
+import TVBoxShowDetail
 
 /// The Home tab: every show in progress at once as a grid of tiles, what airs soon, what's caught up, then the watchlist and lists.
 struct HomeView: View {
@@ -12,6 +13,8 @@ struct HomeView: View {
     let routes: AppRoutes
     let bell: NotificationsBellButton
     @State private var datePrompt: UpNextCard?
+    /// The show whose watcher is saying where they are in it.
+    @State private var partway: UpNextCard?
     /// Counts the shows started from an empty Home, so each one gets a confirming haptic.
     @State private var startedCount = 0
     @State private var stack: PeopleStack
@@ -68,6 +71,9 @@ struct HomeView: View {
             WatchDateSheet(title: "Watched On") { date in
                 Task { await model.markNextWatched(showID: card.id, on: .on(date)) }
             }
+        }
+        .sheet(item: $partway) { card in
+            PartwaySheet(model: ShowDetailModel(showID: card.id, user: user, library: library, services: data.showDetail))
         }
         .errorAlert(message: model.saveError, dismiss: model.dismissSaveError)
         .sensoryFeedback(.success, trigger: model.markedCount + startedCount)
@@ -160,11 +166,13 @@ struct HomeView: View {
     }
 
     private var actions: UpNextActions {
-        .home(model: model, data: data, openURL: openURL) { card in
+        var actions = UpNextActions.home(model: model, data: data, openURL: openURL) { card in
             routes.homePath.append(.show(ShowRoute(card).zooming(from: HomeViewConstants.cardZoom(card.id))))
         } chooseDate: { card in
             datePrompt = card
         }
+        actions.sayWhere = { partway = $0 }
+        return actions
     }
 
     /// Nothing in progress yet, with the way to a first show; the button sits outside the system view, whose styling pales it.

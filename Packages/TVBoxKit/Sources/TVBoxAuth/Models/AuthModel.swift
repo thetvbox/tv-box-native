@@ -12,6 +12,9 @@ public final class AuthModel {
     /// The way a sign-in is under way, so its own button shows it's working and the others wait.
     public private(set) var signingInWith: SignInMethod?
 
+    /// True from the moment someone makes an account until they've been asked what they're watching.
+    public private(set) var isNewMember = false
+
     private let session: SessionBackend
     private let signIn: SignInBackend
     private let account: AccountBackend
@@ -114,10 +117,11 @@ public final class AuthModel {
 
     private func resolvedPhase() async -> AuthPhase {
         do {
-            return switch try await session.resolveAccount() {
-            case .signedOut: signedOutPhase
-            case .needsAccount: .linkOrCreate
-            case .account(let user): user.profileCompletedAt == nil ? .onboarding(user) : .ready(user)
+            switch try await session.resolveAccount() {
+            case .signedOut: return signedOutPhase
+            case .needsAccount: return .linkOrCreate
+            case .account(let user) where user.profileCompletedAt == nil: return .onboarding(user)
+            case .account(let user): return .ready(user)
             }
         } catch {
             return .accountError(message: AuthErrorMessage.message(for: error))
@@ -142,9 +146,16 @@ public final class AuthModel {
     }
 
     public func makeAccountSetupModel() -> AccountSetupModel {
-        AccountSetupModel(backend: account) { [weak self] in
-            await self?.resolveAccount()
-        }
+        AccountSetupModel(
+            backend: account,
+            onCreated: { [weak self] in self?.isNewMember = true },
+            onCompleted: { [weak self] in await self?.resolveAccount() }
+        )
+    }
+
+    /// Moves a new member on to the app itself.
+    public func welcomed() {
+        isNewMember = false
     }
 
     /// Settings' passkey and delete-account actions; a deleted account signs out here.
@@ -158,6 +169,7 @@ public final class AuthModel {
     public func signOut() async {
         let session = session
         try? await Deadline.run(within: Deadline.signOut) { try await session.signOut() }
+        isNewMember = false
         phase = signedOutPhase
     }
 

@@ -25,6 +25,15 @@ struct HomeModelTests {
         #expect(bear.provider == nil)
     }
 
+    @Test func aShowJustStartedMayBePartwayThroughAndOneUnderWayIsnt() async {
+        harness.watched.episodes.removeAll { $0.showID == HomeHarness.bear }
+        harness.summarize()
+        harness.started.rows = [DataFixtures.started(show: HomeHarness.bear, name: "The Bear", at: "2026-05-31T00:00:00Z")]
+        let model = await harness.loadedModel()
+        #expect(model.cards.first { $0.id == HomeHarness.bear }?.mayBePartway == true)
+        #expect(model.cards.first { $0.id == HomeHarness.severance }?.mayBePartway == false)
+    }
+
     @Test func aShowTmdbCantFindKeepsItsNameAndPosterAndSaysSo() async {
         let model = await harness.loadedModel()
         let shogun = model.cards[2]

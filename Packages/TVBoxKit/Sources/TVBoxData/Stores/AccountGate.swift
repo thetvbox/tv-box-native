@@ -19,7 +19,7 @@ public final class AccountGate {
     public private(set) var request: Request?
     /// Whether the sign-in sheet is up.
     public private(set) var isAsking = false
-    /// True while someone who just signed in leaves the page they were on, so any sheet over it closes first.
+    /// True from when someone signs in until they're next looking around, so sheets close and the page they leave takes no more taps.
     public private(set) var isLeaving = false
     /// The pages that can put up the sheet, the one on top last.
     private var pages: [UUID] = []
@@ -46,15 +46,18 @@ public final class AccountGate {
         request = nil
     }
 
-    /// Closes every sheet over the page once someone has signed in, still holding what they tapped, and waits for them to go.
-    /// A page replaced with sheets still on it leaves iOS 18 deaf to taps.
+    /// Closes every sheet over the page someone signed in from, holding what they tapped; iOS 18 stops taking taps if they go together.
     public func leave() async {
         isLeaving = true
         isAsking = false
-        defer { isLeaving = false }
         for _ in 0..<DataLimits.sheetClosingChecks where isSheetUp || pages.count > 1 {
             try? await Task.sleep(for: DataLimits.sheetClosingCheck)
         }
+    }
+
+    /// Takes taps again, for someone back to looking around.
+    public func returned() {
+        isLeaving = false
     }
 
     /// Hands over what was tapped on a show, once.

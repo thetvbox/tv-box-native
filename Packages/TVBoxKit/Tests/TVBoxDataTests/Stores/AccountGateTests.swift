@@ -22,8 +22,10 @@ struct AccountGateTests {
         gate.closed(sheet)
         gate.sheetDisappeared()
         await leaving.value
-        #expect(!gate.isLeaving)
+        #expect(gate.isLeaving, "the page fading away takes no more taps")
         #expect(gate.request != nil)
+        gate.returned()
+        #expect(!gate.isLeaving)
     }
 
     @Test func whatWasTappedIsHandedOverOnceAndOnlyToItsShow() async {

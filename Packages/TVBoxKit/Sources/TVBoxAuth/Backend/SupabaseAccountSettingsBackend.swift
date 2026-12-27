@@ -3,14 +3,14 @@ import Supabase
 import TVBoxCore
 
 /// Adds passkeys and deletes accounts through the Edge Functions, which hold the keys these need.
-public final class SupabaseAccountSettingsBackend: AccountSettingsBackend {
+final class SupabaseAccountSettingsBackend: AccountSettingsBackend {
     private let edgeFunctions: EdgeFunctionClient
 
-    public init(client: SupabaseClient) {
+    init(client: SupabaseClient) {
         edgeFunctions = EdgeFunctionClient(client: client)
     }
 
-    public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge {
+    func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge {
         let response: PasskeyRegistrationOptionsResponse = try await edgeFunctions.invoke(
             SupabaseSchema.EdgeFunction.passkeyRegisterOptions,
             body: EmptyBody()
@@ -28,14 +28,14 @@ public final class SupabaseAccountSettingsBackend: AccountSettingsBackend {
         )
     }
 
-    public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
+    func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
         let _: EmptyResponse = try await edgeFunctions.invoke(
             SupabaseSchema.EdgeFunction.passkeyRegisterVerify,
             body: PasskeyRegistrationBody(response: PasskeyRegistrationPayload(registration))
         )
     }
 
-    public func deleteAccount() async throws {
+    func deleteAccount() async throws {
         let _: EmptyResponse = try await edgeFunctions.invoke(SupabaseSchema.EdgeFunction.deleteAccount, body: DeleteAccountBody())
     }
 }

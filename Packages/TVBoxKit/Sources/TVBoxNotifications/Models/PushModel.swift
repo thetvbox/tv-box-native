@@ -3,7 +3,7 @@ import Observation
 import os
 import TVBoxCore
 
-/// Push notifications for the signed-in member: the system permission prompt once the account is ready, and this phone's APNs token.
+/// Push notifications for the signed-in member: the system permission prompt once there's something to hear about, and this phone's token.
 @MainActor
 @Observable
 public final class PushModel {
@@ -32,9 +32,16 @@ public final class PushModel {
         self.defaults = defaults
     }
 
-    /// On sign-in: shows iOS's own notification prompt the first time (and once to anyone still on quiet delivery), then registers.
+    /// On sign-in: registers this phone if notifications are already allowed, and leaves asking until there's something to be told.
     public func accountReady() async {
         signedIn = true
+        authorization = await permission.status()
+        registerIfAllowed()
+    }
+
+    /// Once there's a show or a person to hear about: shows iOS's own prompt the first time, and once to anyone still on quiet delivery.
+    public func hasNewsToSend() async {
+        guard signedIn else { return }
         authorization = await permission.status()
         let askedBefore = defaults.bool(forKey: NotificationsConstants.alertsRequestedKey)
         if authorization == .notDetermined || (authorization == .provisional && !askedBefore) {

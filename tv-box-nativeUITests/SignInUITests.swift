@@ -52,6 +52,7 @@ final class SignInUITests: XCTestCase {
         app.buttons[AccessibilityID.Form.submit].tapWhenReady()
         XCTAssertTrue(working.appears(timeout: UITimeout.element))
 
+        app.skipFirstPicks()
         app.waitForHome()
     }
 
