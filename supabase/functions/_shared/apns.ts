@@ -21,7 +21,7 @@ const DEFAULT_TOPIC = 'com.thetvbox.ios'
 export interface NotificationRow {
   user_id: string
   actor_username: string
-  type: 'follow' | 'show_rated' | 'show_finished'
+  type: 'follow' | 'follow_request' | 'follow_accepted' | 'show_rated' | 'show_finished'
   show_id: number | null
   show_name: string | null
   show_poster_path: string | null
@@ -44,6 +44,12 @@ export function alertFor(n: NotificationRow): { title: string; body: string } {
   if (n.type === 'follow') {
     return { title: 'New follower', body: `@${n.actor_username} started following you` }
   }
+  if (n.type === 'follow_request') {
+    return { title: 'Follow request', body: `@${n.actor_username} wants to follow you` }
+  }
+  if (n.type === 'follow_accepted') {
+    return { title: 'Request accepted', body: `@${n.actor_username} let you follow them` }
+  }
   if (n.type === 'show_rated') {
     return {
       title: `@${n.actor_username} rated a show`,
@@ -56,14 +62,16 @@ export function alertFor(n: NotificationRow): { title: string; body: string } {
   }
 }
 
-/** Follows offer Follow Back; a friend's rating or finish offers Add to Watchlist. */
+/** Follows offer Follow Back, requests Accept and Decline, and a friend's rating or finish Add to Watchlist. */
 export function categoryFor(n: NotificationRow): string {
+  if (n.type === 'follow_request') return 'follow-request'
+  if (n.type === 'follow_accepted') return 'person'
   return n.type === 'follow' ? 'follow' : 'show'
 }
 
-/** Groups follows together and each show's ratings and finishes together in Notification Center. */
+/** Groups everything about follows together and each show's ratings and finishes together in Notification Center. */
 export function threadFor(n: NotificationRow): string {
-  return n.type === 'follow' ? 'follows' : `show-${n.show_id ?? 'unknown'}`
+  return n.type.startsWith('follow') ? 'follows' : `show-${n.show_id ?? 'unknown'}`
 }
 
 export function payloadFor(n: NotificationRow, badge: number): Record<string, unknown> {

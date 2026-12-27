@@ -20,7 +20,8 @@ select pg_temp.expect('a member can''t ask for another''s email',
 select pg_temp.expect('nor see when someone last looked in, or which login is theirs',
   pg_temp.count_as('00000000-0000-0000-0000-0000000008a1', 'select count(notifications_seen_at) from public.users')
     + pg_temp.count_as('00000000-0000-0000-0000-0000000008a1', 'select count(auth_user_id) from public.users'), -2);
-select pg_temp.expect('though they see who everyone is',
+update public.users set is_open = true where username = 'older';
+select pg_temp.expect('though they see the name of anyone open to them',
   pg_temp.count_as('00000000-0000-0000-0000-0000000008a1', 'select count(username) from public.users where username in (''pia'', ''older'')'), 2);
 select pg_temp.expect('the server finds an account by its email, whatever the case',
   public.account_for_email(' PIA@test.dev'), '00000000-0000-0000-0000-0000000008b1'::uuid);

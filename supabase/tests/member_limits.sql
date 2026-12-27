@@ -8,6 +8,8 @@ insert into public.users (id, email, username, auth_user_id) values
   ('00000000-0000-0000-0000-0000000009b1', 'rex@test.dev', 'rex', '00000000-0000-0000-0000-0000000009a1'),
   ('00000000-0000-0000-0000-0000000009b2', 'sky@test.dev', 'sky', '00000000-0000-0000-0000-0000000009a2');
 
+update public.users set is_open = true where id = '00000000-0000-0000-0000-0000000009b2';
+
 create or replace function pg_temp.try_as(auth_id text, statement text) returns text language plpgsql as $$
 declare outcome text := 'done';
 begin

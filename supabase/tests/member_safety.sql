@@ -8,10 +8,11 @@ insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000005a2', 'authenticated', 'authenticated', 'ben@safety.dev', now()),
   ('00000000-0000-0000-0000-0000000005a3', 'authenticated', 'authenticated', 'cal@safety.dev', now());
 
-insert into public.users (id, email, username) values
-  ('00000000-0000-0000-0000-0000000005b1', 'ann@safety.dev', 'ann'),
-  ('00000000-0000-0000-0000-0000000005b2', 'ben@safety.dev', 'ben'),
-  ('00000000-0000-0000-0000-0000000005b3', 'cal@safety.dev', 'cal');
+-- All three are open to anyone, so only the blocks decide what they see.
+insert into public.users (id, email, username, is_open) values
+  ('00000000-0000-0000-0000-0000000005b1', 'ann@safety.dev', 'ann', true),
+  ('00000000-0000-0000-0000-0000000005b2', 'ben@safety.dev', 'ben', true),
+  ('00000000-0000-0000-0000-0000000005b3', 'cal@safety.dev', 'cal', true);
 
 insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000005a1', '00000000-0000-0000-0000-0000000005b1', 'passkey'),

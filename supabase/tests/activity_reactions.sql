@@ -12,6 +12,7 @@ insert into public.users (id, email, username) values
   ('00000000-0000-0000-0000-0000000009b1', 'ann@react.dev', 'ann'),
   ('00000000-0000-0000-0000-0000000009b2', 'ben@react.dev', 'ben'),
   ('00000000-0000-0000-0000-0000000009b3', 'cal@react.dev', 'cal');
+update public.users set is_open = true where id::text like '%09b_';
 insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000009a1', '00000000-0000-0000-0000-0000000009b1', 'passkey'),
   ('00000000-0000-0000-0000-0000000009a2', '00000000-0000-0000-0000-0000000009b2', 'passkey'),

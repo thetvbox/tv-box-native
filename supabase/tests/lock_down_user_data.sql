@@ -22,6 +22,9 @@ insert into public.users (id, email, username, auth_user_id) values
   ('00000000-0000-0000-0000-0000000001b5', 'Eve@Test.dev', 'eve', null),
   ('00000000-0000-0000-0000-0000000001b8', 'fay@test.dev', 'fay', null);
 
+-- Bob is open to anyone, so what others can't do to his rows isn't down to being unable to see them.
+update public.users set is_open = true where id = '00000000-0000-0000-0000-0000000001b2';
+
 insert into public.user_auth_links (auth_user_id, user_id, provider) values
   ('00000000-0000-0000-0000-0000000001a1', '00000000-0000-0000-0000-0000000001b1', 'passkey'),
   ('00000000-0000-0000-0000-0000000001a5', '00000000-0000-0000-0000-0000000001b4', 'apple');
@@ -136,14 +139,12 @@ select pg_temp.expect('a member cannot add to someone else''s list',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.show_list_items (list_id, show_id, show_name) values ('00000000-0000-0000-0000-0000000001c2', 5, 'L')$q$), -1);
 select pg_temp.expect('a list owner adds to their list',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a2', $q$insert into public.show_list_items (list_id, show_id, show_name) values ('00000000-0000-0000-0000-0000000001c2', 5, 'L')$q$), 1);
-select pg_temp.expect('a streaming override must name its real author',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.show_streaming_overrides (show_id, provider_name, updated_by) values (999000006, 'Netflix', '00000000-0000-0000-0000-0000000001b2')$q$), -1);
-select pg_temp.expect('a member sets a streaming override as themselves',
+select pg_temp.expect('a member cannot change where a show streams for everyone',
+  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.show_streaming_overrides (show_id, provider_name, updated_by) values (999000006, 'Netflix', '00000000-0000-0000-0000-0000000001b1')$q$), -1);
+insert into public.moderators (user_id) values ('00000000-0000-0000-0000-0000000001b1');
+select pg_temp.expect('a moderator can',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a1', $q$insert into public.show_streaming_overrides (show_id, provider_name, updated_by) values (999000006, 'Netflix', '00000000-0000-0000-0000-0000000001b1')$q$), 1);
-select pg_temp.expect('another member corrects the override as themselves',
-  pg_temp.rows_as('00000000-0000-0000-0000-0000000001a2', $q$insert into public.show_streaming_overrides (show_id, provider_name, updated_by) values (999000006, 'Max', '00000000-0000-0000-0000-0000000001b2')
-    on conflict (show_id) do update set provider_name = excluded.provider_name, updated_by = excluded.updated_by$q$), 1);
-select pg_temp.expect('a login without an account cannot set an override',
+select pg_temp.expect('a login without an account cannot either',
   pg_temp.rows_as('00000000-0000-0000-0000-0000000001a9', $q$update public.show_streaming_overrides set provider_name = 'x' where show_id = 999000006$q$), 0);
 
 rollback;

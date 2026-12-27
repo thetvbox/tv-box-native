@@ -38,6 +38,8 @@ function decodeSegment(segment: string): Record<string, unknown> {
 
 Deno.test('alerts use the same words as the app and the web', () => {
   assertEquals(alertFor(row({ type: 'follow' })), { title: 'New follower', body: '@ada started following you' })
+  assertEquals(alertFor(row({ type: 'follow_request' })), { title: 'Follow request', body: '@ada wants to follow you' })
+  assertEquals(alertFor(row({ type: 'follow_accepted' })), { title: 'Request accepted', body: '@ada let you follow them' })
   assertEquals(alertFor(row()), { title: '@ada rated a show', body: 'Severance · 4.5★' })
   assertEquals(alertFor(row({ rating: null })).body, 'Severance')
   assertEquals(alertFor(row({ type: 'show_finished', episode_count: 19 })).body, 'Severance · 19 episodes')
@@ -46,11 +48,14 @@ Deno.test('alerts use the same words as the app and the web', () => {
 
 Deno.test('follows share a thread and each show has its own', () => {
   assertEquals(threadFor(row({ type: 'follow' })), 'follows')
+  assertEquals(threadFor(row({ type: 'follow_request' })), 'follows')
   assertEquals(threadFor(row()), 'show-95396')
   assertEquals(threadFor(row({ show_id: null })), 'show-unknown')
 })
 
-Deno.test('follows offer Follow Back and shows offer Add to Watchlist', () => {
+Deno.test('each kind offers its own buttons', () => {
+  assertEquals(categoryFor(row({ type: 'follow_request' })), 'follow-request')
+  assertEquals(categoryFor(row({ type: 'follow_accepted' })), 'person')
   assertEquals(categoryFor(row({ type: 'follow' })), 'follow')
   assertEquals(categoryFor(row()), 'show')
 })
