@@ -24,7 +24,7 @@ public nonisolated enum UpNextStatus: Equatable, Sendable {
     }
 }
 
-/// An episode still to air, and the day it airs.
+/// An episode airing today or later, and the day it airs.
 public nonisolated struct UpcomingAiring: Equatable, Sendable {
     public let episode: TmdbEpisode
     public let day: Date
@@ -65,6 +65,24 @@ public nonisolated enum UpNext {
               let day = airDay(of: episode, corrected: corrected, calendar: calendar)
         else { return nil }
         return UpcomingAiring(episode: episode, day: day)
+    }
+
+    /// The season's unwatched episodes airing today or later, in order.
+    public static func airings(
+        in season: TmdbSeasonDetail,
+        watched: Set<EpisodeKey>,
+        corrected: [EpisodeKey: String],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [UpcomingAiring] {
+        let today = calendar.startOfDay(for: now)
+        return season.episodes
+            .filter { !watched.contains($0.key) }
+            .compactMap { episode in
+                airDay(of: episode, corrected: corrected, calendar: calendar).map { UpcomingAiring(episode: episode, day: $0) }
+            }
+            .filter { $0.day >= today }
+            .sorted { ($0.day, $0.episode.episodeNumber) < ($1.day, $1.episode.episodeNumber) }
     }
 
     private static func airDay(of episode: TmdbEpisode, corrected: [EpisodeKey: String], calendar: Calendar) -> Date? {

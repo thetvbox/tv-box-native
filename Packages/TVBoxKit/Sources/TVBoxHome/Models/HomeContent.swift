@@ -48,6 +48,7 @@ nonisolated struct PlacedShow {
     let card: UpNextCard
     let season: SeasonKey?
     let upcoming: UpcomingEpisode?
+    let airings: [AiringEpisode]
 }
 
 /// Everything Home shows, as of the library, the readings, and the day it was worked out from.
@@ -59,6 +60,7 @@ nonisolated struct HomeContent {
     let neededSeasons: Set<SeasonKey>
     let enrichmentKey: [String]
     let waiting: [WaitingEpisode]
+    let airings: [AiringEpisode]
 
     init(revisions: [Int], today: Date, shows: [PlacedShow]) {
         self.revisions = revisions
@@ -76,6 +78,7 @@ nonisolated struct HomeContent {
         neededSeasons = needed
         enrichmentKey = cards.map { String($0.id) } + needed.map { "\($0.showID)x\($0.season)" }.sorted()
         waiting = cards.compactMap(WaitingEpisode.init(card:))
+        airings = shows.flatMap(\.airings)
     }
 }
 

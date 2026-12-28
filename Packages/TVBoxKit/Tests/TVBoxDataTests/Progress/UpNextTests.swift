@@ -34,6 +34,17 @@ struct UpNextTests {
         #expect(status(watched: [key(1)]) == .ready(season.episodes[0], news: .episode))
     }
 
+    @Test func theEpisodesToComeAreTodaysAndLaterOnesNotWatchedByTheirCorrectedDates() {
+        let corrected = [key(2): "2026-06-15", key(1): "2026-06-29"]
+
+        let airings = UpNext.airings(in: season, watched: [], corrected: corrected, now: now, calendar: calendar)
+
+        #expect(airings.map(\.episode.episodeNumber) == [2, 3, 1])
+        #expect(airings.first?.day == calendar.startOfDay(for: now))
+        let left = UpNext.airings(in: season, watched: [key(3)], corrected: [:], now: now, calendar: calendar)
+        #expect(left.isEmpty)
+    }
+
     private func dropped(on day: String, season number: Int, episodes: Int = 3) -> TmdbSeasonDetail {
         TmdbFixtures.seasonDetail(season: number, episodes: (1...episodes).map {
             TmdbFixtures.episode(season: number, number: $0, airDate: day)

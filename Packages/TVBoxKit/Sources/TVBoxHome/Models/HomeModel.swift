@@ -136,7 +136,9 @@ public final class HomeModel {
             failedToLoad: readings.failedShows.contains(id)
         )
         let season = progress.map { SeasonKey(showID: id, season: $0.currentSeasonNumber) }
-        return PlacedShow(card: card, season: season, upcoming: upcomingEpisode(of: show, in: season))
+        return PlacedShow(
+            card: card, season: season, upcoming: upcomingEpisode(of: show, in: season), airings: airings(of: show, in: season)
+        )
     }
 
     /// How far through each season the member is, once their episodes of the show have loaded.
@@ -165,6 +167,11 @@ public final class HomeModel {
         let corrected = readings.corrections[show.id] ?? [:]
         let airing = UpNext.nextAiring(in: season, corrected: corrected, now: services.now(), calendar: services.calendar)
         return airing.map { UpcomingEpisode(showID: show.id, showName: show.name, episode: $0.episode, day: $0.day) }
+    }
+
+    private func airings(of show: TmdbShowDetail?, in key: SeasonKey?) -> [AiringEpisode] {
+        guard let show, let key, let season = readings.seasons[key] else { return [] }
+        return episodes(of: show.ref, in: season, corrected: readings.corrections[show.id] ?? [:])
     }
 
     /// Loads Home the first time or after a failure; rows kept from last launch show at once and update in place.
