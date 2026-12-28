@@ -1,13 +1,13 @@
 {
-  "originHash" : "14bd78a70395dc0724c704153d4c7c73dd860f2f19cfb515a8b3da653fdb7b6e",
+  "originHash" : "ad84c42fcbed9c880986c1c3367d89f7f1cc2f802a20a86d8742ddfe3d9a422d",
   "pins" : [
     {
       "identity" : "supabase-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/supabase/supabase-swift",
       "state" : {
-        "revision" : "40ea794decb356d3429128ae6433243c1eb0257a",
-        "version" : "2.55.9"
+        "revision" : "ad54d1f80251c2c11f743b2cb3d5d5cafef266a9",
+        "version" : "2.56.0"
       }
     },
     {
