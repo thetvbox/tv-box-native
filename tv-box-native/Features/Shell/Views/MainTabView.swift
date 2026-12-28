@@ -118,6 +118,7 @@ private struct HomeFollowers: ViewModifier {
                 guard let old, let new, !new.subtracting(old).isEmpty else { return }
                 environment.rating.finishedShow()
             }
+            .onChange(of: home.markedCount) { environment.rating.markedEpisode() }
             // Nil until Home can tell, so the widgets, Spotlight, and Siri catch up once it has, then on every change.
             .task(id: home.phase == .loaded ? Glance(waiting: home.episodesWaiting, tracked: home.trackedShows) : nil) {
                 await environment.glance.sync(home)

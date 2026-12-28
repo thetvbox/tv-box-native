@@ -13,39 +13,44 @@ struct RatingPromptTests {
         RatingPrompt(version: version, defaults: defaults) { Self.start.addingTimeInterval(day * 86_400) }
     }
 
-    private func finishShows(_ count: Int = ShellConstants.Rating.finishedShows, in prompt: RatingPrompt) {
-        for _ in 0 ..< count { prompt.finishedShow() }
+    private func markEpisodes(_ count: Int, in prompt: RatingPrompt) {
+        for _ in 0 ..< count { prompt.markedEpisode() }
     }
 
     @Test func aNewMemberIsntAskedHoweverMuchTheyFinish() {
         let first = prompt(day: 0)
-        finishShows(in: first)
+        first.finishedShow()
         #expect(!first.isDue)
 
-        let weekOn = prompt(day: 8)
-        #expect(!weekOn.isDue, "Opening the app is never what asks")
-        weekOn.finishedShow()
-        #expect(weekOn.isDue)
+        let settledIn = prompt(day: 4)
+        #expect(!settledIn.isDue, "Opening the app is never what asks")
+        settledIn.markedEpisode()
+        #expect(settledIn.isDue)
     }
 
-    @Test func aFewFinishedShowsAreNeeded() {
+    @Test func aFinishedShowEarnsItAndSoDoTenEpisodes() {
         _ = prompt(day: 0)
-        let later = prompt(day: 10)
-        finishShows(2, in: later)
-        #expect(!later.isDue)
-        later.finishedShow()
-        #expect(later.isDue)
+        let finishing = prompt(day: 10)
+        finishing.finishedShow()
+        #expect(finishing.isDue)
+        finishing.asked()
+
+        let marking = prompt(version: "1.3", day: 200)
+        markEpisodes(9, in: marking)
+        #expect(!marking.isDue)
+        marking.markedEpisode()
+        #expect(marking.isDue)
     }
 
-    @Test func askingAgainTakesANewReleaseMonthsAndMoreFinishedShows() {
+    @Test func askingAgainTakesANewReleaseMonthsAndMoreWatching() {
         _ = prompt(day: 0)
         let asking = prompt(day: 10)
-        finishShows(in: asking)
+        asking.finishedShow()
         asking.asked()
         #expect(!asking.isDue)
 
         let sameRelease = prompt(day: 200)
-        finishShows(in: sameRelease)
+        sameRelease.finishedShow()
         #expect(!sameRelease.isDue)
         let tooSoon = prompt(version: "1.3", day: 60)
         tooSoon.finishedShow()

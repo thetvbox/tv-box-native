@@ -222,6 +222,7 @@ enum AccessibilityID {
         static let whatsNew = "settings.whats-new"
         static let whatsNewContinue = "settings.whats-new.continue"
         static let credits = "settings.credits"
+        static let rate = "settings.rate"
         static let hideSpoilers = "settings.hide-spoilers"
         static let reportProblem = "settings.report-problem"
         static let reportOnShake = "settings.report-on-shake"

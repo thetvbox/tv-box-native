@@ -8,6 +8,8 @@ enum LegalConstants {
     static let termsLastUpdated = "December 27, 2026"
     static let contactEmail = "ravipatitarunkumar@gmail.com"
     static let website = "https://thetvbox.github.io/"
+    /// Opens the App Store on writing a review, for whoever wants to without being asked.
+    static let reviewURL = URL(string: "https://apps.apple.com/app/id6838069543?action=write-review")
     static let contactURL = URL(string: "mailto:\(contactEmail)")
     static let acknowledgementsName = "Acknowledgements"
     static let acknowledgementsExtension = "json"

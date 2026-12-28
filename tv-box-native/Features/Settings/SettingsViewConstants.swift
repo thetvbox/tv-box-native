@@ -46,6 +46,7 @@ enum SettingsViewConstants {
         static let shake = "iphone.gen3.radiowaves.left.and.right"
         static let whatsNew = "sparkles"
         static let credits = "film.fill"
+        static let rate = "star.fill"
         static let terms = "doc.text.fill"
         static let privacy = "lock.shield.fill"
         static let contact = "envelope.fill"

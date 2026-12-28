@@ -1,7 +1,7 @@
 import SwiftUI
 import TVBoxDesignSystem
 
-/// What's new, who made it with what, the terms and privacy policy, a way to write to the developer, and the version.
+/// What's new, who made it with what, the terms and privacy policy, ways to rate it and write to the developer, and the version.
 struct AboutSettingsSection: View {
     var body: some View {
         Section {
@@ -29,6 +29,12 @@ struct AboutSettingsSection: View {
                 SettingsLabel("Privacy Policy", symbol: SettingsViewConstants.Symbol.privacy, tint: .blue)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.privacy)
+            if let review = LegalConstants.reviewURL {
+                Link(destination: review) {
+                    SettingsLabel("Rate TV Box", symbol: SettingsViewConstants.Symbol.rate, tint: .indigo)
+                }
+                .accessibilityIdentifier(AccessibilityID.Settings.rate)
+            }
             if let contact = LegalConstants.contactURL {
                 Link(destination: contact) {
                     SettingsLabel("Contact the Developer", symbol: SettingsViewConstants.Symbol.contact, tint: .teal)

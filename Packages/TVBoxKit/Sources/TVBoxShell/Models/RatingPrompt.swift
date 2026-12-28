@@ -1,11 +1,11 @@
 import Foundation
 import Observation
 
-/// When to ask for an App Store rating: rarely, and only once someone has used the app a while and finished a few shows with it.
+/// When to ask for an App Store rating: rarely, and only right after someone who has settled in finishes a show or marks enough episodes.
 @MainActor
 @Observable
 public final class RatingPrompt {
-    /// Whether a show just finished earns asking at the next quiet moment; a new launch never starts with it.
+    /// Whether what they just did earns asking at the next quiet moment; a new launch never starts with it.
     public private(set) var isDue = false
 
     @ObservationIgnored private let version: String
@@ -24,22 +24,31 @@ public final class RatingPrompt {
 
     /// Counts a show the member just watched to its end.
     public func finishedShow() {
-        defaults.set(finished + 1, forKey: ShellConstants.Rating.finishedKey)
-        isDue = isEarned
+        add(ShellConstants.Rating.finishedShow)
     }
 
-    /// Remembers asking, so the next time takes a new release, months, and more finished shows.
+    /// Counts an episode the member marked watched on Home.
+    public func markedEpisode() {
+        add(ShellConstants.Rating.markedEpisode)
+    }
+
+    /// Remembers asking, so the next time takes a new release, months, and more watching.
     public func asked() {
         defaults.set(version, forKey: ShellConstants.Rating.versionKey)
         defaults.set(now(), forKey: ShellConstants.Rating.askedKey)
-        defaults.set(0, forKey: ShellConstants.Rating.finishedKey)
+        defaults.set(0, forKey: ShellConstants.Rating.pointsKey)
         isDue = false
     }
 
-    private var finished: Int { defaults.integer(forKey: ShellConstants.Rating.finishedKey) }
+    private func add(_ points: Int) {
+        defaults.set(self.points + points, forKey: ShellConstants.Rating.pointsKey)
+        isDue = isEarned
+    }
+
+    private var points: Int { defaults.integer(forKey: ShellConstants.Rating.pointsKey) }
 
     private var isEarned: Bool {
-        finished >= ShellConstants.Rating.finishedShows
+        points >= ShellConstants.Rating.pointsNeeded
             && defaults.string(forKey: ShellConstants.Rating.versionKey) != version
             && hasPassed(ShellConstants.Rating.settlingIn, since: ShellConstants.Rating.firstUseKey)
             && hasPassed(ShellConstants.Rating.betweenAsks, since: ShellConstants.Rating.askedKey)

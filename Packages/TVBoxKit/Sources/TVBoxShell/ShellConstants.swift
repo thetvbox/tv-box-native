@@ -11,12 +11,15 @@ public nonisolated enum ShellConstants {
     /// What asking for a rating waits for, and where it keeps count.
     public enum Rating {
         public static let firstUseKey = "tvbox.rating.firstUse"
-        public static let finishedKey = "tvbox.rating.finished"
+        static let pointsKey = "tvbox.rating.points"
         static let versionKey = "tvbox.rating.version"
         static let askedKey = "tvbox.rating.asked"
-        public static let finishedShows = 3
-        /// A week of use before the first ask.
-        static let settlingIn: TimeInterval = 604_800
+        /// A finished show earns the ask by itself, and so do this many episodes marked watched.
+        static let pointsNeeded = 10
+        static let markedEpisode = 1
+        static let finishedShow = pointsNeeded
+        /// Three days of use before the first ask.
+        static let settlingIn: TimeInterval = 259_200
         /// About four months between asks.
         static let betweenAsks: TimeInterval = 10_368_000
     }

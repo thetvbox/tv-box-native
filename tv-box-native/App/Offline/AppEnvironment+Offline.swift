@@ -22,7 +22,6 @@ extension AppEnvironment {
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.importPaste) { OfflineImportSamples.copyToPasteboard() }
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.rating) {
             defaults.set(Date.distantPast, forKey: ShellConstants.Rating.firstUseKey)
-            defaults.set(ShellConstants.Rating.finishedShows - 1, forKey: ShellConstants.Rating.finishedKey)
         }
         let quietPush = ProcessInfo.processInfo.arguments.contains(UITestArgument.quietPush)
         let pictures = MemberPictures(backend: OfflinePictureBackend(faults: faults), base: OfflinePictures.base)

@@ -162,9 +162,11 @@ final class SignedInUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars[title].appears(timeout: UITimeout.navigation))
             app.navigationBars[title].buttons.firstMatch.tap()
         }
-        let contact = app.anyElement(AccessibilityID.Settings.contact)
-        app.scroll(to: contact)
-        XCTAssertTrue(contact.exists)
+        for identifier in [AccessibilityID.Settings.rate, AccessibilityID.Settings.contact] {
+            let link = app.anyElement(identifier)
+            app.scroll(to: link)
+            XCTAssertTrue(link.exists)
+        }
 
         let credits = app.buttons[AccessibilityID.Settings.credits]
         app.scroll(to: credits)

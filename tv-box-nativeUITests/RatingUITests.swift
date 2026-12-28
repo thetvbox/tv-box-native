@@ -1,6 +1,6 @@
 import XCTest
 
-/// Apple's rating prompt, which comes once a few shows are finished and the member is back on Home.
+/// Apple's rating prompt, which comes once a show is finished and the member is back on Home.
 final class RatingUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
