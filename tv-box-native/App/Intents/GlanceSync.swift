@@ -1,4 +1,5 @@
 import AppIntents
+import TVBoxCore
 import TVBoxData
 import TVBoxHome
 import TVBoxIntents
@@ -9,7 +10,7 @@ final class GlanceSync {
     private let publisher: UpNextPublisher
     private let index = ShowIndex()
     private var indexed: [ShowEntity] = []
-    private var working: Task<Void, Never>?
+    private let newest = NewestRun()
 
     init(publisher: UpNextPublisher) {
         self.publisher = publisher
@@ -17,14 +18,14 @@ final class GlanceSync {
 
     /// Publishes Home as it stands, in place of any older state still on its way out.
     func sync(_ home: HomeModel) async {
-        await inOrder { await $0.publish(home) }
+        await newest.run { await self.publish(home) }
     }
 
     func signedOut() async {
-        await inOrder { glance in
-            glance.indexed = []
-            await glance.publisher.publish([], isSignedIn: false)
-            await glance.index.clear()
+        await newest.run { [self] in
+            indexed = []
+            await publisher.publish([], isSignedIn: false)
+            await index.clear()
         }
     }
 
@@ -38,18 +39,5 @@ final class GlanceSync {
         guard !Task.isCancelled else { return }
         indexed = tracked
         TVBoxShortcuts.updateAppShortcutParameters()
-    }
-
-    /// Runs one update at a time and cuts short the one before, so the newest always lands last.
-    private func inOrder(_ work: @escaping @MainActor (GlanceSync) async -> Void) async {
-        let previous = working
-        previous?.cancel()
-        let next = Task {
-            await previous?.value
-            guard !Task.isCancelled else { return }
-            await work(self)
-        }
-        working = next
-        await next.value
     }
 }
