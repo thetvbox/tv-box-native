@@ -40,6 +40,8 @@ nonisolated enum UITestArgument {
     static let heavyMine = "-uitest-heavy-mine"
     /// Follows Ada as well as Grace, so Activity has two people in it.
     static let friends = "-uitest-friends"
+    /// Follows Ada, Linus, and Katherine as well as Grace, more than Watching Now fits across an iPhone.
+    static let crowd = "-uitest-crowd"
     /// Katherine asks to follow, and Linus has been asked; with the local push, it's her request that arrives.
     static let requests = "-uitest-requests"
     /// Gives the group's members profile pictures.

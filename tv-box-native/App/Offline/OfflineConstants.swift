@@ -234,4 +234,13 @@ nonisolated enum OfflineConstants {
         static let andorSeasonRating = 4.0
         static let andorSeasonRatedHoursAgo = 20.0
     }
+
+    /// What the two friends `-uitest-crowd` adds are partway through.
+    enum Crowd {
+        static let slowHorsesEpisodes = 6
+        static let slowHorsesWatched = 4
+        static let slowHorsesHoursAgo = 7.0
+        static let severanceWatched = 6
+        static let severanceHoursAgo = 9.0
+    }
 }

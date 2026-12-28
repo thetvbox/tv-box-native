@@ -45,6 +45,18 @@ final class ActivityFilterUITests: XCTestCase {
     }
 
     @MainActor
+    func testWatchingNowCutsAFriendOffAtTheEdgeWhenThereAreMore() {
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.crowd])
+        let shelf = app.anyElement(AccessibilityID.Activity.watching)
+        XCTAssertTrue(shelf.button(containing: "Grace, The Bear").appears(timeout: UITimeout.element))
+        app.waitForStillness()
+
+        let edge = app.frame.maxX
+        let tiles = shelf.buttons.allElementsBoundByIndex.map(\.frame)
+        XCTAssertTrue(tiles.contains { $0.minX < edge && $0.maxX > edge }, "part of a friend shows there's more to swipe to")
+    }
+
+    @MainActor
     func testALongPressComparesWithSomeoneAndUnfollowsThemWithAnUndo() {
         let app = openFeed()
         let row = app.element(containing: "Ada Lovelace finished Andor")

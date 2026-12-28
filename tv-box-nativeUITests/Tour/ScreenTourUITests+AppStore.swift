@@ -39,8 +39,8 @@ extension ScreenTourUITests {
         storeShow()
         storeStart()
 
-        let requests = [UITestArgument.requests] + live
-        captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: requests), "5-activity")
+        let crowd = [UITestArgument.crowd] + live
+        captureForStore(UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: crowd), "5-activity")
         let recap = UILaunch.recap(extraArguments: live)
         for page in 0..<AppStoreShot.recapPages {
             captureForStore(recap, "7-recap-\(page)")

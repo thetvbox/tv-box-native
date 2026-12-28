@@ -193,6 +193,8 @@ final class ScreenTourUITests: XCTestCase {
         openWatchingNow(app)
         capture(app, "31-watching-now")
         captureActivityKinds()
+        let crowd = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.crowd] + style)
+        capture(crowd, "31c-activity-crowd")
     }
 
     @MainActor

@@ -230,13 +230,15 @@ nonisolated enum OfflineSocialSeeds {
     private static func follows(now: Date) -> [Follow] {
         let you = AppUser.sample().id
         let followedAt = now.addingTimeInterval(-Person.followedDaysAgo * DataLimits.secondsPerDay)
-        let followsAda = ProcessInfo.processInfo.arguments.contains(UITestArgument.friends)
+        let arguments = ProcessInfo.processInfo.arguments
+        let friends = arguments.contains(UITestArgument.crowd)
+            ? OfflineCrowdSeeds.followed : arguments.contains(UITestArgument.friends) ? [Person.ada] : []
         let graceFollowedAt = now.addingTimeInterval(-Person.graceFollowedAdaHoursAgo * OfflineConstants.secondsPerHour)
         return [
             Follow.draft(follower: Person.ada, followed: you, at: followedAt),
             Follow.draft(follower: you, followed: Person.grace, at: followedAt),
             Follow.draft(follower: Person.grace, followed: Person.ada, at: graceFollowedAt)
-        ] + (followsAda ? [Follow.draft(follower: you, followed: Person.ada, at: followedAt)] : [])
+        ] + friends.map { Follow.draft(follower: you, followed: $0, at: followedAt) }
     }
 
     private static func member(_ id: UUID, _ username: String, first: String?, last: String?, isOpen: Bool = false, now: Date) -> Member? {
