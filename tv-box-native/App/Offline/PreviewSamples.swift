@@ -60,6 +60,7 @@ enum PreviewSamples {
         let watched = OfflineSeeds.watched(userID: user.id, now: now) + OfflineRecapSeeds.watched(userID: user.id, now: now)
         return RecapSource(
             ratings: OfflineSeeds.ratings(userID: user.id, now: now),
+            seasonRatings: [],
             summaries: Dictionary(grouping: watched, by: \.showID).values.compactMap { ShowWatchSummary(episodes: $0) },
             watched: watched,
             rewatches: OfflineRecapSeeds.rewatches(userID: user.id, now: now)

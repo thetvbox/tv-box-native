@@ -273,7 +273,9 @@ final class MemberCache {
 
     /// The signed-in member side by side with another.
     func comparison(of userID: UUID, with memberID: UUID) -> CompareModel {
-        CompareModel(myID: userID, theirID: memberID, ratings: backends.ratings, catalog: services.catalog)
+        CompareModel(
+            myID: userID, theirID: memberID, ratings: backends.ratings, seasonRatings: backends.seasonRatings, catalog: services.catalog
+        )
     }
 
     /// A member's list, which the signed-in member can change when it is theirs.

@@ -42,7 +42,7 @@ public final class PicksModel {
     }
 
     private var hasHistory: Bool {
-        !library.ratings.rows.isEmpty || !library.watched.summaries.isEmpty
+        !library.ratings.rows.isEmpty || !library.seasonRatings.rows.isEmpty || !library.watched.summaries.isEmpty
     }
 
     /// The genres picks lean toward, by name, for the line under the heading: what was asked for, then what the member watches.

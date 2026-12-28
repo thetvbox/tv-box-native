@@ -14,6 +14,7 @@ struct PicksHarness {
 
     let tmdb = FakeTmdbService()
     let ratings = FakeShowRowBackend<ShowRating>()
+    let seasonRatings = FakeSeasonRatingBackend()
     let watchlist = FakeShowRowBackend<WatchlistItem>()
     let watched = FakeWatchedBackend()
     let dismissed = FakeShowRowBackend<ShowDismissed>()
@@ -30,7 +31,7 @@ struct PicksHarness {
 
     func library() -> UserLibrary {
         UserLibrary(userID: DataFixtures.userID, backends: .fakes(
-            watched: watched, ratings: ratings, watchlist: watchlist, dismissed: dismissed, dropped: dropped
+            watched: watched, ratings: ratings, watchlist: watchlist, dismissed: dismissed, dropped: dropped, seasonRatings: seasonRatings
         ))
     }
 

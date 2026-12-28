@@ -6,15 +6,16 @@ public nonisolated struct YearRecap: Equatable, Sendable {
     public let year: Int
     /// Shows whose last episode was watched this year, the latest finish first.
     public let finished: [ShowActivity]
-    /// The year's ratings, highest first and the latest first within a score.
+    /// The shows rated in the year, highest first and the latest first within a score.
     public let ratings: [ShowRating]
-    /// The shows with the most episodes watched this year.
+    /// The shows that took the most time this year.
     public let topShows: [RecapShow]
     /// How many different shows had an episode watched this year.
     public let showsWatched: Int
     /// Episodes watched in each month, January first.
     public let episodesByMonth: [Int]
-    public let minutesWatched: Int
+    /// How long those episodes ran in each month, January first.
+    public let minutesByMonth: [Int]
     /// The shows gone back to, the most rewatched first.
     public let rewatches: [RecapShow]
 
@@ -25,7 +26,7 @@ public nonisolated struct YearRecap: Equatable, Sendable {
         topShows: [RecapShow],
         showsWatched: Int,
         episodesByMonth: [Int],
-        minutesWatched: Int,
+        minutesByMonth: [Int],
         rewatches: [RecapShow]
     ) {
         self.year = year
@@ -34,12 +35,16 @@ public nonisolated struct YearRecap: Equatable, Sendable {
         self.topShows = topShows
         self.showsWatched = showsWatched
         self.episodesByMonth = episodesByMonth
-        self.minutesWatched = minutesWatched
+        self.minutesByMonth = minutesByMonth
         self.rewatches = rewatches
     }
 
     public var episodesWatched: Int {
         episodesByMonth.reduce(0, +)
+    }
+
+    public var minutesWatched: Int {
+        minutesByMonth.reduce(0, +)
     }
 
     public var rewatchCount: Int {
@@ -58,9 +63,14 @@ public nonisolated struct YearRecap: Equatable, Sendable {
         ratings.first
     }
 
-    /// The month with the most episodes, 1 for January; the earlier month wins a tie, and nil when nothing was watched.
+    /// What each month's bar stands for: the time watched, as in Watch Time, or episodes when none say how long they ran.
+    public var monthTotals: [Int] {
+        minutesWatched > 0 ? minutesByMonth : episodesByMonth
+    }
+
+    /// The month with the most watched, 1 for January; the earlier month wins a tie, and nil when nothing was watched.
     public var busiestMonth: Int? {
-        guard let most = episodesByMonth.max(), most > 0 else { return nil }
-        return episodesByMonth.firstIndex(of: most).map { $0 + 1 }
+        guard let most = monthTotals.max(), most > 0 else { return nil }
+        return monthTotals.firstIndex(of: most).map { $0 + 1 }
     }
 }

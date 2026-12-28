@@ -16,14 +16,22 @@ public final class CompareModel {
     @ObservationIgnored private let myID: UUID
     @ObservationIgnored private let theirID: UUID
     @ObservationIgnored private let ratings: any ShowRowBackend<ShowRating>
+    @ObservationIgnored private let seasonRatings: any SeasonRatingBackend
     @ObservationIgnored private let catalog: ShowCatalog
     @ObservationIgnored private var mineRated: [Int] = []
     @ObservationIgnored private var theirsRated: [Int] = []
 
-    public init(myID: UUID, theirID: UUID, ratings: any ShowRowBackend<ShowRating>, catalog: ShowCatalog) {
+    public init(
+        myID: UUID,
+        theirID: UUID,
+        ratings: any ShowRowBackend<ShowRating>,
+        seasonRatings: any SeasonRatingBackend,
+        catalog: ShowCatalog
+    ) {
         self.myID = myID
         self.theirID = theirID
         self.ratings = ratings
+        self.seasonRatings = seasonRatings
         self.catalog = catalog
     }
 
@@ -39,10 +47,9 @@ public final class CompareModel {
         guard phase.needsLoad else { return }
         phase = .loading
         loadError = nil
-        let (myID, theirID, ratings) = (myID, theirID, ratings)
         do {
-            async let mine = ratings.fetch(userID: myID, limit: DataLimits.activityFetch)
-            async let theirs = ratings.fetch(userID: theirID, limit: DataLimits.activityFetch)
+            async let mine = Self.rated(by: myID, ratings: ratings, seasonRatings: seasonRatings)
+            async let theirs = Self.rated(by: theirID, ratings: ratings, seasonRatings: seasonRatings)
             let (myRatings, theirRatings) = try await (mine, theirs)
             comparison = RatingComparison(mine: myRatings, theirs: theirRatings)
             mineRated = Self.newest(myRatings)
@@ -57,6 +64,15 @@ public final class CompareModel {
         }
         phase = .loaded
         await loadGenres()
+    }
+
+    /// Every show a member has rated, itself or by its seasons, as their profile counts them.
+    private nonisolated static func rated(
+        by userID: UUID, ratings: any ShowRowBackend<ShowRating>, seasonRatings: any SeasonRatingBackend
+    ) async throws -> [ShowRating] {
+        async let shows = ratings.fetch(userID: userID, limit: DataLimits.activityFetch)
+        async let seasons = seasonRatings.fetch(userID: userID)
+        return try await RatedShows(ratings: shows, seasons: seasons).rows
     }
 
     private func loadGenres() async {

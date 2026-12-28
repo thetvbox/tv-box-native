@@ -50,7 +50,7 @@ extension UserLibrary {
             let amount = min(Double(summary.watchedCount) / PicksConstants.fullyWatched, 1)
             add(summary.show, recency * amount)
         }
-        for rating in ratings.rows {
+        for rating in RatedShows(ratings: ratings.rows, seasons: seasonRatings.rows).rows {
             let liking = (rating.rating - PicksConstants.middleRating) / PicksConstants.middleRating
             add(rating.show, liking)
         }
@@ -63,7 +63,7 @@ extension UserLibrary {
 
     /// Every show the member has already watched, rated, saved, started, dropped, or turned down.
     var trackedShowIDs: Set<Int> {
-        Set(ratings.rows.map(\.showID) + watchlist.rows.map(\.showID) + started.rows.map(\.showID)
-            + dismissed.rows.map(\.showID) + dropped.rows.map(\.showID) + watched.summaries.map(\.showID))
+        Set(ratings.rows.map(\.showID) + seasonRatings.rows.map(\.showID) + watchlist.rows.map(\.showID)
+            + started.rows.map(\.showID) + dismissed.rows.map(\.showID) + dropped.rows.map(\.showID) + watched.summaries.map(\.showID))
     }
 }

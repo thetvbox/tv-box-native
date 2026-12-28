@@ -9,11 +9,12 @@ struct CompareModelTests {
     private let me = DataFixtures.userID
     private let ada = DataFixtures.otherUserID
     private let ratings = FakeShowRowBackend<ShowRating>()
+    private let seasonRatings = FakeSeasonRatingBackend()
     private let tmdb = FakeTmdbService()
 
     private func makeModel(theirID: UUID? = nil) -> CompareModel {
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
-        return CompareModel(myID: me, theirID: theirID ?? ada, ratings: ratings, catalog: catalog)
+        return CompareModel(myID: me, theirID: theirID ?? ada, ratings: ratings, seasonRatings: seasonRatings, catalog: catalog)
     }
 
     @Test func sharedShowsComeBiggestDifferenceFirstWithAMatchPercent() async throws {
@@ -41,6 +42,20 @@ struct CompareModelTests {
         #expect(comparison.onlyTheirs == 2)
         #expect(comparison.mine.average == 3.125)
         #expect(!model.isSelf)
+    }
+
+    @Test func aShowRatedByItsSeasonsIsComparedToo() async {
+        ratings.rows = [DataFixtures.showRating(user: ada, show: 1, name: "Andor", rating: 5)]
+        seasonRatings.ratings = [
+            DataFixtures.seasonRating(user: me, show: 1, name: "Andor", season: 1, rating: 4),
+            DataFixtures.seasonRating(user: me, show: 1, name: "Andor", season: 2, rating: 5)
+        ]
+        let model = makeModel()
+
+        await model.load()
+
+        #expect(model.comparison?.shared.map(\.mine) == [4.5])
+        #expect(model.comparison?.shared.map(\.theirs) == [5])
     }
 
     @Test func noSharedShowsMeansNoMatchYet() async {

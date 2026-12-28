@@ -25,6 +25,7 @@ extension ProfileModel {
     public func yearInReview(opening year: Int? = nil) -> RecapModel {
         let source = RecapSource(
             ratings: library.ratings.rows,
+            seasonRatings: library.seasonRatings.rows,
             summaries: library.watched.summaries,
             watched: datedWatched,
             rewatches: library.rewatches.rewatches

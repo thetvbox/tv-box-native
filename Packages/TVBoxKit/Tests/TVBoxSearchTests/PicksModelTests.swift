@@ -76,6 +76,20 @@ struct PicksModelTests {
         #expect(model.picks.first?.id == 81)
     }
 
+    @Test func ratingOnlyASeasonTeachesTasteTooAndKeepsTheShowOutOfThePicks() async {
+        bench.seasonRatings.ratings = [DataFixtures.seasonRating(show: 1, name: "The Wire", rating: 5)]
+        bench.tmdb.configure { answers in
+            answers.details = [1: TmdbFixtures.showDetail(id: 1, name: "The Wire", genres: [(80, "Crime")])]
+            answers.recommended = [1: [listed(90, "From The Wire", genres: [80])]]
+        }
+        let model = bench.model()
+        await model.load(from: bench.sources(trending: [listed(1, "The Wire", genres: [80])]))
+
+        #expect(model.isShown)
+        #expect(model.influences.map(\.id) == [1])
+        #expect(model.picks.map(\.id) == [90])
+    }
+
     @Test func anUnfamiliarLanguageAndMoreOfTheSameWaitTheirTurn() async {
         bench.watchCrime()
         let sameSeed = (90..<93).map { listed($0, "From The Wire") }
