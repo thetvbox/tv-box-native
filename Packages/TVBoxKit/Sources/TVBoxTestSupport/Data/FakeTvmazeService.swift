@@ -9,8 +9,8 @@ public final class FakeTvmazeService: TvmazeService, Sendable {
         self.sizes = seasonSizes
     }
 
-    public func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
-        corrections
+    public func schedule(imdbID: String?) async -> EpisodeSchedule {
+        EpisodeSchedule(days: corrections)
     }
 
     public func seasonSizes(imdbID: String?) async -> [Int]? {

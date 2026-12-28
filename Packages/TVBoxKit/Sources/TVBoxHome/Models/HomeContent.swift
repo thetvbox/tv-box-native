@@ -27,26 +27,39 @@ nonisolated struct SeasonKey: Hashable, Sendable {
 nonisolated struct HomeReadings {
     var details: [Int: TmdbShowDetail] = [:]
     var seasons: [SeasonKey: TmdbSeasonDetail] = [:]
+    /// TVmaze's dates for each show, and what they say of the seasons read so far.
+    var schedules: [Int: EpisodeSchedule] = [:]
     var corrections: [Int: [EpisodeKey: String]] = [:]
     var providers: [Int: ResolvedProvider] = [:]
     var resolvedProviders: Set<Int> = []
     var failedShows: Set<Int> = []
+
+    /// Works out the dates of every season read of these shows, once their schedules or seasons have changed.
+    mutating func correctDates(of shows: Set<Int>, calendar: Calendar) {
+        for (key, season) in seasons where shows.contains(key.showID) {
+            let days = schedules[key.showID]?.days(for: season.episodes, calendar: calendar) ?? [:]
+            corrections[key.showID, default: [:]].merge(days) { _, new in new }
+        }
+    }
 }
 
 /// What Home had before a refresh, to read again; anything that arrives while it runs is new enough.
 nonisolated struct HomeReread {
-    static let nothing = HomeReread(episodes: [], shows: [], corrections: [], seasons: [])
+    static let nothing = HomeReread(episodes: [], shows: [], schedules: [], seasons: [])
 
     let episodes: Set<Int>
     let shows: Set<Int>
-    let corrections: Set<Int>
+    let schedules: Set<Int>
     let seasons: Set<SeasonKey>
 }
 
 /// A show in progress with everything Home works out about it.
 nonisolated struct PlacedShow {
     let card: UpNextCard
+    /// The season the member is in, once their episodes have loaded.
     let season: SeasonKey?
+    /// Any other season with an episode airing about now.
+    let airingSeasons: Set<SeasonKey>
     let upcoming: UpcomingEpisode?
     let airings: [AiringEpisode]
 }
@@ -56,8 +69,10 @@ nonisolated struct HomeContent {
     let revisions: [Int]
     let today: Date
     let sections: HomeSections
-    /// The season each loaded show is in, by the member's progress.
+    /// The season each loaded show is in, by the member's progress, and those airing now.
     let neededSeasons: Set<SeasonKey>
+    /// The first of those, which a card can't do without.
+    let currentSeasons: Set<SeasonKey>
     let enrichmentKey: [String]
     let waiting: [WaitingEpisode]
     let airings: [AiringEpisode]
@@ -74,7 +89,8 @@ nonisolated struct HomeContent {
             upcoming: upcoming,
             waiting: cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
         )
-        let needed = Set(shows.compactMap(\.season))
+        currentSeasons = Set(shows.compactMap(\.season))
+        let needed = shows.reduce(into: currentSeasons) { $0.formUnion($1.airingSeasons) }
         neededSeasons = needed
         enrichmentKey = cards.map { String($0.id) } + needed.map { "\($0.showID)x\($0.season)" }.sorted()
         waiting = cards.compactMap(WaitingEpisode.init(card:))

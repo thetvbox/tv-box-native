@@ -49,35 +49,8 @@ struct AirDatesTests {
         #expect(AirDates.effective(for: episode, corrected: corrected) == nil)
     }
 
-    @Test func theNextUpcomingEpisodeIsTheFirstOneNotYetAired() {
-        let episodes = [
-            TmdbFixtures.episode(number: 1, airDate: "2026-06-01"),
-            TmdbFixtures.episode(number: 2, airDate: "2026-06-20"),
-            TmdbFixtures.episode(number: 3, airDate: "2026-06-27")
-        ]
-        let next = AirDates.nextUpcoming(in: episodes, corrected: [:], now: now, calendar: calendar)
-        #expect(next?.episodeNumber == 2)
-    }
-
-    @Test func aCorrectionCanMoveAnEpisodeIntoTheFuture() {
-        let episodes = [TmdbFixtures.episode(number: 1, airDate: "2026-06-01")]
-        let corrected = [EpisodeKey(season: 1, episode: 1): "2026-07-01"]
-        #expect(AirDates.nextUpcoming(in: episodes, corrected: corrected, now: now, calendar: calendar)?.episodeNumber == 1)
-    }
-
-    @Test func undatedEpisodesAreSkipped() {
-        let episodes = [TmdbFixtures.episode(number: 1, airDate: nil), TmdbFixtures.episode(number: 2, airDate: "2026-06-20")]
-        #expect(AirDates.nextUpcoming(in: episodes, corrected: [:], now: now, calendar: calendar)?.episodeNumber == 2)
-    }
-
-    @Test func aSeasonThatHasFullyAiredHasNoUpcomingEpisode() {
-        let episodes = [TmdbFixtures.episode(number: 1, airDate: "2026-06-01")]
-        #expect(AirDates.nextUpcoming(in: episodes, corrected: [:], now: now, calendar: calendar) == nil)
-    }
-
     @Test func theDefaultsUseTheCurrentTimeAndCalendar() {
         #expect(!AirDates.isFuture("2000-01-01"))
         #expect(AirDates.isFuture("2999-01-01"))
-        #expect(AirDates.nextUpcoming(in: [TmdbFixtures.episode(number: 1, airDate: "2999-01-01")], corrected: [:])?.episodeNumber == 1)
     }
 }

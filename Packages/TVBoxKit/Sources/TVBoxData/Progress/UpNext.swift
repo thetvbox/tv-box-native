@@ -54,19 +54,6 @@ public nonisolated enum UpNext {
         return .ready(next, news: cameTogether ? nil : .episode)
     }
 
-    /// The season's first episode that hasn't aired yet, with the day it airs.
-    public static func nextAiring(
-        in season: TmdbSeasonDetail,
-        corrected: [EpisodeKey: String],
-        now: Date = .now,
-        calendar: Calendar = .current
-    ) -> UpcomingAiring? {
-        guard let episode = AirDates.nextUpcoming(in: season.episodes, corrected: corrected, now: now, calendar: calendar),
-              let day = airDay(of: episode, corrected: corrected, calendar: calendar)
-        else { return nil }
-        return UpcomingAiring(episode: episode, day: day)
-    }
-
     /// The season's unwatched episodes airing today or later, in order.
     public static func airings(
         in season: TmdbSeasonDetail,

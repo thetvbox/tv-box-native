@@ -138,8 +138,8 @@ extension ShowDetailModel {
     }
 
     private func loadAirDates() async {
-        let corrected = await services.tvmaze.correctedAirDates(imdbID: show?.externalIDs?.imdbID)
-        if !Task.isCancelled { correctedAirDates = corrected }
+        let read = await services.tvmaze.schedule(imdbID: show?.externalIDs?.imdbID)
+        if !Task.isCancelled { schedule = read }
     }
 
     private func loadRatings() async {

@@ -7,6 +7,8 @@ nonisolated enum HomeConstants {
     static let savedShowsReadAhead = 8
     /// How many finished shows Home looks for a new season of, the most recently finished first.
     static let finishedShowsWatchedFor = 40
+    /// How soon an episode further on than the member's next one has to air for Airing Soon to mention it.
+    static let airingSoonDays = 14
     static let morningStartHour = 5
     static let afternoonStartHour = 12
     static let eveningStartHour = 18

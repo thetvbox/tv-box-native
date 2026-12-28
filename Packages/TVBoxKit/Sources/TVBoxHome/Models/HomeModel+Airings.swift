@@ -6,13 +6,7 @@ public nonisolated struct HomeAirings: Equatable, Sendable {
     /// Episodes still to come of the shows in progress, most recently watched show first.
     public let inProgress: [AiringEpisode]
     /// The shows watched to the end, most recently finished first, any of which may come back.
-    let finished: [FinishedShow]
-}
-
-/// A show watched to its last known episode, and how many that was.
-nonisolated struct FinishedShow: Equatable, Sendable {
-    let id: Int
-    let watched: Int
+    let finished: [Int]
 }
 
 extension HomeModel {
@@ -24,56 +18,62 @@ extension HomeModel {
             .filter { $0.finished && !$0.dropped && !$0.dismissed }
             .sorted { ($0.finishedAt ?? .distantPast) > ($1.finishedAt ?? .distantPast) }
             .prefix(HomeConstants.finishedShowsWatchedFor)
-            .map { FinishedShow(id: $0.showID, watched: $0.watchedCount) }
+            .map(\.showID)
         return HomeAirings(inProgress: content.airings, finished: finished)
     }
 
     /// Those episodes and any of finished shows coming back, or nil when the finished shows can't be read.
     public func allAirings(_ airings: HomeAirings) async -> [AiringEpisode]? {
         guard !airings.finished.isEmpty else { return airings.inProgress }
-        let read = await services.catalog.readDetails(ids: airings.finished.map(\.id))
+        let read = await services.catalog.readDetails(ids: airings.finished)
         guard !read.details.isEmpty || read.failed.isEmpty else { return nil }
-        let (now, calendar) = (services.now(), services.calendar)
-        let returning = airings.finished.compactMap { finished in
-            read.details[finished.id].flatMap { ReturningShow(detail: $0, watched: finished.watched, now: now, calendar: calendar) }
+        let found = await boundedResults(for: airings.finished) { id -> [AiringEpisode]? in
+            guard let show = read.details[id] else { return nil }
+            return await self.airings(ofFinished: show)
         }
-        let found = await boundedResults(for: returning) { await self.airings(of: $0) }
-        return airings.inProgress + returning.flatMap { found[$0] ?? [] }
+        return airings.inProgress + airings.finished.flatMap { found[$0] ?? [] }
     }
 
-    private func airings(of returning: ReturningShow) async -> [AiringEpisode]? {
-        async let corrected = services.tvmaze.correctedAirDates(imdbID: returning.imdbID)
-        guard let season = try? await services.catalog.seasonDetail(showID: returning.show.id, seasonNumber: returning.season) else {
-            return nil
+    /// What's coming of a finished show, from the seasons TMDB says are about to air; most have none, so nothing more is read.
+    private func airings(ofFinished show: TmdbShowDetail) async -> [AiringEpisode]? {
+        let seasons = show.airingSeasons(now: services.now(), calendar: services.calendar).sorted()
+        guard !seasons.isEmpty else { return nil }
+        let schedule = await services.tvmaze.schedule(imdbID: show.externalIDs?.imdbID)
+        var airings: [AiringEpisode] = []
+        for number in seasons {
+            guard let season = try? await services.catalog.seasonDetail(showID: show.id, seasonNumber: number) else { continue }
+            let days = schedule.days(for: season.episodes, calendar: services.calendar)
+            airings += self.airings(in: season, of: show.id, corrected: days).map { AiringEpisode(show: show.ref, airing: $0) }
         }
-        return await episodes(of: returning.show, in: season, corrected: corrected)
+        return airings
     }
 
-    /// The season's episodes still to come, today's among them.
-    func episodes(of show: ShowRef, in season: TmdbSeasonDetail, corrected: [EpisodeKey: String]) -> [AiringEpisode] {
+    /// The next episode to air of a show with none waiting, or one airing soon further on than the one waiting.
+    func upcomingEpisode(of card: UpNextCard, among airings: [UpcomingAiring]) -> UpcomingEpisode? {
+        guard card.status != nil else { return nil }
+        let waiting = card.readyEpisode?.key
+        let today = services.calendar.startOfDay(for: services.now())
+        let horizon = services.calendar.date(byAdding: .day, value: HomeConstants.airingSoonDays, to: today) ?? today
+        return airings.first { airing in waiting.map { airing.episode.key != $0 && airing.day <= horizon } ?? true }
+            .map { UpcomingEpisode(showID: card.id, showName: card.name, episode: $0.episode, day: $0.day) }
+    }
+
+    /// The show's episodes airing today or later, soonest first, from the seasons read so far.
+    func airings(of show: TmdbShowDetail?, in keys: Set<SeasonKey>) -> [UpcomingAiring] {
+        guard let show else { return [] }
+        return keys.compactMap { readings.seasons[$0] }
+            .flatMap { airings(in: $0, of: show.id, corrected: readings.corrections[show.id] ?? [:]) }
+            .sorted { ($0.day, $0.episode.key) < ($1.day, $1.episode.key) }
+    }
+
+    /// The season's episodes the member hasn't watched, airing today or later.
+    func airings(in season: TmdbSeasonDetail, of showID: Int, corrected: [EpisodeKey: String]) -> [UpcomingAiring] {
         UpNext.airings(
             in: season,
-            watched: library.watched.watchedKeys(forShow: show.id),
+            watched: library.watched.watchedKeys(forShow: showID),
             corrected: corrected,
             now: services.now(),
             calendar: services.calendar
         )
-        .map { AiringEpisode(show: show, airing: $0) }
-    }
-}
-
-/// A finished show with more on the way: a season with a date ahead, or episodes the member hasn't seen.
-private nonisolated struct ReturningShow: Hashable, Sendable {
-    let show: ShowRef
-    let season: Int
-    let imdbID: String?
-
-    init?(detail: TmdbShowDetail, watched: Int, now: Date, calendar: Calendar) {
-        guard let last = detail.trackedSeasons.last else { return nil }
-        let starts = last.airDate.map { AirDates.isFuture($0, now: now, calendar: calendar) } ?? false
-        guard starts || (detail.numberOfEpisodes ?? 0) > watched else { return nil }
-        show = detail.ref
-        season = last.seasonNumber
-        imdbID = detail.externalIDs?.imdbID
     }
 }

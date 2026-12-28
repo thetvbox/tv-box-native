@@ -13,7 +13,9 @@ public final class ShowDetailModel {
     public internal(set) var phase: LoadPhase = .idle
     public internal(set) var loadError: String?
     public internal(set) var selectedSeason: Int?
-    public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:]
+    public internal(set) var seasonDetails: [Int: TmdbSeasonDetail] = [:] {
+        didSet { correctAirDates(in: seasonDetails.filter { oldValue[$0.key] != $0.value }) }
+    }
     /// Why each season that didn't load didn't, by its number.
     var seasonErrors: [Int: String] = [:]
     /// What the critics' sites make of it, filling in as each service answers.
@@ -22,7 +24,11 @@ public final class ShowDetailModel {
     public internal(set) var scoresRead = false
     /// The show's name as its title art draws it.
     public internal(set) var logo: TmdbLogo?
-    public internal(set) var correctedAirDates: [EpisodeKey: String] = [:]
+    public private(set) var correctedAirDates: [EpisodeKey: String] = [:]
+    /// TVmaze's dates for the show, which each season's are corrected from.
+    @ObservationIgnored var schedule = EpisodeSchedule(days: [:]) {
+        didSet { correctAirDates(in: seasonDetails) }
+    }
     public internal(set) var provider: ResolvedProvider?
     public internal(set) var streamingOverride: StreamingOverride?
     /// The ways to open the show in a streaming app that comes with a subscription or is free, empty until they load.
@@ -165,6 +171,12 @@ public final class ShowDetailModel {
     /// The air date the app trusts for an episode: TVmaze's correction when there is one, else TMDB's.
     public func airDate(of episode: TmdbEpisode) -> String? {
         AirDates.effective(for: episode, corrected: correctedAirDates)
+    }
+
+    private func correctAirDates(in seasons: [Int: TmdbSeasonDetail]) {
+        for season in seasons.values {
+            correctedAirDates.merge(schedule.days(for: season.episodes)) { _, new in new }
+        }
     }
 
     /// True once an episode has aired, or when nobody knows when it airs.

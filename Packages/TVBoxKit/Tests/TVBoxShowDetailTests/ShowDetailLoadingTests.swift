@@ -26,7 +26,9 @@ struct ShowDetailLoadingTests {
         #expect(model.selectedSeasonDetail?.episodes.count == 2)
         #expect(model.realSeasons.map(\.seasonNumber) == [1, 2])
         #expect(model.externalRatings == scores)
-        #expect(model.correctedAirDates.count == 1)
+        #expect(model.correctedAirDates == [
+            EpisodeKey(season: 2, episode: 1): "2025-01-18", EpisodeKey(season: 2, episode: 2): "2027-01-25"
+        ])
         #expect(model.provider?.name == "Apple TV+")
         #expect(model.streamingOverride == nil)
         #expect(model.groupRating?.average == 3.75)
@@ -132,13 +134,14 @@ struct ShowDetailLoadingTests {
     }
 
     @Test func airDatesPreferTVmazeAndUnknownDatesCountAsAired() async throws {
-        let harness = ShowDetailHarness(corrections: [EpisodeKey(season: 2, episode: 2): "2025-02-01"])
+        let harness = ShowDetailHarness(corrections: [EpisodeKey(season: 2, episode: 1): "2025-01-19"])
+        for episode in 1...3 { harness.watch(season: 1, episode: episode) }
         let model = await harness.loadedModel()
         let seasonOne = ShowDetailHarness.seasonOne.episodes
-        let finale = try #require(ShowDetailHarness.seasonTwo.episodes.last)
+        let premiere = try #require(ShowDetailHarness.seasonTwo.episodes.first)
 
-        #expect(model.airDate(of: finale) == "2025-02-01")
-        #expect(model.hasAired(finale))
+        #expect(model.airDate(of: premiere) == "2025-01-19")
+        #expect(model.hasAired(premiere))
         #expect(model.airDate(of: seasonOne[2]) == nil)
         #expect(model.hasAired(seasonOne[2]))
     }

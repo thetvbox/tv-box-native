@@ -25,50 +25,71 @@ struct TvmazeClientTests {
         let (client, server) = makeClient { request in
             request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(Self.episodes)
         }
-        let dates = await client.correctedAirDates(imdbID: "tt1")
+        let schedule = await client.schedule(imdbID: "tt1")
 
-        #expect(dates == [EpisodeKey(season: 1, episode: 1): "2022-02-18", EpisodeKey(season: 1, episode: 2): "2022-02-25"])
+        let listed = (1...4).map { TmdbFixtures.episode(number: $0, airDate: "2022-02-20") }
+        #expect(schedule.days(for: listed, calendar: .utc) == [
+            EpisodeKey(season: 1, episode: 1): "2022-02-18", EpisodeKey(season: 1, episode: 2): "2022-02-25"
+        ])
         #expect(server.requests.map(\.path) == ["/lookup/shows", "/shows/42/episodes"])
         #expect(server.requests.first?.query.contains("imdb=tt1") == true)
     }
 
+    @Test func aChannelsTimeIsReadAndStreamingsNoonIsNot() async {
+        let episodes = """
+        [{"season":1,"number":1,"name":"One","airdate":"2026-12-29","airtime":"21:00","airstamp":"2026-12-30T02:00:00+00:00"},\
+        {"season":1,"number":2,"name":"Two","airdate":"2026-12-30","airtime":"","airstamp":"2026-12-30T12:00:00+00:00"}]
+        """
+        let (client, _) = makeClient { request in
+            request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(episodes)
+        }
+        let schedule = await client.schedule(imdbID: "tt1")
+
+        var auckland = Calendar(identifier: .gregorian)
+        auckland.timeZone = TimeZone(identifier: "Pacific/Auckland") ?? .gmt
+        let listed = [TmdbFixtures.episode(number: 1, airDate: "2026-12-29"), TmdbFixtures.episode(number: 2, airDate: "2026-12-30")]
+        #expect(schedule.days(for: listed, calendar: auckland) == [
+            EpisodeKey(season: 1, episode: 1): "2026-12-30", EpisodeKey(season: 1, episode: 2): "2026-12-30"
+        ])
+    }
+
     @Test func aShowTvmazeDoesNotKnowHasNoCorrections() async {
         let (client, server) = makeClient { _ in .json("{}", status: 404) }
-        #expect(await client.correctedAirDates(imdbID: "tt1").isEmpty)
+        #expect(await client.schedule(imdbID: "tt1") == EpisodeSchedule(days: [:]))
         #expect(server.requests.count == 1)
     }
 
     @Test func aFailedLookupHasNoCorrections() async {
         let (client, _) = makeClient { _ in .json("{}", status: 500) }
-        #expect(await client.correctedAirDates(imdbID: "tt1").isEmpty)
+        #expect(await client.schedule(imdbID: "tt1") == EpisodeSchedule(days: [:]))
     }
 
     @Test func aFailedEpisodeListHasNoCorrections() async {
         let (client, _) = makeClient { request in
             request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json("{}", status: 500)
         }
-        #expect(await client.correctedAirDates(imdbID: "tt1").isEmpty)
+        #expect(await client.schedule(imdbID: "tt1") == EpisodeSchedule(days: [:]))
     }
 
     @Test func withoutAnIDNothingIsRequested() async {
         let (client, server) = makeClient { _ in .json("{}") }
-        #expect(await client.correctedAirDates(imdbID: nil).isEmpty)
-        #expect(await client.correctedAirDates(imdbID: "").isEmpty)
+        #expect(await client.schedule(imdbID: nil) == EpisodeSchedule(days: [:]))
+        #expect(await client.schedule(imdbID: "") == EpisodeSchedule(days: [:]))
         #expect(server.requests.isEmpty)
     }
 
     @Test func theDefaultInitialiserTargetsTheRealService() async {
         let server = StubServer(host: "api.tvmaze.com") { _ in .json("{}", status: 404) }
 
-        _ = await TvmazeClient(http: TestCache().client(session: server.session)).correctedAirDates(imdbID: "tt1")
+        _ = await TvmazeClient(http: TestCache().client(session: server.session)).schedule(imdbID: "tt1")
 
         #expect(server.requests.first?.path == "/lookup/shows")
     }
 
     @Test func aShowTvmazeDoesNotKnowIsNotLookedUpAgain() async {
         let (client, server) = makeClient { _ in .json("{}", status: 404) }
-        _ = await client.correctedAirDates(imdbID: "tt1")
-        _ = await client.correctedAirDates(imdbID: "tt1")
+        _ = await client.schedule(imdbID: "tt1")
+        _ = await client.schedule(imdbID: "tt1")
         #expect(server.requests.count == 1)
     }
 
@@ -101,7 +122,7 @@ struct TvmazeClientTests {
         let (client, server) = makeClient { request in
             request.path == "/lookup/shows" ? .json(#"{"id":42}"#) : .json(Self.episodes)
         }
-        _ = await client.correctedAirDates(imdbID: "tt1")
+        _ = await client.schedule(imdbID: "tt1")
         #expect(await client.seasonSizes(imdbID: "tt1") == [5])
         #expect(server.requests.count == 2)
     }

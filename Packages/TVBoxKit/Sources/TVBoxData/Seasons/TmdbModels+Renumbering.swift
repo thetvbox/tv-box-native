@@ -20,8 +20,8 @@ extension TmdbSeasonSummary {
 }
 
 extension TmdbShowDetail {
-    /// The same show with a new season list.
-    nonisolated func withSeasons(_ seasons: [TmdbSeasonSummary]) -> TmdbShowDetail {
+    /// The same show with a new season list, and its last and next episodes numbered to match.
+    nonisolated func withSeasons(_ seasons: [TmdbSeasonSummary], renumber: (EpisodeKey) -> EpisodeKey) -> TmdbShowDetail {
         TmdbShowDetail(
             id: id,
             name: name,
@@ -36,8 +36,18 @@ extension TmdbShowDetail {
             originCountry: originCountry,
             originalLanguage: originalLanguage,
             seasons: seasons,
-            externalIDs: externalIDs
+            externalIDs: externalIDs,
+            lastAiring: lastAiring?.renumbered(renumber),
+            nextAiring: nextAiring?.renumbered(renumber)
         )
+    }
+}
+
+extension TmdbAiring {
+    /// The same episode in another numbering.
+    nonisolated func renumbered(_ renumber: (EpisodeKey) -> EpisodeKey) -> TmdbAiring {
+        let key = renumber(EpisodeKey(season: seasonNumber, episode: episodeNumber))
+        return TmdbAiring(seasonNumber: key.season, episodeNumber: key.episode, airDate: airDate)
     }
 }
 

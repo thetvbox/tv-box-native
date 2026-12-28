@@ -82,7 +82,7 @@ nonisolated enum SeasonSplits {
                 )
             }
         }
-        return show.withSeasons(seasons)
+        return show.withSeasons(seasons) { toDisplay($0, splits: splits) }
     }
 
     /// One streamer season cut from its TMDB season, with every episode renumbered to match.

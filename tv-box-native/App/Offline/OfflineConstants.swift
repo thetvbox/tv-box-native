@@ -1,5 +1,6 @@
 import Foundation
 import TVBoxCore
+import TVBoxData
 
 /// Names and fixed answers of the offline data UI tests run against.
 nonisolated enum OfflineConstants {
@@ -102,6 +103,14 @@ nonisolated enum OfflineConstants {
         static let lighthouseKeepers = 990_100
         static let longWinter = 990_101
         static let saltMarsh = 990_102
+        /// Watched in its first season while its second comes out: TMDB has the finale today, and TVmaze has it tomorrow, where it belongs.
+        static let secondFairway = 990_104
+        static let secondFairwayIMDbID = "tt0990104"
+        static let secondFairwayFinale = EpisodeKey(season: secondFairwaySeason, episode: secondFairwayLast)
+        private static let secondFairwaySeason = 2
+        private static let secondFairwayLast = 2
+        static let secondFairwayEpisodes = 5
+        static let secondFairwayHoursAgo = 0.5
         static let saltMarshEpisodes = 2
         static let saltMarshHoursAgo = 3.0
         static let lighthouseEpisodes = 4

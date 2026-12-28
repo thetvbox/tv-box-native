@@ -20,15 +20,15 @@ struct HomeAiringsTests {
         harness.summarize()
     }
 
-    private func bearReturns(on day: String?, episodes: Int) {
+    private func bearReturns(last: TmdbAiring? = nil, next: TmdbAiring? = nil) {
         harness.tmdb.configure { answers in
             answers.details[HomeHarness.bear] = TmdbFixtures.showDetail(
                 id: HomeHarness.bear, name: "The Bear",
                 seasons: [
                     TmdbFixtures.seasonSummary(number: 2, episodes: 1),
-                    TmdbFixtures.seasonSummary(number: 3, episodes: 2, airDate: day)
+                    TmdbFixtures.seasonSummary(number: 3, episodes: 2)
                 ],
-                episodes: episodes
+                lastAiring: last, nextAiring: next
             )
             answers.seasons[HomeHarness.bear]?[3] = TmdbFixtures.seasonDetail(season: 3, episodes: [
                 TmdbFixtures.episode(season: 3, number: 1, airDate: "2026-06-24"),
@@ -53,10 +53,9 @@ struct HomeAiringsTests {
         #expect(airings.first?.day == DataFixtures.date("2026-06-20T00:00:00Z"))
     }
 
-    @Test(arguments: [("2026-06-24", 5), ("2026-05-01", 7)])
-    func aFinishedShowComingBackIsAmongThem(day: String, episodes: Int) async throws {
+    @Test func aFinishedShowComingBackIsAmongThem() async throws {
         finishTheBear()
-        bearReturns(on: day, episodes: episodes)
+        bearReturns(next: TmdbFixtures.airing(season: 3, number: 1, on: "2026-06-24"))
         let model = await harness.loadedModel()
 
         let returning = try #require(await airings(model)).filter { $0.show.id == HomeHarness.bear }
@@ -70,17 +69,10 @@ struct HomeAiringsTests {
         let over = await harness.loadedModel()
         #expect(try await airings(over)?.map(\.show.id) == [HomeHarness.severance])
 
-        bearReturns(on: "2026-06-24", episodes: 5)
+        bearReturns(next: TmdbFixtures.airing(season: 3, number: 1, on: "2026-06-24"))
         harness.tmdb.configure { $0.seasons[HomeHarness.bear] = [:] }
         let unread = await harness.loadedModel()
         #expect(try await airings(unread)?.map(\.show.id) == [HomeHarness.severance])
-    }
-
-    @Test func aFinishedShowWithNoSeasonsHasNone() async throws {
-        finishTheBear()
-        harness.tmdb.configure { $0.details[HomeHarness.bear] = TmdbFixtures.showDetail(id: HomeHarness.bear, name: "The Bear") }
-        let model = await harness.loadedModel()
-        #expect(try await airings(model)?.map(\.show.id) == [HomeHarness.severance])
     }
 
     @Test func withoutAConnectionNothingIsKnownRatherThanNothingComing() async throws {
@@ -90,7 +82,7 @@ struct HomeAiringsTests {
     }
 
     @Test func finishedShowsThatCantBeReadLeaveTheAnswerUnknown() async {
-        let airings = HomeAirings(inProgress: [], finished: [FinishedShow(id: HomeHarness.bear, watched: 5)])
+        let airings = HomeAirings(inProgress: [], finished: [HomeHarness.bear])
         harness.tmdb.configure { $0.failure = .requestFailed(status: 500) }
         let model = harness.model()
         #expect(await model.allAirings(airings) == nil)

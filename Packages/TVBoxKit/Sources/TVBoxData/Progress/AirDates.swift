@@ -36,6 +36,35 @@ public nonisolated enum AirDates {
         parts(of: dateString).flatMap { gregorian(like: calendar).date(from: components(for: $0)) }
     }
 
+    /// The `yyyy-MM-dd` day a moment falls on where the member is.
+    static func text(_ moment: Date, calendar: Calendar) -> String {
+        gregorian(like: calendar).startOfDay(for: moment).formatted(dayStyle(calendar.timeZone))
+    }
+
+    /// How many days after one `yyyy-MM-dd` day another is.
+    static func days(from first: String, to second: String) -> Int? {
+        guard let start = day(first, calendar: utc), let end = day(second, calendar: utc) else { return nil }
+        return utc.dateComponents([.day], from: start, to: end).day
+    }
+
+    /// The `yyyy-MM-dd` day some days after another.
+    static func moved(_ dateString: String, by days: Int) -> String? {
+        day(dateString, calendar: utc)
+            .flatMap { utc.date(byAdding: .day, value: days, to: $0) }
+            .map { text($0, calendar: utc) }
+    }
+
+    private static func dayStyle(_ timeZone: TimeZone) -> Date.ISO8601FormatStyle {
+        Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day()
+    }
+
+    /// Counts days without a clock change ever making one short.
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
     /// The year a `yyyy-MM-dd` day is in, or nil when there's no date.
     public static func year(of dateString: String?) -> Int? {
         dateString.flatMap { Int($0.prefix(DataLimits.yearDigits)) }
@@ -51,18 +80,5 @@ public nonisolated enum AirDates {
     public static func effective(for episode: TmdbEpisode, corrected: [EpisodeKey: String]) -> String? {
         guard let tmdbDate = episode.airDate else { return nil }
         return corrected[episode.key] ?? tmdbDate
-    }
-
-    /// The first episode that has not aired yet, judged by effective air dates.
-    public static func nextUpcoming(
-        in episodes: [TmdbEpisode],
-        corrected: [EpisodeKey: String],
-        now: Date = .now,
-        calendar: Calendar = .current
-    ) -> TmdbEpisode? {
-        let today = today(now, calendar: calendar)
-        return episodes.first { episode in
-            effective(for: episode, corrected: corrected).map { isAfter(today, $0) } ?? false
-        }
     }
 }

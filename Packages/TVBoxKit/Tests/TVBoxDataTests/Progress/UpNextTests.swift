@@ -88,17 +88,6 @@ struct UpNextTests {
         #expect(status.episode == nil)
     }
 
-    @Test func theNextAiringIsTheFirstEpisodeStillToAir() {
-        let airing = UpNext.nextAiring(in: season, corrected: [:], now: now, calendar: calendar)
-        #expect(airing?.episode.episodeNumber == 3)
-        #expect(airing?.day == calendar.date(from: DateComponents(year: 2026, month: 6, day: 22)))
-    }
-
-    @Test func aSeasonThatHasAllAiredHasNoNextAiring() {
-        let aired = TmdbFixtures.seasonDetail(episodes: [TmdbFixtures.episode(number: 1, airDate: "2020-01-01")])
-        #expect(UpNext.nextAiring(in: aired, corrected: [:], now: now, calendar: calendar) == nil)
-    }
-
     @Test func aDayIsReadOnlyFromAWellFormedDate() {
         #expect(AirDates.day("2026-06-22", calendar: calendar) == calendar.date(from: DateComponents(year: 2026, month: 6, day: 22)))
         #expect(AirDates.day("June", calendar: calendar) == nil)

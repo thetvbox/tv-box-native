@@ -29,6 +29,10 @@ public nonisolated enum DataLimits {
     static let discoverPageCount = 2
     public static let specialsSeason = 0
     static let newEpisodeWindowDays = 7
+    /// How far apart two sites' dates for one release fall, such as a streamer's Friday and its channel's Sunday.
+    static let sameReleaseDays = 3
+    /// How far apart they can be and still be about the same episode, when no names say otherwise.
+    static let sameEpisodeDays = 14
     public static let ratingStep = 0.5
     /// How often, and how many times, someone leaving a page checks that the sheets over it have closed: two seconds at most.
     static let sheetClosingCheck: Duration = .milliseconds(sheetClosingMilliseconds)

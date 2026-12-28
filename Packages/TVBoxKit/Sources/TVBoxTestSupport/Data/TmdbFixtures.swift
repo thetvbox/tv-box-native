@@ -87,7 +87,9 @@ public enum TmdbFixtures {
         episodes: Int = 10,
         genres: [(id: Int, name: String)] = [],
         overview: String = "",
-        status: String = "Returning Series"
+        status: String = "Returning Series",
+        lastAiring: TmdbAiring? = nil,
+        nextAiring: TmdbAiring? = nil
     ) -> TmdbShowDetail {
         let seasonRows: [[String: Any]] = seasons.map { season in
             [
@@ -100,8 +102,21 @@ public enum TmdbFixtures {
             "first_air_date": "2020-01-01", "genres": genres.map { ["id": $0.id, "name": $0.name] as [String: Any] },
             "number_of_seasons": seasons.count, "number_of_episodes": episodes,
             "status": status, "origin_country": ["US"], "original_language": "en", "seasons": seasonRows,
-            "external_ids": ["imdb_id": imdbID as Any? ?? NSNull()]
+            "external_ids": ["imdb_id": imdbID as Any? ?? NSNull()],
+            "last_episode_to_air": lastAiring.map(row) as Any? ?? NSNull(), "next_episode_to_air": nextAiring.map(row) as Any? ?? NSNull()
         ])
+    }
+
+    /// The episode TMDB says a show airs next, or aired last.
+    public static func airing(season: Int, number: Int, on day: String?) -> TmdbAiring {
+        decode(TmdbAiring.self, ["season_number": season, "episode_number": number, "air_date": day as Any? ?? NSNull()])
+    }
+
+    private static func row(_ airing: TmdbAiring) -> [String: Any] {
+        [
+            "season_number": airing.seasonNumber, "episode_number": airing.episodeNumber,
+            "air_date": airing.airDate as Any? ?? NSNull()
+        ]
     }
 
     public static func provider(_ id: Int, _ name: String, priority: Int = 1) -> [String: Any] {

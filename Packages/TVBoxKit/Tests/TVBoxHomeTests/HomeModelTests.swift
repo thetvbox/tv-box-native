@@ -50,21 +50,22 @@ struct HomeModelTests {
         #expect(model.sections.continueWatching.first?.id == HomeHarness.severance)
     }
 
-    @Test func eachShowInProgressAppearsInExactlyOneSection() async {
+    @Test func eachShowInProgressIsWaitingToBeWatchedOnItsWayOrCaughtUp() async {
         let model = await harness.loadedModel()
-        let rows = model.sections.continueWatching.map(\.id)
-        let waiting = model.sections.waiting.map(\.id)
+        let watching = Set(model.sections.continueWatching.map(\.id))
+        let waiting = Set(model.sections.waiting.map(\.id))
         let upcoming = Set(model.sections.upcoming.map(\.showID))
-        let dated = model.cards.filter { !$0.isUpNext && ($0.hasAirDate || upcoming.contains($0.id)) }.map(\.id)
 
-        #expect(Set(rows + waiting + dated) == Set(model.cards.map(\.id)))
-        #expect((rows + waiting + dated).count == model.cards.count)
-        #expect(model.sections.continueWatching.allSatisfy { $0.isUpNext })
-        #expect(model.sections.waiting.allSatisfy { !$0.isUpNext && !$0.hasAirDate && !upcoming.contains($0.id) })
+        #expect(watching.union(waiting).union(upcoming) == Set(model.cards.map(\.id)))
+        #expect(watching.isDisjoint(with: waiting))
+        #expect(upcoming.isDisjoint(with: waiting))
     }
 
-    @Test func upcomingListsTheNextEpisodeStillToAirSoonestFirst() async {
+    @Test func anEpisodeAfterTheOneWaitingIsUpcomingOnceItsWithinTwoWeeks() async {
         let model = await harness.loadedModel()
+        #expect(model.sections.upcoming.isEmpty)
+
+        harness.clock.move(to: DataFixtures.date("2026-06-06T12:00:00Z"))
 
         #expect(model.sections.upcoming.map(\.showID) == [HomeHarness.severance])
         let airing = model.sections.upcoming.first
@@ -72,6 +73,12 @@ struct HomeModelTests {
         #expect(airing?.showName == "Severance")
         #expect(airing?.id == HomeHarness.severance)
         #expect(airing?.day == DataFixtures.date("2026-06-20T00:00:00Z"))
+    }
+
+    @Test func anEpisodeWithNothingWaitingBeforeItIsUpcomingHoweverFarOff() async {
+        let model = await harness.loadedModel()
+        await model.markNextWatched(showID: HomeHarness.severance)
+        #expect(model.sections.upcoming.map(\.episode.episodeNumber) == [2])
     }
 
     @Test func markingTheWaitingEpisodeMovesTheCardOnWithAnUndo() async {

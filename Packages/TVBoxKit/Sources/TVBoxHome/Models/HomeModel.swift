@@ -136,8 +136,15 @@ public final class HomeModel {
             failedToLoad: readings.failedShows.contains(id)
         )
         let season = progress.map { SeasonKey(showID: id, season: $0.currentSeasonNumber) }
+        let onNow = show?.airingSeasons(now: services.now(), calendar: services.calendar) ?? []
+        let airing = Set(onNow.map { SeasonKey(showID: id, season: $0) })
+        let airings = airings(of: show, in: airing.union([season].compactMap(\.self)))
         return PlacedShow(
-            card: card, season: season, upcoming: upcomingEpisode(of: show, in: season), airings: airings(of: show, in: season)
+            card: card,
+            season: season,
+            airingSeasons: airing,
+            upcoming: upcomingEpisode(of: card, among: airings),
+            airings: airings.map { AiringEpisode(show: card.show?.ref ?? activity.show, airing: $0) }
         )
     }
 
@@ -162,18 +169,6 @@ public final class HomeModel {
         }
     }
 
-    private func upcomingEpisode(of show: TmdbShowDetail?, in key: SeasonKey?) -> UpcomingEpisode? {
-        guard let show, let key, let season = readings.seasons[key] else { return nil }
-        let corrected = readings.corrections[show.id] ?? [:]
-        let airing = UpNext.nextAiring(in: season, corrected: corrected, now: services.now(), calendar: services.calendar)
-        return airing.map { UpcomingEpisode(showID: show.id, showName: show.name, episode: $0.episode, day: $0.day) }
-    }
-
-    private func airings(of show: TmdbShowDetail?, in key: SeasonKey?) -> [AiringEpisode] {
-        guard let show, let key, let season = readings.seasons[key] else { return [] }
-        return episodes(of: show.ref, in: season, corrected: readings.corrections[show.id] ?? [:])
-    }
-
     /// Loads Home the first time or after a failure; rows kept from last launch show at once and update in place.
     public func load() async {
         guard phase.needsLoad else { return }
@@ -193,7 +188,7 @@ public final class HomeModel {
         let known = HomeReread(
             episodes: Set(nowWatching.map(\.showID).filter(library.watched.isLoaded)),
             shows: Set(readings.details.keys),
-            corrections: Set(readings.corrections.keys),
+            schedules: Set(readings.schedules.keys),
             seasons: Set(readings.seasons.keys)
         )
         await withDiscardingTaskGroup { group in

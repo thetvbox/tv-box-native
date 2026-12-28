@@ -47,14 +47,14 @@ extension HomeModel {
         async let streaming: Void = loadProviders(unresolved)
         await loadShows(readable.filter { known.shows.contains($0) || readings.details[$0] == nil })
         // A refresh reads the corrections again in place, so cards keep their dates until the new ones arrive.
-        let uncorrected = ids.filter { known.corrections.contains($0) || readings.corrections[$0] == nil }
+        let uncorrected = ids.filter { known.schedules.contains($0) || readings.schedules[$0] == nil }
         let correctable = uncorrected.compactMap { readings.details[$0] }
-        async let corrected = correctedDates(of: correctable)
+        async let schedules = schedules(of: correctable)
         await episodes
         let unreadable = unread.filter { library.watched.phase(forShow: $0) == .failed }
         if !unreadable.isEmpty { readings.failedShows.formUnion(unreadable) }
         let fresh = await currentSeasons(content.neededSeasons.filter { known.seasons.contains($0) || readings.seasons[$0] == nil })
-        await place(seasons: fresh, corrections: corrected)
+        await place(seasons: fresh, schedules: schedules)
         await streaming
         // A read before any show has arrived places nothing, so it doesn't count.
         if !ids.isEmpty { hasEnriched = true }
@@ -69,10 +69,10 @@ extension HomeModel {
         readings = updated
     }
 
-    private func correctedDates(of shows: [TmdbShowDetail]) async -> [Int: [EpisodeKey: String]] {
+    private func schedules(of shows: [TmdbShowDetail]) async -> [Int: EpisodeSchedule] {
         let imdbIDs = Dictionary(shows.map { ($0.id, $0.externalIDs?.imdbID) }) { first, _ in first }
         let tvmaze = services.tvmaze
-        return await boundedResults(for: Array(imdbIDs.keys)) { await tvmaze.correctedAirDates(imdbID: imdbIDs[$0] ?? nil) }
+        return await boundedResults(for: Array(imdbIDs.keys)) { await tvmaze.schedule(imdbID: imdbIDs[$0] ?? nil) }
     }
 
     private func loadProviders(_ ids: [Int]) async {
@@ -95,17 +95,19 @@ extension HomeModel {
                 return nil
             }
         }
-        let missing = keys.filter { loaded[$0] == nil && readings.seasons[$0] == nil }
+        // A card can do without a season further on, so only the one the member is in counts.
+        let missing = keys.intersection(content.currentSeasons).filter { loaded[$0] == nil && readings.seasons[$0] == nil }
         if !missing.isEmpty { readings.failedShows.formUnion(missing.map(\.showID)) }
         return loaded
     }
 
     /// Puts seasons and corrected dates in place together, so an episode never shows one date and then another.
-    private func place(seasons: [SeasonKey: TmdbSeasonDetail], corrections: [Int: [EpisodeKey: String]]) {
-        guard !seasons.isEmpty || !corrections.isEmpty else { return }
+    private func place(seasons: [SeasonKey: TmdbSeasonDetail], schedules: [Int: EpisodeSchedule]) {
+        guard !seasons.isEmpty || !schedules.isEmpty else { return }
         var updated = readings
         updated.seasons.merge(seasons) { _, new in new }
-        updated.corrections.merge(corrections) { _, new in new }
+        updated.schedules.merge(schedules) { _, new in new }
+        updated.correctDates(of: Set(seasons.keys.map(\.showID)).union(schedules.keys), calendar: services.calendar)
         readings = updated
     }
 }

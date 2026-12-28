@@ -1,13 +1,13 @@
 import Foundation
 import os
 
-/// Reads corrected episode air dates and the streamer's season sizes from TVmaze.
+/// Reads when episodes air and the streamer's season sizes from TVmaze.
 public nonisolated protocol TvmazeService: Sendable {
-    func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String]
+    func schedule(imdbID: String?) async -> EpisodeSchedule
     func seasonSizes(imdbID: String?) async -> [Int]?
 }
 
-/// TVmaze over HTTP; any failure means no corrections are available.
+/// TVmaze over HTTP; any failure means an empty schedule.
 public nonisolated final class TvmazeClient: TvmazeService {
     private let http: CachedHTTPClient
     private let baseURL: URL
@@ -23,9 +23,9 @@ public nonisolated final class TvmazeClient: TvmazeService {
         self.baseURL = baseURL
     }
 
-    public func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
-        guard let episodes = await episodes(imdbID: imdbID) else { return [:] }
-        return Dictionary(episodes.compactMap(\.datedKey), uniquingKeysWith: { first, _ in first })
+    public func schedule(imdbID: String?) async -> EpisodeSchedule {
+        guard let episodes = await episodes(imdbID: imdbID) else { return EpisodeSchedule() }
+        return EpisodeSchedule(entries: Dictionary(episodes.compactMap(\.entry), uniquingKeysWith: { first, _ in first }))
     }
 
     /// Episodes per regular season in TVmaze's numbering, which follows the streamer; nil when TVmaze has none.
@@ -77,14 +77,20 @@ private nonisolated struct TvmazeShow: Decodable, Sendable {
 private nonisolated struct TvmazeEpisode: Decodable, Sendable {
     let season: Int
     let number: Int?
+    let name: String?
     let airdate: String?
+    /// The time it airs, empty for streaming, whose `airstamp` is then only noon standing in for one.
+    let airtime: String?
+    let airstamp: String?
 
     var isNumberedRegularEpisode: Bool {
         season > 0 && number != nil
     }
 
-    var datedKey: (EpisodeKey, String)? {
+    var entry: (EpisodeKey, EpisodeSchedule.Entry)? {
         guard let number, let airdate, !airdate.isEmpty else { return nil }
-        return (EpisodeKey(season: season, episode: number), airdate)
+        let keepsToATime = airtime.map { !$0.isEmpty } ?? false
+        let moment = keepsToATime ? airstamp.flatMap { try? Date($0, strategy: .iso8601) } : nil
+        return (EpisodeKey(season: season, episode: number), EpisodeSchedule.Entry(day: airdate, moment: moment, title: name))
     }
 }

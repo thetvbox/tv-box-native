@@ -21,6 +21,8 @@ final class HomeHarness {
     let dropped = FakeShowRowBackend<ShowDropped>()
     let clock = TestClock(HomeHarness.today)
     let userID = DataFixtures.userID
+    /// TVmaze's days, where they aren't TMDB's.
+    var corrections: [EpisodeKey: String] = [:]
     lazy var library = UserLibrary(userID: userID, backends: .fakes(
         watched: watched, ratings: ratings, watchlist: watchlist, started: started, dismissed: dismissed, dropped: dropped,
         lists: lists
@@ -50,7 +52,7 @@ final class HomeHarness {
         let clock = clock
         let services = HomeServices(
             catalog: catalog,
-            tvmaze: FakeTvmazeService(),
+            tvmaze: FakeTvmazeService(corrections: corrections),
             streaming: StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend()),
             scores: scores,
             groupRatings: groupRatings,

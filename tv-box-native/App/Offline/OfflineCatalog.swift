@@ -141,7 +141,7 @@ private nonisolated struct Fixture: Decodable, Sendable {
     var providerList: [TmdbProviderListItem] = []
 }
 
-/// No corrected air dates, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
+/// One show's corrected air date, fixed IMDb scores, and season splits kept in memory; opening Slow Horses records its split, for UI tests.
 nonisolated final class OfflineScores: TvmazeService, TraktService, SeasonSplitBackend {
     private let faults: OfflineFaults
     private let recorded = Mutex<[Int: [SeasonSplit]]>([:])
@@ -150,8 +150,11 @@ nonisolated final class OfflineScores: TvmazeService, TraktService, SeasonSplitB
         self.faults = faults
     }
 
-    func correctedAirDates(imdbID: String?) async -> [EpisodeKey: String] {
-        [:]
+    func schedule(imdbID: String?) async -> EpisodeSchedule {
+        guard imdbID == OfflineConstants.Airing.secondFairwayIMDbID else { return EpisodeSchedule(days: [:]) }
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now
+        let day = tomorrow.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+        return EpisodeSchedule(days: [OfflineConstants.Airing.secondFairwayFinale: day])
     }
 
     func seasonSizes(imdbID: String?) async -> [Int]? {

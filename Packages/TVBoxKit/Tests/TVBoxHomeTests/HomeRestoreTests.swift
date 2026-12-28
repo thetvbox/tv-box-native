@@ -81,6 +81,7 @@ struct HomeRestoreTests {
 
     @Test func homeIsWorkedOutAgainWhenTheDayChanges() async {
         let model = await harness.loadedModel()
+        await model.markNextWatched(showID: HomeHarness.severance)
         #expect(!model.sections.upcoming.isEmpty)
 
         harness.clock.advance(by: Self.month)

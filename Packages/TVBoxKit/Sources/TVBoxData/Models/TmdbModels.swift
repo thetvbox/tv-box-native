@@ -115,6 +115,19 @@ nonisolated struct TmdbFindResults: Decodable, Sendable {
     }
 }
 
+/// The episode TMDB says a show aired last, or airs next.
+public nonisolated struct TmdbAiring: Decodable, Equatable, Sendable {
+    public let seasonNumber: Int
+    public let episodeNumber: Int
+    public let airDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case seasonNumber = "season_number"
+        case episodeNumber = "episode_number"
+        case airDate = "air_date"
+    }
+}
+
 public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Sendable {
     public let id: Int
     public let name: String
@@ -130,6 +143,8 @@ public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Se
     public let originalLanguage: String?
     public let seasons: [TmdbSeasonSummary]
     public let externalIDs: TmdbExternalIDs?
+    public let lastAiring: TmdbAiring?
+    public let nextAiring: TmdbAiring?
 
     enum CodingKeys: String, CodingKey {
         case id, name, overview, genres, status, seasons
@@ -141,6 +156,8 @@ public nonisolated struct TmdbShowDetail: Decodable, Identifiable, Equatable, Se
         case originCountry = "origin_country"
         case originalLanguage = "original_language"
         case externalIDs = "external_ids"
+        case lastAiring = "last_episode_to_air"
+        case nextAiring = "next_episode_to_air"
     }
 
     /// No more of it is coming, as against a show between seasons.
