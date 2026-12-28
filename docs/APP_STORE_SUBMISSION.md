@@ -51,6 +51,7 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 • Look around before you sign in.
 • Starting a show partway through? Pick the episode you're on.
 • Year in Review counts the shows you rated season by season.
+• New Watch Time comparisons, different for everyone.
 ```
 
 **Also change these, once 1.4 is submitted:**

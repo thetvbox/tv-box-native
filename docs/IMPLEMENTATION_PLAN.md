@@ -38,6 +38,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Scores | Trakt is the only source of IMDb and Rotten Tomatoes scores, through its read-only Production app (granted December 26, 2026) | It knew 146 of 156 test shows, more than OMDb and Wikidata together |
 | Credits | Sources are named only in Settings › Credits | Credit lines on every page read as clutter |
 | Search | One field for titles, people, moods, and plain words; no Ask button. Rules read it first, and Apple Intelligence only what they can't | Works on every iPhone, at once and offline |
+| TMDB's address | `api.themoviedb.org`, and its older `api.tmdb.org` where that can't be reached; whichever answered last is asked first (`AddressPicker`) | Mainland China and some networks block the usual one, and a server of our own would cost money |
+| Asking for a rating | Apple's prompt, after three days of use and right after a finished show or the tenth episode marked on Home, once per release and four months apart | People rate what they've just enjoyed, and too many asks annoy |
 | Apple Intelligence | On the device only, and everything it says is checked against TMDB | Nothing is taken on trust |
 | Watch Time's comparisons | A new order for each member every day; Apple Intelligence picks what suits their shows from a fixed list, and the app does the sums | It matches shows well but makes up how long things take |
 | Picks for You | Two facts on each card, never a guess at feelings | Written reasons were long and vague |
