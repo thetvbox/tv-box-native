@@ -6,12 +6,14 @@ public nonisolated final class TmdbClient: TmdbService {
     private let http: CachedHTTPClient
     private let apiKey: String
     private let baseURL: URL
+    private let backupURL: URL?
 
     public convenience init(http: CachedHTTPClient, apiKey: String) {
-        self.init(http: http, apiKey: apiKey, baseURL: TmdbAPI.baseURL)
+        self.init(http: http, apiKey: apiKey, baseURL: TmdbAPI.baseURL, backupURL: TmdbAPI.backupURL)
     }
 
-    public init(http: CachedHTTPClient, apiKey: String, baseURL: URL) {
+    public init(http: CachedHTTPClient, apiKey: String, baseURL: URL, backupURL: URL? = nil) {
+        self.backupURL = backupURL
         self.http = http
         self.apiKey = apiKey
         self.baseURL = baseURL
@@ -161,7 +163,10 @@ public nonisolated final class TmdbClient: TmdbService {
 
         let parts = [TmdbAPI.cachePrefix, path] + sorted.map { "\($0.key)=\($0.value)" }
         let cacheKey = parts.joined(separator: NetworkConstants.cacheKeySeparator)
-        return APIRequest(url: baseURL.appending(path: path).appending(queryItems: items), cacheKey: cacheKey, timeToLive: timeToLive)
+        return APIRequest(
+            url: baseURL.appending(path: path).appending(queryItems: items), cacheKey: cacheKey, timeToLive: timeToLive,
+            backupURL: backupURL?.appending(path: path).appending(queryItems: items)
+        )
     }
 }
 

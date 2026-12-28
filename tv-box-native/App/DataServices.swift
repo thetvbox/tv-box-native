@@ -106,7 +106,7 @@ struct ShowSources {
     static func live() -> ShowSources {
         let cache = ExpiringDiskCache.standard()
         Task(priority: .utility) { await cache.prune() }
-        let http = CachedHTTPClient(cache: cache)
+        let http = CachedHTTPClient.live(cache: cache)
         return ShowSources(
             tmdb: TmdbClient(http: http, apiKey: Secrets.tmdbAPIKey),
             tvmaze: TvmazeClient(http: http),

@@ -8,6 +8,16 @@ nonisolated enum NetworkConstants {
     static let serverErrorStatus = 500
     /// How long past its expiry an answer is kept to show when the network is down.
     static let staleGrace: TimeInterval = 604_800
+    /// How long a server may go quiet in the middle of an answer before giving up on it.
+    static let patience: TimeInterval = 20
+    /// Longer than a slow phone connection takes to answer, and short enough to wait through where an address is blocked.
+    static let addressHeadStart: Duration = .seconds(addressHeadStartSeconds)
+    private static let addressHeadStartSeconds = 3
+    /// Nobody at the address, or somebody else answering for it.
+    static let unreachableCodes: Set<URLError.Code> = [
+        .timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed, .secureConnectionFailed,
+        .serverCertificateHasBadDate, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid
+    ]
     static let cacheFileExtension = "cache"
     static let cacheDirectoryName = "TVBoxData"
     static let unreachablePath = "/dev/null"
@@ -38,6 +48,9 @@ nonisolated enum NetworkConstants {
 
 nonisolated enum TmdbAPI {
     static let baseURL = makeURL("https://api.themoviedb.org/3")
+    /// TMDB's older address, which still answers in places that block the usual one, mainland China among them.
+    static let backupURL = makeURL("https://api.tmdb.org/3")
+    static let usesBackupKey = "tvbox.tmdb.usesBackupAddress"
     static let imageBase = "https://image.tmdb.org/t/p"
     static let language = "en-US"
     static let defaultRegion = "US"

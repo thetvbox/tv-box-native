@@ -6,6 +6,7 @@ public nonisolated final class CachedHTTPClient: Sendable {
     private let cache: ExpiringDiskCache
     /// Answers on their way, so screens asking for the same thing at once share one request.
     private let loads = SharedLoads<String, Data>()
+    private let addresses: AddressPicker
 
     /// A session that keeps responses out of the shared URL cache, which would store request URLs containing API keys.
     public static func makeSession() -> URLSession {
@@ -14,9 +15,25 @@ public nonisolated final class CachedHTTPClient: Sendable {
         return URLSession(configuration: configuration)
     }
 
-    public init(session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache) {
+    /// The app's own, which keeps which of TMDB's addresses works here from one launch to the next.
+    public static func live(
+        session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache, preferencesSuite: String? = nil
+    ) -> CachedHTTPClient {
+        let usesBackup = UserDefaults(suiteName: preferencesSuite)?.bool(forKey: TmdbAPI.usesBackupKey) ?? false
+        let addresses = AddressPicker(usesBackup: usesBackup) {
+            UserDefaults(suiteName: preferencesSuite)?.set($0, forKey: TmdbAPI.usesBackupKey)
+        }
+        return CachedHTTPClient(session: session, cache: cache, addresses: addresses)
+    }
+
+    public convenience init(session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache) {
+        self.init(session: session, cache: cache, addresses: AddressPicker())
+    }
+
+    init(session: URLSession = CachedHTTPClient.makeSession(), cache: ExpiringDiskCache, addresses: AddressPicker) {
         self.session = session
         self.cache = cache
+        self.addresses = addresses
     }
 
     /// Fetches a request and decodes its JSON body, keeping it for next time only once it decodes.
@@ -39,9 +56,8 @@ public nonisolated final class CachedHTTPClient: Sendable {
         let cacheable = request.timeToLive != nil
         if cacheable, let cached = cache.value(forKey: request.cacheKey) { return Answer(data: cached, isFresh: false) }
         do {
-            guard cacheable else { return Answer(data: try await Self.download(request, with: session), isFresh: true) }
-            let session = session
-            let data = try await loads.value(for: request.cacheKey) { try await Self.download(request, with: session) }
+            guard cacheable else { return Answer(data: try await download(request), isFresh: true) }
+            let data = try await loads.value(for: request.cacheKey) { try await self.download(request) }
             return Answer(data: data, isFresh: true)
         } catch where cacheable && Self.isOutage(error) {
             guard let stale = cache.staleValue(forKey: request.cacheKey) else { throw error }
@@ -49,10 +65,15 @@ public nonisolated final class CachedHTTPClient: Sendable {
         }
     }
 
-    private static func download(_ request: APIRequest, with session: URLSession) async throws -> Data {
-        var asked = URLRequest(url: request.url)
-        for (name, value) in request.headers { asked.setValue(value, forHTTPHeaderField: name) }
-        return try await session.successfulData(for: asked)
+    private func download(_ request: APIRequest) async throws -> Data {
+        let session = session
+        let read: @Sendable (URL) async throws -> Data = { url in
+            var asked = URLRequest(url: url, timeoutInterval: NetworkConstants.patience)
+            for (name, value) in request.headers { asked.setValue(value, forHTTPHeaderField: name) }
+            return try await session.successfulData(for: asked)
+        }
+        guard let backup = request.backupURL else { return try await read(request.url) }
+        return try await addresses.data(from: request.url, or: backup, download: read)
     }
 
     private func remember(_ data: Data, for request: APIRequest) {

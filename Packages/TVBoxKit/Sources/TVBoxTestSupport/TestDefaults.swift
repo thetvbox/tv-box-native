@@ -2,7 +2,7 @@ import Foundation
 
 /// Empty defaults for one test, whose file goes when the test does.
 public final class TestDefaults {
-    private let suite = "tvbox-test-\(UUID().uuidString)"
+    public let suite = "tvbox-test-\(UUID().uuidString)"
     public let values: UserDefaults
 
     public init() {
