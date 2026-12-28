@@ -3,7 +3,7 @@ import TVBoxData
 import TVBoxNotifications
 import UserNotifications
 
-/// A friend's rating, a follow request, or the weekly digest, delivered by the system and shaped like the server's push, to tap.
+/// A friend's rating, a follow request, the weekly digest, or a new episode, delivered by the system as the real one is, to tap.
 nonisolated enum OfflineLocalPush {
     static func scheduleIfAsked() async {
         guard ProcessInfo.processInfo.arguments.contains(UITestArgument.localPush) else { return }
@@ -15,6 +15,10 @@ nonisolated enum OfflineLocalPush {
             content.title = "Your Friends This Week"
             content.body = "@grace watched 3 episodes, including Severance"
             content.userInfo = NotificationPayload.weeklyDigestUserInfo
+        } else if ProcessInfo.processInfo.arguments.contains(UITestArgument.localEpisode) {
+            content.title = "Severance"
+            content.body = "Season 2, Episode 5 is out today."
+            content.userInfo = NotificationPayload.newEpisodeUserInfo(show: show)
         } else if ProcessInfo.processInfo.arguments.contains(UITestArgument.requests) {
             content.title = "Follow request"
             content.body = "@katherine wants to follow you"

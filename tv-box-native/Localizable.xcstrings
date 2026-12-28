@@ -2034,6 +2034,12 @@
     "New episode of %@, from TV Box" : {
 
     },
+    "New Episodes" : {
+
+    },
+    "New episodes of your shows come together, once a day at most. The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts." : {
+
+    },
     "New episodes show up here." : {
 
     },
@@ -3091,9 +3097,6 @@
     "the photo, Memoji, or other image you choose, if you add one. Only the finished picture is saved, without where or when the photo was taken, and it's deleted when you change it." : {
 
     },
-    "The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts." : {
-
-    },
     "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow or ask to, and who you block." : {
 
     },
@@ -3135,6 +3138,9 @@
 
     },
     "This product uses the TMDB API but is not endorsed or certified by TMDB." : {
+
+    },
+    "Time for New Episodes" : {
 
     },
     "Title" : {

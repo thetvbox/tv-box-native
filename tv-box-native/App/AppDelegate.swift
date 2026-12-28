@@ -83,6 +83,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             environment.routes.openNotifications(at: .followRequests)
         case .activity:
             environment.routes.openActivity()
+        case .newEpisodes(let show):
+            if let show { environment.routes.openOnHome(show) } else { environment.routes.openHome() }
         case nil:
             environment.routes.openNotifications()
         }

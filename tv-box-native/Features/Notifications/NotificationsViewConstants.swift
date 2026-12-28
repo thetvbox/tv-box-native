@@ -10,6 +10,8 @@ enum NotificationsViewConstants {
     static let kindBadgeSize: CGFloat = 18
     static let kindSymbolSize: CGFloat = 9
     static let kindRing: CGFloat = 2
+    /// How long an alert waits for its poster before going without.
+    nonisolated static let posterPatience: TimeInterval = 15
 
     enum Symbol {
         static let follow = "person.fill"

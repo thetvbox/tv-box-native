@@ -91,6 +91,23 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
+    func testNewEpisodesCanBeTurnedOffWhichTakesTheirTimeAway() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
+        app.waitForHome()
+        app.openSettings()
+        let newEpisodes = app.switches[AccessibilityID.Settings.newEpisodes]
+        app.scroll(to: newEpisodes)
+        XCTAssertEqual(newEpisodes.value as? String, "1")
+        let time = app.anyElement(AccessibilityID.Settings.newEpisodesTime)
+        XCTAssertTrue(time.appears(timeout: UITimeout.element))
+
+        newEpisodes.flipWhenReady()
+
+        XCTAssertTrue(newEpisodes.waitForValue("0"))
+        XCTAssertTrue(time.disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testNotificationsAreAskedAboutOnceTheresAShow() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()

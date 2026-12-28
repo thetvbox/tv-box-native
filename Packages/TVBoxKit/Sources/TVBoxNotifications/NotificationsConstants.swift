@@ -5,6 +5,8 @@ nonisolated enum NotificationsConstants {
     static let fetchLimit = 30
     static let staleSeenInterval: TimeInterval = 86_400
     static let alertsRequestedKey = "tvbox.notifications.alertsRequested"
+    /// Set while quiet delivery is only for this phone's own alerts, so no token is saved for someone who never turned pushes on.
+    static let quietForAlertsKey = "tvbox.notifications.quietForAlerts"
     static let offlineFaultKind = "Notifications"
     static let posterExtension = "jpg"
     static let posterAttachment = "poster"
@@ -19,7 +21,31 @@ nonisolated enum NotificationsConstants {
         static let weeklyDigest = "weekly_digest"
         static let reaction = "reaction"
         static let followRequest = "follow_request"
+        static let newEpisode = "new_episode"
+        static let firstShow = "first_show"
+        static let fingerprint = "fingerprint"
         static let people = ["follow", followRequest, "follow_accepted"]
+    }
+
+    /// The alerts this phone schedules for itself.
+    nonisolated enum Alerts {
+        static let isOnKey = "tvbox.alerts.newEpisodes"
+        static let minutesKey = "tvbox.alerts.minutes"
+        static let firstShowKeyPrefix = "tvbox.alerts.firstShow."
+        static let idPrefix = "tvbox.alert."
+        static let firstShowID = idPrefix + "first-show"
+        static let thread = "new-episodes"
+        static let minutesPerHour = 60
+        private static let usualHour = 18
+        /// Six in the evening, when people choose what to watch.
+        static let usualMinutes = usualHour * minutesPerHour
+        /// Eight weeks of days, inside the 64 notifications iOS keeps waiting for one app.
+        static let daysAhead = 56
+        static let daysBeforeFirstShow = 2
+        /// How many of the nearest alerts carry a poster; the rest get theirs as the app is opened again.
+        static let posters = 10
+        static let posterMark = "|with-poster"
+        static let showsNamed = 3
     }
 
     nonisolated enum Symbol {

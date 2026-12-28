@@ -38,6 +38,9 @@ struct PushDeviceBackendTests {
     }
 
     @Test func theOfflineServicesAnswerWithoutTheNetwork() async throws {
+        let quiet = OfflineNotificationPermission()
+        #expect(await quiet.requestQuietDelivery() == .provisional)
+        #expect(await quiet.requestQuietDelivery() == .provisional)
         let permission = OfflineNotificationPermission()
         #expect(await permission.status() == .notDetermined)
         #expect(await permission.requestAlerts() == .authorized)

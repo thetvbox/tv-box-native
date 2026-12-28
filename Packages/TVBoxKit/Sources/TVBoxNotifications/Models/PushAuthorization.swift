@@ -8,7 +8,7 @@ public nonisolated enum PushAuthorization: Sendable, Equatable {
     case denied
 
     /// True when iOS delivers pushes, quietly or with banners.
-    var allowsDelivery: Bool {
+    public var allowsDelivery: Bool {
         self == .provisional || self == .authorized
     }
 }

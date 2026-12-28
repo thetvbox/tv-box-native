@@ -24,6 +24,8 @@ struct AppEnvironment {
     let rating: RatingPrompt
     let notifications: NotificationsModel
     let push: PushModel
+    /// New-episode alerts this phone sets for itself.
+    let episodeAlerts: EpisodeAlerts
     /// Whether the Sunday recap of friends' week is on.
     let weeklyDigest: PushChoiceModel
     /// Whether a friend's reaction sends a push.
@@ -82,6 +84,7 @@ extension AppEnvironment {
                 registrar: SystemRemoteRegistrar(),
                 environment: .forThisBuild
             ),
+            episodeAlerts: EpisodeAlerts(center: SystemAlertCenter()),
             weeklyDigest: PushChoiceModel(backend: SupabasePushChoiceBackend.weeklyDigest(client: client)),
             reactionPushes: PushChoiceModel(backend: SupabasePushChoiceBackend.reactions(client: client)),
             problemReports: SupabaseProblemReportBackend(client: client),

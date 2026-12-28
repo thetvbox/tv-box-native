@@ -35,6 +35,18 @@ struct PushPayloadTests {
         #expect(!NotificationPayload(userInfo: userInfo).isAboutFollowing)
     }
 
+    @Test func anAlertThisPhoneSetOpensHomeOnItsShowIfItHasOne() {
+        let show = ShowRef(id: 95_396, name: "Severance", posterPath: "/sev.jpg")
+
+        let about = NotificationPayload(userInfo: NotificationPayload.newEpisodeUserInfo(show: show))
+        #expect(about.opensHome)
+        #expect(about.show == show)
+        let several = NotificationPayload(userInfo: NotificationPayload.newEpisodeUserInfo(show: nil))
+        #expect(several.opensHome)
+        #expect(several.show == nil)
+        #expect(!NotificationPayload(userInfo: userInfo).opensHome)
+    }
+
     @Test func eachKindOfPushOffersItsButtons() {
         let categories = PushCategory.all
 

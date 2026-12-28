@@ -9,10 +9,14 @@ enum NotificationLink: Equatable {
     case requests
     /// The weekly digest of friends' week, or a friend's reaction, which open Activity.
     case activity
+    /// This phone's own alert about new episodes, which opens Home: on the show when it's about one.
+    case newEpisodes(ShowRoute?)
 
     /// Read from a push's payload, which names the show by ID and the person by username.
     init?(payload: NotificationPayload) {
-        if payload.opensActivity {
+        if payload.opensHome {
+            self = .newEpisodes(payload.show.map { ShowRoute($0) })
+        } else if payload.opensActivity {
             self = .activity
         } else if payload.isFollowRequest {
             self = .requests

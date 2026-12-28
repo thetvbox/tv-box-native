@@ -270,6 +270,8 @@ final class ScreenTourUITests: XCTestCase {
         XCTAssertTrue(app.textFields[AccessibilityID.NameSettings.first].appears())
         capture(app, "44a-name")
         back(app)
+        app.scroll(to: app.switches[AccessibilityID.Settings.weeklyDigest], limit: UITimeout.longPageSwipes)
+        capture(app, "44b-settings-notifications")
         let credits = app.buttons[AccessibilityID.Settings.credits]
         app.scroll(to: credits, limit: UITimeout.longPageSwipes)
         capture(app, "45-settings-about")

@@ -1,9 +1,10 @@
 import Foundation
 
-/// The system notification permission: the current answer, and iOS's prompt for alerts, badges, and sounds.
+/// The system notification permission: the current answer, iOS's prompt for alerts, badges, and sounds, and quiet delivery without one.
 public nonisolated protocol NotificationPermission: Sendable {
     func status() async -> PushAuthorization
     func requestAlerts() async -> PushAuthorization
+    func requestQuietDelivery() async -> PushAuthorization
 }
 
 /// Asks iOS for this phone's APNs device token.

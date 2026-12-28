@@ -55,6 +55,7 @@ extension AppEnvironment {
                 environment: .sandbox,
                 defaults: defaults
             ),
+            episodeAlerts: EpisodeAlerts(center: OfflineAlertCenter(), defaults: defaults),
             weeklyDigest: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             reactionPushes: PushChoiceModel(backend: OfflinePushChoiceBackend()),
             problemReports: OfflineProblemReportBackend(faults: faults),

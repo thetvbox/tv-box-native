@@ -41,6 +41,30 @@ struct PushModelTests {
         #expect(registrar.registrations == 1)
     }
 
+    @Test func someoneWithNoShowGetsQuietDeliveryWithNoPromptOrTokenUntilTheresNews() async {
+        let permission = FakePermission(status: .notDetermined)
+        let registrar = FakeRegistrar()
+        let model = makeModel(permission, registrar: registrar)
+        await model.allowQuietly()
+        #expect(permission.quietRequests == 0)
+
+        await model.accountReady()
+        await model.allowQuietly()
+        await model.allowQuietly()
+        await model.refresh()
+
+        #expect(model.authorization == .provisional)
+        #expect(permission.quietRequests == 1)
+        #expect(permission.alertRequests == 0)
+        #expect(registrar.registrations == 0)
+
+        await model.hasNewsToSend()
+
+        #expect(model.authorization == .authorized)
+        #expect(permission.alertRequests == 1)
+        #expect(registrar.registrations == 1)
+    }
+
     @Test func aMemberWhoTurnedNotificationsOffIsNotAskedOrRegistered() async {
         let permission = FakePermission(status: .denied)
         let registrar = FakeRegistrar()
@@ -188,6 +212,7 @@ private final class FakePermission: NotificationPermission {
         var status: PushAuthorization
         var alertAnswer: PushAuthorization
         var alertRequests = 0
+        var quietRequests = 0
     }
 
     private let state: Mutex<State>
@@ -202,6 +227,7 @@ private final class FakePermission: NotificationPermission {
     }
 
     var alertRequests: Int { state.withLock { $0.alertRequests } }
+    var quietRequests: Int { state.withLock { $0.quietRequests } }
 
     func status() async -> PushAuthorization {
         answer
@@ -211,6 +237,14 @@ private final class FakePermission: NotificationPermission {
         state.withLock { state in
             state.alertRequests += 1
             state.status = state.alertAnswer
+            return state.status
+        }
+    }
+
+    func requestQuietDelivery() async -> PushAuthorization {
+        state.withLock { state in
+            state.quietRequests += 1
+            state.status = .provisional
             return state.status
         }
     }

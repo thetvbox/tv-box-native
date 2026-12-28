@@ -40,6 +40,8 @@ enum SettingsViewConstants {
         static let notifications = "bell.badge.fill"
         static let turnOn = "bell.fill"
         static let system = "gear"
+        static let newEpisodes = "tv.fill"
+        static let alertTime = "clock.fill"
         static let recap = "newspaper.fill"
         static let reactions = "heart.fill"
         static let report = "exclamationmark.bubble.fill"

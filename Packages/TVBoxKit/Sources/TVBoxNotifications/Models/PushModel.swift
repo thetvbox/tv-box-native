@@ -50,6 +50,15 @@ public final class PushModel {
         registerIfAllowed()
     }
 
+    /// For someone with no show yet: lets this phone's own alert arrive quietly in Notification Center, with no prompt and no token saved.
+    public func allowQuietly() async {
+        guard signedIn else { return }
+        authorization = await permission.status()
+        guard authorization == .notDetermined else { return }
+        defaults.set(true, forKey: NotificationsConstants.quietForAlertsKey)
+        authorization = await permission.requestQuietDelivery()
+    }
+
     /// Re-reads the setting when the app comes back, since the member may have changed it in iOS Settings.
     public func refresh() async {
         authorization = await permission.status()
@@ -65,6 +74,7 @@ public final class PushModel {
     private func requestAlerts() async {
         authorization = await permission.requestAlerts()
         defaults.set(true, forKey: NotificationsConstants.alertsRequestedKey)
+        defaults.removeObject(forKey: NotificationsConstants.quietForAlertsKey)
     }
 
     /// Saves the token APNs gave this phone for the signed-in member.
@@ -98,7 +108,8 @@ public final class PushModel {
     }
 
     private func registerIfAllowed() {
-        guard authorization.allowsDelivery else { return }
+        let onlyAlerts = authorization == .provisional && defaults.bool(forKey: NotificationsConstants.quietForAlertsKey)
+        guard authorization.allowsDelivery, !onlyAlerts else { return }
         registrar.register()
     }
 }

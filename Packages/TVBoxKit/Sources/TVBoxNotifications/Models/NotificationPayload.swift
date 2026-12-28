@@ -9,6 +9,8 @@ public nonisolated struct NotificationPayload: Sendable {
     public let actor: String?
     /// Whether the push is about the feed itself, the Sunday digest or a friend's reaction, so it opens Activity.
     public let opensActivity: Bool
+    /// Whether it's an alert this phone set for itself, so it opens Home, on the show it names if there's one.
+    public let opensHome: Bool
     /// Whether someone is asking to follow the member, so it opens Follow Requests.
     public let isFollowRequest: Bool
     /// Whether the push changes who follows whom, so those are read again.
@@ -21,6 +23,7 @@ public nonisolated struct NotificationPayload: Sendable {
         actor = userInfo[NotificationsConstants.Payload.actor] as? String
         let kind = userInfo[NotificationsConstants.Payload.kind] as? String
         opensActivity = kind == NotificationsConstants.Payload.weeklyDigest || kind == NotificationsConstants.Payload.reaction
+        opensHome = kind == NotificationsConstants.Payload.newEpisode || kind == NotificationsConstants.Payload.firstShow
         isFollowRequest = kind == NotificationsConstants.Payload.followRequest
         isAboutFollowing = kind.map(NotificationsConstants.Payload.people.contains) ?? false
     }
@@ -37,6 +40,19 @@ public nonisolated struct NotificationPayload: Sendable {
     /// A payload the way the send-apns function writes one about someone asking to follow, for the UI test that answers it.
     public static func followRequestUserInfo(actor: String) -> [AnyHashable: Any] {
         [NotificationsConstants.Payload.kind: NotificationsConstants.Payload.followRequest, NotificationsConstants.Payload.actor: actor]
+    }
+
+    /// A payload the way this phone writes one about a show's new episode, which the UI test's stand-in alert shares.
+    public static func newEpisodeUserInfo(show: ShowRef?) -> [AnyHashable: Any] {
+        alertUserInfo(kind: NotificationsConstants.Payload.newEpisode, show: show)
+    }
+
+    static func alertUserInfo(kind: String, show: ShowRef?) -> [AnyHashable: Any] {
+        var info: [AnyHashable: Any] = [NotificationsConstants.Payload.kind: kind]
+        info[NotificationsConstants.Payload.showID] = show?.id
+        info[NotificationsConstants.Payload.showName] = show?.name
+        info[NotificationsConstants.Payload.posterPath] = show?.posterPath
+        return info
     }
 
     /// A payload the way the weekly-digest function writes one, for the UI test that taps it.

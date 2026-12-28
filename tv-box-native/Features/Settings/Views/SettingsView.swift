@@ -220,12 +220,16 @@ struct SettingsView: View {
                 }
                     .accessibilityIdentifier(AccessibilityID.Settings.notifications)
             }
+            EpisodeAlertSettings(alerts: environment.episodeAlerts)
             PushChoiceToggles(weeklyDigest: environment.weeklyDigest, reactions: environment.reactionPushes, userID: user.id)
         } header: {
             SectionTitle("Notifications")
         } footer: {
-            Text("The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts.")
-                .foregroundStyle(Palette.secondaryText)
+            Text("""
+            New episodes of your shows come together, once a day at most. The recap comes on Sunday mornings with what the people \
+            you follow watched. Reactions tell you when a friend reacts.
+            """)
+            .foregroundStyle(Palette.secondaryText)
         }
     }
 

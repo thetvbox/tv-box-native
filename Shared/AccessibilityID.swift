@@ -207,6 +207,8 @@ enum AccessibilityID {
     enum Settings {
         static let name = "settings.name"
         static let yearInReview = "settings.year-in-review"
+        static let newEpisodes = "settings.new-episodes"
+        static let newEpisodesTime = "settings.new-episodes.time"
         static let weeklyDigest = "settings.weekly-digest"
         static let reactionPushes = "settings.reaction-pushes"
         /// One of the appearance choices, such as `settings.appearance.dark`.

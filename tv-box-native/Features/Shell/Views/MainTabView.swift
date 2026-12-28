@@ -75,6 +75,7 @@ struct MainTabView: View {
         }
         .asksForRating(environment.rating, atRest: routes.isAtRest && !whatsNew.isShowing && scenePhase == .active)
         .asksForNotifications(environment.push, home: home, follows: environment.data.members.library(for: user.id).follows)
+        .schedulesEpisodeAlerts(environment.episodeAlerts, push: environment.push, home: home, userID: user.id)
         .modifier(HomeFollowers(home: home, environment: environment))
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

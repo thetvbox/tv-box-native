@@ -46,4 +46,23 @@ final class PushTapUITests: XCTestCase {
 
         XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element), "on Activity")
     }
+
+    @MainActor
+    func testTappingANewEpisodeOpensItsShowOnHome() {
+        let app = UILaunch.app(
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.localPush, UITestArgument.localEpisode]
+        )
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        allowNotifications(springboard)
+        app.waitForHome()
+
+        let episode = NSPredicate(format: "label CONTAINS %@", "Episode 5 is out today")
+        let banner = springboard.descendants(matching: .any).matching(episode).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: UITimeout.element), "the system shows the alert")
+        banner.tap()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element), "on the show it's about")
+        app.goBack()
+        app.waitForHome()
+    }
 }

@@ -7,6 +7,8 @@ nonisolated enum UITestArgument {
     static let localPush = "-uitest-local-push"
     /// With the local push, sends the weekly digest instead of a friend's rating.
     static let localDigest = "-uitest-local-digest"
+    /// With the local push, sends this phone's own alert about a new episode instead.
+    static let localEpisode = "-uitest-local-episode"
     /// Keeps backgrounds and placeholders moving, which UI tests otherwise hold still for steady screenshots.
     static let motion = "-uitest-motion"
     /// Makes the next finished show the one that earns a rating request.

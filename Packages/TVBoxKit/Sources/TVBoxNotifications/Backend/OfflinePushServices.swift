@@ -19,6 +19,13 @@ public nonisolated final class OfflineNotificationPermission: NotificationPermis
             return answer
         }
     }
+
+    public func requestQuietDelivery() async -> PushAuthorization {
+        answer.withLock { answer in
+            if answer == .notDetermined { answer = .provisional }
+            return answer
+        }
+    }
 }
 
 /// A device backend that saves nothing, so UI tests never reach the network.
@@ -49,5 +56,32 @@ public nonisolated final class OfflinePushChoiceBackend: PushChoiceBackend {
 
     public func set(on newValue: Bool, userID: UUID) async throws {
         on.withLock { $0 = newValue }
+    }
+}
+
+/// Alerts kept in memory and never shown, for UI tests and previews.
+public nonisolated final class OfflineAlertCenter: AlertCenter {
+    private let alerts = Mutex([String: EpisodeAlert]())
+
+    public init() {}
+
+    public func waiting() async -> [String: String] {
+        alerts.withLock { $0.mapValues(\.fingerprint) }
+    }
+
+    public func schedule(_ alert: EpisodeAlert) async {
+        alerts.withLock { $0[alert.id] = alert }
+    }
+
+    public func addPoster(to alert: EpisodeAlert) async {}
+
+    public func remove(_ ids: [String]) async {
+        alerts.withLock { alerts in
+            for id in ids { alerts[id] = nil }
+        }
+    }
+
+    public func removeAll() async {
+        alerts.withLock { $0 = [:] }
     }
 }

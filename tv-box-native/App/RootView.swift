@@ -129,6 +129,7 @@ struct RootView: View {
             environment.pictures.reset()
             await environment.notifications.reset()
             await environment.glance.signedOut()
+            await environment.episodeAlerts.signedOut()
         }
     }
 }

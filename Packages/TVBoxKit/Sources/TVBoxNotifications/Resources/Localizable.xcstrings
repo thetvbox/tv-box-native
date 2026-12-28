@@ -1,12 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld more" : {},
+    "%lld new episodes are out today." : {},
     "Accept" : {},
+    "Add a show, and TV Box tells you when a new episode is out." : {},
     "Add to Watchlist" : {},
     "Couldn't clear that. Check your connection and try again." : {},
     "Couldn't load your notifications. Try again." : {},
     "Decline" : {},
-    "Follow Back" : {}
+    "Follow Back" : {},
+    "New Episodes Today" : {},
+    "Season %lld starts today." : {},
+    "Season %lld, Episode %lld is out today." : {},
+    "What Are You Watching?" : {}
   },
   "version" : "1.0"
 }

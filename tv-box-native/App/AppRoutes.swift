@@ -135,6 +135,13 @@ final class AppRoutes {
         self[keyPath: path].append(.show(ShowRoute(show)))
     }
 
+    /// Opens Home's front page, as an alert about several shows does.
+    func openHome() {
+        closeSheets()
+        selectedTab = .home
+        homePath = []
+    }
+
     /// Opens a show on Home, from anywhere in the app.
     func openOnHome(_ route: ShowRoute) {
         closeSheets()
