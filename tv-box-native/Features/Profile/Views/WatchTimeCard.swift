@@ -13,8 +13,8 @@ struct WatchTimeCard: View {
     @State private var picked: WatchTimeScope?
     /// The month whose hours show under the bars, by its bar; nil for the busiest.
     @State private var pickedMonth: String?
-    /// The hours on screen, which roll up from none as the card first appears.
-    @State private var shownHours = 0
+    /// The number on screen, which rolls up from none as the card first appears.
+    @State private var shownFigure = 0
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = ProfileViewConstants.heroSize
 
     var body: some View {
@@ -36,9 +36,9 @@ struct WatchTimeCard: View {
         .cardBackground()
         .sensoryFeedback(.selection, trigger: scope)
         .motionSensitiveAnimation(.snappy, value: scope)
-        .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.heroRollSeconds), value: shownHours)
-        .onChange(of: total, initial: true) { _, total in
-            shownHours = total.hours
+        .motionSensitiveAnimation(.smooth(duration: ProfileViewConstants.heroRollSeconds), value: shownFigure)
+        .onChange(of: total, initial: true) {
+            shownFigure = figure
             pickedMonth = nil
         }
         .accessibilityElement(children: .contain)
@@ -54,6 +54,20 @@ struct WatchTimeCard: View {
 
     private var total: WatchTimeTotal {
         breakdown.total(for: scope)
+    }
+
+    /// Under an hour, or with no lengths known, the episodes say more than a zero would.
+    private var countsEpisodes: Bool {
+        total.hours == 0 && total.episodes > 0
+    }
+
+    private var figure: Int {
+        countsEpisodes ? total.episodes : total.hours
+    }
+
+    private var unit: LocalizedStringKey {
+        if countsEpisodes { return figure == 1 ? "episode" : "episodes" }
+        return figure == 1 ? "hour" : "hours"
     }
 
     /// The title and the period menu side by side, wrapping once larger text needs the room.
@@ -93,10 +107,10 @@ struct WatchTimeCard: View {
     private var figures: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingBullet) {
-                Text(shownHours, format: .number)
+                Text(shownFigure, format: .number)
                     .font(.system(size: heroSize, weight: .bold, design: .rounded))
-                    .contentTransition(.numericText(value: Double(shownHours)))
-                Text(total.hours == 1 ? "hour" : "hours")
+                    .contentTransition(.numericText(value: Double(shownFigure)))
+                Text(unit)
                     .font(.system(.title3, design: .rounded, weight: .semibold))
                     .foregroundStyle(Palette.secondaryText)
             }
@@ -116,6 +130,10 @@ struct WatchTimeCard: View {
     /// The episodes behind the hours, with a year's average day, when all time began, or what Date Unknown counts.
     private var footnote: Text {
         let episodes = Text("^[\(total.episodes) episode](inflect: true)")
+        if countsEpisodes {
+            guard total.minutes > 0 else { return Text("How long they ran isn't known") }
+            return Text("About \(Duration.seconds(total.minutes * DataLimits.secondsPerMinute), format: Self.averageDay)")
+        }
         switch scope {
         case let .year(year):
             if total.episodes == 0 { return Text("Nothing logged in \(String(year)) yet") }
@@ -131,8 +149,9 @@ struct WatchTimeCard: View {
     private static let averageDay = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .abbreviated)
 
     private var spoken: Text {
-        let hours = Text("^[\(total.hours) hour](inflect: true)")
-        return Text("\(Text(name(of: scope))): \(hours), \(footnote)")
+        let headline = countsEpisodes
+            ? Text("^[\(total.episodes) episode](inflect: true)") : Text("^[\(total.hours) hour](inflect: true)")
+        return Text("\(Text(name(of: scope))): \(headline), \(footnote)")
     }
 
     /// A year's twelve months, or every year side by side, each year opening its months; a line under them says what's picked.

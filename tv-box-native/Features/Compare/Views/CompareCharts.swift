@@ -19,14 +19,9 @@ private struct ComparedPeople {
 
     /// The charts' legend in the app's readable grey, since Charts draws its own too faint for small text.
     var legend: some View {
-        HStack(spacing: Metrics.spacingMedium) {
+        LegendRow {
             ForEach(Array(zip(domain, colors)), id: \.0) { name, color in
-                Label {
-                    Text(name)
-                } icon: {
-                    Circle().fill(color)
-                        .frame(width: CompareViewConstants.legendDot, height: CompareViewConstants.legendDot)
-                }
+                LegendEntry(name: Text(name), color: color)
             }
         }
         .font(.caption)
@@ -34,11 +29,39 @@ private struct ComparedPeople {
     }
 }
 
+/// What each colour stands for, on one line, or one under another when long names or large text need it.
+private struct LegendRow<Entries: View>: View {
+    @ViewBuilder let entries: Entries
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.spacingMedium) { entries }
+                .fixedSize()
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) { entries }
+        }
+    }
+}
+
+/// One colour's dot and name, side by side rather than in a label, which a list would space out for an icon column.
+private struct LegendEntry: View {
+    let name: Text
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Metrics.spacingXSmall) {
+            Circle().fill(color)
+                .frame(width: CompareViewConstants.legendDot, height: CompareViewConstants.legendDot)
+            name
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Each member's ratings at every half star as a share of everything they rated, side by side: yours, then theirs.
 struct RatingsSideBySideChart: View {
     let comparison: RatingComparison
     private let people: ComparedPeople
-    /// Taller at larger text sizes, so the legend and star labels leave the bars room.
+    /// Taller at larger text sizes, so the star labels leave the bars room.
     @ScaledMetric(relativeTo: .caption) private var height = CompareViewConstants.chartHeight
 
     init(comparison: RatingComparison, them username: String) {
@@ -47,6 +70,14 @@ struct RatingsSideBySideChart: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+            people.legend
+                .accessibilityHidden(true)
+            chart
+        }
+    }
+
+    private var chart: some View {
         Chart {
             ForEach(comparison.mine.filled) { bucket in
                 bar(bucket, total: total(comparison.mine), person: people.you, side: -1)
@@ -65,7 +96,7 @@ struct RatingsSideBySideChart: View {
         }
         .chartYAxis(.hidden)
         .chartForegroundStyleScale(domain: people.domain, range: people.colors)
-        .chartLegend(position: .top, alignment: .leading) { people.legend }
+        .chartLegend(.hidden)
         .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("How you rate"))
@@ -115,23 +146,14 @@ struct OverlapChart: View {
             .frame(height: CompareViewConstants.overlapHeight)
             .clipShape(.capsule)
             .accessibilityHidden(true)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Metrics.spacingMedium) { legend }
-                VStack(alignment: .leading, spacing: Metrics.spacingTiny) { legend }
-            }
-            .font(.subheadline)
+            LegendRow { legend }
+                .font(.subheadline)
         }
     }
 
     private var legend: some View {
         ForEach(parts) { part in
-            Label {
-                Text("\(part.label) \(Text(part.count, format: .number).bold())")
-            } icon: {
-                Circle().fill(part.color)
-                    .frame(width: CompareViewConstants.legendDot, height: CompareViewConstants.legendDot)
-            }
-            .accessibilityElement(children: .combine)
+            LegendEntry(name: Text("\(part.label) \(Text(part.count, format: .number).bold())"), color: part.color)
         }
     }
 
@@ -160,8 +182,10 @@ private struct OverlapPart: Identifiable {
 struct GenreSection: View {
     let model: CompareModel
     private let people: ComparedPeople
-    /// Each genre's row grows with the text size, so its name and the legend never crowd the bars.
+    /// About how tall a genre's row is, which the placeholder holds.
     @ScaledMetric(relativeTo: .caption) private var rowHeight = CompareViewConstants.genreRowHeight
+    /// Room for "100%", so every bar ends in line.
+    @ScaledMetric(relativeTo: .caption) private var numberWidth = CompareViewConstants.shareNumberWidth
 
     init(model: CompareModel, them username: String) {
         self.model = model
@@ -187,55 +211,48 @@ struct GenreSection: View {
         }
     }
 
+    /// A genre a row, its name over the two shares as the system's own bars, each with its number.
     private var chart: some View {
-        Chart(bars) { bar in
-            BarMark(x: .value("Share", bar.share), y: .value("Genre", bar.genre))
-                .position(by: .value("Person", bar.person))
-                .foregroundStyle(by: .value("Person", bar.person))
-                .cornerRadius(CompareViewConstants.barCornerRadius)
-        }
-        .chartXScale(domain: 0...1)
-        .chartXAxis {
-            AxisMarks(values: CompareViewConstants.shareTicks) { _ in
-                AxisGridLine()
-                AxisValueLabel(format: FloatingPointFormatStyle<Double>.Percent())
+        VStack(alignment: .leading, spacing: Metrics.spacingMedium) {
+            people.legend
+            ForEach(model.genres) { share in
+                VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                    Text(share.genre.name)
+                        .font(.subheadline.weight(.semibold))
+                    bar(share.mine, color: Palette.accent)
+                    bar(share.theirs, color: Palette.companion)
+                }
             }
         }
-        .chartForegroundStyleScale(domain: people.domain, range: people.colors)
-        .chartLegend(position: .top, alignment: .leading) { people.legend }
-        .frame(height: rowHeight * CGFloat(model.genres.count))
+        .padding(.vertical, Metrics.spacingXSmall)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Genres"))
         .accessibilityValue(spoken)
     }
 
+    private func bar(_ share: Double, color: Color) -> some View {
+        HStack(spacing: Metrics.spacingSmall) {
+            ProgressView(value: share)
+                .tint(color)
+            Text(share, format: Self.percent)
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+                .monospacedDigit()
+                .frame(minWidth: numberWidth, alignment: .trailing)
+        }
+    }
+
+    private static let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
+
     /// Every genre with both people's shares, read as one sentence each.
     private var spoken: Text {
-        let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
+        let percent = Self.percent
         let lines = model.genres.map { share in
             let (mine, theirs) = (share.mine.formatted(percent), share.theirs.formatted(percent))
             return String(localized: "\(share.genre.name): you \(mine), \(people.them) \(theirs)")
         }
         return Text(lines.formatted(.list(type: .and)))
     }
-
-    private var bars: [GenreBar] {
-        model.genres.flatMap { share in
-            [
-                GenreBar(genre: share.genre.name, person: people.you, share: share.mine),
-                GenreBar(genre: share.genre.name, person: people.them, share: share.theirs)
-            ]
-        }
-    }
-}
-
-/// One person's share of one genre.
-private struct GenreBar: Identifiable {
-    let genre: String
-    let person: String
-    let share: Double
-
-    var id: String { "\(genre)-\(person)" }
 }
 
 #Preview {

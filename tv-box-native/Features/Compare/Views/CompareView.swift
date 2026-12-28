@@ -86,6 +86,7 @@ private struct CompareHeader: View {
             }
             Text("You & @\(username)")
                 .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -132,8 +133,8 @@ private struct CompareStats: View {
             value()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Metrics.spacingSmall)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.controlCornerRadius, style: .continuous))
+        .padding(Metrics.spacingMedium)
+        .cardBackground()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
         .accessibilityValue(spoken)
@@ -193,10 +194,14 @@ private struct SharedShowRow: View {
         Text("\(show.showName), you \(Text.stars(show.mine)), @\(username) \(Text.stars(show.theirs))")
     }
 
+    private var star: Text {
+        Text(Image(systemName: ShowsViewConstants.Symbol.star))
+    }
+
     @ViewBuilder private var ratings: some View {
-        Label { Text("You \(show.mine, format: .number)") } icon: { Image(systemName: ShowsViewConstants.Symbol.star) }
+        Text("\(star) You \(show.mine, format: .number)")
             .foregroundStyle(Palette.accent)
-        Label { Text(verbatim: "@\(username) \(show.theirs.formatted())") } icon: { Image(systemName: ShowsViewConstants.Symbol.star) }
+        Text("\(star) @\(username) \(show.theirs, format: .number)")
             .foregroundStyle(Palette.companion)
     }
 }

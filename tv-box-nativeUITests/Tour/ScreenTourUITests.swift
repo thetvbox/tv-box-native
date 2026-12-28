@@ -117,7 +117,8 @@ final class ScreenTourUITests: XCTestCase {
         let details = app.buttons[AccessibilityID.ShowDetail.episodeDetails(season: 2, number: 1)]
         app.scroll(to: details, limit: UITimeout.longPageSwipes)
         capture(app, "22-show-episodes")
-        app.waitForStillness()
+        // The capture's audit tries larger text, which can leave the list scrolled elsewhere.
+        app.scroll(to: details, limit: UITimeout.longPageSwipes)
         details.tapWhenReady()
         XCTAssertTrue(app.element(containing: "Watched by Friends").appears())
         capture(app, "22a-episode-sheet")

@@ -215,6 +215,7 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Members.accept("katherine")].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("katherine")].appears())
         capture(app, "50d-request-accepted")
+        app.goBack()
         app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.myCode].appears())
         capture(app, "50e-find-people")

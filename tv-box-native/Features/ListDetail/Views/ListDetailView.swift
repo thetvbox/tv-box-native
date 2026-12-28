@@ -161,6 +161,7 @@ private struct ListHeader: View {
             Text("@\(owner.username) · ^[\(items.count) show](inflect: true)")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
+                .multilineTextAlignment(.center)
             if let description = list.description, !description.isEmpty {
                 Text(description)
                     .font(.subheadline)

@@ -18,11 +18,10 @@ enum CompareViewConstants {
     static let overlapHeight: CGFloat = 20
     static let overlapRow = "overlap"
     static let legendDot: CGFloat = 10
-    static let genreRowHeight: CGFloat = 52
+    static let genreRowHeight: CGFloat = 60
     /// The rows the genre chart holds while it loads, as many as it shows at most.
     static let placeholderGenreRows: CGFloat = 6
-    static let shareTickStep = 0.25
-    static let shareTicks = Array(stride(from: 0.0, through: 1.0, by: shareTickStep))
+    static let shareNumberWidth: CGFloat = 36
 
     enum Symbol {
         static let noOverlap = "circle.dashed"

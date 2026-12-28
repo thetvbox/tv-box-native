@@ -77,7 +77,7 @@ struct ProviderPickerSheet: View {
             .navigationTitle("Where to Watch")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
                 }
             }

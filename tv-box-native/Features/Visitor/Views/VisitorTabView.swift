@@ -63,6 +63,7 @@ private struct VisitorPage: View {
                     .prominentActionStyle()
                     .accessibilityIdentifier(AccessibilityID.Visitor.signIn)
             }
+            .background(Palette.groupedBackground)
             .navigationTitle(title)
             .titleBesideButtons()
         }

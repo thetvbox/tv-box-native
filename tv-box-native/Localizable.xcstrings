@@ -132,6 +132,16 @@
         }
       }
     },
+    "%@ · ^[%lld hour](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld hour](inflect: true)"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld show](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -181,6 +191,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · Watching ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "%@ @%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ @%2$@ %3$@"
           }
         }
       }
@@ -352,11 +372,24 @@
     "%@ Stars" : {
 
     },
+    "%@ that month." : {
+
+    },
     "%@ wants to follow you" : {
 
     },
     "%@ Year in Review" : {
 
+    },
+    "%@ You %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ You %2$@"
+          }
+        }
+      }
     },
     "%@, %@" : {
       "localizations" : {
@@ -434,6 +467,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, ^[%2$lld show](inflect: true)"
+          }
+        }
+      }
+    },
+    "%@, about ^[%lld hour](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, about ^[%2$lld hour](inflect: true)"
           }
         }
       }
@@ -561,9 +604,6 @@
         }
       }
     },
-    "^[%lld episode](inflect: true) that month." : {
-
-    },
     "^[%lld filter](inflect: true) on" : {
 
     },
@@ -634,6 +674,9 @@
 
     },
     "About" : {
+
+    },
+    "About %@" : {
 
     },
     "Accept" : {
@@ -1266,6 +1309,9 @@
     "Enter the email on your TV Box account. We'll send it a code, then this sign-in opens that account from now on." : {
 
     },
+    "episode" : {
+
+    },
     "Episode" : {
 
     },
@@ -1279,6 +1325,9 @@
 
     },
     "Episode name hidden to avoid spoilers" : {
+
+    },
+    "episodes" : {
 
     },
     "Episodes" : {
@@ -1451,9 +1500,6 @@
     "From your ^[%lld season rating](inflect: true). Tap to rate the whole show." : {
 
     },
-    "Genre" : {
-
-    },
     "Genres" : {
 
     },
@@ -1539,6 +1585,9 @@
 
     },
     "How long it's kept" : {
+
+    },
+    "How long they ran isn't known" : {
 
     },
     "How Much Have You Seen?" : {
@@ -3354,9 +3403,6 @@
 
     },
     "You & @%@" : {
-
-    },
-    "You %@" : {
 
     },
     "You and the people you block don't see each other's activity, and neither of you can follow the other." : {

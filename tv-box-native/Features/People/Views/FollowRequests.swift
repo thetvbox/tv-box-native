@@ -91,12 +91,14 @@ struct FollowRequestsView: View {
     let directory: MembersModel
     /// Everyone who has been on the page, so someone let in keeps their place.
     @State private var shown: [Member] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         content
             .navigationTitle("Follow Requests")
             .readableContentWidth()
-            .navigationBarTitleDisplayMode(.inline)
+            // The system cuts a large title short rather than wrap it at the largest text sizes.
+            .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .large)
             .accessibilityIdentifier(AccessibilityID.Members.requestsScreen)
             .task {
                 await directory.load()

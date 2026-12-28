@@ -43,6 +43,9 @@ struct ServiceGrid: View {
                     Text(service.name)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Color.primary)
+                        // One word shrinks a little on a small iPhone, rather than leaving Paramount's "+" on a line of its own.
+                        .lineLimit(service.name.contains(" ") ? nil : 1)
+                        .minimumScaleFactor(ShowsViewConstants.serviceNameScale)
                     if let matches = service.matches {
                         Text("^[\(matches) show](inflect: true)")
                             .font(.caption2)

@@ -119,6 +119,7 @@ private struct ShowDiaryHeader: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             if let rating {
                 StarsLabel(rating: rating)
                     .font(.title3.weight(.semibold))

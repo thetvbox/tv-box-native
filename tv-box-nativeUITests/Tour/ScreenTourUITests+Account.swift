@@ -19,8 +19,10 @@ extension ScreenTourUITests {
         app.scroll(to: add)
         add.tap()
         app.waitForHomeTile(ShowID.bear)
+        // At the largest text sizes the undo toast lies over the tile.
+        XCTAssertTrue(app.buttons[AccessibilityID.Undo.button].disappears(timeout: UITimeout.element))
         app.buttons[AccessibilityID.Home.card(ShowID.bear)].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.Partway.open].appears(timeout: UITimeout.element))
+        XCTAssertTrue(app.showLead.appears(timeout: UITimeout.element))
         capture(app, "06b-just-started")
         // The undo toast can lie over the row on a short screen.
         XCTAssertTrue(app.buttons[AccessibilityID.Undo.button].disappears(timeout: UITimeout.element))

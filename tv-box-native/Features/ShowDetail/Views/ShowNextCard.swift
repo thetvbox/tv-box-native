@@ -73,6 +73,8 @@ struct ShowNextCard: View {
             AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
                 EpisodeStill(episode: episode, backdropPath: model.show?.backdropPath)
                     .frame(width: ShowDetailViewConstants.nextStillWidth)
+                    // Stacked over long words at large text sizes, it would be squeezed flat first.
+                    .fixedSize(horizontal: false, vertical: true)
                     .matchedTransitionSource(id: ShowDetailViewConstants.nextStillSource, in: stills)
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text("\(eyebrow) · S\(episode.seasonNumber), E\(episode.episodeNumber)")

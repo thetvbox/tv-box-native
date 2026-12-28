@@ -31,6 +31,7 @@ nonisolated enum ShowsViewConstants {
     static let rowBadgeInset: CGFloat = 3
     /// Services to choose from, four across a phone, each the size of a small app icon.
     static let serviceTileWidth: CGFloat = 68
+    static let serviceNameScale = 0.8
     static let serviceLogoSize: CGFloat = 52
     static let serviceLogoCorner: CGFloat = 14
     static let chosenRingWidth: CGFloat = 3

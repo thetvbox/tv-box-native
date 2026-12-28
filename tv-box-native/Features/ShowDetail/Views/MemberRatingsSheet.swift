@@ -17,7 +17,7 @@ struct MemberRatingsSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
                 }
             }

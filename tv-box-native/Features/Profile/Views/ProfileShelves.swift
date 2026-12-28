@@ -121,14 +121,18 @@ struct ProfileListsShelf: View {
 struct ProfileDroppedRow: View {
     let model: ProfileModel
     let owner: ProfileOwner
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationLink(value: PeopleRoute.library(owner.member, .dropped, .recent)) {
             HStack(spacing: Metrics.spacingSmall) {
-                Image(systemName: ProfileSection.dropped.symbol)
-                    .font(.title3)
-                    .foregroundStyle(Palette.secondaryText)
-                    .frame(minWidth: ProfileViewConstants.rowPosterWidth)
+                // The largest text needs the pictures' room for its words.
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: ProfileSection.dropped.symbol)
+                        .font(.title3)
+                        .foregroundStyle(Palette.secondaryText)
+                        .frame(minWidth: ProfileViewConstants.rowPosterWidth)
+                }
                 VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
                     Text(ProfileSection.dropped.title)
                         .font(.body)
@@ -138,7 +142,7 @@ struct ProfileDroppedRow: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
                 Spacer(minLength: Metrics.spacingXSmall)
-                PosterFan(shows: model.dropped.map(\.show))
+                if !typeSize.isAccessibilitySize { PosterFan(shows: model.dropped.map(\.show)) }
                 Text(model.dropped.count, format: .number)
                     .foregroundStyle(Palette.secondaryText)
                     .contentTransition(.numericText(value: Double(model.dropped.count)))
