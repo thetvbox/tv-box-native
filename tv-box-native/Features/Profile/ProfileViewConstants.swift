@@ -3,7 +3,6 @@ import TVBoxData
 
 /// Sizes and SF Symbols of Profile.
 enum ProfileViewConstants {
-    static let cardCornerRadius: CGFloat = 24
     /// The hours in Watch Time, the page's one large number, and how long they take to roll to a new one.
     static let heroSize: CGFloat = 52
     static let heroRollSeconds = 0.9
@@ -49,7 +48,7 @@ enum ProfileViewConstants {
         static let roadTrips = "car.fill"
         static let nights = "bed.double.fill"
 
-        static let filter = "line.3.horizontal.decrease.circle"
+        static let filter = "line.3.horizontal.decrease"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let order = "arrow.up.arrow.down"
         static let remove = "bookmark.slash"

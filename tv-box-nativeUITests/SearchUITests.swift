@@ -24,6 +24,7 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(app.element(containing: "Leaves").exists)
         app.scroll(to: app.otherElements[AccessibilityID.Search.trending])
         XCTAssertTrue(app.staticTexts["Trending This Week"].exists)
+        XCTAssertFalse(app.anyElement(AccessibilityID.Search.popular).exists, "too few members yet")
         app.scroll(to: app.element(containing: "Browse by Genre"))
 
         let apple = app.buttons[AccessibilityID.Search.serviceChip("apple")]
@@ -33,6 +34,19 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(shogun.disappears(timeout: UITimeout.element))
         XCTAssertTrue(top.button(containing: "Slow Horses").exists)
         XCTAssertFalse(app.staticTexts["New on Netflix"].exists)
+    }
+
+    @MainActor
+    func testWhatMembersWatchedShowsTotalsAndNobodysName() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openSearch()
+        let popular = app.anyElement(AccessibilityID.Search.popular)
+        app.scroll(to: popular)
+        XCTAssertTrue(popular.button(containing: "24 members").exists)
+        XCTAssertFalse(popular.button(containing: "Grace").exists)
+        popular.button(containing: "Severance").tapWhenReady()
+        XCTAssertTrue(app.buttons[AccessibilityID.ShowDetail.share].appears(timeout: UITimeout.element))
     }
 
     @MainActor

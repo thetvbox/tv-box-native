@@ -9,6 +9,5 @@ extension AccessibilityID {
         static let allServices = "choice.all-services"
         static func service(_ name: String) -> String { "choice.service.\(name)" }
         static func chip(_ title: String) -> String { "choice.chip.\(title)" }
-        static func person(_ name: String) -> String { "choice.person.\(name)" }
     }
 }

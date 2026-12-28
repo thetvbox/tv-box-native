@@ -17,13 +17,13 @@ final class SignedInUITests: XCTestCase {
         app.waitForHome()
 
         app.openTab("Activity")
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.scope).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Activity"].appears(timeout: UITimeout.navigation))
         app.openTab("Search")
         XCTAssertTrue(app.navigationBars["Search"].appears(timeout: UITimeout.navigation))
         app.openTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].appears(timeout: UITimeout.navigation))
         app.openTab("Home")
-        XCTAssertTrue(app.homeTitle(for: UILaunch.sampleName).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.navigationBars["Home"].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor

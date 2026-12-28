@@ -12,10 +12,10 @@ $$;
 insert into auth.users (id, aud, role, email, email_confirmed_at)
   select pg_temp.login(who)::uuid, 'authenticated', 'authenticated', who || '@people.dev', now() from unnest(array['01', '02', '03', '04', '05']) who;
 insert into public.users (id, email, username, first_name, last_name, preferred_name, is_open) values
-  (pg_temp.member('01')::uuid, '01@people.dev', 'ann_reads', 'Annabel', 'Secret', 'Ann', false),
+  (pg_temp.member('01')::uuid, '01@people.dev', 'ann_reads', 'Annabel', 'Secret', 'Bookworm', false),
   (pg_temp.member('02')::uuid, '02@people.dev', 'ben', 'Ben', 'Hidden', null, false),
   (pg_temp.member('03')::uuid, '03@people.dev', 'cal', null, null, null, false),
-  (pg_temp.member('04')::uuid, '04@people.dev', 'dee', 'Dee', null, 'Dee Annis', true),
+  (pg_temp.member('04')::uuid, '04@people.dev', 'dee', 'Dee Annis', null, 'Sunny', true),
   (pg_temp.member('05')::uuid, '05@people.dev', 'eve', null, null, null, false);
 insert into public.user_auth_links (auth_user_id, user_id, provider)
   select pg_temp.login(who)::uuid, pg_temp.member(who)::uuid, 'passkey' from unnest(array['01', '02', '03', '04', '05']) who;
@@ -88,6 +88,7 @@ select pg_temp.expect('a username is found by its start', pg_temp.found('03', 'A
 select pg_temp.expect('usernames come before names', pg_temp.found('03', 'ann'), 'ann_reads dee');
 select pg_temp.expect('an @ is fine', pg_temp.found('03', '@ben'), 'ben');
 select pg_temp.expect('a last name finds nobody', pg_temp.found('03', 'secret'), 'nobody');
+select pg_temp.expect('nor does the name Home greets someone by', pg_temp.found('03', 'bookworm'), 'nobody');
 select pg_temp.expect('one letter finds nobody', pg_temp.found('03', 'a'), 'nobody');
 select pg_temp.expect('a wildcard finds nobody', pg_temp.found('03', '%%'), 'nobody');
 select pg_temp.expect('someone blocked finds nobody', pg_temp.found('05', 'ann_reads'), 'nobody');
@@ -96,6 +97,8 @@ update public.users set is_findable = false where id = pg_temp.member('01')::uui
 select pg_temp.expect('someone who opted out isn''t found', pg_temp.found('03', 'ann_reads'), 'nobody');
 select pg_temp.expect('a card shows no last name',
   pg_temp.count_as(pg_temp.login('03'), $q$select count(*) from public.member_profile('ben') p where p::text ilike '%hidden%'$q$), 0);
+select pg_temp.expect('or a display name, only the first',
+  pg_temp.count_as(pg_temp.login('03'), $q$select count(*) from public.member_profile('dee') p where p.preferred_name = 'Dee Annis'$q$), 1);
 select pg_temp.expect('their link still opens, closed, with how many follow them',
   pg_temp.count_as(pg_temp.login('03'), $q$select count(*) from public.member_profile('Ann_Reads') where not can_see and followers = 1 and following = 0$q$), 1);
 select pg_temp.expect('a follower''s is open',

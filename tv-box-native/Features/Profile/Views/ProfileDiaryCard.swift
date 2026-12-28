@@ -28,7 +28,7 @@ struct ProfileDiaryCard: View {
                     }
                 }
             }
-            .profileCard()
+            .cardBackground()
             .pageMargins()
         }
     }

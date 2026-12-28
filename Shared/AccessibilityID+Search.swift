@@ -6,6 +6,7 @@ extension AccessibilityID {
         static let screen = "search.screen"
         static let members = "search.members"
         static let trending = "search.trending"
+        static let popular = "search.popular"
         static let results = "search.results"
         static let browse = "search.browse"
         static let retry = "search.retry"

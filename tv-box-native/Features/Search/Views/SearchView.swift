@@ -123,7 +123,8 @@ struct SearchView: View {
         } else if model.isSearching {
             SearchResults(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
-            SearchHome(model: model, picks: picks, zoom: zoom, library: library) { facet in
+            let members = data.members.trending(for: user.id)
+            SearchHome(model: model, picks: picks, members: members, zoom: zoom, library: library) { facet in
                 routes.searchTokens.append(facet)
             } onRetry: {
                 Task { await model.loadTrending() }

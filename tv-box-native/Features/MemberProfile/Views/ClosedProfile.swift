@@ -46,7 +46,7 @@ struct ClosedProfile: View {
         }
         .frame(maxWidth: .infinity)
         .padding(Metrics.spacingMedium)
-        .profileCard()
+        .cardBackground()
     }
 
     private var explanation: some View {
@@ -74,7 +74,7 @@ struct ClosedProfile: View {
         }
         .frame(maxWidth: .infinity)
         .padding(Metrics.spacingLarge)
-        .profileCard()
+        .cardBackground()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.MemberProfile.locked)
     }

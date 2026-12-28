@@ -66,15 +66,6 @@ public extension View {
         }
     }
 
-    /// Lines page margins inside a grouped list's row up with its headings and other rows; iOS 18 sets those in by the page's margin.
-    @ViewBuilder func usesGroupedRowMargins() -> some View {
-        if #available(iOS 26, *) {
-            environment(\.pageMargin, PageMargin(leading: Metrics.groupedRowInset, trailing: Metrics.groupedRowInset))
-        } else {
-            self
-        }
-    }
-
     /// Sets a list beside another column in from it; iOS 27 keeps a list's own margin only at the screen's edge.
     @ViewBuilder func keepsMarginBesideColumn() -> some View {
         if #available(iOS 27, *) {

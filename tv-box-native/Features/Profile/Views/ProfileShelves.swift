@@ -25,7 +25,7 @@ struct ProfileWatchlistShelf: View {
                         ? Text("Add a show to your watchlist from its page.")
                         : Text("@\(owner.member.username) hasn't saved any shows.")
                 )
-                .profileCard()
+                .cardBackground()
                 .pageMargins()
             } else {
                 Shelf {
@@ -63,7 +63,7 @@ struct ProfileListsShelf: View {
             )
             if model.lists.isEmpty, !owner.isYou {
                 CardPlaceholder(title: "No Lists Yet", message: Text("@\(owner.member.username) hasn't made any lists."))
-                    .profileCard()
+                    .cardBackground()
                     .pageMargins()
             } else {
                 Shelf {
@@ -149,7 +149,7 @@ struct ProfileDroppedRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .profileCard()
+        .cardBackground()
         .pageMargins()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

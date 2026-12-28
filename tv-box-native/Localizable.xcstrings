@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "· %@" : {
-
-    },
     "@%@ · ^[%lld show](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -174,6 +171,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · Up to S%2$lld E%3$lld"
+          }
+        }
+      }
+    },
+    "%@ · Watching ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Watching ^[%2$lld show](inflect: true)"
           }
         }
       }
@@ -657,6 +664,9 @@
     "Activity" : {
 
     },
+    "Activity Is Your Friends" : {
+
+    },
     "Actor" : {
 
     },
@@ -723,9 +733,6 @@
     "Adds it to Continue Watching." : {
 
     },
-    "Afternoon, %@" : {
-
-    },
     "Age" : {
 
     },
@@ -750,6 +757,9 @@
     "All ^[%lld episode](inflect: true) watched" : {
 
     },
+    "All Activity" : {
+
+    },
     "All caught up" : {
 
     },
@@ -762,7 +772,7 @@
     "All of It" : {
 
     },
-    "All of these are optional. Friends see your first and last name, or your username without them. Home greets you by your display name, or else your first name." : {
+    "All of these are optional. People who follow you see your first and last name, and anyone else only your first. Home greets you by your display name, or else your first name." : {
 
     },
     "All Services" : {
@@ -780,6 +790,9 @@
     "Already taken" : {
 
     },
+    "and %lld more" : {
+
+    },
     "And %lld more." : {
 
     },
@@ -795,7 +808,7 @@
     "Any member can open your profile and follow you." : {
 
     },
-    "Any member can see the name you show, your username, your profile picture, and how many people you follow and are followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has its web address. Your last name is only for the people who can see your shows, and your email address and date of birth are never shown." : {
+    "Any member can see your first name, your username, your profile picture, and how many people you follow and are followed by, and can find you by searching unless you turn that off in Settings. A picture also opens for anyone who has its web address. Your last name is only for the people who can see your shows, and your email address and date of birth are never shown." : {
 
     },
     "Any you don't answer are left out." : {
@@ -1091,9 +1104,6 @@
     "Couldn't Load This Show" : {
 
     },
-    "Couldn't Load Trending" : {
-
-    },
     "Couldn't load your account" : {
 
     },
@@ -1280,9 +1290,6 @@
     "Episodes you've already logged keep their own dates." : {
 
     },
-    "Evening, %@" : {
-
-    },
     "Every Episode" : {
 
     },
@@ -1308,9 +1315,6 @@
 
     },
     "Filters (%lld)" : {
-
-    },
-    "Filters On" : {
 
     },
     "Find" : {
@@ -1394,6 +1398,9 @@
     "Follow Requests" : {
 
     },
+    "Followed %@" : {
+
+    },
     "Follower" : {
 
     },
@@ -1404,6 +1411,9 @@
 
     },
     "Following %@" : {
+
+    },
+    "Follows" : {
 
     },
     "Found ^[%lld show](inflect: true)" : {
@@ -1445,12 +1455,6 @@
 
     },
     "Genres" : {
-
-    },
-    "Genres Being Watched" : {
-
-    },
-    "Genres narrow Watching Now." : {
 
     },
     "Get closer, with the show's title in the picture." : {
@@ -1502,9 +1506,6 @@
 
     },
     "Hate" : {
-
-    },
-    "Hi, %@" : {
 
     },
     "Hide Spoilers" : {
@@ -1631,6 +1632,9 @@
 
     },
     "Last updated %@" : {
+
+    },
+    "Latest" : {
 
     },
     "Leave Out" : {
@@ -1838,9 +1842,6 @@
 
     },
     "More Like This" : {
-
-    },
-    "Morning, %@" : {
 
     },
     "Most Watched" : {
@@ -2161,6 +2162,9 @@
 
     },
     "Opens the %@ app." : {
+
+    },
+    "Opens their profile." : {
 
     },
     "or infringe anyone else's rights." : {
@@ -2598,13 +2602,10 @@
     "See shows rated %@" : {
 
     },
-    "See what everyone's watching, on TV Box and everywhere else." : {
+    "See what each friend is watching now, then what they did, day by day." : {
 
     },
     "See What Friends Watch" : {
-
-    },
-    "See What's Trending" : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2655,6 +2656,9 @@
     "Show" : {
 
     },
+    "Show %lld More" : {
+
+    },
     "Show All %lld" : {
 
     },
@@ -2686,9 +2690,6 @@
 
     },
     "Shows Are Private" : {
-
-    },
-    "Shows everything friends are watching." : {
 
     },
     "Shows everything they're in" : {
@@ -3022,9 +3023,6 @@
     "Trending" : {
 
     },
-    "Trending Everywhere" : {
-
-    },
     "Trending This Week" : {
 
     },
@@ -3145,9 +3143,6 @@
     "Unwatch" : {
 
     },
-    "Up Late, %@?" : {
-
-    },
     "Up Next" : {
 
     },
@@ -3221,9 +3216,6 @@
 
     },
     "Watched, Date Unknown" : {
-
-    },
-    "Watching ^[%lld show](inflect: true)" : {
 
     },
     "Watching Now" : {

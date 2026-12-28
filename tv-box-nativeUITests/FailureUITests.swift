@@ -49,7 +49,8 @@ final class FailureUITests: XCTestCase {
 
         app.openTab("Profile")
         app.retry(AccessibilityID.Profile.retry)
-        app.buttons[AccessibilityID.Profile.members].tapWhenReady()
+        app.openTab("Activity")
+        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].appears(timeout: UITimeout.element), "searching and inviting still work")
         app.pullDown()
 

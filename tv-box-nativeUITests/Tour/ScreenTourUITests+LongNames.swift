@@ -81,8 +81,8 @@ extension ScreenTourUITests {
 
     @MainActor
     func testLongNamesOfMembers() {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.longNamesArgument] + style)
-        app.buttons[AccessibilityID.Profile.members].tapWhenReady()
+        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UILaunch.longNamesArgument] + style)
+        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         let ada = app.element(containing: "Ada-Alexandria")
         XCTAssertTrue(ada.appears())
         capture(app, "79-long-members")

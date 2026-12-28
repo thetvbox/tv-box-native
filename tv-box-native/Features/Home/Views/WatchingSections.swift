@@ -16,7 +16,6 @@ struct WatchingSections: View {
         let airing = airingSoon(after: ready)
         let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
-            WatchingSummary(watching: sections.cards.count)
             if !ready.isEmpty {
                 section("Continue Watching", id: AccessibilityID.Home.continueWatching) {
                     ForEach(ready) { card in
@@ -57,18 +56,6 @@ struct WatchingSections: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(id)
         }
-    }
-}
-
-/// One line under the greeting saying how many shows you're watching; what's new is on each show's own tile.
-private struct WatchingSummary: View {
-    let watching: Int
-
-    var body: some View {
-        Text("Watching ^[\(watching) show](inflect: true)")
-            .textRole(.rowDetail)
-            .pageMargins()
-            .accessibilityIdentifier(AccessibilityID.Home.summary)
     }
 }
 

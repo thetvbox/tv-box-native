@@ -5,11 +5,6 @@ public struct PageMargin: Equatable, Sendable {
     public let leading: CGFloat
     /// Smaller than the leading one where the system's bars stand beside the page, as on iPhone Duo.
     public let trailing: CGFloat
-
-    /// What's left of a width between the two.
-    public func room(in width: CGFloat) -> CGFloat {
-        width - leading - trailing
-    }
 }
 
 public extension EnvironmentValues {

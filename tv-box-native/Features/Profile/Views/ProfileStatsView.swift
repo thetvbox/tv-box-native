@@ -76,7 +76,7 @@ private struct StatCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Metrics.spacingMedium)
-        .profileCard()
+        .cardBackground()
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(note.map { Text("\(Text(title)), \(value), \($0)") } ?? Text("\(Text(title)), \(value)"))

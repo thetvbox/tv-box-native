@@ -19,8 +19,6 @@ public enum Metrics {
     public static let spacingScreenTop: CGFloat = 36
     public static let spacingReadingInset: CGFloat = 20
     public static let spacingBullet: CGFloat = 6
-    /// How far iOS 26's grouped lists set their rows and headings in from a section's edge, on every device.
-    static let groupedRowInset: CGFloat = 20
 
     public static let chipHeight: CGFloat = 34
     /// A chip's corners once its words take more than one line, half of its usual height.
@@ -32,6 +30,8 @@ public enum Metrics {
     /// How far a card shrinks under a finger.
     public static let pressedScale = 0.97
     public static let cardCornerRadius: CGFloat = 16
+    /// The cards a page is made of, as wide as the page.
+    public static let pageCardCornerRadius: CGFloat = 24
 
     public static let formMaxWidth: CGFloat = 440
     /// The widest a page's rows and text run on a big screen before it centers them, as Settings does on iPad.

@@ -18,7 +18,7 @@ struct FollowRequestsLink: View {
                         DisclosureChevron()
                     }
                     .padding(Metrics.spacingMedium)
-                    .background(Palette.card, in: .rect(cornerRadius: Metrics.cardCornerRadius, style: .continuous))
+                    .cardBackground()
                     .contentShape(.rect)
                 } else {
                     label

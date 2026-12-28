@@ -4,7 +4,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// One thing someone did, like a post in a feed: the show's poster, who and when, what they did, the show, and its stars.
+/// One thing a friend did, on their card for the day: the show's poster, what they did, the show, and its stars.
 struct ActivityRow: View {
     let item: ActivityFeedItem
     let model: ActivityModel
@@ -18,7 +18,7 @@ struct ActivityRow: View {
             entry
             ReactionChips(item: item, reactions: reactions)
         }
-        .padding(.vertical, Metrics.spacingXSmall)
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: Metrics.cardCornerRadius).inset(by: -Metrics.spacingXSmall))
         .contextMenu {
             ReactionMenu(item: item, reactions: reactions)
             if case .show(let event) = item, !isTracked(event.showID) {
@@ -27,12 +27,6 @@ struct ActivityRow: View {
             ActivityPersonMenu(item: item, model: model, leaving: $leaving)
         }
         .confirmsUnfollow($leaving) { await model.unfollow($0) }
-        .swipeActions(edge: .leading) {
-            if case .show(let event) = item, !isTracked(event.showID) {
-                WatchlistMenuButton(event: event, library: library)
-                    .tint(Palette.prominentFill)
-            }
-        }
     }
 
     /// At the largest text sizes the save button drops below the row, as the stars alone then fill a card's width.
@@ -50,7 +44,6 @@ struct ActivityRow: View {
                 .accessibilityLabel(spoken)
             }
             .buttonStyle(.plain)
-            .hidesNavigationLinkIndicator()
             .accessibilityIdentifier(AccessibilityID.Activity.row(item.id))
             trailingAction
         }
@@ -69,28 +62,14 @@ struct ActivityRow: View {
         }
     }
 
-    /// The poster, then who did it and when, what they did, the show's name, and the stars or episodes it took.
+    /// The poster, then what they did, the show's name, and the stars or episodes it took.
     private func showContent(_ event: GroupActivityEvent) -> some View {
         AdaptiveStack(regular: HStackLayout(alignment: .top, spacing: Metrics.spacingSmall)) {
             PosterImage(path: event.showPosterPath, size: .w185, compact: true)
                 .frame(width: ActivityViewConstants.cardPosterWidth)
                 .zoomSource(zoomID)
             VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                byline
-                // What they did and when on one line, or one above the other where both don't fit.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: Metrics.spacingTiny) {
-                        verbLabel(event)
-                        Text("· \(when)")
-                    }
-                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                        verbLabel(event)
-                        when
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
-                .padding(.top, Metrics.spacingTiny)
+                verbLabel(event)
                 Text(event.showName)
                     .textRole(.cardTitle)
                     .fixedSize(horizontal: false, vertical: true)
@@ -113,49 +92,20 @@ struct ActivityRow: View {
             .foregroundStyle(event.finished ? Palette.success : Palette.secondaryText)
     }
 
-    /// Both people's faces overlapping, then the sentence and when.
+    /// The face of whom they followed, standing where a show's poster would.
     private func followContent(_ event: FollowActivityEvent) -> some View {
-        HStack(spacing: Metrics.spacingSmall) {
-            ZStack(alignment: .bottomTrailing) {
-                ActorMonogram(id: event.followerID, model: model, size: ActivityViewConstants.rowMonogramSize)
-                ActorMonogram(id: event.followedID, model: model, size: ActivityViewConstants.followedMonogramSize)
-                    .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
-                    .offset(x: ActivityViewConstants.followedOffset, y: ActivityViewConstants.followedOffset)
-            }
-            .padding(.trailing, ActivityViewConstants.followedOffset)
-            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-                sentence
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Metrics.spacingXSmall) {
-                    when
-                    newDot
-                }
-                .textRole(.meta)
-                .foregroundStyle(Palette.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// The person's face and name, and a dot while it's new.
-    private var byline: some View {
-        HStack(spacing: Metrics.spacingXSmall) {
-            ActorMonogram(id: item.actorID, model: model, size: ActivityViewConstants.bylineMonogramSize)
-            Text(model.displayName(of: item.actorID, fallback: actorUsername))
-                .font(.subheadline.weight(.semibold))
+        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
+            ActorMonogram(id: event.followedID, model: model, size: ActivityViewConstants.rowMonogramSize)
+                .frame(width: ActivityViewConstants.cardPosterWidth)
+            Text("Followed \(followed(event))")
+                .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
-            newDot
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    @ViewBuilder private var newDot: some View {
-        if model.isNew(item) {
-            Circle()
-                .fill(Palette.accent)
-                .frame(width: ActivityViewConstants.newDotSize, height: ActivityViewConstants.newDotSize)
-                .accessibilityHidden(true)
-        }
+    private func followed(_ event: FollowActivityEvent) -> Text {
+        Text(model.displayName(of: event.followedID, fallback: event.followedUsername, asObject: true)).fontWeight(.semibold)
     }
 
     /// Saving a friend's show for later, or following someone the feed just introduced; nothing when there's nothing to do.
@@ -198,7 +148,7 @@ struct ActivityRow: View {
 
     /// "Ada finished The Bear", with the names in bold; VoiceOver reads it for every kind of row.
     private var sentence: Text {
-        let who = Text(model.displayName(of: item.actorID, fallback: actorUsername)).fontWeight(.semibold)
+        let who = Text(model.displayName(of: item.actorID, fallback: item.actorUsername)).fontWeight(.semibold)
         switch item {
         case .show(let event):
             let show = Text(event.showName).fontWeight(.semibold)
@@ -206,22 +156,13 @@ struct ActivityRow: View {
             if event.finished { return Text("\(who) finished \(show)") }
             return Text("\(who) rated \(show)")
         case .follow(let event):
-            let name = model.displayName(of: event.followedID, fallback: event.followedUsername, asObject: true)
-            let followed = Text(name).fontWeight(.semibold)
-            return Text("\(who) followed \(followed)")
-        }
-    }
-
-    private var actorUsername: String? {
-        switch item {
-        case .show(let event): event.username
-        case .follow(let event): event.followerUsername
+            return Text("\(who) followed \(followed(event))")
         }
     }
 
     /// The row in words for VoiceOver: whether it is new, the sentence, the stars, and when.
     private var spoken: Text {
-        var words = Text("\(sentence), \(when)")
+        var words = Text("\(sentence), \(item.relativeWhen)")
         if case .show(let event) = item, let episodes = event.episodeCount {
             words = Text("\(words), ^[\(episodes) episode](inflect: true)")
         }
@@ -229,10 +170,6 @@ struct ActivityRow: View {
             words = Text("\(words), \(Text.stars(rating))")
         }
         return model.isNew(item) ? Text("New, \(words)") : words
-    }
-
-    private var when: Text {
-        item.relativeWhen
     }
 }
 
@@ -280,7 +217,7 @@ private struct WatchlistChip: View {
     }
 }
 
-/// The same choice in a row's long press and its swipe.
+/// The same choice in a row's long press.
 private struct WatchlistMenuButton: View {
     let event: GroupActivityEvent
     let library: UserLibrary
@@ -355,7 +292,7 @@ struct PersonActions: View {
 #Preview {
     @Previewable @State var model = PreviewSamples.activity
     NavigationStack {
-        List {
+        ScrollView {
             let library = PreviewSamples.environment().data.members.library(for: PreviewSamples.user.id)
             ForEach(model.days.flatMap(\.items)) { item in
                 ActivityRow(item: item, model: model, library: library, reactions: PreviewSamples.reactions)
@@ -371,7 +308,7 @@ struct PersonActions: View {
         if let item = model.days.first?.items.first {
             Menu("Row Menu") { ActivityPersonMenu(item: item, model: model, leaving: .constant(nil)) }
         }
-        if let member = model.people.first?.member {
+        if let member = model.watching.first.flatMap({ model.member($0.userID) }) {
             Menu("Person Menu") { PersonActions(member: member, model: model, leaving: .constant(nil)) }
         }
     }

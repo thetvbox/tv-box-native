@@ -60,7 +60,7 @@ struct SupabaseSocialBackendsTests {
         }
         let backend = SupabaseFollowsBackend(client: server.makeClient())
 
-        #expect(try await backend.fetchRequests().map(\.nameForDisplay) == ["Ada"])
+        #expect(try await backend.fetchRequests().map(\.firstName) == ["Ada"], "the one name on a card is their first")
         #expect(try await backend.fetchAsked() == [otherID])
         #expect(try await backend.fetchList(of: otherID, followers: true).map(\.username) == ["ada"])
         try await backend.answerRequest(from: otherID, accept: true)
@@ -85,6 +85,9 @@ struct SupabaseSocialBackendsTests {
         let opened = try #require(try await backend.fetchCard(username: "ada"))
         #expect(!opened.canSee)
         #expect(!opened.member.isOpen)
+        #expect(opened.member.firstName == "Ada")
+        let kept = try JSONDecoder().decode(Member.self, from: JSONEncoder().encode(opened.member))
+        #expect(kept == opened.member)
         #expect(opened.followerCount == 12)
         #expect(opened.followingCount == 9)
         #expect(server.requests.map(\.path) == ["/rest/v1/rpc/find_members", "/rest/v1/rpc/member_profile"])

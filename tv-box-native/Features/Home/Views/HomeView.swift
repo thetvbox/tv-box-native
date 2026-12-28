@@ -18,16 +18,11 @@ struct HomeView: View {
     /// Counts the shows started from an empty Home, so each one gets a confirming haptic.
     @State private var startedCount = 0
     @State private var stack: PeopleStack
-    /// How wide the page is, for picking a greeting that fits beside the bell.
-    @State private var width = CGFloat.infinity
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
-    @Environment(\.pageMargin) private var pageMargin
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(user: AppUser, model: HomeModel, data: DataServices, routes: AppRoutes, bell: NotificationsBellButton) {
         self.user = user
@@ -46,8 +41,7 @@ struct HomeView: View {
                     .padding(.top, Metrics.spacingXSmall)
                     .padding(.bottom, Metrics.spacingLarge)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .navigationTitle(title)
+            .navigationTitle("Home")
             .titleBesideButtons()
             .accessibilityIdentifier(AccessibilityID.Home.screen)
             .toolbar {
@@ -96,21 +90,10 @@ struct HomeView: View {
         }
     }
 
-    private var title: String {
-        let greeting = model.greeting
-        return typeSize.isAccessibilitySize ? greeting.title : greeting.title(name: user.nameForDisplay, fitting: titleWidth)
-    }
-
-    /// The room for the greeting inside the page's margins, beside the bell unless the title has a row to itself.
-    private var titleWidth: CGFloat {
-        let room = pageMargin.room(in: width)
-        return sizeClass == .regular ? room : room - Metrics.minimumTapTarget - Metrics.spacingMedium
-    }
-
     private var content: some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
-            TodayLine()
-            PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { placeholder }
+        VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+            HomeGreeting(greeting: model.greeting, name: user.nameForDisplay, watching: model.sections.cards.count)
+            PhasedContent(phase: model.phase, failure: failure) { loaded(model.sections) } placeholder: { HomePlaceholder() }
         }
     }
 
@@ -127,7 +110,7 @@ struct HomeView: View {
                 empty
             } else if model.isSettling {
                 // Shows kept from last launch wait here until each one's place is known, instead of landing and then moving.
-                placeholder
+                HomePlaceholder()
             } else {
                 WatchingSections(sections: sections, zoom: zoom, actions: actions)
             }
@@ -156,13 +139,6 @@ struct HomeView: View {
         } onImport: {
             routes.importing = ImportRequest()
         }
-        .padding(.top, Metrics.spacingLarge)
-    }
-
-    /// Leaves the line for how many shows are on, so the tiles land where their stand-ins were.
-    private var placeholder: some View {
-        HomePlaceholder()
-            .padding(.top, Metrics.spacingLarge)
     }
 
     private var actions: UpNextActions {
@@ -193,7 +169,6 @@ struct HomeView: View {
             .frame(maxWidth: HomeViewConstants.emptyActionWidth)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, Metrics.spacingLarge)
     }
 
     private var failure: some View {

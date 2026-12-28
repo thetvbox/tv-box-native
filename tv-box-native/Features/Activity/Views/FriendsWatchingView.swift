@@ -4,47 +4,37 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// Everything friends are watching now, as a grid, narrowed by the same filters as the feed.
+/// Everything friends are watching now, friend by friend: their face and name, which open their profile, over their shows.
 struct FriendsWatchingView: View {
     let model: ActivityModel
 
     var body: some View {
         ScrollView {
-            if model.isFiltering {
-                ActivityFilterChips(model: model)
-                    .padding(.top, Metrics.spacingXSmall)
-            }
-            PosterGrid(spacing: Metrics.spacingMedium) {
-                ForEach(model.watching) { entry in
-                    FriendWatchingTile(entry: entry, model: model)
+            LazyVStack(alignment: .leading, spacing: Metrics.spacingLarge) {
+                ForEach(model.watching) { friend in
+                    VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                        FriendLink(userID: friend.userID, username: friend.latest.username, model: model) {
+                            Text("^[\(friend.entries.count) show](inflect: true)")
+                                .textRole(.meta)
+                        }
+                        .pageMargins()
+                        WatchingShelf(cards: friend.entries) { entry in
+                            FriendWatchingTile(entry: entry, caption: .show, model: model)
+                        }
+                    }
                 }
             }
             .padding(.vertical, Metrics.spacingMedium)
-            .pageMargins()
-            .motionSensitiveAnimation(.snappy, value: model.watching.map(\.id))
+            .motionSensitiveAnimation(.snappy, value: model.watching)
         }
         .navigationTitle("Watching Now")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                ActivityFilterButton(model: model)
-            }
-        }
         .overlay {
             if model.watching.isEmpty {
-                if model.isFiltering {
-                    ContentUnavailableView {
-                        Label("No Matching Shows", systemImage: ActivityViewConstants.Symbol.filter)
-                    } actions: {
-                        Button("Clear Filters") { model.clearFilters() }
-                            .accessibilityIdentifier(AccessibilityID.Activity.clearFilters)
-                    }
-                } else {
-                    EmptyState(
-                        "Nobody's Watching Right Now",
-                        systemImage: ActivityViewConstants.Symbol.empty,
-                        description: Text("Shows friends are partway through land here.")
-                    )
-                }
+                EmptyState(
+                    "Nobody's Watching Right Now",
+                    systemImage: ActivityViewConstants.Symbol.empty,
+                    description: Text("Shows friends are partway through land here.")
+                )
             }
         }
     }

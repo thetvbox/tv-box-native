@@ -30,6 +30,14 @@ extension ActivityModel {
 }
 
 extension ActivityFeedItem {
+    /// Whoever did it, for when the member list doesn't know them yet.
+    var actorUsername: String? {
+        switch self {
+        case .show(let event): event.username
+        case .follow(let event): event.followerUsername
+        }
+    }
+
     /// "2 hours ago", or "A while ago" when the day it happened isn't known.
     var relativeWhen: Text {
         isUndated ? Text("A while ago") : Text(at, format: .relative(presentation: .named))

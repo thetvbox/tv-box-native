@@ -26,9 +26,9 @@ enum WhatsNewNotes {
             symbol: "person.2.fill"
         ),
         WhatsNewFeature(
-            title: "Trending",
-            detail: "See what everyone's watching, on TV Box and everywhere else.",
-            symbol: "chart.line.uptrend.xyaxis"
+            title: "Activity Is Your Friends",
+            detail: "See what each friend is watching now, then what they did, day by day.",
+            symbol: "person.crop.circle.badge.checkmark"
         ),
         WhatsNewFeature(
             title: "Already Partway Through?",

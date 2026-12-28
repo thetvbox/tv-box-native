@@ -1,11 +1,21 @@
 import SwiftUI
 import TVBoxActivity
+import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// A friend's in-progress show: the poster with their monogram on its corner, their name, and how far along they are.
+/// What a friend is partway through: the poster with how far along they are, over who they are or what the show is.
 struct FriendWatchingTile: View {
+    /// What the words under the poster say.
+    enum Caption: Equatable {
+        /// Who's watching, the show, and how many more they're partway through.
+        case friend(others: Int)
+        /// The show and how far along they are, on a page that already says who.
+        case show
+    }
+
     let entry: FriendWatchingEntry
+    let caption: Caption
     let model: ActivityModel
     // periphery:ignore - read through its binding
     @State private var leaving: Member?
@@ -19,15 +29,11 @@ struct FriendWatchingTile: View {
                     .zoomSource(zoomID)
                     // After the zoom's source, which iOS 18 cuts to the poster's edges.
                     .overlay(alignment: .bottomTrailing) { badge }
-                Text(entry.activity.showName)
-                    .font(.footnote.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(progress)
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, Metrics.spacingTiny)
+                words
             }
             .accessibilityElement(children: .combine)
+            .accessibilityValue(progress ?? Text(verbatim: ""))
         }
         .buttonStyle(.pressable)
         .accessibilityIdentifier(AccessibilityID.Activity.tile(entry.id))
@@ -37,6 +43,29 @@ struct FriendWatchingTile: View {
             }
         }
         .confirmsUnfollow($leaving) { await model.unfollow($0) }
+    }
+
+    @ViewBuilder private var words: some View {
+        switch caption {
+        case .friend(let others):
+            title(Text(model.member(entry.userID).map { PersonName($0).short } ?? entry.username ?? ""))
+            detail(Text(entry.activity.showName))
+            if others > 0 { detail(Text("and \(others) more")) }
+        case .show:
+            title(Text(entry.activity.showName))
+            if let progress { detail(progress).accessibilityHidden(true) }
+        }
+    }
+
+    private func title(_ text: Text) -> some View {
+        text.font(.footnote.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func detail(_ text: Text) -> some View {
+        text.font(.caption)
+            .foregroundStyle(Palette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var zoomID: String {
@@ -61,26 +90,24 @@ struct FriendWatchingTile: View {
             .frame(height: ActivityViewConstants.tileProgressHeight)
             .padding(.horizontal, Metrics.spacingXSmall)
             .padding(.bottom, Metrics.spacingXSmall)
-            .padding(.trailing, ActivityViewConstants.tileMonogramSize)
+            .padding(.trailing, caption == .show ? 0 : ActivityViewConstants.tileMonogramSize)
             .accessibilityHidden(true)
         }
     }
 
-    /// The friend's monogram on the poster's corner; at the largest text sizes their handle beneath says who it is instead.
+    /// The friend's face on the poster's corner; at the largest text sizes their name beneath says who it is instead.
     @ViewBuilder private var badge: some View {
-        if !typeSize.isAccessibilitySize, let member = model.member(entry.userID) {
+        if caption != .show, !typeSize.isAccessibilitySize, let member = model.member(entry.userID) {
             Monogram(name: PersonName(member), size: ActivityViewConstants.tileMonogramSize)
                 .overlay { Circle().stroke(.background, lineWidth: ActivityViewConstants.badgeRing) }
                 .offset(x: ActivityViewConstants.tileBadgeOffset, y: ActivityViewConstants.tileBadgeOffset)
         }
     }
 
-    /// "@ada · 3 of 8", or just their handle before they watch an episode.
-    private var progress: String {
-        let handle = model.member(entry.userID).map { "@\($0.username)" } ?? entry.username.map { "@\($0)" } ?? ""
-        guard entry.activity.watchedCount > 0, let total = entry.activity.totalEpisodes else { return handle }
-        let count = String(AttributedString(localized: "\(entry.activity.watchedCount) of ^[\(total) episode](inflect: true)").characters)
-        return handle.isEmpty ? count : "\(handle) · \(count)"
+    /// "3 of 8 episodes", or nothing before they watch one.
+    private var progress: Text? {
+        guard entry.activity.watchedCount > 0, let total = entry.activity.totalEpisodes else { return nil }
+        return Text("\(entry.activity.watchedCount) of ^[\(total) episode](inflect: true)")
     }
 }
 
@@ -88,8 +115,8 @@ struct FriendWatchingTile: View {
     @Previewable @State var model = PreviewSamples.activity
     NavigationStack {
         HStack(alignment: .top) {
-            ForEach(model.watching) { entry in
-                FriendWatchingTile(entry: entry, model: model)
+            ForEach(model.watching) { friend in
+                FriendWatchingTile(entry: friend.latest, caption: .friend(others: friend.others.count), model: model)
                     .frame(width: ActivityViewConstants.tileWidth)
             }
         }

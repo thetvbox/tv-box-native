@@ -96,6 +96,8 @@ With two accounts on two iPhones:
 - [ ] Pushes: a rating push shows the poster; Follow Back and Add to Watchlist work from the notification without opening the app; a friend's reaction arrives once
 - [ ] The Sunday recap arrives and opens Activity
 - [ ] Handoff: a show open on the iPhone appears on the Mac or iPad, and opening it there lands on the same show
+- [ ] Activity: Watching Now has each friend once with a poster cut off at the edge when there are more; a friend's card shows three things and Show More opens the rest
+- [ ] Home, Activity, Profile, and Search each open with their name large at the top left, buttons at the right
 - [ ] Activity updates live when a friend marks an episode on the web
 - [ ] Year in Review plays through, and its share card shows your year; its card is on Profile only in December and January, and Settings and Watch Time open it any day
 - [ ] Import: Camera reads a poster on a wall; sharing one photo from Photos, a new screenshot, and a file from Files or Mail to TV Box opens it in Import

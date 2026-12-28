@@ -30,7 +30,7 @@ struct ProfileBody<Header: View>: View {
                     if case let ratings = model.ratings, !ratings.isEmpty {
                         RatingChart(distribution: ratings, owner: owner)
                             .padding(Metrics.spacingMedium)
-                            .profileCard()
+                            .cardBackground()
                     }
                 }
                 .pageMargins()

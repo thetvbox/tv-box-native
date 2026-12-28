@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// Where Activity reads the whole group's rows from, and the catalog that knows each show's genres.
+/// Where Activity reads the whole group's rows from.
 public nonisolated struct ActivityServices: Sendable {
     let ratings: any ShowRowBackend<ShowRating>
     let watched: any WatchedBackend
@@ -12,14 +12,12 @@ public nonisolated struct ActivityServices: Sendable {
     let follows: any FollowsBackend
     let members: any MembersBackend
     let changes: any GroupChangesBackend
-    let catalog: ShowCatalog
     let reactions: any ReactionsBackend
 
     public init(
         library: LibraryBackends,
         members: any MembersBackend,
         changes: any GroupChangesBackend,
-        catalog: ShowCatalog,
         reactions: any ReactionsBackend
     ) {
         ratings = library.ratings
@@ -31,7 +29,6 @@ public nonisolated struct ActivityServices: Sendable {
         follows = library.follows
         self.members = members
         self.changes = changes
-        self.catalog = catalog
         self.reactions = reactions
     }
 }

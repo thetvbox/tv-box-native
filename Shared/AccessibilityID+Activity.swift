@@ -4,22 +4,24 @@ import Foundation
 extension AccessibilityID {
     enum Activity {
         static let screen = "activity.screen"
-        static let trending = "activity.trending"
-        static let popular = "activity.popular"
-        static let scope = "activity.scope"
-        static let filters = "activity.filters"
-        static let clearFilters = "activity.clear-filters"
-        static let appliedFilters = "activity.applied-filters"
-        static let clearChips = "activity.clear-chips"
         static let watching = "activity.watching"
         static let seeAllWatching = "activity.see-all-watching"
+        static let kind = "activity.kind"
+        static let showMore = "activity.show-more"
         static let findPeople = "activity.find-people"
+        /// The same from an empty feed.
+        static let findFirstPeople = "activity.find-first-people"
         static let retry = "activity.retry"
         static let newCount = "activity.new-count"
 
         /// One friend's show on the Watching Now shelf or grid, such as `activity.tile.<id>`.
         static func tile(_ id: String) -> String {
             "activity.tile.\(id)"
+        }
+
+        /// A friend's face and name over what they did or are watching.
+        static func friend(_ username: String) -> String {
+            "activity.friend.\(username)"
         }
 
         /// The reactions under one row of the feed.
