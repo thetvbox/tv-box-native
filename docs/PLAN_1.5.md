@@ -39,6 +39,8 @@ TMDB's usual address is reported blocked in mainland China and on some networks,
 
 - [x] **New episodes.** A notification on the day an episode is out: one a day at most, with every show that has one, at 6 PM unless the member picks another time. The iPhone sets them itself, up to eight weeks ahead, each time the app is opened, so it needs no server and nothing about them leaves the phone
 - [x] A new season of a show watched to its end counts too, since Home doesn't show it until an episode is marked
+- [x] An episode further on than the member's next one counts too, on Home and in the notifications: someone watching season 1 hears about season 2's finale
+- [x] The right day for each: TVmaze's date before TMDB's, never matched to the wrong episode, and in the member's own time zone where a channel's time is known
 - [x] New Episodes and its time in Settings › Notifications, on for anyone who allows notifications
 - [x] One nudge, two days after someone with no show first sees Home, and never a second. It arrives quietly in Notification Center, with no prompt, because iOS's prompt waits for a first show
 - [ ] See a real one arrive on the owner's iPhone, from TestFlight
