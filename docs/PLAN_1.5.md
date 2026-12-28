@@ -37,9 +37,11 @@ TMDB's usual address is reported blocked in mainland China and on some networks,
 
 ## 2. A reason to come back
 
-- [ ] **New episodes.** A notification when an episode of a show in progress is out: one a day at most, at a time the member picks, with every show that has one. Scheduled on the iPhone from the dates it already has, so it needs no server and works for private accounts
-- [ ] A choice in Settings › Notifications, on for anyone who allows notifications
-- [ ] One nudge, two days after joining, for someone with no show yet, and never a second
+- [x] **New episodes.** A notification on the day an episode is out: one a day at most, with every show that has one, at 6 PM unless the member picks another time. The iPhone sets them itself, up to eight weeks ahead, each time the app is opened, so it needs no server and nothing about them leaves the phone
+- [x] A new season of a show watched to its end counts too, since Home doesn't show it until an episode is marked
+- [x] New Episodes and its time in Settings › Notifications, on for anyone who allows notifications
+- [x] One nudge, two days after someone with no show first sees Home, and never a second. It arrives quietly in Notification Center, with no prompt, because iOS's prompt waits for a first show
+- [ ] See a real one arrive on the owner's iPhone, from TestFlight
 
 ## 3. More people finding it
 

@@ -31,6 +31,8 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | A first show | An empty Home and the picks after signing up both offer Popular on TV Box, then TMDB's trending shows, never a service's chart | Charts name shows by service, and need the monthly allowance |
 | Partway through a show | Already Partway Through? on the card of a show just started, or its tile's menu. It marks everything before an episode without a date, and marks without a date tell nobody | Start Watching stays one tap |
 | Asking about notifications | After the first show, or the first request sent or received | A new account has nothing to be told about |
+| New episodes | Set on the iPhone itself (`EpisodeAlerts`), at most one a day, never naming an episode. Finished shows count when they come back | No server, nothing to store, and no spoilers |
+| Someone with no show | One quiet notification two days on, through iOS's provisional permission, which saves no token | They haven't been asked about notifications yet, and one reminder is enough |
 | Starting a show | A show nobody started leads with one **Start Watching** button, with its service and the watchlist as small round buttons beside it. Starting it turns the same spot into Watch and Mark Watched. A show that isn't out leads with Add to Watchlist | Starting is the likeliest next step on such a page, and Apple's guidance is one prominent button for it. Hidden in the bar's menu, it was found only by ticking an episode |
 | Starting from elsewhere | Long-press any poster, or swipe a watchlist show to the right | The show page isn't the only place people decide |
 | Posters | A tap never marks anything watched | Marks come only from words that say so |
@@ -47,7 +49,6 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Import from services | Exported files only, never a streaming service's sign-in | Services don't allow it |
 | Calendar | Apple's own event sheet | It needs no permission |
 | Year in Review | On Profile from December 1 to January 31; in Settings and Watch Time all year | As Apple Music and Strava do |
-| Asking for a rating | Apple's prompt, after a finale, at most every four months | Never in the way |
 | Profile pictures | A photo, a Memoji sticker, an emoji, Image Playground, or initials; only the finished 512-point JPEG leaves the iPhone | Apps can't read a member's Memoji, so the emoji keyboard's stickers are the way in |
 | Image Playground | Loaded while the picture sheet is open, and shown from there | SwiftUI's own sheet starts it on the tap, which takes seconds |
 | App lock | Off by default, with a privacy cover in the app switcher | How Notes and WhatsApp do it |
