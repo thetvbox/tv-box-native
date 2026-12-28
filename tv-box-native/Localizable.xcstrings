@@ -874,7 +874,31 @@
     "Apple's Licensed Application End User License Agreement also applies to TV Box. These terms are between you and TV Box's developer, not Apple. Apple isn't responsible for TV Box, its content, support, or any claim about it, and Apple and its subsidiaries are third-party beneficiaries of these terms who may enforce them." : {
 
     },
+    "As long as ^[%lld day](inflect: true) at the office" : {
+
+    },
+    "As long as ^[%lld day](inflect: true) in court" : {
+
+    },
+    "As long as ^[%lld day](inflect: true) on Jupiter" : {
+
+    },
+    "As long as ^[%lld day](inflect: true) on Mars" : {
+
+    },
+    "As long as ^[%lld dinner service](inflect: true) in a restaurant kitchen" : {
+
+    },
     "As long as ^[%lld full night](inflect: true) of sleep" : {
+
+    },
+    "As long as ^[%lld hospital shift](inflect: true)" : {
+
+    },
+    "As long as ^[%lld police shift](inflect: true) on patrol" : {
+
+    },
+    "As long as ^[%lld school day](inflect: true)" : {
 
     },
     "Ask a friend to point their iPhone camera at this. It opens your profile, so they can ask to follow you." : {
@@ -1754,25 +1778,115 @@
     "Log Up Next" : {
 
     },
+    "Long enough for ^[%lld baseball game](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld climb](inflect: true) of Kilimanjaro" : {
+
+    },
+    "Long enough for ^[%lld college lecture](inflect: true)" : {
+
+    },
     "Long enough for ^[%lld drive](inflect: true) from New York to Los Angeles" : {
+
+    },
+    "Long enough for ^[%lld flight](inflect: true) from New York to London" : {
+
+    },
+    "Long enough for ^[%lld flight](inflect: true) from New York to Paris" : {
 
     },
     "Long enough for ^[%lld flight](inflect: true) from New York to Tokyo" : {
 
     },
+    "Long enough for ^[%lld football game](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld Formula 1 race](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld grandmaster chess game](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld hike](inflect: true) across the Grand Canyon" : {
+
+    },
     "Long enough for ^[%lld lap](inflect: true) of the Earth on the Space Station" : {
 
     },
-    "Long enough for ^[%lld movie](inflect: true) back to back" : {
+    "Long enough for ^[%lld night](inflect: true) of Dungeons & Dragons" : {
+
+    },
+    "Long enough for ^[%lld ocean liner crossing](inflect: true) of the Atlantic" : {
+
+    },
+    "Long enough for ^[%lld one-day cricket match](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld performance](inflect: true) of Beethoven's Ninth" : {
+
+    },
+    "Long enough for ^[%lld performance](inflect: true) of Hamlet, uncut" : {
+
+    },
+    "Long enough for ^[%lld performance](inflect: true) of Wagner's whole Ring" : {
+
+    },
+    "Long enough for ^[%lld piano lesson](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld power nap](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld reading](inflect: true) of War and Peace aloud" : {
 
     },
     "Long enough for ^[%lld soccer match](inflect: true)" : {
 
     },
+    "Long enough for ^[%lld spacewalk](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld swim](inflect: true) across the English Channel" : {
+
+    },
+    "Long enough for ^[%lld therapy session](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld trail ride](inflect: true) on horseback" : {
+
+    },
+    "Long enough for ^[%lld train ride](inflect: true) from Chicago to San Francisco" : {
+
+    },
     "Long enough for ^[%lld trip](inflect: true) to the Moon at Apollo's pace" : {
 
     },
+    "Long enough for ^[%lld twelve-round title fight](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld wedding reception](inflect: true)" : {
+
+    },
+    "Long enough for ^[%lld yoga class](inflect: true)" : {
+
+    },
+    "Long enough to finish ^[%lld Ironman triathlon](inflect: true)" : {
+
+    },
+    "Long enough to get out of ^[%lld escape room](inflect: true)" : {
+
+    },
+    "Long enough to make ^[%lld loaf](inflect: true) of sourdough from scratch" : {
+
+    },
+    "Long enough to roast ^[%lld Thanksgiving turkey](inflect: true)" : {
+
+    },
     "Long enough to run ^[%lld marathon](inflect: true)" : {
+
+    },
+    "Long enough to smoke ^[%lld brisket](inflect: true)" : {
 
     },
     "Looking around without an account" : {

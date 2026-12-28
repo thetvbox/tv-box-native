@@ -40,6 +40,7 @@ struct ProfileView: View {
         .task {
             await model.load()
             await model.refreshIfStale()
+            await model.matchActivities()
         }
         .fullScreenCover(item: $recap) { recap in
             RecapView(model: recap)

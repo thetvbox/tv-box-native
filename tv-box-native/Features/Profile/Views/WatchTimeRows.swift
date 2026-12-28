@@ -5,42 +5,44 @@ import TVBoxProfile
 
 /// What else takes as long as the hours watched, a different thing with each tap.
 struct WatchTimeComparisonRow: View {
-    let minutes: Int
-    @State private var index = 0
+    let deck: WatchTimeDeck
+    /// The comparisons shown this round, the last of them on screen.
+    @State private var seen: [String] = []
 
     var body: some View {
-        let comparisons = WatchTimeComparison.fitting(minutes)
-        if !comparisons.isEmpty {
-            let comparison = comparisons[index % comparisons.count]
+        if let comparison = deck.shown(seen: seen), let line = WatchTimeLines.line(named: comparison.name) {
+            let text = line.text(comparison.count)
             Divider()
-            Button { index += 1 } label: {
+            Button { seen = deck.advanced(from: seen) } label: {
                 AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
-                    Image(systemName: comparison.kind.symbol)
+                    Image(systemName: line.symbol)
                         .font(.title3)
                         .foregroundStyle(Palette.secondaryText)
                         .contentTransition(.symbolEffect(.replace))
                         .frame(minWidth: ProfileViewConstants.rowPosterWidth)
-                    comparison.text
+                    text
                         .textRole(.rowDetail)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentTransition(.opacity)
-                    if comparisons.count > 1 {
+                    if deck.comparisons.count > 1 {
                         Image(systemName: ProfileViewConstants.Symbol.shuffle)
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Palette.secondaryText)
-                            .symbolEffect(.bounce, value: index)
+                            .symbolEffect(.bounce, value: seen)
                     }
                 }
                 .frame(minHeight: Metrics.minimumTapTarget)
                 .contentShape(.rect)
             }
             .buttonStyle(.pressable)
-            .sensoryFeedback(.selection, trigger: index)
-            .motionSensitiveAnimation(.snappy, value: index)
+            .sensoryFeedback(.selection, trigger: seen) { old, _ in !old.isEmpty }
+            .motionSensitiveAnimation(.snappy, value: seen)
+            // Holds on to the first one, so a better match found while it's being read waits for a tap.
+            .onAppear { if seen.isEmpty { seen = [comparison.name] } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(comparison.text)
+            .accessibilityLabel(text)
             .accessibilityHint(Text("Shows another comparison."))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(AccessibilityID.Profile.watchTimeComparison)
@@ -116,9 +118,12 @@ struct YearInReviewRow: View {
 #Preview {
     @Previewable @Namespace var zoom
     let show = ShowRef(id: 1, name: "Severance", posterPath: nil)
+    let deck = WatchTimeDeck(
+        minutes: 7_920, activities: WatchTimeLines.activities, picks: [], member: PreviewSamples.owner.member.id, day: .now
+    )
     NavigationStack {
         VStack {
-            WatchTimeComparisonRow(minutes: 7_920)
+            WatchTimeComparisonRow(deck: deck)
             MostWatchedRow(top: MostWatchedShow(show: show, minutes: 900), owner: PreviewSamples.owner)
             YearInReviewRow(year: 2026, isSoFar: true, link: YearInReviewLink(featured: nil, zoom: zoom) { _ in })
         }

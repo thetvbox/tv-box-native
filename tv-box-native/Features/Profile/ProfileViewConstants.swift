@@ -38,16 +38,6 @@ enum ProfileViewConstants {
     static let minimumRatings = Array(stride(from: lowestMinimumRating, to: DataLimits.maximumRating, by: DataLimits.ratingStep))
 
     enum Symbol {
-        // What the hours watched are compared with.
-        static let orbits = "globe.americas.fill"
-        static let flights = "airplane"
-        static let movies = "popcorn.fill"
-        static let matches = "soccerball"
-        static let marathons = "figure.run"
-        static let moonTrips = "moon.stars.fill"
-        static let roadTrips = "car.fill"
-        static let nights = "bed.double.fill"
-
         static let filter = "line.3.horizontal.decrease"
         static let filterOn = "line.3.horizontal.decrease.circle.fill"
         static let order = "arrow.up.arrow.down"

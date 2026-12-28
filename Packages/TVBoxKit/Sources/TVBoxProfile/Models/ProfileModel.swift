@@ -19,6 +19,10 @@ public final class ProfileModel {
     /// The day the page is drawn for, which decides Watch Time's year and whether Year in Review has its card.
     public private(set) var today: Date
     private(set) var details: [Int: TmdbShowDetail] = [:]
+    /// The activity that suits each of the shows watched longest, by the show's id.
+    var activityMatches: [Int: String] = [:]
+    /// The shows asked about since the app opened, so one without an answer isn't asked about again.
+    @ObservationIgnored var askedActivities: Set<Int> = []
     @ObservationIgnored private(set) var datedWatched: [EpisodeWatched] = []
     @ObservationIgnored private var undatedRows: [UndatedShowWatchSummary] = []
     @ObservationIgnored private var refreshedAt: Date?
@@ -157,6 +161,7 @@ public final class ProfileModel {
         var kept = library.snapshot
         kept.dated = datedWatched
         kept.undated = undatedRows
+        kept.activityMatches = activityMatches
         return kept
     }
 
@@ -170,6 +175,7 @@ public final class ProfileModel {
         library.restore(kept)
         datedWatched = kept.dated
         undatedRows = kept.undated
+        activityMatches = kept.activityMatches ?? [:]
         diaryRevision += 1
         diary = DiaryBuilder.entries(ratings: library.ratings.rows, watched: kept.dated, rewatches: library.rewatches.rewatches)
         undatedDiary = DiaryBuilder.undatedEntries(kept.undated)

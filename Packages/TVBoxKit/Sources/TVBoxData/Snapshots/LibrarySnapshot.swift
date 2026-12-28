@@ -17,6 +17,8 @@ public nonisolated struct LibrarySnapshot: Codable, Equatable, Sendable {
     /// The diary's dated episodes and its undated shows, which Profile reads beside the library.
     public var dated: [EpisodeWatched] = []
     public var undated: [UndatedShowWatchSummary] = []
+    /// The activity Watch Time compares with for each show, by the show's id; nil in a snapshot an older version kept.
+    public var activityMatches: [Int: String]?
 
     public init() {}
 }

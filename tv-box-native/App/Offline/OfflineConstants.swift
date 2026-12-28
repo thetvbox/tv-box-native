@@ -20,6 +20,8 @@ nonisolated enum OfflineConstants {
     static let localPushDelay: TimeInterval = 4
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(UITestArgument.motion) }
     static let askedGenre = "Drama"
+    /// What Watch Time compares every show with in UI tests that turn Apple Intelligence on.
+    static let matchedActivity = "therapy sessions"
     /// The key of `-uitest-camera`, followed by the bundled picture Search's camera sees.
     static let cameraKey = "uitest-camera"
     /// A search with this word can't be understood.

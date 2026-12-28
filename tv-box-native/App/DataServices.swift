@@ -47,7 +47,8 @@ struct DataServices {
                 region: region
             ),
             profile: ProfileServices(
-                watched: library.watched, catalog: catalog, streaming: streaming, region: region, now: sources.profileNow
+                watched: library.watched, catalog: catalog, streaming: streaming, region: region, now: sources.profileNow,
+                matcher: sources.matcher
             ),
             activity: ActivityServices(
                 library: library, members: shared.members, changes: shared.groupChanges, reactions: shared.reactions
@@ -93,6 +94,8 @@ struct ShowSources {
     let region: String
     let catchUp: any CatchUpWriter
     let interpreter: (any SearchInterpreter)?
+    /// Apple Intelligence choosing what Watch Time compares with; nil where the device doesn't have it.
+    let matcher: (any ActivityMatcher)?
     let preferences: UserDefaults
     /// Whether imports read with Apple Intelligence; never offline, so UI tests read the same way every time.
     let readsWithIntelligence: Bool
@@ -111,6 +114,7 @@ struct ShowSources {
             region: RegionResolver.current(),
             catchUp: onDeviceCatchUp(),
             interpreter: SearchIntelligence.onDevice,
+            matcher: onDeviceMatcher(),
             preferences: .standard,
             readsWithIntelligence: true
         )
@@ -120,6 +124,11 @@ struct ShowSources {
     private static func onDeviceCatchUp() -> any CatchUpWriter {
         guard #available(iOS 26, *) else { return NoCatchUpWriter() }
         return OnDeviceCatchUpWriter()
+    }
+
+    private static func onDeviceMatcher() -> (any ActivityMatcher)? {
+        guard #available(iOS 26, *) else { return nil }
+        return OnDeviceActivityMatcher.ifReady
     }
 }
 

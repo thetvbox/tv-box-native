@@ -88,14 +88,4 @@ struct WatchTimeTests {
         #expect(watch.mostWatched(in: .dateUnknown)?.show.id == 2)
         #expect(watch.mostWatched(in: .year(1999)) == nil)
     }
-
-    @Test func comparisonsStartWithTheEasiestNumberToPictureAndLeaveOutWhatDoesNotFit() {
-        let comparisons = WatchTimeComparison.fitting(132 * 60)
-
-        #expect(comparisons.first == WatchTimeComparison(kind: .flights, count: 9))
-        #expect(comparisons.contains(WatchTimeComparison(kind: .orbits, count: 85)))
-        #expect(comparisons.contains(WatchTimeComparison(kind: .moonTrips, count: 1)))
-        #expect(WatchTimeComparison.fitting(100).map(\.kind) == [.orbits, .matches])
-        #expect(WatchTimeComparison.fitting(20).isEmpty)
-    }
 }

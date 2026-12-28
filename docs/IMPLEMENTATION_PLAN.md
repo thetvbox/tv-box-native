@@ -39,6 +39,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Credits | Sources are named only in Settings › Credits | Credit lines on every page read as clutter |
 | Search | One field for titles, people, moods, and plain words; no Ask button. Rules read it first, and Apple Intelligence only what they can't | Works on every iPhone, at once and offline |
 | Apple Intelligence | On the device only, and everything it says is checked against TMDB | Nothing is taken on trust |
+| Watch Time's comparisons | A new order for each member every day; Apple Intelligence picks what suits their shows from a fixed list, and the app does the sums | It matches shows well but makes up how long things take |
 | Picks for You | Two facts on each card, never a guess at feelings | Written reasons were long and vague |
 | Import | TV only. No share extension: TV Box opens the file types it reads | Apple gives an extension no way to open its app |
 | Import from services | Exported files only, never a streaming service's sign-in | Services don't allow it |

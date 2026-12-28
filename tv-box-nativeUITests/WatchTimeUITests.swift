@@ -6,8 +6,8 @@ final class WatchTimeUITests: XCTestCase {
     }
 
     @MainActor
-    private func openProfile() -> XCUIApplication {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.watchYears])
+    private func openProfile(_ extraArguments: [String] = []) -> XCUIApplication {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.watchYears] + extraArguments)
         app.scroll(to: totals(app))
         return app
     }
@@ -28,6 +28,17 @@ final class WatchTimeUITests: XCTestCase {
         app.tapMenu(app.buttons[AccessibilityID.Profile.watchTimePeriod])
         // The menu's item, not the chart's bar of the same name, which has an identifier.
         app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == ''", period)).firstMatch.tapWhenReady()
+    }
+
+    @MainActor
+    func testTheHoursAreComparedWithWhatSuitsTheShowsWithinATap() {
+        let app = openProfile([UITestArgument.intelligence])
+        choose("All Time", in: app)
+        let comparison = app.buttons[AccessibilityID.Profile.watchTimeComparison]
+        app.scroll(to: comparison)
+        // It leads when it was found in time, and otherwise waits for the first tap.
+        if !comparison.label.contains("therapy session") { comparison.tap() }
+        XCTAssertTrue(UIWait.until(UITimeout.element) { comparison.label.contains("therapy session") })
     }
 
     /// The year the card opens on.

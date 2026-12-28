@@ -25,6 +25,7 @@ struct OfflineLaunch {
             region: OfflineConstants.region,
             catchUp: OfflineCatchUpWriter(faults: faults),
             interpreter: SearchIntelligence.offline,
+            matcher: OfflineActivityMatcher.ifAsked,
             preferences: preferences,
             readsWithIntelligence: false,
             profileNow: { OfflineConstants.today }

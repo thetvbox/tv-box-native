@@ -7,6 +7,10 @@ import TVBoxProfile
 struct WatchTimeCard: View {
     let breakdown: WatchTimeBreakdown
     let owner: ProfileOwner
+    /// The comparisons that suit the shows watched longest, which come first.
+    var picks: [String] = []
+    /// The day it is, since the comparisons come in a new order each day.
+    var day = Date.now
     /// How the card opens Year in Review; nil on someone else's profile.
     var review: YearInReviewLink?
     /// The period picked, or nil until one is, which reads as this year.
@@ -24,7 +28,9 @@ struct WatchTimeCard: View {
                 figures
             }
             chart
-            WatchTimeComparisonRow(minutes: total.minutes)
+            WatchTimeComparisonRow(deck: WatchTimeDeck(
+                minutes: total.minutes, activities: WatchTimeLines.activities, picks: picks, member: owner.member.id, day: day
+            ))
                 .id(scope)
             if let top = breakdown.mostWatched(in: scope) {
                 MostWatchedRow(top: top, owner: owner)

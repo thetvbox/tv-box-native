@@ -28,6 +28,7 @@ struct ProfileRestoreTests {
         kept.summaries = [DataFixtures.showSummary(show: 1, name: "Severance", watched: 9, total: 9)]
         kept.dated = [DataFixtures.episode(show: 1, name: "Severance", episode: 1, at: "2026-03-01T12:00:00Z")]
         kept.undated = [DataFixtures.undatedSummary(show: 3, name: "Lost")]
+        kept.activityMatches = [1: "days at the office"]
         return kept
     }()
 
