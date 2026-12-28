@@ -40,6 +40,20 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 - **Description:** paste the one below. The old one promised alerts for new episodes, a Live Activity, and ratings for single episodes, which TV Box doesn't have, and Trakt asks for its notice.
 - **App Privacy:** press **Edit** under Data Collection, tick **Photos or Videos** under User Content, and answer as for the rest: App Functionality only, linked to the user, not used for tracking. What the camera in Search sees stays on the iPhone.
 
+## Version 1.5
+
+Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
+
+**What's New in This Version:**
+
+```
+• A notification when your shows have a new episode, at a time you pick.
+• Airing Soon shows what's coming even when you're a season behind.
+• More accurate air dates, in your own time zone.
+• Shows load in more places around the world.
+• Rate TV Box from Settings.
+```
+
 ## Version 1.4
 
 **What's New in This Version:**

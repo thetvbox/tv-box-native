@@ -12,28 +12,23 @@ struct WhatsNewFeature: Identifiable {
 /// What this release brings, shown once after an update and always in Settings.
 enum WhatsNewNotes {
     /// The release these notes describe; bump it with new notes so updated devices see them once.
-    static let version = "1.4"
+    static let version = "1.5"
 
     static let features = [
         WhatsNewFeature(
-            title: "Yours to Share",
-            detail: "Only people you approve see what you watch now. Everyone who already follows you still does.",
-            symbol: "lock.fill"
+            title: "Know When It's Out",
+            detail: "A notification on the day your shows have a new episode, once a day at most. Pick the time in Settings.",
+            symbol: "bell.badge.fill"
         ),
         WhatsNewFeature(
-            title: "Find Your People",
-            detail: "Search by name, or share your link or code. Ask to follow, and answer requests.",
-            symbol: "person.2.fill"
+            title: "Airing Soon Looks Ahead",
+            detail: "See what's coming for every show you're watching, even when you're a season behind.",
+            symbol: "calendar"
         ),
         WhatsNewFeature(
-            title: "Activity Is Your Friends",
-            detail: "See what each friend is watching now, then what they did, day by day.",
-            symbol: "person.crop.circle.badge.checkmark"
-        ),
-        WhatsNewFeature(
-            title: "Already Partway Through?",
-            detail: "Start a show at the episode you're on, in one step.",
-            symbol: "forward.end.fill"
+            title: "The Right Day",
+            detail: "Air dates are more accurate, and in your own time zone.",
+            symbol: "checkmark.seal.fill"
         )
     ]
 }

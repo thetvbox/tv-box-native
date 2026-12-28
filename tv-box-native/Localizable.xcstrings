@@ -655,6 +655,9 @@
     "A former member" : {
 
     },
+    "A notification on the day your shows have a new episode, once a day at most. Pick the time in Settings." : {
+
+    },
     "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
 
     },
@@ -702,9 +705,6 @@
 
     },
     "Activity" : {
-
-    },
-    "Activity Is Your Friends" : {
 
     },
     "Actor" : {
@@ -782,10 +782,16 @@
     "Air Dates" : {
 
     },
+    "Air dates are more accurate, and in your own time zone." : {
+
+    },
     "Aired %@" : {
 
     },
     "Airing Soon" : {
+
+    },
+    "Airing Soon Looks Ahead" : {
 
     },
     "Airs %@" : {
@@ -1411,9 +1417,6 @@
     "Find This Show" : {
 
     },
-    "Find Your People" : {
-
-    },
     "Finding your next episode" : {
 
     },
@@ -1693,6 +1696,9 @@
 
     },
     "JustWatch" : {
+
+    },
+    "Know When It's Out" : {
 
     },
     "Language" : {
@@ -2278,9 +2284,6 @@
     "Only people @%@ approves can see what they watch." : {
 
     },
-    "Only people you approve see what you watch now. Everyone who already follows you still does." : {
-
-    },
     "Only shows on %@." : {
 
     },
@@ -2672,9 +2675,6 @@
     "Search" : {
 
     },
-    "Search by name, or share your link or code. Ask to follow, and answer requests." : {
-
-    },
     "Search for a show" : {
 
     },
@@ -2771,10 +2771,10 @@
     "See shows rated %@" : {
 
     },
-    "See what each friend is watching now, then what they did, day by day." : {
+    "See What Friends Watch" : {
 
     },
-    "See What Friends Watch" : {
+    "See what's coming for every show you're watching, even when you're a season behind." : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2999,9 +2999,6 @@
     "Start a show and TV Box keeps your place in it." : {
 
     },
-    "Start a show at the episode you're on, in one step." : {
-
-    },
     "Start Here" : {
 
     },
@@ -3105,6 +3102,9 @@
 
     },
     "the photo, Memoji, or other image you choose, if you add one. Only the finished picture is saved, without where or when the photo was taken, and it's deleted when you change it." : {
+
+    },
+    "The Right Day" : {
 
     },
     "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow or ask to, and who you block." : {
@@ -3643,9 +3643,6 @@
 
     },
     "Your year in TV, from the first episode to the last finale." : {
-
-    },
-    "Yours to Share" : {
 
     },
     "Zooms in or out." : {
