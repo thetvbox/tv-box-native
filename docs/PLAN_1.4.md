@@ -220,8 +220,8 @@ Steps 1, 2, and 5 are on since December 27, 2026, each tried on the live server 
 
 - [x] Every new screen: iOS 18, 26, and 27; light, dark, and Increased Contrast; smallest iPhone to 13-inch iPad; largest text. VoiceOver by its labels only, so try it once on an iPhone. Add each to `ScreenTourUITests` and `LongNamesUITests`
 - [x] New UI test scenarios: `browsing`, and `strangers`, with an open member, a closed one, one who asked, and one who was asked. A test for each thing that asks for an account
-- [x] `lint`, `coverage`, `deadcode`, `build`, `backend`, and the affected UI tests. The full UI suite, if the owner asks
-- [ ] 1.2 and 1.3 still sign in, make accounts, and save, tried against the live server and undone
+- [x] `lint`, `coverage`, `deadcode`, `build`, `backend`, and every UI test on iOS 18, 26, and 27: 290 tests each, all passing on December 27, 2026
+- [x] 1.2 and 1.3 still sign in, make accounts, and save, tried against the live server and undone. Once more after step 4
 - [x] As a signed-out person, and as a stranger, try to read every table and call every function on the live server. Once more after step 4
 - [ ] With two real accounts: ask, accept, decline, remove, block, and open each other's link and code
 - [ ] On the owner's iPhone, from TestFlight: delete the app, install it, and go from nothing to a show on Home
