@@ -372,9 +372,6 @@
     "%@ Stars" : {
 
     },
-    "%@ that month." : {
-
-    },
     "%@ wants to follow you" : {
 
     },
@@ -467,16 +464,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, ^[%2$lld show](inflect: true)"
-          }
-        }
-      }
-    },
-    "%@, about ^[%lld hour](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, about ^[%2$lld hour](inflect: true)"
           }
         }
       }

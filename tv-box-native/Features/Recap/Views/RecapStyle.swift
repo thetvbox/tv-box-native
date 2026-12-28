@@ -15,6 +15,7 @@ struct RecapHeading: View {
             .textCase(.uppercase)
             .tracking(RecapViewConstants.eyebrowTracking)
             .foregroundStyle(Palette.accent)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
 }

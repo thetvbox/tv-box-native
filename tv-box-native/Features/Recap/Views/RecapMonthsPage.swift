@@ -17,7 +17,7 @@ struct RecapMonthsPage: View {
         VStack(alignment: .leading, spacing: Metrics.spacingLarge) {
             if let busiest = recap.busiestMonth {
                 let month = calendar.standaloneMonthSymbols[busiest - 1]
-                RecapStat(title: "Busiest Month", caption: caption(for: busiest - 1), played: played) {
+                RecapStat(title: "Busiest Month", caption: watched(in: busiest - 1), played: played) {
                     Text(month)
                         .font(.system(size: monthSize, weight: .bold))
                         .tracking(RecapViewConstants.figureTracking)
@@ -50,15 +50,11 @@ struct RecapMonthsPage: View {
         .animation(RecapViewConstants.reveal, value: played)
     }
 
-    private func caption(for month: Int) -> Text {
-        Text("\(watched(in: month)) that month.")
-    }
-
-    /// "51 episodes, about 31 hours", or the episodes alone when their lengths aren't known.
+    /// "51 episodes · 31 hours", or the episodes alone when their lengths aren't known.
     private func watched(in month: Int) -> Text {
         let episodes = Text("^[\(recap.episodesByMonth[month]) episode](inflect: true)")
         let hours = WatchHours.rounded(minutes: recap.minutesByMonth[month])
-        return hours > 0 ? Text("\(episodes), about ^[\(hours) hour](inflect: true)") : episodes
+        return hours > 0 ? Text("\(episodes) · ^[\(hours) hour](inflect: true)") : episodes
     }
 
     /// Every month gets its initial, or each quarter's first month its short name at accessibility sizes, where twelve no longer fit.
