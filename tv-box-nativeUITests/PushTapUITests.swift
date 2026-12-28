@@ -56,7 +56,7 @@ final class PushTapUITests: XCTestCase {
         allowNotifications(springboard)
         app.waitForHome()
 
-        let episode = NSPredicate(format: "label CONTAINS %@", "Episode 5 is out today")
+        let episode = NSPredicate(format: "label CONTAINS %@", "Episode 5 comes out today")
         let banner = springboard.descendants(matching: .any).matching(episode).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: UITimeout.element), "the system shows the alert")
         banner.tap()

@@ -30,7 +30,7 @@ struct EpisodeAlertsTests {
         let alert = try #require(center.alerts.first)
         #expect(center.alerts.count == 1)
         #expect(alert.title == "Severance")
-        #expect(alert.body == "Season 2, Episode 5 is out today.")
+        #expect(alert.body == "Season 2, Episode 5 comes out today.")
         #expect(alert.show == Self.severance)
         #expect(alert.fires == DateComponents(year: 2026, month: 6, day: 22, hour: 18, minute: 0))
         #expect(center.withPosters == [alert.id])
@@ -43,7 +43,7 @@ struct EpisodeAlertsTests {
         ])
 
         #expect(center.alerts.map(\.title) == ["Severance", "Severance"])
-        #expect(center.alerts.map(\.body) == ["Season 3 starts today.", "2 new episodes are out today."])
+        #expect(center.alerts.map(\.body) == ["Season 3 starts today.", "2 new episodes come out today."])
     }
 
     @Test func severalShowsOnADayShareOneAlertThatNamesThreeAtMost() async {

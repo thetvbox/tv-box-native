@@ -5,6 +5,7 @@ enum ShowID {
     static let severance = 95_396
     static let slowHorses = 95_480
     static let lighthouseKeepers = 990_100
+    static let secondFairway = 990_104
     static let longWinter = 990_101
     static let saltMarsh = 990_102
     static let andor = 83_867

@@ -71,9 +71,9 @@ nonisolated struct EpisodeAlertPlan {
         guard let first = episodes.min(by: { ($0.season, $0.number) < ($1.season, $1.number) }) else { return "" }
         if first.number == 1 { return String(localized: "Season \(first.season) starts today.", bundle: .module) }
         guard episodes.count > 1 else {
-            return String(localized: "Season \(first.season), Episode \(first.number) is out today.", bundle: .module)
+            return String(localized: "Season \(first.season), Episode \(first.number) comes out today.", bundle: .module)
         }
-        return String(localized: "\(episodes.count) new episodes are out today.", bundle: .module)
+        return String(localized: "\(episodes.count) new episodes come out today.", bundle: .module)
     }
 
     private func names(of shows: [ShowRef]) -> String {

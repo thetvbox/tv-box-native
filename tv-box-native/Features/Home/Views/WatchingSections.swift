@@ -13,7 +13,7 @@ struct WatchingSections: View {
 
     var body: some View {
         let ready = sections.continueWatching
-        let airing = airingSoon(after: ready)
+        let airing = airingSoon
         let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if !ready.isEmpty {
@@ -36,14 +36,10 @@ struct WatchingSections: View {
         }
     }
 
-    /// The shows waiting on a dated episode, soonest first; one with an episode out already sits in Continue Watching.
-    private func airingSoon(after ready: [UpNextCard]) -> [(card: UpNextCard, episode: UpcomingEpisode)] {
-        let readyIDs = Set(ready.map(\.id))
+    /// Every show in progress with an episode on the way, soonest first; one with another waiting is in Continue Watching as well.
+    private var airingSoon: [(card: UpNextCard, episode: UpcomingEpisode)] {
         let cards = Dictionary(sections.cards.map { ($0.id, $0) }) { first, _ in first }
-        return sections.upcoming.compactMap { upcoming in
-            guard !readyIDs.contains(upcoming.showID), let card = cards[upcoming.showID] else { return nil }
-            return (card, upcoming)
-        }
+        return sections.upcoming.compactMap { upcoming in cards[upcoming.showID].map { ($0, upcoming) } }
     }
 
     private func section(_ title: LocalizedStringKey, id: String, @ViewBuilder tiles: () -> some View) -> some View {

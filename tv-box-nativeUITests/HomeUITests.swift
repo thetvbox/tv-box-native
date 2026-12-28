@@ -52,12 +52,29 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(card(app, ShowID.saltMarsh).label.contains("Episode 2, coming soon"))
         let airingSoon = app.otherElements[AccessibilityID.Home.airingSoon]
         app.scroll(toExisting: airingSoon)
-        XCTAssertTrue(airingSoon.buttons.element(boundBy: 0).label.contains("Severance"))
-        XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Lighthouse Keepers"))
+        XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Severance"))
+        XCTAssertTrue(airingSoon.buttons.element(boundBy: 2).label.contains("Lighthouse Keepers"))
 
-        airingSoon.buttons.element(boundBy: 1).press(forDuration: UITimeout.longPress)
+        airingSoon.buttons.element(boundBy: 2).press(forDuration: UITimeout.longPress)
         app.buttons["Add to Calendar"].tapWhenReady()
         XCTAssertTrue(app.buttons["Add to Calendar"].disappears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAnEpisodeAheadOfWhereYouAreIsInAiringSoonOnItsRealDay() {
+        let app = launchWatching([UITestArgument.airing])
+
+        XCTAssertTrue(card(app, ShowID.secondFairway).waitForLabel(containing: "Second Fairway, Season 1, Episode 2"))
+        let ahead = app.buttons[AccessibilityID.Home.airing(ShowID.secondFairway)]
+        app.scroll(to: ahead)
+        XCTAssertTrue(ahead.label.contains("Second Fairway, season 2, episode 2, airs Tomorrow"), ahead.label)
+        XCTAssertFalse(ahead.label.contains("The Last Green"), "the name of an episode you haven't reached stays out of sight")
+
+        ahead.tap()
+
+        XCTAssertTrue(app.anyElement(AccessibilityID.ShowDetail.screen).appears(timeout: UITimeout.navigation))
+        app.goBack()
+        app.waitForHome()
     }
 
     @MainActor

@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld more" : {},
-    "%lld new episodes are out today." : {},
+    "%lld new episodes come out today." : {},
     "Accept" : {},
     "Add a show, and TV Box tells you when a new episode is out." : {},
     "Add to Watchlist" : {},
@@ -12,7 +12,7 @@
     "Follow Back" : {},
     "New Episodes Today" : {},
     "Season %lld starts today." : {},
-    "Season %lld, Episode %lld is out today." : {},
+    "Season %lld, Episode %lld comes out today." : {},
     "What Are You Watching?" : {}
   },
   "version" : "1.0"

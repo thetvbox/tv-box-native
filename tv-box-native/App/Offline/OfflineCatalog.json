@@ -324,6 +324,54 @@
     "tvdb_id": 393189
    }
   },
+  "990104": {
+   "id": 990104,
+   "name": "Second Fairway",
+   "overview": "A golfer long past his best takes on a teenager who has never lost.",
+   "poster_path": null,
+   "backdrop_path": null,
+   "first_air_date": "2025-06-04",
+   "genres": [
+    {
+     "id": 35,
+     "name": "Comedy"
+    }
+   ],
+   "number_of_seasons": 2,
+   "number_of_episodes": 5,
+   "status": "Returning Series",
+   "origin_country": [
+    "US"
+   ],
+   "original_language": "en",
+   "seasons": [
+    {
+     "id": 9901041,
+     "season_number": 1,
+     "name": "Season 1",
+     "episode_count": 3,
+     "poster_path": null,
+     "air_date": "2025-06-04"
+    },
+    {
+     "id": 9901042,
+     "season_number": 2,
+     "name": "Season 2",
+     "episode_count": 2,
+     "poster_path": null,
+     "air_date": "@daysAgo:7"
+    }
+   ],
+   "external_ids": {
+    "imdb_id": "tt0990104"
+   },
+   "last_episode_to_air": {
+    "season_number": 2,
+    "episode_number": 2,
+    "air_date": "@daysAgo:0"
+   },
+   "next_episode_to_air": null
+  },
   "990100": {
    "id": 990100,
    "name": "Lighthouse Keepers",
@@ -1105,6 +1153,74 @@
     ]
    }
   },
+  "990104": {
+   "1": {
+    "id": 9901041,
+    "season_number": 1,
+    "name": "Season 1",
+    "air_date": "2025-06-04",
+    "episodes": [
+     {
+      "id": 99010411,
+      "episode_number": 1,
+      "season_number": 1,
+      "name": "Opening Drive",
+      "overview": "Episode 1 of season 1: Opening Drive. A long shot changes what everyone thought they knew about the game.",
+      "still_path": null,
+      "air_date": "2025-06-04",
+      "runtime": 32
+     },
+     {
+      "id": 99010412,
+      "episode_number": 2,
+      "season_number": 1,
+      "name": "In the Rough",
+      "overview": "Episode 2 of season 1: In the Rough. A long shot changes what everyone thought they knew about the game.",
+      "still_path": null,
+      "air_date": "2025-06-11",
+      "runtime": 32
+     },
+     {
+      "id": 99010413,
+      "episode_number": 3,
+      "season_number": 1,
+      "name": "Making the Cut",
+      "overview": "Episode 3 of season 1: Making the Cut. A long shot changes what everyone thought they knew about the game.",
+      "still_path": null,
+      "air_date": "2025-06-18",
+      "runtime": 32
+     }
+    ]
+   },
+   "2": {
+    "id": 9901042,
+    "season_number": 2,
+    "name": "Season 2",
+    "air_date": "@daysAgo:7",
+    "episodes": [
+     {
+      "id": 99010421,
+      "episode_number": 1,
+      "season_number": 2,
+      "name": "Mulligan",
+      "overview": "Episode 1 of season 2: Mulligan. A long shot changes what everyone thought they knew about the game.",
+      "still_path": null,
+      "air_date": "@daysAgo:7",
+      "runtime": 32
+     },
+     {
+      "id": 99010422,
+      "episode_number": 2,
+      "season_number": 2,
+      "name": "The Last Green",
+      "overview": "Episode 2 of season 2: The Last Green. A long shot changes what everyone thought they knew about the game.",
+      "still_path": null,
+      "air_date": "@daysAgo:0",
+      "runtime": 32
+     }
+    ]
+   }
+  },
   "990100": {
    "1": {
     "id": 9901001,
@@ -1309,6 +1425,21 @@
        "provider_name": "Curiosity Stream",
        "logo_path": null,
        "display_priority": 27
+      }
+     ]
+    }
+   }
+  },
+  "990104": {
+   "id": 990104,
+   "results": {
+    "US": {
+     "flatrate": [
+      {
+       "provider_id": 350,
+       "provider_name": "Apple TV+",
+       "logo_path": null,
+       "display_priority": 1
       }
      ]
     }

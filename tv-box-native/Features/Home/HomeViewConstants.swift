@@ -3,6 +3,7 @@ import SwiftUI
 /// Sizes, opacities, and SF Symbols of Home.
 enum HomeViewConstants {
     static let cardZoomPrefix = "home.card."
+    static let airingZoomPrefix = "home.airing."
     static let watchlistZoomPrefix = "home.watchlist."
     static let watchlistGridZoomPrefix = "watchlist.grid."
     static let firstShowZoomPrefix = "home.first."
@@ -10,6 +11,11 @@ enum HomeViewConstants {
     /// The zoom source of a show's Continue Watching card, kept apart from its watchlist poster's.
     static func cardZoom(_ showID: Int) -> String {
         cardZoomPrefix + String(showID)
+    }
+
+    /// The zoom source of a show in Airing Soon that's in Continue Watching too.
+    static func airingZoom(_ showID: Int) -> String {
+        airingZoomPrefix + String(showID)
     }
 
     static func watchlistZoom(_ showID: Int) -> String {

@@ -17,7 +17,7 @@ nonisolated enum OfflineLocalPush {
             content.userInfo = NotificationPayload.weeklyDigestUserInfo
         } else if ProcessInfo.processInfo.arguments.contains(UITestArgument.localEpisode) {
             content.title = "Severance"
-            content.body = "Season 2, Episode 5 is out today."
+            content.body = "Season 2, Episode 5 comes out today."
             content.userInfo = NotificationPayload.newEpisodeUserInfo(show: show)
         } else if ProcessInfo.processInfo.arguments.contains(UITestArgument.requests) {
             content.title = "Follow request"

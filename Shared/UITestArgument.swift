@@ -26,7 +26,7 @@ nonisolated enum UITestArgument {
     static let minor = "-uitest-minor"
     /// Real show details and artwork from TMDB beside the seeded library and friends, for App Store screenshots.
     static let liveCatalog = "-uitest-live-catalog"
-    /// Shows waiting on a dated episode and an undated one, and one announced with none.
+    /// Shows waiting on a dated episode and an undated one, one announced with none, and one a season behind what's airing.
     static let airing = "-uitest-airing"
     /// An earlier year's episodes and a long show logged without dates.
     static let watchYears = "-uitest-watch-years"

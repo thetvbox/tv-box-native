@@ -1,7 +1,7 @@
 import Foundation
 import TVBoxData
 
-/// The `-uitest-airing` shows: one waiting on a dated episode, one on an undated one, and one announced with no episodes.
+/// The `-uitest-airing` shows: one waiting on a dated episode, one on an undated one, one announced with none, and one a season behind.
 nonisolated enum OfflineAiringSeeds {
     private typealias Airing = OfflineConstants.Airing
 
@@ -10,7 +10,9 @@ nonisolated enum OfflineAiringSeeds {
             WatchRun(person: userID, show: Airing.lighthouseKeepers, name: "Lighthouse Keepers", total: Airing.lighthouseEpisodes,
                      watched: Airing.lighthouseWatched, hoursAgo: Airing.lighthouseHoursAgo),
             WatchRun(person: userID, show: Airing.saltMarsh, name: "Salt Marsh", total: Airing.saltMarshEpisodes,
-                     watched: 1, hoursAgo: Airing.saltMarshHoursAgo)
+                     watched: 1, hoursAgo: Airing.saltMarshHoursAgo),
+            WatchRun(person: userID, show: Airing.secondFairway, name: "Second Fairway", total: Airing.secondFairwayEpisodes,
+                     watched: 1, hoursAgo: Airing.secondFairwayHoursAgo)
         ].flatMap { $0.episodes(now: now) }
     }
 

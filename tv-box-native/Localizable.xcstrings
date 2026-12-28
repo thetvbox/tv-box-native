@@ -497,6 +497,16 @@
         }
       }
     },
+    "%@, season %lld, episode %lld, airs %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, season %2$lld, episode %3$lld, airs %4$@"
+          }
+        }
+      }
+    },
     "%@, streaming on %@" : {
       "localizations" : {
         "en" : {
