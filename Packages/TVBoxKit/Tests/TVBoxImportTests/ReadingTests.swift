@@ -154,6 +154,7 @@ struct ReadingTests {
         #expect(await reader.read(.file(name: "Shared.xlsx", data: try fixture("Shared.xlsx")))
             == .table([["Show", "", "Code"], ["Silo", "", "S1E2", ""]]))
         #expect(ZipArchive(Data("PK".utf8)) == nil)
+        #expect(ZipArchive(Data(repeating: 0, count: 200)) == nil, "long enough, with no directory at its end")
         #expect(ZipArchive(try fixture("Stored.zip"))?.contents(of: "missing.txt") == nil)
     }
 

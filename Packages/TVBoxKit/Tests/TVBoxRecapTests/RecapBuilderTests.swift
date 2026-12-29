@@ -87,6 +87,14 @@ struct RecapBuilderTests {
         #expect(recap.busiestMonth == 1)
     }
 
+    @Test func showsWatchedJustAsMuchGoByName() {
+        let watched = [(1, "Tires"), (2, "Andor")].map { show, name in
+            DataFixtures.episode(show: show, name: name, episode: 1, at: "2026-01-02T12:00:00Z", runtime: 30)
+        }
+        let source = RecapSource(ratings: [], seasonRatings: [], summaries: [], watched: watched, rewatches: [])
+        #expect(RecapBuilder.recap(year: 2026, from: source, calendar: .utc).topShows.map(\.name) == ["Andor", "Tires"])
+    }
+
     @Test func aShowRatedByItsSeasonsCountsOnceLikeOnProfile() throws {
         let rated = RecapSource(
             ratings: [

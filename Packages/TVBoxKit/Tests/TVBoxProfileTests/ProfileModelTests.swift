@@ -188,6 +188,7 @@ struct ProfileModelTests {
         #expect(model.history(filteredBy: HistoryFilter(), order: .recent).count == 2)
         let groups = model.historyByService(filteredBy: HistoryFilter())
         #expect(groups.map(\.service) == ["Apple TV", nil])
+        #expect(Set(groups.map(\.id)).count == 2)
     }
 
     @Test func detailFiltersWaitForTheShowsDetails() async {

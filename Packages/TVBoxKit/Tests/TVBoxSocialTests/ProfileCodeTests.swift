@@ -4,6 +4,8 @@ import Foundation
 import Testing
 @testable import TVBoxSocial
 
+/// One at a time, since tests counting the same lines at once can lose count, and coverage then reads them as never run.
+@Suite(.serialized)
 struct ProfileCodeTests {
     private let link = URL(string: "https://thetvbox.github.io/#/u/ada")
 

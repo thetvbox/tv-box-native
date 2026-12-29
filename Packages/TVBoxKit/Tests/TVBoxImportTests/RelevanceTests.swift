@@ -7,6 +7,15 @@ import TVBoxTestSupport
 /// Only what's relevant gets through: TV rather than movies, and shows rather than the words around them.
 @MainActor
 struct RelevanceTests {
+    @Test func aShowTMDBNoLongerHasIsUnknownRatherThanAFailure() async {
+        let tmdb = FakeTmdbService()
+        tmdb.configure { $0.failure = .notFound }
+        guard case .unknown = await ShowMatcher(tmdb: tmdb).lookUp(ImportedShowID(tmdb: 1, tvdb: nil, title: "Gone")) else {
+            Issue.record("expected an unknown show")
+            return
+        }
+    }
+
     @Test(arguments: [
         "A NETFLIX SERIES", "ONLYON NETFLIX APRIL 24", "Now Streaming", "Official Trailer", "New Episodes Fridays", "Rotten Tomatoes",
         "Share", "www.netflix.com/you", "https://tvbox.app", "9:41", "Coming Soon", "Sign In", "12345", "Season Premiere", "@netflix"
