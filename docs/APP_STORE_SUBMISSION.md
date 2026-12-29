@@ -48,7 +48,7 @@ Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
 
 ```
 • A notification when your shows have a new episode, at a time you pick.
-• Airing Soon shows what's coming even when you're a season behind.
+• Airing Soon is now a schedule: the day, the episode, and what to watch first.
 • More accurate air dates, in your own time zone.
 • Shows load in more places around the world.
 • Rate TV Box from Settings.

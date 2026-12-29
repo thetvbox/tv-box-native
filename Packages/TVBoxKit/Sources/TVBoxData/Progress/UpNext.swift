@@ -72,6 +72,20 @@ public nonisolated enum UpNext {
             .sorted { ($0.day, $0.episode.episodeNumber) < ($1.day, $1.episode.episodeNumber) }
     }
 
+    /// How many episodes of the season the member has yet to watch that are out before it, leaving out any without a day of their own.
+    public static func unwatchedCount(
+        before airing: UpcomingAiring,
+        in season: TmdbSeasonDetail,
+        watched: Set<EpisodeKey>,
+        corrected: [EpisodeKey: String],
+        calendar: Calendar = .current
+    ) -> Int {
+        season.episodes.count { episode in
+            guard episode.episodeNumber < airing.episode.episodeNumber, !watched.contains(episode.key) else { return false }
+            return airDay(of: episode, corrected: corrected, calendar: calendar).map { $0 < airing.day } ?? false
+        }
+    }
+
     private static func airDay(of episode: TmdbEpisode, corrected: [EpisodeKey: String], calendar: Calendar) -> Date? {
         AirDates.effective(for: episode, corrected: corrected).flatMap { AirDates.day($0, calendar: calendar) }
     }

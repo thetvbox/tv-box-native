@@ -408,6 +408,16 @@
         }
       }
     },
+    "%@, %@, airs %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, airs %3$@"
+          }
+        }
+      }
+    },
     "%@, %@, including yours" : {
       "localizations" : {
         "en" : {
@@ -474,18 +484,18 @@
     "%@, name hidden to avoid spoilers" : {
 
     },
-    "%@, next %@, airs %@" : {
+    "%@, no dates" : {
+
+    },
+    "%@, on %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@, next %2$@, airs %3$@"
+            "value" : "%1$@, on %2$@"
           }
         }
       }
-    },
-    "%@, no dates" : {
-
     },
     "%@, Season %lld, Episode %lld, %@" : {
       "localizations" : {
@@ -493,16 +503,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, Season %2$lld, Episode %3$lld, %4$@"
-          }
-        }
-      }
-    },
-    "%@, season %lld, episode %lld, airs %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, season %2$lld, episode %3$lld, airs %4$@"
           }
         }
       }
@@ -600,6 +600,9 @@
           }
         }
       }
+    },
+    "^[%lld episode](inflect: true) to watch first" : {
+
     },
     "^[%lld filter](inflect: true) on" : {
 
@@ -716,6 +719,9 @@
     "Add %@" : {
 
     },
+    "Add %@ to Calendar" : {
+
+    },
     "Add %@ to Watchlist" : {
 
     },
@@ -816,6 +822,9 @@
 
     },
     "All of It" : {
+
+    },
+    "All of Season %lld" : {
 
     },
     "All of these are optional. People who follow you see your first and last name, and anyone else only your first. Home greets you by your display name, or else your first name." : {
@@ -1360,6 +1369,16 @@
     "Episodes" : {
 
     },
+    "Episodes %lld–%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Episodes %1$lld–%2$lld"
+          }
+        }
+      }
+    },
     "Episodes Watched" : {
 
     },
@@ -1678,6 +1697,9 @@
 
     },
     "Import Watch History" : {
+
+    },
+    "In %lld Days" : {
 
     },
     "In progress" : {
@@ -2687,6 +2709,9 @@
     "Season %lld" : {
 
     },
+    "Season %lld Finale" : {
+
+    },
     "Season %lld friends' rating, %@ stars from ^[%lld rating](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -2696,6 +2721,9 @@
           }
         }
       }
+    },
+    "Season %lld Premiere" : {
+
     },
     "Season %lld rating" : {
 
@@ -2781,6 +2809,9 @@
 
     },
     "Send" : {
+
+    },
+    "Series Premiere" : {
 
     },
     "Service" : {
@@ -3577,6 +3608,9 @@
 
     },
     "You're All Caught Up" : {
+
+    },
+    "You're caught up" : {
 
     },
     "You're signed in as %@." : {

@@ -58,6 +58,8 @@ final class HomeAuditUITests: XCTestCase {
     func testComingUpAndTheWatchlistPassTheAuditInDarkMode() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: UILaunch.darkModeArguments)
         app.waitForHome()
+        app.scroll(to: app.buttons[AccessibilityID.Home.addToCalendar(ShowID.severance)])
+        try audit(app)
         let watchlist = app.anyElement(AccessibilityID.Home.watchlist)
         app.scroll(toExisting: watchlist)
         app.scroll(to: watchlist.buttons.firstMatch)

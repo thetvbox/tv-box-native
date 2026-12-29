@@ -45,6 +45,24 @@ struct UpNextTests {
         #expect(left.isEmpty)
     }
 
+    @Test func onlyEpisodesOutBeforeAnAiringAreLeftToWatchFirst() {
+        let finale = TmdbFixtures.seasonDetail(season: 2, episodes: [
+            TmdbFixtures.episode(season: 2, number: 1, airDate: "2026-01-01"),
+            TmdbFixtures.episode(season: 2, number: 2, airDate: "2026-01-08"),
+            TmdbFixtures.episode(season: 2, number: 3, airDate: nil),
+            TmdbFixtures.episode(season: 2, number: 4, airDate: "2027-01-01")
+        ])
+        guard let airing = UpNext.airings(in: finale, watched: [], corrected: [:], now: now, calendar: calendar).last else {
+            Issue.record("the finale is on its way")
+            return
+        }
+        func count(watched: Set<EpisodeKey>) -> Int {
+            UpNext.unwatchedCount(before: airing, in: finale, watched: watched, corrected: [:], calendar: calendar)
+        }
+        #expect(count(watched: []) == 2, "the third has no day yet, so there's nothing of it to watch")
+        #expect(count(watched: [key(1)]) == 1)
+    }
+
     private func dropped(on day: String, season number: Int, episodes: Int = 3) -> TmdbSeasonDetail {
         TmdbFixtures.seasonDetail(season: number, episodes: (1...episodes).map {
             TmdbFixtures.episode(season: number, number: $0, airDate: day)

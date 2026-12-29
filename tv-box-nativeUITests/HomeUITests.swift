@@ -52,12 +52,14 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(card(app, ShowID.saltMarsh).label.contains("Episode 2, coming soon"))
         let airingSoon = app.otherElements[AccessibilityID.Home.airingSoon]
         app.scroll(toExisting: airingSoon)
-        XCTAssertTrue(airingSoon.buttons.element(boundBy: 1).label.contains("Severance"))
-        XCTAssertTrue(airingSoon.buttons.element(boundBy: 2).label.contains("Lighthouse Keepers"))
+        let severance = card(app, ShowID.severance), lighthouse = card(app, ShowID.lighthouseKeepers)
+        XCTAssertLessThan(severance.frame.minY, lighthouse.frame.minY, "the soonest day comes first")
+        XCTAssertTrue(airingSoon.staticTexts["Tomorrow"].exists, "the day stands over what airs then")
 
-        airingSoon.buttons.element(boundBy: 2).press(forDuration: UITimeout.longPress)
-        app.buttons["Add to Calendar"].tapWhenReady()
-        XCTAssertTrue(app.buttons["Add to Calendar"].disappears(timeout: UITimeout.element))
+        let calendar = app.buttons[AccessibilityID.Home.addToCalendar(ShowID.severance)]
+        app.scroll(to: calendar)
+        calendar.tap()
+        XCTAssertTrue(app.navigationBars["New Event"].appears(timeout: UITimeout.systemSheet))
     }
 
     @MainActor
@@ -67,7 +69,8 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(card(app, ShowID.secondFairway).waitForLabel(containing: "Second Fairway, Season 1, Episode 2"))
         let ahead = app.buttons[AccessibilityID.Home.airing(ShowID.secondFairway)]
         app.scroll(to: ahead)
-        XCTAssertTrue(ahead.label.contains("Second Fairway, season 2, episode 2, airs Tomorrow"), ahead.label)
+        XCTAssertTrue(ahead.label.contains("Second Fairway, Season 2 Finale · Episode 2, airs Tomorrow"), ahead.label)
+        XCTAssertTrue(ahead.label.contains("3 episodes to watch first"), ahead.label)
         XCTAssertFalse(ahead.label.contains("The Last Green"), "the name of an episode you haven't reached stays out of sight")
 
         ahead.tap()

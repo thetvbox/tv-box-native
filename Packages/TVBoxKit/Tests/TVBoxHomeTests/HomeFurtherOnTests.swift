@@ -32,7 +32,7 @@ struct HomeFurtherOnTests {
                 }),
                 2: TmdbFixtures.seasonDetail(season: 2, episodes: [
                     TmdbFixtures.episode(season: 2, number: 1, airDate: "2026-12-22"),
-                    TmdbFixtures.episode(season: 2, number: 2, airDate: finale)
+                    TmdbFixtures.episode(season: 2, number: 2, airDate: finale, isFinale: true)
                 ])
             ]
         }
@@ -47,6 +47,9 @@ struct HomeFurtherOnTests {
         #expect(model.sections.continueWatching.first?.readyEpisode?.key == EpisodeKey(season: 1, episode: 3))
         #expect(model.sections.upcoming.map(\.episode.key) == [EpisodeKey(season: 2, episode: 2)])
         #expect(model.sections.upcoming.first?.day == DataFixtures.date("2026-12-30T00:00:00Z"))
+        #expect(model.sections.upcoming.first?.occasion == .finale)
+        #expect(model.sections.upcoming.first?.episodesBefore == 2, "one left of season 1 and the first of season 2")
+        #expect(model.sections.airingDays.map(\.episodes) == [model.sections.upcoming])
         #expect(model.sections.waiting.isEmpty)
         #expect(model.airings?.inProgress.map(\.number) == [2])
         #expect(model.airings?.inProgress.first?.day == DataFixtures.date("2026-12-30T00:00:00Z"))

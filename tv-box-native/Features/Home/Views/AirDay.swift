@@ -6,9 +6,27 @@ struct AirDay {
     var now = Date.now
     var calendar = Calendar.current
 
+    private var daysAway: Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day ?? 0
+    }
+
+    /// "Wednesday, December 30", with the year once it's another one.
+    var heading: Text {
+        let date = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
+        return Text(day, format: calendar.isDate(day, equalTo: now, toGranularity: .year) ? date : date.year())
+    }
+
+    /// How long until then: "Today", "Tomorrow", or "In 5 Days".
+    var countdown: Text {
+        switch daysAway {
+        case ...0: Text("Today")
+        case 1: Text("Tomorrow")
+        default: Text("In \(daysAway) Days")
+        }
+    }
+
     var text: Text {
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day ?? 0
-        switch days {
+        switch daysAway {
         case ...0: return Text("Today")
         case 1: return Text("Tomorrow")
         case ...HomeViewConstants.weekdayHorizonDays: return Text(day, format: .dateTime.weekday(.wide))

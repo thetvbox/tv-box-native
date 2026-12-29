@@ -34,7 +34,14 @@ public enum TmdbFixtures {
         ])
     }
 
-    public static func episode(season: Int = 1, number: Int, airDate: String?, runtime: Int? = 45, name: String? = nil) -> TmdbEpisode {
+    public static func episode(
+        season: Int = 1,
+        number: Int,
+        airDate: String?,
+        runtime: Int? = 45,
+        name: String? = nil,
+        isFinale: Bool = false
+    ) -> TmdbEpisode {
         decode(TmdbEpisode.self, [
             "id": season * idStride + number,
             "episode_number": number,
@@ -43,7 +50,8 @@ public enum TmdbFixtures {
             "overview": "",
             "still_path": NSNull(),
             "air_date": airDate as Any? ?? NSNull(),
-            "runtime": runtime as Any? ?? NSNull()
+            "runtime": runtime as Any? ?? NSNull(),
+            "episode_type": isFinale ? "finale" : "standard"
         ])
     }
 
@@ -57,7 +65,7 @@ public enum TmdbFixtures {
             [
                 "id": episode.id, "episode_number": episode.episodeNumber, "season_number": episode.seasonNumber, "name": episode.name,
                 "overview": episode.overview as Any? ?? NSNull(), "still_path": NSNull(), "air_date": episode.airDate as Any? ?? NSNull(),
-                "runtime": episode.runtime as Any? ?? NSNull()
+                "runtime": episode.runtime as Any? ?? NSNull(), "episode_type": episode.isFinale ? "finale" : "standard"
             ]
         }
         return decode(TmdbSeasonDetail.self, [

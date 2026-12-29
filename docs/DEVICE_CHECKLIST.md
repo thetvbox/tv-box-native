@@ -33,7 +33,7 @@ What the Simulator can't prove. Run it on a real iPhone, with a TestFlight build
 - [ ] Each tile says how far you are in words, over a tick per episode, with its service's logo
 - [ ] Long-press a tile: mark the next episode, set another day, play it in its service, or take the show off, each with Undo
 - [ ] New Season shows until the season is started, and New Episode only for a show airing now
-- [ ] Add to Calendar on an Airing Soon tile opens Apple's own event sheet, and asks for no permission
+- [ ] Airing Soon's calendar button opens Apple's own event sheet, and asks for no permission
 - [ ] Long-press a show on the Watchlist shelf: Start Watching moves it to Continue Watching with its first episode
 - [ ] Pull to refresh works; leave the app for 10 minutes and come back: Home refreshes quietly
 - [ ] Marking an episode on a show's page changes Home's tile by the time you go back

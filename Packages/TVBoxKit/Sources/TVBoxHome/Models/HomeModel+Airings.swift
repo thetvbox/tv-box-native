@@ -54,8 +54,35 @@ extension HomeModel {
         let waiting = card.readyEpisode?.key
         let today = services.calendar.startOfDay(for: services.now())
         let horizon = services.calendar.date(byAdding: .day, value: HomeConstants.airingSoonDays, to: today) ?? today
-        return airings.first { airing in waiting.map { airing.episode.key != $0 && airing.day <= horizon } ?? true }
-            .map { UpcomingEpisode(showID: card.id, showName: card.name, episode: $0.episode, day: $0.day) }
+        let first = airings.first { airing in waiting.map { airing.episode.key != $0 && airing.day <= horizon } ?? true }
+        return first.flatMap { upcoming($0, of: card, among: airings) }
+    }
+
+    /// The episode with what it is to its season, any more out the same day, and what the member has to watch before it.
+    private func upcoming(_ first: UpcomingAiring, of card: UpNextCard, among airings: [UpcomingAiring]) -> UpcomingEpisode? {
+        let key = first.episode.key
+        guard let season = readings.seasons[SeasonKey(showID: card.id, season: key.season)] else { return nil }
+        let sameDay = airings.filter { $0.day == first.day && $0.episode.seasonNumber == key.season }
+        let last = sameDay.map(\.episode.episodeNumber).max() ?? key.episode
+        let earlierSeasons = (card.progress?.segments ?? [])
+            .filter { $0.seasonNumber < key.season }
+            .reduce(0) { $0 + $1.total - $1.watched }
+        let earlierEpisodes = UpNext.unwatchedCount(
+            before: first,
+            in: season,
+            watched: library.watched.watchedKeys(forShow: card.id),
+            corrected: readings.corrections[card.id] ?? [:],
+            calendar: services.calendar
+        )
+        return UpcomingEpisode(
+            showID: card.id,
+            showName: card.name,
+            episode: first.episode,
+            lastNumber: last,
+            day: first.day,
+            occasion: SeasonOccasion(first: key.episode, last: last, in: season),
+            episodesBefore: earlierSeasons + earlierEpisodes
+        )
     }
 
     /// The show's episodes airing today or later, soonest first, from the seasons read so far.

@@ -62,7 +62,8 @@ extension TmdbEpisode {
             overview: overview,
             stillPath: stillPath,
             airDate: airDate,
-            runtime: runtime
+            runtime: runtime,
+            type: type
         )
     }
 }

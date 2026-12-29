@@ -13,44 +13,28 @@ struct WatchingSections: View {
 
     var body: some View {
         let ready = sections.continueWatching
-        let airing = airingSoon
+        let airing = sections.airingDays
         let caughtUp = sections.waiting
         VStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if !ready.isEmpty {
-                section("Continue Watching", id: AccessibilityID.Home.continueWatching) {
-                    ForEach(ready) { card in
-                        WatchingTile(card: card, zoom: zoom, actions: actions)
+                VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
+                    HomeSectionHeader("Continue Watching")
+                    TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
+                        ForEach(ready) { card in
+                            WatchingTile(card: card, zoom: zoom, actions: actions)
+                        }
                     }
+                    .pageMargins()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(AccessibilityID.Home.continueWatching)
                 }
             }
             if !airing.isEmpty {
-                section("Airing Soon", id: AccessibilityID.Home.airingSoon) {
-                    ForEach(airing, id: \.card.id) { pair in
-                        WatchingTile(card: pair.card, zoom: zoom, actions: actions, airing: pair.episode)
-                    }
-                }
+                AiringSchedule(days: airing, cards: sections.cards, zoom: zoom, actions: actions)
             }
             if !caughtUp.isEmpty {
                 CaughtUpGrid(cards: caughtUp, zoom: zoom, actions: actions)
             }
-        }
-    }
-
-    /// Every show in progress with an episode on the way, soonest first; one with another waiting is in Continue Watching as well.
-    private var airingSoon: [(card: UpNextCard, episode: UpcomingEpisode)] {
-        let cards = Dictionary(sections.cards.map { ($0.id, $0) }) { first, _ in first }
-        return sections.upcoming.compactMap { upcoming in cards[upcoming.showID].map { ($0, upcoming) } }
-    }
-
-    private func section(_ title: LocalizedStringKey, id: String, @ViewBuilder tiles: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            HomeSectionHeader(title)
-            TileGrid(minimumWidth: minimumWidth, spacing: Metrics.spacingSmall) {
-                tiles()
-            }
-            .pageMargins()
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(id)
         }
     }
 }

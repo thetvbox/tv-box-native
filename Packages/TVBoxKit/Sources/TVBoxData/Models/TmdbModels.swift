@@ -184,9 +184,11 @@ public nonisolated struct TmdbEpisode: Decodable, Identifiable, Hashable, Sendab
     public let stillPath: String?
     public let airDate: String?
     public let runtime: Int?
+    let type: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, overview, runtime
+        case type = "episode_type"
         case episodeNumber = "episode_number"
         case seasonNumber = "season_number"
         case stillPath = "still_path"
@@ -196,6 +198,11 @@ public nonisolated struct TmdbEpisode: Decodable, Identifiable, Hashable, Sendab
     public var key: EpisodeKey {
         EpisodeKey(season: seasonNumber, episode: episodeNumber)
     }
+
+    /// TMDB says its season ends with it.
+    public var isFinale: Bool { type == Self.finale }
+
+    private static let finale = "finale"
 }
 
 public nonisolated struct TmdbSeasonDetail: Decodable, Identifiable, Equatable, Sendable {

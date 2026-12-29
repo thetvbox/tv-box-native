@@ -78,6 +78,12 @@ enum HomeViewConstants {
     static let previewWidth: CGFloat = 320
     static let emptyActionWidth: CGFloat = 260
     static let weekdayHorizonDays = 6
+    static let airingPosterWidth: CGFloat = 64
+    static let airingLogoSize: CGFloat = 18
+    /// How far below an icon's middle its words' baseline runs, as a share of its size, so the two look level.
+    static let airingIconDrop = 0.26
+    /// Airing Soon's days one across on a phone, side by side on a wide screen.
+    static let airingDayMinimumWidth: CGFloat = 440
 
     enum Symbol {
         static let play = "play.fill"
@@ -90,7 +96,7 @@ enum HomeViewConstants {
         static let findShow = "magnifyingglass"
         static let importHistory = "square.and.arrow.down"
         static let failed = "exclamationmark.triangle"
-        static let airs = "calendar"
+        static let toWatchFirst = "rectangle.stack"
         static let news = "sparkles"
     }
 }

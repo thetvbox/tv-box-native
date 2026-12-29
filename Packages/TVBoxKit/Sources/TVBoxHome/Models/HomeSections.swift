@@ -6,4 +6,11 @@ public nonisolated struct HomeSections: Sendable {
     public let continueWatching: [UpNextCard]
     public let upcoming: [UpcomingEpisode]
     public let waiting: [UpNextCard]
+
+    /// What airs soon by the day it airs, soonest first.
+    public var airingDays: [AiringDay] {
+        Dictionary(grouping: upcoming, by: \.day)
+            .map { AiringDay(day: $0.key, episodes: $0.value) }
+            .sorted { $0.day < $1.day }
+    }
 }

@@ -74,7 +74,7 @@ final class ScreenTourUITests: XCTestCase {
         app.waitForHome()
         app.waitForHomeTile(ShowID.bear)
         captureContinueWatching(app)
-        app.scroll(toExisting: app.otherElements[AccessibilityID.Home.airingSoon])
+        app.scroll(to: app.buttons[AccessibilityID.Home.addToCalendar(ShowID.lighthouseKeepers)])
         capture(app, "13-home-coming-up")
         let seeAll = app.buttons[AccessibilityID.Home.watchlistSeeAll]
         app.scroll(to: seeAll)

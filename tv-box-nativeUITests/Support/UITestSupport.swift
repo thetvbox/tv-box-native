@@ -15,6 +15,8 @@ enum UITimeout {
     static let retryAnswer: TimeInterval = 1
     /// Less than the wait before the app's own notification, so the prompt is answered first.
     static let systemPrompt: TimeInterval = 2
+    /// How long one of the system's own sheets, which run outside the app, gets to load on a simulator that has just started.
+    static let systemSheet: TimeInterval = 30
     /// How long a test that may hang in the simulator's accessibility audit gets before it gives up and retries.
     static let stuckAudit: TimeInterval = 60
 }

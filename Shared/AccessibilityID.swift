@@ -41,6 +41,10 @@ enum AccessibilityID {
         static let continueWatching = "home.continue-watching"
         static let airingSoon = "home.airing-soon"
         /// A show in Airing Soon that has an episode waiting in Continue Watching too.
+        static func addToCalendar(_ showID: Int) -> String {
+            "home.add-to-calendar.\(showID)"
+        }
+
         static func airing(_ showID: Int) -> String {
             "home.airing.\(showID)"
         }
