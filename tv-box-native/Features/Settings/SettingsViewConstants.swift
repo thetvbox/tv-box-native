@@ -4,6 +4,7 @@ import Foundation
 enum SettingsViewConstants {
     static let versionKey = "CFBundleShortVersionString"
     static let monogramSize: CGFloat = 60
+    static let passkeySymbolSize: CGFloat = 52
     static let progressCornerRadius: CGFloat = 20
     static let thumbnailWidth: CGFloat = 64
     static let thumbnailHalfWidth: CGFloat = 32
@@ -30,6 +31,8 @@ enum SettingsViewConstants {
     /// Each setting's symbol, filled so it reads in white on its tile.
     enum Symbol {
         static let passkey = "person.badge.key.fill"
+        static let apple = "apple.logo"
+        static let remove = "trash"
         static let spoiler = "eye.slash.fill"
         static let yearInReview = "calendar"
         static let importHistory = "square.and.arrow.down.fill"

@@ -16,19 +16,27 @@ struct SupabaseProfileBackendTests {
 
     @Test func savingTheNameUpdatesTheUserRow() async throws {
         let (backend, server) = makeBackend(answering: updatedRow)
-        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"), username: nil)
 
         let request = try #require(server.requests.first)
         #expect(request.method == "PATCH")
         #expect(request.path == "/rest/v1/users")
         #expect(request.query.contains("id=eq.\(userID.uuidString)"))
         #expect(request.body.contains(#""full_name":"Ada Lovelace""#))
+        #expect(!request.body.contains("username"), "a username that stayed the same isn't sent")
+    }
+
+    @Test func aNewUsernameIsSavedWithTheNames() async throws {
+        let (backend, server) = makeBackend(answering: updatedRow)
+        try await backend.saveNames(userID: userID, names: .none, username: "ada_l")
+        #expect(server.requests.count == 1)
+        #expect(server.requests.first?.body.contains(#""username":"ada_l""#) == true)
     }
 
     @Test func aSaveThatTouchesNoRowsFails() async {
         let (backend, _) = makeBackend(answering: .json("[]"))
         await #expect(throws: BackendError.self) {
-            try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
+            try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"), username: nil)
         }
     }
 
@@ -45,7 +53,7 @@ struct SupabaseProfileBackendTests {
 
     @Test func aDisplayNameIsWrittenAndNamesTakenAwayAreCleared() async throws {
         let (backend, server) = makeBackend(answering: updatedRow)
-        try await backend.saveNames(userID: userID, names: ProfileNames(first: nil, last: nil, display: "Ada"))
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: nil, last: nil, display: "Ada"), username: nil)
         let body = try #require(server.requests.first?.body)
         #expect(body.contains(#""preferred_name":"Ada""#))
         for column in ["first_name", "last_name", "full_name"] { #expect(body.contains(#""\#(column)":null"#)) }

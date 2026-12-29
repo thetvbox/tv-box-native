@@ -37,7 +37,7 @@ struct RatingSheet: View {
     private func page(_ entry: RatingRound.Entry) -> some View {
         VStack(spacing: Metrics.spacingLarge) {
             PosterImage(path: entry.show.posterPath, size: .w500)
-                .showcasePosterSize()
+                .showcasePosterSize(isLarge: true)
                 .showcaseShadow()
                 .padding(.top, Metrics.spacingSmall)
             VStack(spacing: Metrics.spacingXSmall) {

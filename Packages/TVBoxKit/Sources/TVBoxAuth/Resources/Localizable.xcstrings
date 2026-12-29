@@ -4,19 +4,25 @@
     "An account with this email already exists. Choose “I Already Have an Account” to link it." : {},
     "Apple didn't return a usable identity token." : {},
     "Check the email address and try again." : {},
+    "Couldn't add a passkey right now. Try again later." : {},
+    "Couldn't sign in with Apple right now. Try again, or continue with email." : {},
+    "Couldn't use a passkey right now. Continue with Apple or email instead." : {},
     "Email sign-in isn't available right now. Try Sign in with Apple." : {},
     "No account uses this email. Try another, or go back and create one." : {},
     "Sign-in isn't set up yet." : {},
     "That code didn't work. Check it and try again." : {},
     "That code is wrong or has expired. Check it, or send a new one." : {},
+    "That name or username isn't allowed. Try another." : {},
     "That username is taken. Try another." : {},
     "That username isn't allowed. Try another." : {},
     "The passkey challenge was malformed. Try again." : {},
     "This account can't sign in." : {},
-    "This device already has a passkey for TV Box." : {},
     "Too many tries. Wait a minute, then try again." : {},
     "Usernames are 3–20 letters, numbers, or underscores." : {},
-    "You're signed in with this email, and it has no account yet. Go back and create one." : {}
+    "We couldn't confirm with Apple that this is TV Box. Check your connection and try again." : {},
+    "You already have a passkey on this device, so you're all set." : {},
+    "You're signed in with this email, and it has no account yet. Go back and create one." : {},
+    "You've changed your username a lot today. Try again tomorrow." : {}
   },
   "version" : "1.0"
 }

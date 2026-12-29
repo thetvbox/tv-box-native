@@ -7,7 +7,9 @@ final class PictureUITests: XCTestCase {
 
     @MainActor
     private func openPicture(_ arguments: [String] = []) -> XCUIApplication {
-        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.picture] + arguments)
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.picture] + arguments)
+        app.waitForHome()
+        app.openEditProfile()
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears(timeout: UITimeout.navigation))
         return app
@@ -60,6 +62,8 @@ final class PictureUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Teal"].isSelected)
         save(app)
 
+        app.buttons[AccessibilityID.EditProfile.cancel].tap()
+        app.navigationBars["Settings"].buttons["Close"].tapWhenReady()
         // Friends' own pictures stand in for their initials wherever they appear.
         app.openTab("Friends")
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
@@ -76,18 +80,6 @@ final class PictureUITests: XCTestCase {
         XCTAssertTrue(app.alerts["Couldn't Save Your Picture"].appears(timeout: UITimeout.element))
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(stage(app).exists)
-    }
-
-    @MainActor
-    func testThePictureChangesFromSettingsToo() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
-        app.openSettings()
-        app.waitForStillness()
-
-        app.buttons.matching(identifier: AccessibilityID.Picture.change).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
-
-        XCTAssertTrue(app.buttons[AccessibilityID.Picture.memoji].appears(timeout: UITimeout.navigation))
     }
 
     @MainActor

@@ -17,7 +17,11 @@ final class AppRoutes {
     var searchTokens: [SearchFacet] = []
     var showingNotifications = false
     var notificationsPath: [PeopleRoute] = []
-    var showingSettings = false
+    var showingSettings = false {
+        didSet { if !showingSettings { settingsPath = [] } }
+    }
+    /// The page open in Settings.
+    var settingsPath: [SettingsPage] = []
     /// Import, when it's open over the app: with files another app handed over.
     var importing: ImportRequest? {
         didSet { if importing == nil { openWaitingNotifications() } }
@@ -47,10 +51,12 @@ final class AppRoutes {
         if importing == nil { showingNotifications = true } else { notificationsWait = true }
     }
 
-    /// Opens Settings, as iOS's own notification settings ask for.
-    func openSettings() {
+    /// Opens Settings on its notifications, as iOS's own notification settings ask for.
+    func openNotificationSettings() {
         closeSheets()
-        if importing == nil { showingSettings = true }
+        guard importing == nil else { return }
+        settingsPath = [.notifications]
+        showingSettings = true
     }
 
     /// Puts everything back where a launch starts, as signing out does.

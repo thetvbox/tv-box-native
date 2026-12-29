@@ -57,6 +57,19 @@ struct MemberPicturesTests {
         #expect(pictures.url(of: "ada") == nil)
     }
 
+    @Test func aNewUsernameKeepsItsPicture() async {
+        let pictures = MemberPictures(backend: backend, base: base)
+        pictures.learn([DataFixtures.member(username: "ada", picture: "a/1.jpg")])
+        pictures.renamed(from: "ada", to: "ada")
+        pictures.renamed(from: "ada", to: "countess")
+        #expect(pictures.url(of: "countess") == base.appending(path: "a/1.jpg"))
+        #expect(pictures.url(of: "ada") == nil)
+
+        let saved = await pictures.save(Data("one".utf8), userID: userID, username: "countess")
+        pictures.renamed(from: "countess", to: "ada")
+        #expect(pictures.url(of: "ada") == saved)
+    }
+
     @Test func aFailedSaveSaysWhyAndKeepsThePicture() async {
         let pictures = MemberPictures(backend: backend, base: base)
         backend.failure = TestError()

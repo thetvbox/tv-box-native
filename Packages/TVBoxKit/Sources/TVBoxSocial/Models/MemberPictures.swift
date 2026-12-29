@@ -51,6 +51,13 @@ public final class MemberPictures {
         } != nil
     }
 
+    /// Keeps the signed-in member's picture beside their new username.
+    public func renamed(from old: String, to new: String) {
+        guard old != new else { return }
+        if let picture = known.removeValue(forKey: old) { known[new] = picture }
+        if let picture = changed.removeValue(forKey: old) { changed[new] = picture }
+    }
+
     public func dismissError() {
         errorMessage = nil
     }

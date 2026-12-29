@@ -21,7 +21,7 @@ enum PasskeyAuthorizer {
         { challenge in try await assertion(for: challenge, using: controller, onlySaved: onlySaved) }
     }
 
-    /// What `AccountSettingsModel` calls with the server's challenge to have iOS make a passkey.
+    /// What `PasskeysModel` calls with the server's challenge to have iOS make a passkey.
     static func registration(
         using controller: AuthorizationController
     ) -> (PasskeyRegistrationChallenge) async throws -> PasskeyRegistration {

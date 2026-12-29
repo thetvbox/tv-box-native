@@ -54,6 +54,9 @@ nonisolated enum ShowsViewConstants {
     enum Showcase {
         static let posterWidth: CGFloat = 164
         static let posterShare = 0.29
+        /// Larger where the poster has little under it.
+        static let largePosterWidth: CGFloat = 236
+        static let largePosterShare = 0.42
         static let shadowOpacity = 0.35
         static let shadowRadius: CGFloat = 24
         static let backdropHeight: CGFloat = 480

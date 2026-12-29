@@ -15,10 +15,8 @@ nonisolated enum PictureViewConstants {
     static let swatchRing: CGFloat = 2
     static let swatchGap: CGFloat = 4
     static let swatchesWidth: CGFloat = 400
-    /// The edit badge on the picture's corner, as a share of the picture.
-    static let badgeShare: CGFloat = 0.3
-    static let badgeSymbolShare: CGFloat = 0.45
-    static let badgeRing: CGFloat = 3
+    /// The picture at the top of Edit Profile.
+    static let editedSize: CGFloat = 120
     /// The keyboard's name for emoji, in the list of the member's keyboards.
     static let emojiKeyboard = "emoji"
 
@@ -28,6 +26,5 @@ nonisolated enum PictureViewConstants {
         static let memoji = "face.smiling.inverse"
         static let create = "apple.image.playground.fill"
         static let initials = "textformat"
-        static let edit = "pencil"
     }
 }

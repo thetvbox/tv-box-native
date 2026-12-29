@@ -12,23 +12,28 @@ struct WhatsNewFeature: Identifiable {
 /// What this release brings, shown once after an update and always in Settings.
 enum WhatsNewNotes {
     /// The release these notes describe; bump it with new notes so updated devices see them once.
-    static let version = "1.5"
+    static let version = "1.6"
 
     static let features = [
         WhatsNewFeature(
-            title: "Know When It's Out",
-            detail: "A notification on the day your shows have a new episode, once a day at most. Pick the time in Settings.",
-            symbol: "bell.badge.fill"
+            title: "Friends Has Its Own Tab",
+            detail: "Activity is now Friends, with one button to add someone or invite them.",
+            symbol: "person.2.fill"
         ),
         WhatsNewFeature(
-            title: "Airing Soon Looks Ahead",
-            detail: "See what's coming for every show you're watching, even when you're a season behind.",
-            symbol: "calendar"
+            title: "Rate Without a Slip",
+            detail: "Each finished show gets a page of stars, and nothing is saved until you press Rate.",
+            symbol: "star.fill"
         ),
         WhatsNewFeature(
-            title: "The Right Day",
-            detail: "Air dates are more accurate, and in your own time zone.",
-            symbol: "checkmark.seal.fill"
+            title: "Edit Your Profile",
+            detail: "Your photo, name, and username in one place in Settings. You can change your username now.",
+            symbol: "person.crop.circle.fill"
+        ),
+        WhatsNewFeature(
+            title: "See Your Passkeys",
+            detail: "Where each is kept and when it was last used, with a way to remove one.",
+            symbol: "person.badge.key.fill"
         )
     ]
 }

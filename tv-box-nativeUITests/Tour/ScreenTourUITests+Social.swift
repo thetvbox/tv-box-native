@@ -133,10 +133,9 @@ extension ScreenTourUITests {
     /// Choosing a profile picture: as it opens, a photo being fitted, an emoji on its colour, then the new picture on Profile.
     @MainActor
     func testProfilePicture() {
-        let app = UILaunch.profile(
-            scenario: UILaunch.Scenario.watching,
-            extraArguments: [UITestArgument.friends, UITestArgument.picture, UITestArgument.pictures] + style
-        )
+        let app = launch(UILaunch.Scenario.watching, [UITestArgument.friends, UITestArgument.picture, UITestArgument.pictures])
+        app.waitForHome()
+        app.openEditProfile()
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].appears())
         capture(app, "49a-picture")
@@ -146,7 +145,7 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Picture.save].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Picture.photos].disappears())
         app.waitForStillness()
-        capture(app, "49c-profile-pictured")
+        capture(app, "49c-edit-profile-pictured")
         app.buttons[AccessibilityID.Picture.change].tapWhenReady()
         app.buttons[AccessibilityID.Picture.memoji].tapWhenReady()
         app.waitForStillness()
@@ -157,7 +156,9 @@ extension ScreenTourUITests {
         app.typeText("🍿")
         XCTAssertTrue(app.anyElement(AccessibilityID.Picture.stage).appears())
         capture(app, "49e-picture-emoji")
-        app.buttons["Close"].tap()
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons[AccessibilityID.EditProfile.cancel].tapWhenReady()
+        app.buttons["Close"].firstMatch.tapWhenReady()
         app.openTab("Friends")
         app.waitForStillness()
         capture(app, "49f-activity-pictures")

@@ -22,9 +22,8 @@ struct RatingRoundTests {
         let tmdb = FakeTmdbService()
         let catalog = ShowCatalog(tmdb: tmdb, tvmaze: FakeTvmazeService(), splits: FakeSeasonSplitBackend())
         let streaming = StreamingResolver(tmdb: tmdb, overrides: FakeStreamingOverrideBackend())
-        let model = ProfileModel(
-            library: library, services: ProfileServices(watched: watched, catalog: catalog, streaming: streaming, region: "US", now: { .now })
-        )
+        let services = ProfileServices(watched: watched, catalog: catalog, streaming: streaming, region: "US")
+        let model = ProfileModel(library: library, services: services)
         await model.load()
         return model
     }
@@ -79,6 +78,24 @@ struct RatingRoundTests {
         #expect(round.errorMessage != nil)
         round.dismissError()
         #expect(round.errorMessage == nil)
+    }
+
+    @Test func aShowBeingSavedCannotBePassedOver() async {
+        let model = await makeModel()
+        let round = model.ratingRound(from: model.unrated[0])
+        let gate = AsyncGate()
+        ratings.gate = gate
+        round.picked = 4
+
+        let saving = Task { await round.save() }
+        await gate.arrival()
+        #expect(round.isSaving)
+        round.skip()
+        #expect(round.position == 0)
+        await gate.open()
+        await saving.value
+
+        #expect(round.position == 1)
     }
 
     @Test func aRatedShowCanBeRatedAgainOrLoseItsStars() async throws {

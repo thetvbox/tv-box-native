@@ -24,6 +24,9 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
         userName: "ada"
     )
     public var settingsError: (any Error)?
+    public var passkeys: [Passkey] = []
+    public var logins: [LinkedLogin] = []
+    public var removalGate: AsyncGate?
     public private(set) var registeredPasskeys: [PasskeyRegistration] = []
     public private(set) var deleteAccountCalls = 0
 
@@ -105,6 +108,21 @@ public final class FakeAuthBackend: AuthBackend, @unchecked Sendable {
     public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
         if let settingsError { throw settingsError }
         registeredPasskeys.append(registration)
+    }
+
+    public func fetchPasskeys() async throws -> [Passkey] {
+        if let settingsError { throw settingsError }
+        return passkeys
+    }
+
+    public func removePasskey(id: UUID) async throws {
+        await removalGate?.wait()
+        if let settingsError { throw settingsError }
+        passkeys.removeAll { $0.id == id }
+    }
+
+    public func fetchLogins() async throws -> [LinkedLogin] {
+        logins
     }
 
     public func deleteAccount() async throws {

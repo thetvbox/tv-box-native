@@ -2,25 +2,19 @@ import SwiftUI
 import TVBoxCore
 import TVBoxDesignSystem
 
-/// The top of a profile: a picture, which its owner can change, the name and username, and follow counts that open their lists.
+/// The top of a profile: a picture, the name and username, and follow counts that open their lists.
 struct ProfileHeader: View {
     let name: PersonName
     let username: String
     let followerCount: Int
     let followingCount: Int
     let member: MemberRoute
-    /// The signed-in member, on their own profile.
-    var owner: AppUser?
     /// Off for someone whose lists are closed to the member, whose counts are only numbers.
     var opensLists = true
 
     var body: some View {
         VStack(spacing: Metrics.spacingSmall) {
-            if let owner {
-                OwnPicture(user: owner, size: PeopleViewConstants.headerMonogramSize)
-            } else {
-                Monogram(name: name, size: PeopleViewConstants.headerMonogramSize)
-            }
+            Monogram(name: name, size: PeopleViewConstants.headerMonogramSize)
             VStack(spacing: Metrics.spacingTiny) {
                 Text(name.full)
                     .font(.title.weight(.bold))

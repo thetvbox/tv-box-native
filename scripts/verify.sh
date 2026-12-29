@@ -50,7 +50,11 @@ generate() { xcodegen generate --spec project.yml; }
 
 lint() { swiftlint lint --strict; }
 
-package() { (cd Packages/TVBoxKit && swift test --enable-code-coverage --scratch-path "$BUILD_DIR/package"); }
+package() {
+    # A signing cut short leaves its half-made file behind, and every build after it refuses to sign.
+    [[ -d "$BUILD_DIR/package" ]] && find "$BUILD_DIR/package" -name '*.cstemp' -type f -delete
+    (cd Packages/TVBoxKit && swift test --enable-code-coverage --scratch-path "$BUILD_DIR/package")
+}
 
 coverage() {
     package

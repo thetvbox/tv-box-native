@@ -10,14 +10,16 @@ public final class SupabaseProfileBackend: ProfileBackend {
         self.client = client
     }
 
-    public func saveNames(userID: UUID, names: ProfileNames) async throws {
-        let values = [
+    public func saveNames(userID: UUID, names: ProfileNames, username: String?) async throws {
+        let given = [
             SupabaseSchema.Column.firstName: names.first,
             SupabaseSchema.Column.lastName: names.last,
             SupabaseSchema.Column.fullName: names.full,
             SupabaseSchema.Column.preferredName: names.display
         ]
-        try await updateUser(userID, values.mapValues { $0.map(AnyJSON.string) ?? .null })
+        var values = given.mapValues { $0.map(AnyJSON.string) ?? .null }
+        if let username { values[SupabaseSchema.Column.username] = .string(username) }
+        try await updateUser(userID, values)
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {

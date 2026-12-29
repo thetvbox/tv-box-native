@@ -11,17 +11,11 @@ public final class AccountSetupModel {
     public private(set) var birthday: Date
     public private(set) var hasPickedBirthday = false
     public private(set) var login: SignedInLogin?
-    public private(set) var availability: UsernameAvailability = .idle
-    /// A free username like the taken one just typed.
-    public private(set) var alternative: String?
     public private(set) var errorMessage: String?
     public private(set) var isBusy = false
 
-    /// The last username found free here, so putting it in the field needs no second check.
-    @ObservationIgnored private var knownFree: String?
+    private let check: UsernameCheck
     private let backend: AccountBackend
-    private let debounce: Duration
-    private let digit: () -> Int
     private let onCreated: () -> Void
     private let onCompleted: () async -> Void
 
@@ -29,17 +23,21 @@ public final class AccountSetupModel {
         backend: AccountBackend,
         debounce: Duration = AuthConstants.usernameCheckDebounce,
         now: Date = .now,
-        digit: @escaping () -> Int = { .random(in: 0...UsernameIdeas.largestDigit) },
+        digit: @escaping () -> Int = UsernameIdeas.randomDigit,
         onCreated: @escaping () -> Void = {},
         onCompleted: @escaping () async -> Void
     ) {
         self.backend = backend
-        self.debounce = debounce
-        self.digit = digit
+        check = UsernameCheck(backend: backend, debounce: debounce, digit: digit)
         self.onCreated = onCreated
         self.onCompleted = onCompleted
         birthday = now.addingTimeInterval(-OnboardingConstants.defaultBirthdayOffset)
     }
+
+    public var availability: UsernameAvailability { check.availability }
+
+    /// A free username like the taken one just typed.
+    public var alternative: String? { check.alternative }
 
     /// The name the sign-in shared, which the new profile goes by until it's changed in Settings.
     public var sharedName: ProfileNames {
@@ -49,7 +47,8 @@ public final class AccountSetupModel {
     /// Learns which sign-in this is, then fills in a free username from the name it shared unless one's been typed.
     public func loadLogin() async {
         login = await backend.signedInLogin()
-        guard username.isEmpty, let name = sharedName.first, let free = await freeUsername(like: name), username.isEmpty else { return }
+        guard username.isEmpty, let name = sharedName.first, let free = await check.freeUsername(like: name),
+              username.isEmpty else { return }
         take(free)
     }
 
@@ -67,33 +66,11 @@ public final class AccountSetupModel {
     /// Checks username availability after a debounce, finding a free one like it when it's taken.
     public func checkAvailability() async {
         errorMessage = nil
-        alternative = nil
-        guard username != knownFree else {
-            availability = .available
-            return
-        }
-        guard !username.isEmpty else {
-            availability = .idle
-            return
-        }
-        guard AuthConstants.isValidUsername(username) else {
-            availability = .invalid
-            return
-        }
-        availability = .checking
         do {
-            try await Task.sleep(for: debounce)
-            let available = try await backend.isUsernameAvailable(username)
-            guard !Task.isCancelled else { return }
-            availability = available ? .available : .taken
+            try await check.check(username)
         } catch {
-            guard !Task.isCancelled else { return }
-            availability = .idle
             errorMessage = AuthErrorMessage.message(for: error)
         }
-        guard availability == .taken else { return }
-        let free = await freeUsername(like: username)
-        if !Task.isCancelled { alternative = free }
     }
 
     /// Creates the account, or says what's still needed. A username not checked yet is left to the database, which has the last word.
@@ -108,8 +85,7 @@ public final class AccountSetupModel {
                 try await create(named: sharedName)
                 return true
             } catch AuthBackendError.usernameTaken {
-                knownFree = nil
-                availability = .taken
+                check.markTaken()
                 throw AuthBackendError.usernameTaken
             }
         }
@@ -135,17 +111,8 @@ public final class AccountSetupModel {
     }
 
     private func take(_ free: String) {
-        knownFree = free
+        check.remember(free: free)
         username = free
-    }
-
-    /// The first free username like this name; nil when none is, or when they can't be checked.
-    private func freeUsername(like name: String) async -> String? {
-        for idea in UsernameIdeas.ideas(for: name, digit: digit) where idea != username {
-            guard let isFree = try? await backend.isUsernameAvailable(idea) else { return nil }
-            if isFree { return idea }
-        }
-        return nil
     }
 
     /// Returns whether the code was sent.

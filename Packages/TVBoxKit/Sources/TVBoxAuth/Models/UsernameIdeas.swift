@@ -2,11 +2,13 @@ import Foundation
 
 /// Usernames worth trying for a name: the name itself, then with a number that grows until one is likely free.
 nonisolated enum UsernameIdeas {
-    static let largestDigit = 9
+    private static let largestDigit = 9
     /// Leaves room for the longest number after the name.
     private static let longestStem = 16
     private static let shortestNumber = 2
     private static let longestNumber = 4
+
+    static func randomDigit() -> Int { .random(in: 0...largestDigit) }
 
     /// None when the name has no letter a username can hold, even spelled in Latin letters.
     static func ideas(for name: String, digit: () -> Int) -> [String] {

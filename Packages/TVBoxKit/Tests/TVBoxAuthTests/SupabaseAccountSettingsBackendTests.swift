@@ -56,6 +56,35 @@ struct SupabaseAccountSettingsBackendTests {
         }
     }
 
+    @Test func theMembersPasskeysAndLoginsAreRead() async throws {
+        let id = UUID()
+        let (backend, server) = makeBackend { request in
+            guard request.path.hasSuffix("my_passkeys") else { return .json(#"[{"provider":"apple","email":null}]"#) }
+            return .json("""
+            [{"id":"\(id.uuidString)","credential_id":"AQID","aaguid":"fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+              "created_at":"2026-12-01T10:00:00.123456+00:00","last_used_at":null,"is_synced":true}]
+            """)
+        }
+
+        let passkey = try #require(try await backend.fetchPasskeys().first)
+
+        #expect(passkey.id == id)
+        #expect(passkey.keeper == "Apple Passwords")
+        #expect(passkey.lastUsedAt == nil)
+        #expect(passkey.isSynced)
+        #expect(try await backend.fetchLogins() == [LinkedLogin(provider: .apple, email: nil)])
+        #expect(server.requests.map(\.path) == ["/rest/v1/rpc/my_passkeys", "/rest/v1/rpc/my_logins"])
+    }
+
+    @Test func removingAPasskeyNamesIt() async throws {
+        let id = UUID()
+        let (backend, server) = makeBackend { _ in .empty(status: 204) }
+        try await backend.removePasskey(id: id)
+        let request = try #require(server.requests.first)
+        #expect(request.path == "/rest/v1/rpc/remove_passkey")
+        #expect(request.body.contains(id.uuidString))
+    }
+
     @Test func deletingTheAccountSendsTheConfirmation() async throws {
         let (backend, server) = makeBackend { _ in .json(#"{"ok":true}"#) }
 

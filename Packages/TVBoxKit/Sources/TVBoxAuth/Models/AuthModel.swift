@@ -2,6 +2,7 @@ import AuthenticationServices
 import Foundation
 import Observation
 import TVBoxCore
+import TVBoxOnboarding
 
 /// Root auth state machine; RootView switches on `phase` directly.
 @MainActor
@@ -158,7 +159,23 @@ public final class AuthModel {
         isNewMember = false
     }
 
-    /// Settings' passkey and delete-account actions; a deleted account signs out here.
+    /// Edit Profile, which shows what was saved everywhere at once.
+    public func makeProfileEditor(
+        for user: AppUser, backend: ProfileBackend, onSaved: @escaping (AppUser) async -> Void
+    ) -> ProfileEditorModel {
+        let check = UsernameCheck(backend: account, debounce: AuthConstants.usernameCheckDebounce, digit: UsernameIdeas.randomDigit)
+        return ProfileEditorModel(user: user, backend: backend, check: check) { [weak self] saved in
+            await onSaved(saved)
+            self?.renamed(saved)
+        }
+    }
+
+    /// Settings' passkeys; `onRemoved` hands iOS the ones that still work.
+    public func makePasskeysModel(onRemoved: @escaping @MainActor ([Data]) async -> Void) -> PasskeysModel {
+        PasskeysModel(backend: settings, onRemoved: onRemoved)
+    }
+
+    /// Settings' Delete Account; a deleted account signs out here.
     public func makeAccountSettingsModel() -> AccountSettingsModel {
         AccountSettingsModel(backend: settings) { [weak self] in
             await self?.signOut()
@@ -179,7 +196,7 @@ public final class AuthModel {
     }
 
     /// Shows a name just changed in Settings everywhere at once, without reading the account again.
-    public func renamed(_ user: AppUser) {
+    func renamed(_ user: AppUser) {
         guard case .ready(let current) = phase, current.id == user.id else { return }
         phase = .ready(user)
     }

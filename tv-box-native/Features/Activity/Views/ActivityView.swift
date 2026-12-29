@@ -58,7 +58,9 @@ struct ActivityView: View {
     }
 
     private var following: some View {
-        let failure = LoadFailureView(title: "Couldn't Load Your Friends", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
+        let failure = LoadFailureView(
+            title: "Couldn't Load Your Friends", message: model.loadError, retryID: AccessibilityID.Activity.retry
+        ) {
             await model.load()
         }
         return PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { ActivityPlaceholder() }

@@ -7,10 +7,13 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
     private var resolution: AccountResolution
     /// The address the last emailed code went to; nil after Sign in with Apple, which can keep it private.
     private var signedInEmail: String?
+    /// What Settings lists for a member who has been here a while; a new one has none yet.
+    private var passkeys: [Passkey]
     private let faults: OfflineFaults
 
     public init(scenario: UITestScenario, faults: OfflineFaults = OfflineFaults()) {
         resolution = Self.resolution(for: scenario)
+        passkeys = scenario == .watching ? [Self.savedPasskey] : []
         self.faults = faults
     }
 
@@ -79,6 +82,21 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
 
     public func beginPasskeyRegistration() async throws -> PasskeyRegistrationChallenge { throw AuthBackendError.notConfigured }
 
+    public func fetchPasskeys() async throws -> [Passkey] {
+        try await faults.failIfAsked()
+        return passkeys
+    }
+
+    public func removePasskey(id: UUID) async throws {
+        try await faults.failIfAsked()
+        passkeys.removeAll { $0.id == id }
+    }
+
+    public func fetchLogins() async throws -> [LinkedLogin] {
+        try await faults.failIfAsked()
+        return [LinkedLogin(provider: .apple, email: nil), LinkedLogin(provider: .email, email: "jordan@example.com")]
+    }
+
     public func completePasskeyRegistration(_ registration: PasskeyRegistration) async throws {
         try await faults.failIfAsked()
         throw AuthBackendError.notConfigured
@@ -89,9 +107,14 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         resolution = .signedOut
     }
 
-    public func saveNames(userID: UUID, names: ProfileNames) async throws {
+    public func saveNames(userID: UUID, names: ProfileNames, username: String?) async throws {
         try await faults.failIfAsked()
-        update { $0.firstName = names.first; $0.lastName = names.last; $0.displayName = names.display }
+        update {
+            $0.username = username ?? $0.username
+            $0.firstName = names.first
+            $0.lastName = names.last
+            $0.displayName = names.display
+        }
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {
@@ -102,6 +125,12 @@ public final class OfflineBackend: AuthBackend, ProfileBackend {
         try await faults.failIfAsked()
         update { $0.profileCompletedAt = .now }
     }
+
+    /// Made a while ago and kept in Apple Passwords, as most are.
+    private static let savedPasskey = Passkey(
+        id: UUID(), credentialID: "sample", keeperID: UUID(uuidString: "fbfc3007-154e-4ecc-8c0b-6e020557d7bd"),
+        createdAt: .now.addingTimeInterval(-AuthConstants.offlinePasskeyAge), lastUsedAt: .now
+    )
 
     private static func resolution(for scenario: UITestScenario) -> AccountResolution {
         switch scenario {

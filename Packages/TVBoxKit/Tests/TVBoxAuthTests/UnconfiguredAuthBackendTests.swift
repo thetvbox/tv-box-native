@@ -36,6 +36,9 @@ struct UnconfiguredAuthBackendTests {
         let registration = PasskeyRegistration(credentialID: Data(), clientDataJSON: Data(), attestationObject: Data())
         await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.beginPasskeyRegistration() }
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.completePasskeyRegistration(registration) }
+        await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.fetchPasskeys() }
+        await #expect(throws: AuthBackendError.notConfigured) { try await backend.removePasskey(id: UUID()) }
+        await #expect(throws: AuthBackendError.notConfigured) { _ = try await backend.fetchLogins() }
         await #expect(throws: AuthBackendError.notConfigured) { try await backend.deleteAccount() }
     }
 }

@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {
-        Task { await openSettings() }
+        Task { await openNotificationSettings() }
     }
 
     /// Counts it on the bell, and when it's about who follows whom, reads that again so requests and buttons are right at once.
@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    private func openSettings() {
-        environment.routes.openSettings()
+    private func openNotificationSettings() {
+        environment.routes.openNotificationSettings()
     }
 }

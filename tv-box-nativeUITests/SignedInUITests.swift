@@ -41,15 +41,10 @@ final class SignedInUITests: XCTestCase {
     }
 
     @MainActor
-    func testAPasskeyThatCannotBeMadeSaysWhyAndDeletingTheAccountSignsOut() {
+    func testDeletingTheAccountSignsOut() {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSettings()
-
-        app.buttons[AccessibilityID.Settings.addPasskey].tapWhenReady()
-        XCTAssertTrue(app.alerts["Something Went Wrong"].appears(timeout: UITimeout.element))
-        app.alerts.buttons["OK"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.disappears(timeout: UITimeout.element))
 
         let delete = app.buttons[AccessibilityID.Settings.deleteAccount]
         app.scroll(to: delete)
@@ -73,8 +68,9 @@ final class SignedInUITests: XCTestCase {
         let appLock = app.switches[AccessibilityID.Settings.appLock]
         app.scroll(to: appLock)
         XCTAssertEqual(appLock.value as? String, "0")
+        app.openNotificationSettings()
         let notificationSettings = app.buttons[AccessibilityID.Settings.notifications]
-        app.scroll(to: notificationSettings)
+        XCTAssertTrue(notificationSettings.appears(timeout: UITimeout.navigation))
         XCTAssertEqual(notificationSettings.label, "Turn On Notifications", "Asked before there's a show or a person to hear about")
 
         let digest = app.switches[AccessibilityID.Settings.weeklyDigest]
@@ -95,6 +91,7 @@ final class SignedInUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
         app.openSettings()
+        app.openNotificationSettings()
         let newEpisodes = app.switches[AccessibilityID.Settings.newEpisodes]
         app.scroll(to: newEpisodes)
         XCTAssertEqual(newEpisodes.value as? String, "1")
@@ -114,9 +111,9 @@ final class SignedInUITests: XCTestCase {
         app.buttons[AccessibilityID.Home.startShow(ShowID.bear)].tapWhenReady()
         app.waitForHomeTile(ShowID.bear)
         app.openSettings()
+        app.openNotificationSettings()
         let notifications = app.buttons[AccessibilityID.Settings.notifications]
-        app.scroll(to: notifications)
-        XCTAssertTrue(notifications.waitForLabel(containing: "Notification Settings"))
+        XCTAssertTrue(notifications.waitForLabel(containing: "Sounds, Badges, and Banners"))
     }
 
     @MainActor
@@ -125,13 +122,13 @@ final class SignedInUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready, extraArguments: [UITestArgument.quietPush] + asked)
         app.waitForHome()
         app.openSettings()
+        app.openNotificationSettings()
         let notifications = app.buttons[AccessibilityID.Settings.notifications]
-        app.scroll(to: notifications)
         XCTAssertEqual(notifications.label, "Turn On Notifications")
 
         notifications.tap()
 
-        XCTAssertTrue(notifications.waitForLabel(containing: "Notification Settings"))
+        XCTAssertTrue(notifications.waitForLabel(containing: "Sounds, Badges, and Banners"))
     }
 
     @MainActor

@@ -6,15 +6,18 @@ public final class FakeProfileBackend: ProfileBackend, @unchecked Sendable {
     public var gate: AsyncGate?
 
     public private(set) var savedNames: [ProfileNames] = []
+    /// The username sent with each save, nil when it stayed the same.
+    public private(set) var savedUsernames: [String?] = []
     public private(set) var savedBirthdays: [Date] = []
     public private(set) var completedUserIDs: [UUID] = []
 
     public init() {}
 
-    public func saveNames(userID: UUID, names: ProfileNames) async throws {
+    public func saveNames(userID: UUID, names: ProfileNames, username: String?) async throws {
         await gate?.wait()
         if let failure { throw failure }
         savedNames.append(names)
+        savedUsernames.append(username)
     }
 
     public func saveBirthday(userID: UUID, date: Date) async throws {

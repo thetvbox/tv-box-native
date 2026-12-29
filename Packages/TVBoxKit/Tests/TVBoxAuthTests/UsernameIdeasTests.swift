@@ -27,4 +27,8 @@ struct UsernameIdeasTests {
     @Test func aNameWithNoLettersHasNoIdeas() {
         #expect(ideas("🎬").isEmpty)
     }
+
+    @Test func aRandomDigitIsOneDigit() {
+        #expect((0..<50).allSatisfy { _ in (0...9).contains(UsernameIdeas.randomDigit()) })
+    }
 }

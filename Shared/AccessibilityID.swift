@@ -207,15 +207,27 @@ enum AccessibilityID {
         static let save = "picture.save"
     }
 
-    enum NameSettings {
-        static let first = "name-settings.first"
-        static let last = "name-settings.last"
-        static let display = "name-settings.display"
-        static let save = "name-settings.save"
+    enum EditProfile {
+        static let first = "edit-profile.first"
+        static let last = "edit-profile.last"
+        static let username = "edit-profile.username"
+        static let display = "edit-profile.display"
+        static let save = "edit-profile.save"
+        static let cancel = "edit-profile.cancel"
+        static let discard = "edit-profile.discard"
+    }
+
+    enum Passkeys {
+        static let add = "passkeys.add"
+        static let remove = "passkeys.remove"
+        static let confirmRemove = "passkeys.confirm-remove"
+        static let retry = "passkeys.retry"
     }
 
     enum Settings {
-        static let name = "settings.name"
+        static let editProfile = "settings.edit-profile"
+        static let passkeys = "settings.passkeys"
+        static let notificationsPage = "settings.notifications-page"
         static let yearInReview = "settings.year-in-review"
         static let newEpisodes = "settings.new-episodes"
         static let newEpisodesTime = "settings.new-episodes.time"
@@ -228,7 +240,6 @@ enum AccessibilityID {
         static let appLock = "settings.app-lock"
         static let notifications = "settings.notifications"
         static let signOut = "settings.sign-out"
-        static let addPasskey = "settings.add-passkey"
         static let deleteAccount = "settings.delete-account"
         static let confirmDelete = "settings.confirm-delete"
         static let whatsNew = "settings.whats-new"

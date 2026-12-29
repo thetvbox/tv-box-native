@@ -13,12 +13,15 @@ public nonisolated enum AuthConstants {
     static let platformAttachment = "platform"
     static let passkeyTransports = ["internal", "hybrid"]
     static let deleteConfirmation = "DELETE"
+    /// The addresses Apple makes up for people who hide their own.
+    static let appleRelayDomain = "@privaterelay.appleid.com"
     static let offlineValidCode = "123456"
     static let offlineIssueURL = URL(string: "https://github.com/thetvbox/thetvbox.github.io/issues/1")
     static let reportPage = "iOS app"
     static let reportTitleLimit = 200
     static let reportDescriptionLimit = 4_000
     static let offlineTakenUsername = "taken"
+    static let offlinePasskeyAge: TimeInterval = 3_456_000
     static let hasHadMemberKey = "auth.hasHadMember"
 
     nonisolated enum AppCheck {

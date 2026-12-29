@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 import TVBoxAuth
 import TVBoxCore
@@ -7,13 +6,14 @@ import TVBoxNotifications
 import TVBoxProfile
 import TVBoxRecap
 import TVBoxShell
-import UIKit
 
-/// Settings laid out like iOS Settings: account, appearance, privacy, notifications, support, about, Sign Out, Delete.
+/// Settings laid out like iOS Settings: you, privacy and security, notifications, how the app looks, your history, support, and leaving.
 struct SettingsView: View {
     let user: AppUser
     let environment: AppEnvironment
     @State private var account: AccountSettingsModel
+    @State private var passkeys: PasskeysModel
+    @State private var editingProfile = false
     @State private var confirmingSignOut = false
     @State private var confirmingDelete = false
     @State private var signingOut = false
@@ -21,26 +21,23 @@ struct SettingsView: View {
     @State private var importingHistory = false
     @State private var recap: RecapModel?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @Environment(\.authorizationController) private var authorizationController
 
     init(user: AppUser, environment: AppEnvironment) {
         self.user = user
         self.environment = environment
         _account = State(initialValue: environment.authModel.makeAccountSettingsModel())
+        _passkeys = State(initialValue: environment.authModel.makePasskeysModel { stillWorking in
+            await PasskeySignals.stillWorking(stillWorking, for: user.id)
+        })
     }
 
     var body: some View {
-        NavigationStack {
+        @Bindable var routes = environment.routes
+        NavigationStack(path: $routes.settingsPath) {
             Form {
-                Section {
-                    AccountHeader(user: user)
-                    NavigationLink("Name") {
-                        NameSettingsView(user: user, backend: environment.profileBackend, onSaved: environment.authModel.renamed)
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Settings.name)
-                }
-                passkeySection
+                Section { AccountCard(user: user) { editingProfile = true } }
+                privacySection
+                Section { notificationsRow }
                 appearanceSection
                 EpisodeSettingsSection(viewing: environment.viewing)
                 HistorySettingsSection(
@@ -48,8 +45,6 @@ struct SettingsView: View {
                     onReview: { recap = profile.yearInReview(opening: profile.reviewYear) },
                     onImport: { importingHistory = true }
                 )
-                privacySection
-                notificationsSection
                 SupportSettingsSection(viewing: environment.viewing) { reporting = true }
                 AboutSettingsSection()
                 Section {
@@ -88,12 +83,11 @@ struct SettingsView: View {
             } message: {
                 Text("Your ratings, lists, follows, and history are deleted everywhere, the website included. This can't be undone.")
             }
-            .alert("Passkey Added", isPresented: passkeyAdded) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Next time, sign in with Face ID or Touch ID instead of a code.")
-            }
             .errorAlert("Something Went Wrong", message: account.errorMessage, dismiss: account.dismissError)
+            .navigationDestination(for: SettingsPage.self, destination: page)
+            .sheet(isPresented: $editingProfile) {
+                EditProfileView(user: user, environment: environment)
+            }
             .sheet(isPresented: $reporting) {
                 ProblemReportSheet(user: user, backend: environment.problemReports)
             }
@@ -104,7 +98,7 @@ struct SettingsView: View {
                 RecapView(model: recap)
             }
             .task { await profile.load() }
-            .sensoryFeedback(.success, trigger: account.addedPasskey) { _, added in added }
+            .task { await passkeys.load() }
         }
     }
 
@@ -113,23 +107,11 @@ struct SettingsView: View {
         environment.data.members.profile(for: user.id)
     }
 
-    /// A passkey for this device, made by iOS's own sheet and kept in iCloud Keychain, like the passkey row in an Apple Account.
-    private var passkeySection: some View {
-        Section {
-            Button {
-                Task { await account.addPasskey(authorize: PasskeyAuthorizer.registration(using: authorizationController)) }
-            } label: {
-                BusyLabel(isBusy: account.isAddingPasskey) {
-                    SettingsLabel("Add a Passkey", symbol: SettingsViewConstants.Symbol.passkey, tint: .gray)
-                }
-            }
-            .disabled(account.isAddingPasskey)
-            .accessibilityIdentifier(AccessibilityID.Settings.addPasskey)
-        } header: {
-            SectionTitle("Sign-In")
-        } footer: {
-            Text("Sign in with Face ID or Touch ID instead of a code. Your passkey syncs to your other devices through iCloud Keychain.")
-                .foregroundStyle(Palette.secondaryText)
+    @ViewBuilder private func page(_ page: SettingsPage) -> some View {
+        switch page {
+        case .sharing: SharingSettingsView(user: user, members: environment.data.members)
+        case .passkeys: PasskeySettingsView(model: passkeys)
+        case .notifications: NotificationSettingsView(user: user, environment: environment)
         }
     }
 
@@ -161,10 +143,6 @@ struct SettingsView: View {
         }
     }
 
-    private var passkeyAdded: Binding<Bool> {
-        Binding(get: { account.addedPasskey }, set: { shown in if !shown { account.dismissAddedPasskey() } })
-    }
-
     private var appearanceSection: some View {
         Section {
             AppearancePicker(store: environment.appearance)
@@ -173,21 +151,22 @@ struct SettingsView: View {
         }
     }
 
+    /// Who sees what you watch, then what keeps anyone else out.
     private var privacySection: some View {
         Section {
-            NavigationLink {
-                SharingSettingsView(user: user, members: environment.data.members)
-            } label: {
+            NavigationLink(value: SettingsPage.sharing) {
                 SettingsLabel("Who Sees What You Watch", symbol: SettingsViewConstants.Symbol.sharing, tint: .blue)
             }
             .accessibilityIdentifier(AccessibilityID.Settings.sharing)
+            row("Passkeys", status: passkeys.isOn.map { $0 ? "On" : "Off" }, symbol: SettingsViewConstants.Symbol.passkey, page: .passkeys)
+                .accessibilityIdentifier(AccessibilityID.Settings.passkeys)
             Toggle(isOn: appLockEnabled) {
                 SettingsLabel(environment.appLock.biometry.requireTitle, symbol: environment.appLock.biometry.symbol, tint: .green)
             }
-                .disabled(!environment.appLock.isAvailable)
-                .accessibilityIdentifier(AccessibilityID.Settings.appLock)
+            .disabled(!environment.appLock.isAvailable)
+            .accessibilityIdentifier(AccessibilityID.Settings.appLock)
         } header: {
-            SectionTitle("Privacy")
+            SectionTitle("Privacy & Security")
         } footer: {
             Group {
                 if environment.appLock.isAvailable {
@@ -200,44 +179,24 @@ struct SettingsView: View {
         }
     }
 
-    private var notificationsSection: some View {
-        Section {
-            LabeledContent {
-                Text(notificationStatus)
-            } label: {
-                SettingsLabel("Notifications", symbol: SettingsViewConstants.Symbol.notifications, tint: .red)
-            }
-            if environment.push.authorization == .notDetermined || environment.push.authorization == .provisional {
-                Button {
-                    Task { await environment.push.turnOn() }
-                } label: {
-                    SettingsLabel("Turn On Notifications", symbol: SettingsViewConstants.Symbol.turnOn, tint: .blue)
-                }
-                .accessibilityIdentifier(AccessibilityID.Settings.notifications)
-            } else if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                Button { openURL(url) } label: {
-                    SettingsLabel("Notification Settings", symbol: SettingsViewConstants.Symbol.system, tint: .gray)
-                }
-                    .accessibilityIdentifier(AccessibilityID.Settings.notifications)
-            }
-            EpisodeAlertSettings(alerts: environment.episodeAlerts)
-            PushChoiceToggles(weeklyDigest: environment.weeklyDigest, reactions: environment.reactionPushes, userID: user.id)
-        } header: {
-            SectionTitle("Notifications")
-        } footer: {
-            Text("""
-            New episodes of your shows come together, once a day at most. The recap comes on Sunday mornings with what the people \
-            you follow watched. Reactions tell you when a friend reacts.
-            """)
-            .foregroundStyle(Palette.secondaryText)
-        }
+    private var notificationsRow: some View {
+        row(
+            "Notifications", status: environment.push.authorization.status, symbol: SettingsViewConstants.Symbol.notifications, tint: .red,
+            page: .notifications
+        )
+        .accessibilityIdentifier(AccessibilityID.Settings.notificationsPage)
     }
 
-    private var notificationStatus: LocalizedStringKey {
-        switch environment.push.authorization {
-        case .authorized: return "On"
-        case .provisional: return "Delivered Quietly"
-        case .denied, .notDetermined: return "Off"
+    /// A row that opens a page and says how things stand there.
+    private func row(
+        _ title: LocalizedStringKey, status: LocalizedStringKey?, symbol: String, tint: Color = .gray, page: SettingsPage
+    ) -> some View {
+        NavigationLink(value: page) {
+            LabeledContent {
+                if let status { Text(status).foregroundStyle(Palette.secondaryText) }
+            } label: {
+                SettingsLabel(title, symbol: symbol, tint: tint)
+            }
         }
     }
 

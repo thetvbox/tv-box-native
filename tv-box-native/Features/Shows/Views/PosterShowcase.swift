@@ -21,10 +21,11 @@ struct PosterBackdrop: View {
 
 extension View {
     /// The large poster's size: a share of the page, so what's below it shows on a small screen or beside very large words too.
-    func showcasePosterSize() -> some View {
-        containerRelativeFrame(.vertical) { height, _ in
-            min(height * ShowsViewConstants.Showcase.posterShare,
-                ShowsViewConstants.Showcase.posterWidth / ShowsViewConstants.posterAspectRatio)
+    func showcasePosterSize(isLarge: Bool = false) -> some View {
+        typealias Showcase = ShowsViewConstants.Showcase
+        return containerRelativeFrame(.vertical) { height, _ in
+            min(height * (isLarge ? Showcase.largePosterShare : Showcase.posterShare),
+                (isLarge ? Showcase.largePosterWidth : Showcase.posterWidth) / ShowsViewConstants.posterAspectRatio)
         }
     }
 

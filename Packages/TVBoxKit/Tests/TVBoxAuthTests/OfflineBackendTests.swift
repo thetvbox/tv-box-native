@@ -62,6 +62,18 @@ struct OfflineBackendTests {
         #expect(try await backend.resolveAccount() == .signedOut)
     }
 
+    @Test func aMemberWhoHasBeenHereHasAPasskeyToTakeAway() async throws {
+        #expect(try await OfflineBackend(scenario: .ready).fetchPasskeys().isEmpty)
+        let backend = OfflineBackend(scenario: .watching)
+        let passkey = try #require(try await backend.fetchPasskeys().first)
+        #expect(passkey.keeper == "Apple Passwords")
+
+        try await backend.removePasskey(id: passkey.id)
+
+        #expect(try await backend.fetchPasskeys().isEmpty)
+        #expect(try await backend.fetchLogins().map(\.provider) == [.apple, .email])
+    }
+
     @Test func signingOutReturnsToSignedOut() async throws {
         let backend = OfflineBackend(scenario: .ready)
         try await backend.signOut()
@@ -108,7 +120,8 @@ struct OfflineBackendTests {
 
     @Test func profileAnswersUpdateTheAccount() async throws {
         let backend = OfflineBackend(scenario: .onboarding)
-        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace", display: "Countess"))
+        let names = ProfileNames(first: "Ada", last: "Lovelace", display: "Countess")
+        try await backend.saveNames(userID: userID, names: names, username: "ada")
         try await backend.saveBirthday(userID: userID, date: .now)
         try await backend.completeProfile(userID: userID)
 
@@ -116,12 +129,13 @@ struct OfflineBackendTests {
         #expect(user.firstName == "Ada")
         #expect(user.lastName == "Lovelace")
         #expect(user.displayName == "Countess")
+        #expect(user.username == "ada")
         #expect(user.profileCompletedAt != nil)
     }
 
     @Test func profileAnswersWithoutAnAccountAreIgnored() async throws {
         let backend = OfflineBackend(scenario: .signedOut)
-        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"))
+        try await backend.saveNames(userID: userID, names: ProfileNames(first: "Ada", last: "Lovelace"), username: nil)
         #expect(try await backend.resolveAccount() == .signedOut)
     }
 }

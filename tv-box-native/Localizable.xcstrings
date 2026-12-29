@@ -661,10 +661,10 @@
     "A former member" : {
 
     },
-    "A notification on the day your shows have a new episode, once a day at most. Pick the time in Settings." : {
+    "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
 
     },
-    "a notification token, so TV Box can tell you when someone follows you or reacts to you, when people you follow rate or finish a show, and what friends watched each week; and a personal token for Siri shortcuts set up on the TV Box website." : {
+    "A passkey signs you in with Face ID or Touch ID, so there's no code to wait for and no password to remember." : {
 
     },
     "A point" : {
@@ -710,7 +710,7 @@
     "Across ^[%lld show](inflect: true)." : {
 
     },
-    "Activity" : {
+    "Activity is now Friends, with one button to add someone or invite them." : {
 
     },
     "Actor" : {
@@ -746,7 +746,13 @@
     "Add All of These" : {
 
     },
+    "Add Another Passkey" : {
+
+    },
     "Add Another Show" : {
+
+    },
+    "Add Friends" : {
 
     },
     "Add More" : {
@@ -791,16 +797,10 @@
     "Air Dates" : {
 
     },
-    "Air dates are more accurate, and in your own time zone." : {
-
-    },
     "Aired %@" : {
 
     },
     "Airing Soon" : {
-
-    },
-    "Airing Soon Looks Ahead" : {
 
     },
     "Airs %@" : {
@@ -828,9 +828,6 @@
 
     },
     "All of Season %lld" : {
-
-    },
-    "All of these are optional. People who follow you see your first and last name, and anyone else only your first. Home greets you by your display name, or else your first name." : {
 
     },
     "All Services" : {
@@ -1021,6 +1018,9 @@
     "Cancel" : {
 
     },
+    "Cast & Crew" : {
+
+    },
     "Catch Me Up" : {
 
     },
@@ -1030,7 +1030,7 @@
     "Change Date" : {
 
     },
-    "Change Profile Picture" : {
+    "Change Rating" : {
 
     },
     "Change Service…" : {
@@ -1150,9 +1150,6 @@
     "Couldn't Load" : {
 
     },
-    "Couldn't Load Activity" : {
-
-    },
     "Couldn't Load Blocked Members" : {
 
     },
@@ -1189,10 +1186,16 @@
     "Couldn't Load Your Choices" : {
 
     },
+    "Couldn't Load Your Friends" : {
+
+    },
     "Couldn't Load Your Lists" : {
 
     },
     "Couldn't Load Your Next Episode" : {
+
+    },
+    "Couldn't Load Your Passkeys" : {
 
     },
     "Couldn't Load Your Profile" : {
@@ -1285,9 +1288,6 @@
     "Deleting Account…" : {
 
     },
-    "Delivered Quietly" : {
-
-    },
     "delivers sign-in codes to your email address through Gmail." : {
 
     },
@@ -1303,10 +1303,16 @@
     "Director" : {
 
     },
+    "Discard Changes" : {
+
+    },
     "Discard Report" : {
 
     },
     "Discard This Report?" : {
+
+    },
+    "Discard Your Changes?" : {
 
     },
     "Display Name" : {
@@ -1330,10 +1336,41 @@
     "Each bar shows how much a genre counts toward your picks." : {
 
     },
+    "Each finished show gets a page of stars, and nothing is saved until you press Rate." : {
+
+    },
     "Each provider only gets what it needs to do its part, and is bound by its own terms to protect it at least as well as this policy does. Information may be disclosed if the law requires it." : {
 
     },
+    "Edit" : {
+
+    },
+    "Edit Photo" : {
+
+    },
+    "Edit Profile" : {
+
+    },
+    "Edit Profile, %@, @%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit Profile, %1$@, @%2$@"
+          }
+        }
+      }
+    },
+    "Edit Your Profile" : {
+
+    },
     "Email" : {
+
+    },
+    "Email Code" : {
+
+    },
+    "Email Hidden" : {
 
     },
     "Ending your use" : {
@@ -1418,7 +1455,13 @@
     "Find" : {
 
     },
+    "Find “%@” on TV Box" : {
+
+    },
     "Find %@" : {
+
+    },
+    "Find a Friend" : {
 
     },
     "Find a Show" : {
@@ -1428,9 +1471,6 @@
 
     },
     "Find Another Show…" : {
-
-    },
-    "Find People" : {
 
     },
     "Find people to see what they watch." : {
@@ -1514,7 +1554,16 @@
     "Found ^[%lld show](inflect: true)" : {
 
     },
+    "Friends" : {
+
+    },
+    "Friends can find you by it, and it's in your link." : {
+
+    },
     "Friends can point their iPhone camera at this, or you can send them your link. It opens your profile in TV Box, and helps them get the app first if they don't have it." : {
+
+    },
+    "Friends Has Its Own Tab" : {
 
     },
     "Friends' average %@★ from ^[%lld rating](inflect: true)" : {
@@ -1616,6 +1665,9 @@
 
     },
     "Home" : {
+
+    },
+    "Home Greeting" : {
 
     },
     "hosts TV Box's database, sign-in, and server functions, so the information above is stored there." : {
@@ -1723,10 +1775,10 @@
     "It isn't streaming where you are." : {
 
     },
-    "JustWatch" : {
+    "It stops signing you in. You can still use your other ways in below, and add a passkey again at any time." : {
 
     },
-    "Know When It's Out" : {
+    "JustWatch" : {
 
     },
     "Language" : {
@@ -1736,6 +1788,9 @@
 
     },
     "Last updated %@" : {
+
+    },
+    "Last used %@" : {
 
     },
     "Latest" : {
@@ -1780,6 +1835,9 @@
     "Light" : {
 
     },
+    "Links with your old username keep opening your profile for 30 days." : {
+
+    },
     "List Not Found" : {
 
     },
@@ -1789,9 +1847,6 @@
     "Loading" : {
 
     },
-    "Loading activity" : {
-
-    },
     "Loading genres" : {
 
     },
@@ -1799,6 +1854,9 @@
 
     },
     "Loading Picture" : {
+
+    },
+    "Loading what your friends watched" : {
 
     },
     "Loading your shows" : {
@@ -1934,6 +1992,9 @@
 
     },
     "Looking around without an account" : {
+
+    },
+    "Looking for a Friend?" : {
 
     },
     "Looking for shows and episodes…" : {
@@ -2078,7 +2139,7 @@
     "New Episodes" : {
 
     },
-    "New episodes of your shows come together, once a day at most. The recap comes on Sunday mornings with what the people you follow watched. Reactions tell you when a friend reacts." : {
+    "New episodes of your shows come together, once a day at most." : {
 
     },
     "New episodes show up here." : {
@@ -2109,9 +2170,6 @@
 
     },
     "Next" : {
-
-    },
-    "Next time, sign in with Face ID or Touch ID instead of a code." : {
 
     },
     "No Blocked Members" : {
@@ -2255,10 +2313,10 @@
     "Nothing Saved for Later" : {
 
     },
-    "Notification Settings" : {
+    "Notifications" : {
 
     },
-    "Notifications" : {
+    "Notifications are off for TV Box in the Settings app." : {
 
     },
     "Notifications, %lld new" : {
@@ -2321,6 +2379,9 @@
     "Only You" : {
 
     },
+    "Only you see this. Leave it empty to be greeted by your first name." : {
+
+    },
     "Open" : {
 
     },
@@ -2376,19 +2437,25 @@
     "Other services and trademarks" : {
 
     },
+    "Other Ways You Sign In" : {
+
+    },
     "Overlap" : {
 
     },
-    "Passkey Added" : {
+    "Passkey" : {
 
     },
-    "People" : {
+    "Passkeys" : {
 
     },
     "People find you by name or username. When it's off, only your link or code leads to you." : {
 
     },
     "People who follow you now keep seeing it. You can remove them from your followers." : {
+
+    },
+    "People who follow you see both. Anyone else sees only your first name." : {
 
     },
     "People you accept can see what you watch. Nobody is told when you decline." : {
@@ -2463,7 +2530,7 @@
     "Posters, screenshots, notes, spreadsheets, PDF, Word, and exports from Netflix, TV Time, and Trakt all work. Apple Intelligence reads pictures and notes right on this device." : {
 
     },
-    "Privacy" : {
+    "Privacy & Security" : {
 
     },
     "Privacy Policy" : {
@@ -2490,6 +2557,12 @@
     "Questions or requests about this policy or your data: %@." : {
 
     },
+    "Quiet" : {
+
+    },
+    "Rate" : {
+
+    },
     "Rate %@" : {
 
     },
@@ -2499,7 +2572,13 @@
     "Rate Season %lld" : {
 
     },
+    "Rate Show" : {
+
+    },
     "Rate TV Box" : {
+
+    },
+    "Rate Without a Slip" : {
 
     },
     "Rated" : {
@@ -2574,7 +2653,16 @@
     "Remove from Watchlist" : {
 
     },
+    "Remove Passkey" : {
+
+    },
+    "Remove Rating" : {
+
+    },
     "Remove Reaction" : {
+
+    },
+    "Remove This Passkey?" : {
 
     },
     "Reorder Shows" : {
@@ -2691,6 +2779,9 @@
     "Save" : {
 
     },
+    "Save Rating" : {
+
+    },
     "Saved" : {
 
     },
@@ -2805,7 +2896,7 @@
     "See What Friends Watch" : {
 
     },
-    "See what's coming for every show you're watching, even when you're a season behind." : {
+    "See Your Passkeys" : {
 
     },
     "Seen Up to Season %lld" : {
@@ -2958,7 +3049,7 @@
     "Shows you've finished and haven't rated." : {
 
     },
-    "Shows, people, and more" : {
+    "Shows, actors, and more" : {
 
     },
     "Sign In" : {
@@ -2982,7 +3073,7 @@
     "Sign in to TV Box" : {
 
     },
-    "Sign in with Face ID or Touch ID instead of a code. Your passkey syncs to your other devices through iCloud Keychain." : {
+    "Sign In With Just a Glance" : {
 
     },
     "Sign in with Passkey" : {
@@ -2992,9 +3083,6 @@
 
     },
     "Sign out of TV Box?" : {
-
-    },
-    "Sign-In" : {
 
     },
     "Skip" : {
@@ -3019,6 +3107,9 @@
 
     },
     "Something Went Wrong" : {
+
+    },
+    "Sounds, Badges, and Banners" : {
 
     },
     "Spam or a fake account" : {
@@ -3105,6 +3196,9 @@
     "Tap a year to see its months." : {
 
     },
+    "Tap or slide to choose" : {
+
+    },
     "Taste Match" : {
 
     },
@@ -3141,7 +3235,7 @@
     "the photo, Memoji, or other image you choose, if you add one. Only the finished picture is saved, without where or when the photo was taken, and it's deleted when you change it." : {
 
     },
-    "The Right Day" : {
+    "The recap comes on Sunday mornings with what your friends watched. Reactions tell you when a friend reacts." : {
 
     },
     "the shows and episodes you mark watched, your ratings, watchlist, lists, rewatches, the streaming services and genres you pick, your reactions, who you follow or ask to, and who you block." : {
@@ -3499,6 +3593,9 @@
     "When's your birthday?" : {
 
     },
+    "Where each is kept and when it was last used, with a way to remove one." : {
+
+    },
     "Where Shows Stream" : {
 
     },
@@ -3619,6 +3716,9 @@
     "You're caught up" : {
 
     },
+    "You're set up to sign in with Face ID or Touch ID. One passkey is usually enough, since Apple Passwords carries it to your other devices. Add another only to keep one in a different password app." : {
+
+    },
     "You're signed in as %@." : {
 
     },
@@ -3653,6 +3753,12 @@
 
     },
     "Your New Picture" : {
+
+    },
+    "Your Passkeys" : {
+
+    },
+    "Your photo, name, and username in one place in Settings. You can change your username now." : {
 
     },
     "Your profile will say %@. You can change that in Settings." : {
