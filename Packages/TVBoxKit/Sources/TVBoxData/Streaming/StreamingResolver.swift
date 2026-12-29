@@ -54,7 +54,7 @@ public actor StreamingResolver {
     }
 
     /// Where each show's season comes out: the member's own choice, where it's listed, or where the season before it is.
-    public func newEpisodePlatforms(for seasons: [Int: Int], region: String) async -> [Int: ResolvedProvider] {
+    public func seasonPlatforms(for seasons: [Int: Int], region: String) async -> [Int: ResolvedProvider] {
         guard !seasons.isEmpty else { return [:] }
         let chosen = await (try? overrides.fetch(showIDs: Array(seasons.keys))) ?? [:]
         let tmdb = tmdb

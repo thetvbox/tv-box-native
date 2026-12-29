@@ -77,7 +77,7 @@ extension HomeModel {
             day: first.day,
             occasion: SeasonOccasion(first: key.episode, last: last, in: season),
             episodesBefore: earlierSeasons + earlierEpisodes,
-            provider: readings.airingProviders[SeasonKey(showID: card.id, season: key.season)]
+            provider: readings.seasonProviders[SeasonKey(showID: card.id, season: key.season)]
         )
     }
 

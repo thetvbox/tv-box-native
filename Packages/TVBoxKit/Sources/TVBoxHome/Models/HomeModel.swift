@@ -132,15 +132,15 @@ public final class HomeModel {
         let id = activity.showID
         let show = readings.details[id]
         let progress = show.flatMap(progress(of:))
+        let season = progress.map { SeasonKey(showID: id, season: $0.currentSeasonNumber) }
         let card = UpNextCard(
             activity: activity,
             show: show,
             progress: progress,
             status: status(of: id, show: show, progress: progress),
-            provider: readings.providers[id],
+            provider: provider(of: id, in: season, show: show),
             failedToLoad: readings.failedShows.contains(id)
         )
-        let season = progress.map { SeasonKey(showID: id, season: $0.currentSeasonNumber) }
         let onNow = show?.airingSeasons(now: services.now(), calendar: services.calendar) ?? []
         let airing = Set(onNow.map { SeasonKey(showID: id, season: $0) })
         let airings = airings(of: show, in: airing.union([season].compactMap(\.self)))
@@ -151,6 +151,13 @@ public final class HomeModel {
             upcoming: upcomingEpisode(of: card, among: airings),
             airings: airings.map { AiringEpisode(show: card.show?.ref ?? activity.show, airing: $0) }
         )
+    }
+
+    /// Where the season the member is in streams, once that's been asked, so a card never names one service and then another.
+    private func provider(of showID: Int, in season: SeasonKey?, show: TmdbShowDetail?) -> ResolvedProvider? {
+        if let season, let found = readings.seasonProviders[season] { return found }
+        let isSettled = hasEnriched || season.map(readings.resolvedSeasons.contains) == true || (show?.trackedSeasons.count ?? 0) == 1
+        return isSettled ? readings.providers[showID] : nil
     }
 
     /// How far through each season the member is, once their episodes of the show have loaded.
@@ -217,7 +224,7 @@ public final class HomeModel {
         refreshedAt = services.now()
         readings.failedShows = []
         readings.resolvedProviders = []
-        readings.resolvedAirings = []
+        readings.resolvedSeasons = []
         readings.finishedRead = []
         await enrich(rereading: known)
     }

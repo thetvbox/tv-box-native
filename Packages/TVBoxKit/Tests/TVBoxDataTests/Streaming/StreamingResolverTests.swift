@@ -55,17 +55,17 @@ struct StreamingResolverTests {
             ]
         }
 
-        let platforms = await setup.resolver.newEpisodePlatforms(for: [1: 4, 2: 3, 3: 1], region: "US")
+        let platforms = await setup.resolver.seasonPlatforms(for: [1: 4, 2: 3, 3: 1], region: "US")
 
         #expect(badge(platforms, 1)?.name == "Paramount Plus")
         #expect(badge(platforms, 2)?.name == "HBO Max", "season 3 isn't listed yet, so season 2 says where")
         #expect(badge(platforms, 3) == nil)
-        #expect(await setup.resolver.newEpisodePlatforms(for: [:], region: "US").isEmpty)
+        #expect(await setup.resolver.seasonPlatforms(for: [:], region: "US").isEmpty)
     }
 
     @Test func aMembersOwnChoiceWinsForNewEpisodesToo() async {
         let setup = makeSetup(overrides: [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")])
-        let platforms = await setup.resolver.newEpisodePlatforms(for: [1: 2], region: "US")
+        let platforms = await setup.resolver.seasonPlatforms(for: [1: 2], region: "US")
         #expect(badge(platforms, 1)?.name == "Criterion")
     }
 

@@ -58,6 +58,7 @@ extension ShowDetailModel {
     public func readSeasonInProgress() async {
         guard phase == .loaded, let current = progress?.currentSeasonNumber, seasonDetails[current] == nil else { return }
         await loadSeason(current)
+        await readProvider()
     }
 
     /// Loads again whatever part of the page failed, leaving what already loaded alone.

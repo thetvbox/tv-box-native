@@ -41,11 +41,14 @@ extension HomeModel {
     private func readWhatCardsNeed(rereading known: HomeReread) async {
         let inProgress = nowWatching.map(\.showID)
         await read(inProgress, rereading: known)
+        await loadProviders(ofSeasons: content.currentSeasons.filter { (readings.details[$0.showID]?.trackedSeasons.count ?? 0) > 1 })
         // A read before any show has arrived places nothing, so it doesn't count.
         if !inProgress.isEmpty { hasEnriched = true }
         await findReturningShows()
         await read(Array(readings.returning), rereading: known)
-        await loadAiringProviders()
+        await loadProviders(ofSeasons: Set(content.sections.upcoming.map {
+            SeasonKey(showID: $0.showID, season: $0.episode.seasonNumber)
+        }))
     }
 
     /// Looks through the finished shows not yet looked at for a new season with a date; most have none, so nothing more is read.
@@ -61,16 +64,15 @@ extension HomeModel {
         readings = updated
     }
 
-    /// Asks where the season each episode on its way belongs to comes out.
-    private func loadAiringProviders() async {
-        let seasons = Set(content.sections.upcoming.map { SeasonKey(showID: $0.showID, season: $0.episode.seasonNumber) })
-            .subtracting(readings.resolvedAirings)
+    /// Asks where these seasons stream, one of a show at a time, leaving out any already asked about.
+    private func loadProviders(ofSeasons wanted: Set<SeasonKey>) async {
+        let seasons = wanted.subtracting(readings.resolvedSeasons)
         guard !seasons.isEmpty else { return }
         let asked = Dictionary(seasons.map { ($0.showID, $0.season) }) { first, _ in first }
-        let found = await services.streaming.newEpisodePlatforms(for: asked, region: services.region)
+        let found = await services.streaming.seasonPlatforms(for: asked, region: services.region)
         var updated = readings
-        for key in seasons { updated.airingProviders[key] = found[key.showID] }
-        updated.resolvedAirings.formUnion(seasons)
+        for key in seasons { updated.seasonProviders[key] = found[key.showID] }
+        updated.resolvedSeasons.formUnion(seasons)
         readings = updated
     }
 

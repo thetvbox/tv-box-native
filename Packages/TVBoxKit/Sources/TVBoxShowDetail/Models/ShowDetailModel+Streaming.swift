@@ -17,11 +17,14 @@ extension ShowDetailModel {
         providerRead = true
     }
 
-    /// Reads the service from TMDB, keeping the one already known when TMDB can't be asked; false when it couldn't.
-    private func readProvider() async -> Bool {
+    /// Reads where the season in progress streams, else the show, keeping what's known if TMDB can't be asked; false when it couldn't.
+    @discardableResult
+    func readProvider() async -> Bool {
         let found = await services.streaming.lookup([showID], region: services.region)
         guard found.names[showID] != nil else { return false }
-        provider = found.badges[showID]
+        let season = realSeasons.count > 1 ? progress?.currentSeasonNumber : nil
+        let ofSeason = await services.streaming.seasonPlatforms(for: season.map { [showID: $0] } ?? [:], region: services.region)
+        provider = ofSeason[showID] ?? found.badges[showID]
         return true
     }
 

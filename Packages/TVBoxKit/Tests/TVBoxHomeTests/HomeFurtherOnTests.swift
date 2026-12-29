@@ -65,6 +65,19 @@ struct HomeFurtherOnTests {
         #expect(model.sections.upcoming.first?.provider?.name == "Apple TV+")
     }
 
+    @Test func aCardSaysWhereTheSeasonInProgressStreamsAndElseWhereTheShowDoes() async {
+        func on(_ id: Int, _ name: String) -> TmdbWatchProviders {
+            TmdbFixtures.watchProviders(showID: Self.stick, regions: [HomeHarness.region: ["flatrate": [TmdbFixtures.provider(id, name)]]])
+        }
+        harness.tmdb.configure { $0.providers[Self.stick] = on(8, "Netflix") }
+        #expect(await harness.loadedModel().cards.first?.provider?.name == "Netflix", "no season is listed on its own")
+
+        harness.tmdb.configure { $0.seasonProviders[Self.stick] = [1: on(531, "Paramount Plus"), 2: on(350, "Apple TV+")] }
+        let model = await harness.loadedModel()
+        #expect(model.cards.first?.provider?.name == "Paramount Plus")
+        #expect(model.sections.upcoming.first?.provider?.name == "Apple TV+")
+    }
+
     @Test func onTheDayItselfItIsStillThereThoughTmdbCallsItAired() async {
         harness.clock.move(to: DataFixtures.date("2026-12-30T17:00:00Z"))
         air(last: TmdbFixtures.airing(season: 2, number: 2, on: "2026-12-29"))

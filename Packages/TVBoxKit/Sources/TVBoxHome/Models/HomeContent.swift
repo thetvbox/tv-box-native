@@ -39,9 +39,9 @@ nonisolated struct HomeReadings {
     var corrections: [Int: [EpisodeKey: String]] = [:]
     var providers: [Int: ResolvedProvider] = [:]
     var resolvedProviders: Set<Int> = []
-    /// Where the seasons on their way come out, and which have been looked up.
-    var airingProviders: [SeasonKey: ResolvedProvider] = [:]
-    var resolvedAirings: Set<SeasonKey> = []
+    /// Where single seasons stream, which can differ from the show, and which have been looked up.
+    var seasonProviders: [SeasonKey: ResolvedProvider] = [:]
+    var resolvedSeasons: Set<SeasonKey> = []
     /// Finished shows looked up for a new season, and those that have one with a date.
     var finishedRead: Set<Int> = []
     var returning: Set<Int> = []

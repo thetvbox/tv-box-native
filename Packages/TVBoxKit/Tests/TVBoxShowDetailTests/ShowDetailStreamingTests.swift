@@ -19,6 +19,24 @@ struct ShowDetailStreamingTests {
         #expect(harness.guide.linkReads == [ShowDetailHarness.showID])
     }
 
+    @Test func theServiceIsTheOneWithTheSeasonInProgressAndFollowsTheMemberToTheNext() async {
+        func on(_ id: Int, _ name: String) -> TmdbWatchProviders {
+            TmdbFixtures.watchProviders(
+                showID: ShowDetailHarness.showID, regions: [ShowDetailHarness.region: ["flatrate": [TmdbFixtures.provider(id, name)]]]
+            )
+        }
+        let harness = ShowDetailHarness()
+        harness.tmdb.configure { $0.seasonProviders[ShowDetailHarness.showID] = [1: on(8, "Netflix"), 2: on(531, "Paramount Plus")] }
+        for episode in 1...2 { harness.watch(season: 1, episode: episode) }
+        let model = await harness.loadedModel()
+        #expect(model.provider?.name == "Netflix")
+
+        harness.watch(season: 1, episode: 3)
+        await harness.library.watched.load(showID: ShowDetailHarness.showID)
+        await model.readSeasonInProgress()
+        #expect(model.provider?.name == "Paramount Plus")
+    }
+
     @Test func watchLinksThatFailToLoadLeaveThePageWithoutOne() async {
         let harness = ShowDetailHarness()
         let model = await harness.loadedModel()
