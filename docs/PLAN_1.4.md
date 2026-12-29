@@ -214,7 +214,7 @@ Built and tested by December 27, 2026. On the server, everything but step 4 belo
 4. Closing `users`, `follows`, and direct follows, on the day 1.4 comes out. From then on 1.2 and 1.3 show only people you know, and can follow only people open to anyone.
 5. Everyone's setting starts at People You Approve. Follows that exist stay.
 
-Steps 1, 2, and 5 are on since December 27, 2026, each tried on the live server first. Step 4 is `20261227000400_only_people_you_know.sql`, and the website goes up just before it, since its privacy policy describes both.
+Steps 1, 2, and 5 are on since December 27, 2026, each tried on the live server first. Step 4, `20261227000400_only_people_you_know.sql`, is on since December 29, 2026, just after the website, and passed the same checks.
 
 ## Before it's submitted
 
