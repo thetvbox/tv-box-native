@@ -8,6 +8,7 @@ from ui_tests import everyday_tests
 
 SLOWEST_TESTS = 3
 SHOWN_TESTS = 15
+STEP_DEPTH = 3
 
 
 def test_cases(node, suite=""):
@@ -78,14 +79,14 @@ def activities(node, depth=0):
 
 def steps(test_id):
     data = json.load(sys.stdin)
-    runs = data.get("testRuns", [data])
+    timelines = [list(activities(run)) for run in data.get("testRuns", [data])]
     print(f"\n{test_id}")
-    for run in runs[:1]:
-        timeline = list(activities(run))
+    # The run that took longest, which is the one that failed or hung when the others passed.
+    for timeline in sorted(timelines, key=lambda t: t[-1][1] - t[0][1] if t else 0)[-1:]:
         if not timeline:
-            print(json.dumps(run)[:2000])
+            print(json.dumps(data)[:2000])
         start = timeline[0][1] if timeline else 0
-        shown = [(depth, at, title) for depth, at, title in timeline if depth <= 1]
+        shown = [(depth, at, title) for depth, at, title in timeline if depth <= STEP_DEPTH]
         for index, (depth, at, title) in enumerate(shown):
             if index == 0 or (depth, title) != shown[index - 1][::2]:
                 repeats = next((n for n, step in enumerate(shown[index:]) if step[::2] != (depth, title)), len(shown) - index)

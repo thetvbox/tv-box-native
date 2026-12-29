@@ -34,8 +34,9 @@ final class SignInUITests: XCTestCase {
 
     @MainActor
     func testEachStepSaysItIsWorkingWhileItWaits() {
+        // With motion: on iOS 27 a transition skipped halfway now and then never reports that it ended, and XCTest waits for that.
         let calls = [Fault.passkeySignIn, Fault.sendCode, Fault.verifyCode, Fault.createAccount]
-        let app = launch(calls.flatMap { [UILaunch.slowArgument, $0] })
+        let app = launch(calls.flatMap { [UILaunch.slowArgument, $0] } + [UITestArgument.motion])
         let working = app.activityIndicators.firstMatch
 
         app.buttons[AccessibilityID.SignIn.passkey].tapWhenReady()

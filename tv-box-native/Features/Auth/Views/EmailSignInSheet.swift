@@ -9,6 +9,7 @@ struct EmailSignInSheet: View {
     @State private var code = ""
     @State private var codeSentTo: [String] = []
     @State private var isBusy = false
+    @State private var height = PresentationDetent.medium
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -47,7 +48,7 @@ struct EmailSignInSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $height)
         // An email error belongs to this sheet, not the welcome screen it closes back to.
         .onDisappear { authModel.dismissSignInError() }
     }
@@ -57,6 +58,8 @@ struct EmailSignInSheet: View {
         defer { isBusy = false }
         if await authModel.sendEmailOTP(email: email) {
             code = ""
+            // As tall as the keyboard already makes it, or the sheet drops and springs back while one keyboard replaces the other.
+            height = .large
             codeSentTo = [email]
         }
     }
