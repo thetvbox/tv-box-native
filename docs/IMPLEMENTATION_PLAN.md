@@ -4,7 +4,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 
 ## Now
 
-- **Live:** 1.3 on the App Store (December 27, 2026), for iPhone and iPad on iOS 18 and later, built from commit `14cf95f`.
+- **Live:** 1.4 on the App Store (December 29, 2026), for iPhone and iPad on iOS 18 and later, built from commit `7a896b1`.
 - **Next:** 1.5, more people who stay ([`PLAN_1.5.md`](PLAN_1.5.md)). 1.4, your people and the first five minutes, was released on December 29, 2026.
   For 1.4, [`PLAN_1.4.md`](PLAN_1.4.md) says what's left to turn on, check, and submit.
 
