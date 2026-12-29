@@ -73,6 +73,6 @@ Sharing the Year in Review isn't one of the moments: the share sheet doesn't say
 
 - [x] The website with pages for shared links is live, before this version's links reach anyone
 - [ ] On an iPhone: a shared link opens the app from Messages, and Safari's banner and Open in TV Box do from the website
-- [ ] Everything in `SKILL.md`'s definition of done, on iOS 18, 26, and 27
+- [x] Everything in `SKILL.md`'s definition of done, on iOS 18, 26, and 27
 - [x] Privacy policy, if what a notification needs changes what's kept: it doesn't, since the iPhone sets them itself
 - [ ] The counts behind the goals, taken again
