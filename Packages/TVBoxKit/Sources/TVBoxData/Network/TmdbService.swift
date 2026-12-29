@@ -10,6 +10,8 @@ public nonisolated protocol TmdbService: Sendable {
     /// The show's name as its title art draws it, or nil when TMDB has none.
     func titleLogo(showID: Int) async throws -> TmdbLogo?
     func watchProviders(showID: Int) async throws -> TmdbWatchProviders
+    /// Where one season streams, which can differ from the show: older seasons are often sold on elsewhere.
+    func watchProviders(showID: Int, season: Int) async throws -> TmdbWatchProviders
     /// Every streaming service in the region, most popular there first.
     func allTvProviders(region: String) async throws -> [TmdbProviderListItem]
     /// Shows matching a search in words or a page of filters, most popular first.

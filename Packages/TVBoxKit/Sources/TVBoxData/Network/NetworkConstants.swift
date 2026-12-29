@@ -136,6 +136,7 @@ nonisolated enum TmdbAPI {
         static func show(_ id: Int) -> String { "/tv/\(id)" }
         static func season(show: Int, number: Int) -> String { "/tv/\(show)/season/\(number)" }
         static func watchProviders(_ id: Int) -> String { "/tv/\(id)/watch/providers" }
+        static func watchProviders(show: Int, season: Int) -> String { "\(self.season(show: show, number: season))/watch/providers" }
         static func images(_ id: Int) -> String { "/tv/\(id)/images" }
         static func recommendations(_ id: Int) -> String { "/tv/\(id)/recommendations" }
         static func credits(_ personID: Int) -> String { "/person/\(personID)/tv_credits" }

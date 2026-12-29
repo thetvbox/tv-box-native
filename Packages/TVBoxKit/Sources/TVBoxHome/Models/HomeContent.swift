@@ -8,12 +8,19 @@ nonisolated struct LibraryActivity {
     let shows: [ShowActivity]
     let nowWatching: [ShowActivity]
     let finished: Set<Int>
+    /// Shows watched to the end, most recently finished first, any of which may come back.
+    let recentlyFinished: [ShowActivity]
 
     init(revisions: [Int], shows: [ShowActivity]) {
         self.revisions = revisions
         self.shows = shows
         nowWatching = ShowActivityFilters.nowWatching(shows)
         finished = Set(shows.filter(\.finished).map(\.showID))
+        recentlyFinished = Array(
+            shows.filter { $0.finished && !$0.dropped && !$0.dismissed }
+                .sorted { ($0.finishedAt ?? .distantPast) > ($1.finishedAt ?? .distantPast) }
+                .prefix(HomeConstants.finishedShowsWatchedFor)
+        )
     }
 }
 
@@ -32,6 +39,12 @@ nonisolated struct HomeReadings {
     var corrections: [Int: [EpisodeKey: String]] = [:]
     var providers: [Int: ResolvedProvider] = [:]
     var resolvedProviders: Set<Int> = []
+    /// Where the seasons on their way come out, and which have been looked up.
+    var airingProviders: [SeasonKey: ResolvedProvider] = [:]
+    var resolvedAirings: Set<SeasonKey> = []
+    /// Finished shows looked up for a new season, and those that have one with a date.
+    var finishedRead: Set<Int> = []
+    var returning: Set<Int> = []
     var failedShows: Set<Int> = []
 
     /// Works out the dates of every season read of these shows, once their schedules or seasons have changed.
@@ -77,20 +90,22 @@ nonisolated struct HomeContent {
     let waiting: [WaitingEpisode]
     let airings: [AiringEpisode]
 
-    init(revisions: [Int], today: Date, shows: [PlacedShow]) {
+    /// The shows in progress, and those finished with a new season on its way, which only Airing Soon lists.
+    init(revisions: [Int], today: Date, shows: [PlacedShow], returning: [PlacedShow]) {
         self.revisions = revisions
         self.today = today
         let cards = shows.map(\.card)
-        let upcoming = shows.compactMap(\.upcoming).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
+        let upcoming = (shows + returning).compactMap(\.upcoming).sorted { ($0.day, $0.showName) < ($1.day, $1.showName) }
         let dated = Set(upcoming.map(\.showID))
         sections = HomeSections(
             cards: cards,
             continueWatching: cards.filter(\.isUpNext),
             upcoming: upcoming,
+            airingCards: (cards + returning.map(\.card)).filter { dated.contains($0.id) },
             waiting: cards.filter { !$0.isUpNext && !$0.hasAirDate && !dated.contains($0.id) }
         )
-        currentSeasons = Set(shows.compactMap(\.season))
-        let needed = shows.reduce(into: currentSeasons) { $0.formUnion($1.airingSeasons) }
+        currentSeasons = Set((shows + returning).compactMap(\.season))
+        let needed = (shows + returning).reduce(into: currentSeasons) { $0.formUnion($1.airingSeasons) }
         neededSeasons = needed
         enrichmentKey = cards.map { String($0.id) } + needed.map { "\($0.showID)x\($0.season)" }.sorted()
         waiting = cards.compactMap(WaitingEpisode.init(card:))

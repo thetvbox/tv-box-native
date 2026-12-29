@@ -30,7 +30,7 @@ struct WatchingSections: View {
                 }
             }
             if !airing.isEmpty {
-                AiringSchedule(days: airing, cards: sections.cards, zoom: zoom, actions: actions)
+                AiringSchedule(days: airing, cards: sections.airingCards, zoom: zoom, actions: actions)
             }
             if !caughtUp.isEmpty {
                 CaughtUpGrid(cards: caughtUp, zoom: zoom, actions: actions)

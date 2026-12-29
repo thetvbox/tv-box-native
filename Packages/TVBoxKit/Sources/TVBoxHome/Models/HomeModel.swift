@@ -90,7 +90,12 @@ public final class HomeModel {
         let revisions = activity.revisions + [library.watched.revision, readingsRevision]
         let today = services.calendar.startOfDay(for: services.now())
         if let cached = contentCache, cached.revisions == revisions, cached.today == today { return cached }
-        let content = HomeContent(revisions: revisions, today: today, shows: activity.nowWatching.map(placed))
+        let content = HomeContent(
+            revisions: revisions,
+            today: today,
+            shows: activity.nowWatching.map(placed),
+            returning: activity.recentlyFinished.filter { readings.returning.contains($0.showID) }.map(placed)
+        )
         contentCache = content
         return content
     }
@@ -212,6 +217,8 @@ public final class HomeModel {
         refreshedAt = services.now()
         readings.failedShows = []
         readings.resolvedProviders = []
+        readings.resolvedAirings = []
+        readings.finishedRead = []
         await enrich(rereading: known)
     }
 

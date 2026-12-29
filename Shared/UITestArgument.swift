@@ -30,6 +30,8 @@ nonisolated enum UITestArgument {
     static let airing = "-uitest-airing"
     /// An earlier year's episodes and a long show logged without dates.
     static let watchYears = "-uitest-watch-years"
+    /// Real shows with an episode on the way, for the App Store's screenshots.
+    static let airingNow = "-uitest-airing-now"
     /// Real shows, finished one after another through the year, for the App Store's screenshots.
     static let fullYear = "-uitest-full-year"
     /// Puts a copied list and a copied screenshot on the pasteboard, for Paste.

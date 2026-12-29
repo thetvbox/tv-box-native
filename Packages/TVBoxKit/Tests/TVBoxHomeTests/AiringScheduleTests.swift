@@ -30,7 +30,7 @@ struct AiringScheduleTests {
     @Test func showsOnTheSameDayShareIt() {
         let first = DataFixtures.date("2026-12-30T00:00:00Z"), second = DataFixtures.date("2027-01-03T00:00:00Z")
         let upcoming = [airing(1, on: first), airing(2, on: first), airing(3, on: second)]
-        let sections = HomeSections(cards: [], continueWatching: [], upcoming: upcoming, waiting: [])
+        let sections = HomeSections(cards: [], continueWatching: [], upcoming: upcoming, airingCards: [], waiting: [])
 
         #expect(sections.airingDays.map(\.id) == [first, second])
         #expect(sections.airingDays.map { $0.episodes.map(\.showID) } == [[1, 2], [3]])
@@ -39,7 +39,7 @@ struct AiringScheduleTests {
     private func airing(_ showID: Int, on day: Date) -> UpcomingEpisode {
         UpcomingEpisode(
             showID: showID, showName: "Show", episode: TmdbFixtures.episode(number: 1, airDate: nil),
-            lastNumber: 1, day: day, occasion: nil, episodesBefore: 0
+            lastNumber: 1, day: day, occasion: nil, episodesBefore: 0, provider: nil
         )
     }
 }

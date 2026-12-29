@@ -134,6 +134,9 @@ struct TmdbClientTests {
 
         #expect(providers.results["US"]?.flatrate?.first?.providerName == "Netflix")
         #expect(server.requests.first?.path == "/tv/1/watch/providers")
+
+        _ = try await client.watchProviders(showID: 1, season: 4)
+        #expect(server.requests.last?.path == "/tv/1/season/4/watch/providers")
     }
 
     @Test func providerListsAreSortedByTheRegionsPriority() async throws {

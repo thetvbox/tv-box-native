@@ -20,7 +20,7 @@ struct OfflineLaunch {
         scores = OfflineScores(faults: faults)
         sources = ShowSources(
             tmdb: OfflineConstants.usesLiveCatalog ? DataServices.tourCatalog : OfflineCatalog(faults: faults),
-            tvmaze: scores,
+            tvmaze: OfflineConstants.usesLiveCatalog ? DataServices.tourSchedules : scores,
             scores: OfflineConstants.usesLiveCatalog ? DataServices.tourScores : ScoreBook(trakt: scores),
             region: OfflineConstants.region,
             catchUp: OfflineCatchUpWriter(faults: faults),
@@ -38,6 +38,11 @@ extension DataServices {
     /// TMDB itself, for the App Store screenshots' real shows and artwork.
     static var tourCatalog: TmdbClient {
         TmdbClient(http: CachedHTTPClient(cache: .standard()), apiKey: Secrets.tmdbAPIKey)
+    }
+
+    /// The days those real shows air, as the app corrects TMDB's.
+    static var tourSchedules: TvmazeClient {
+        TvmazeClient(http: CachedHTTPClient(cache: .standard()))
     }
 
     /// The scores those real shows have, so the screenshots only show what the app does.
@@ -97,6 +102,7 @@ extension DataServices {
         let heavy = ProcessInfo.processInfo.arguments.contains(UITestArgument.heavy)
         let mine = ProcessInfo.processInfo.arguments.contains(UITestArgument.heavyMine)
         let years = ProcessInfo.processInfo.arguments.contains(UITestArgument.watchYears)
+        let airingNow = ProcessInfo.processInfo.arguments.contains(UITestArgument.airingNow)
         let fullYear = ProcessInfo.processInfo.arguments.contains(UITestArgument.fullYear)
         let watched = OfflineSeeds.watched(userID: userID, now: now) + OfflineGroupSeeds.watched(now: now)
             + (crowd ? OfflineCrowdSeeds.watched(now: now) : [])
@@ -105,6 +111,7 @@ extension DataServices {
             + (heavy ? OfflineHeavySeeds.watched(now: now) : [])
             + (mine ? OfflineHeavySeeds.watched(userID, now: now) + OfflineHeavySeeds.inProgress(userID, now: now) : [])
             + (years ? OfflineWatchYearsSeeds.watched(userID: userID, now: now) : [])
+            + (airingNow ? OfflineAiringNowSeeds.watched(userID: userID, now: now) : [])
             + (fullYear ? OfflineFullYearSeeds.watched(userID: userID, now: now) : [])
         let rewatches = OfflineGroupSeeds.rewatches(now: now) + (recap ? OfflineRecapSeeds.rewatches(userID: userID, now: now) : [])
         let started = OfflineSeeds.started(userID: userID, now: now) + OfflineGroupSeeds.started(now: now)

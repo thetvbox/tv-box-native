@@ -45,6 +45,30 @@ struct StreamingResolverTests {
         #expect(badge(platforms, 2)?.name == "Max")
     }
 
+    @Test func newEpisodesAreWhereTheirSeasonIsNotWhereOlderOnesWereSold() async {
+        let setup = makeSetup(providers: netflix())
+        setup.tmdb.configure { answers in
+            answers.seasonProviders = [
+                1: [4: providers(for: 1, flatrate: [TmdbFixtures.provider(531, "Paramount Plus")])],
+                2: [2: providers(for: 2, flatrate: [TmdbFixtures.provider(1899, "HBO Max")])],
+                3: [1: TmdbFixtures.watchProviders(showID: 3, regions: [:])]
+            ]
+        }
+
+        let platforms = await setup.resolver.newEpisodePlatforms(for: [1: 4, 2: 3, 3: 1], region: "US")
+
+        #expect(badge(platforms, 1)?.name == "Paramount Plus")
+        #expect(badge(platforms, 2)?.name == "HBO Max", "season 3 isn't listed yet, so season 2 says where")
+        #expect(badge(platforms, 3) == nil)
+        #expect(await setup.resolver.newEpisodePlatforms(for: [:], region: "US").isEmpty)
+    }
+
+    @Test func aMembersOwnChoiceWinsForNewEpisodesToo() async {
+        let setup = makeSetup(overrides: [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")])
+        let platforms = await setup.resolver.newEpisodePlatforms(for: [1: 2], region: "US")
+        #expect(badge(platforms, 1)?.name == "Criterion")
+    }
+
     @Test func aShowWithNoProvidersHasNoBadge() async {
         let setup = makeSetup(providers: [1: TmdbFixtures.watchProviders(showID: 1, regions: [:])])
 

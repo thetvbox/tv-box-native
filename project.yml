@@ -123,7 +123,7 @@ targets:
       configs:
         Release:
           # The UI tests' sample files stay out of the App Store's build.
-          EXCLUDED_SOURCE_FILE_NAMES: "OfflineCatalog.json OfflineFullYear.csv OfflineImport*.csv OfflineImport*.txt OfflineImport*.pdf OfflineImport*.png OfflineImport*.xlsx"
+          EXCLUDED_SOURCE_FILE_NAMES: "OfflineCatalog.json OfflineFullYear.csv OfflineAiringNow.csv OfflineImport*.csv OfflineImport*.txt OfflineImport*.pdf OfflineImport*.png OfflineImport*.xlsx"
 
   TVBoxWidgets:
     type: app-extension

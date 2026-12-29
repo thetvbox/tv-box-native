@@ -37,9 +37,46 @@ extension HomeModel {
         await task.value
     }
 
-    /// Shows, the member's episodes, and streaming are read together, then the corrected dates and each current season.
+    /// The shows in progress first, then any finished one coming back, and last where the episodes on their way come out.
     private func readWhatCardsNeed(rereading known: HomeReread) async {
-        let ids = nowWatching.map(\.showID)
+        let inProgress = nowWatching.map(\.showID)
+        await read(inProgress, rereading: known)
+        // A read before any show has arrived places nothing, so it doesn't count.
+        if !inProgress.isEmpty { hasEnriched = true }
+        await findReturningShows()
+        await read(Array(readings.returning), rereading: known)
+        await loadAiringProviders()
+    }
+
+    /// Looks through the finished shows not yet looked at for a new season with a date; most have none, so nothing more is read.
+    private func findReturningShows() async {
+        let unread = activity.recentlyFinished.map(\.showID).filter { !readings.finishedRead.contains($0) }
+        guard !unread.isEmpty else { return }
+        let details = await services.catalog.showDetails(ids: unread)
+        let returning = details.filter { !$0.value.airingSeasons(now: services.now(), calendar: services.calendar).isEmpty }
+        var updated = readings
+        updated.finishedRead.formUnion(details.keys)
+        updated.returning = updated.returning.subtracting(details.keys).union(returning.keys)
+        updated.details.merge(returning) { _, new in new }
+        readings = updated
+    }
+
+    /// Asks where the season each episode on its way belongs to comes out.
+    private func loadAiringProviders() async {
+        let seasons = Set(content.sections.upcoming.map { SeasonKey(showID: $0.showID, season: $0.episode.seasonNumber) })
+            .subtracting(readings.resolvedAirings)
+        guard !seasons.isEmpty else { return }
+        let asked = Dictionary(seasons.map { ($0.showID, $0.season) }) { first, _ in first }
+        let found = await services.streaming.newEpisodePlatforms(for: asked, region: services.region)
+        var updated = readings
+        for key in seasons { updated.airingProviders[key] = found[key.showID] }
+        updated.resolvedAirings.formUnion(seasons)
+        readings = updated
+    }
+
+    /// Shows, the member's episodes, and streaming are read together, then the corrected dates and each current season.
+    private func read(_ ids: [Int], rereading known: HomeReread) async {
+        guard !ids.isEmpty else { return }
         let readable = ids.filter { !readings.failedShows.contains($0) }
         let unread = readable.filter { known.episodes.contains($0) || !library.watched.isLoaded(showID: $0) }
         let unresolved = ids.filter { !readings.resolvedProviders.contains($0) }
@@ -56,8 +93,6 @@ extension HomeModel {
         let fresh = await currentSeasons(content.neededSeasons.filter { known.seasons.contains($0) || readings.seasons[$0] == nil })
         await place(seasons: fresh, schedules: schedules)
         await streaming
-        // A read before any show has arrived places nothing, so it doesn't count.
-        if !ids.isEmpty { hasEnriched = true }
     }
 
     private func loadShows(_ ids: [Int]) async {

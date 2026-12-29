@@ -5,6 +5,8 @@ public nonisolated struct HomeSections: Sendable {
     public let cards: [UpNextCard]
     public let continueWatching: [UpNextCard]
     public let upcoming: [UpcomingEpisode]
+    /// The cards of the shows in `upcoming`, some finished until their new season airs and so in no other list.
+    public let airingCards: [UpNextCard]
     public let waiting: [UpNextCard]
 
     /// What airs soon by the day it airs, soonest first.

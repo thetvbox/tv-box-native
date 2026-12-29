@@ -10,6 +10,8 @@ private enum AppStoreShot {
     static let seasonsSeen = [1, 2]
     /// The space between Search's field and what's brought up under it.
     static let gapUnderField: CGFloat = 16
+    /// Room for Airing Soon's title between the bar and its first day.
+    static let gapOverSchedule: CGFloat = 60
 
     /// A time zone where it's 9 in the morning now, so Home's greeting agrees with the 9:41 above it.
     static var morning: [String: String] {
@@ -57,6 +59,28 @@ extension ScreenTourUITests {
         // An iPad shows the whole card already, beside the diary.
         if UIDevice.current.userInterfaceIdiom == .phone { drag(app, from: 0.82, to: 0.42) }
         captureForStore(app, "6-profile")
+    }
+
+    /// Airing Soon with real shows on their real days, brought just under the bar.
+    @MainActor
+    func testAppStoreAiringSoon() {
+        let app = UILaunch.app(
+            scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.liveCatalog, UITestArgument.airingNow] + style,
+            environment: AppStoreShot.morning
+        )
+        app.waitForHome()
+        app.waitForHomeTile(ShowID.bear)
+        // The section arrives once TMDB has said when each show's next episode is.
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Days arrive")], timeout: AppStoreShot.artworkSeconds)
+        let schedule = app.anyElement(AccessibilityID.Home.airingSoon)
+        app.scroll(toExisting: schedule)
+        // Twice, since moving the page can shrink the bar's large title.
+        for _ in 0..<2 {
+            let window = app.windows.firstMatch.frame
+            let distance = app.navigationBars.firstMatch.frame.maxY + AppStoreShot.gapOverSchedule - schedule.frame.minY
+            drag(app, from: 0.6, to: max(0.6 + distance / window.height, 0.1))
+        }
+        captureForStore(app, "1b-airing-soon")
     }
 
     /// Browse by Genre's tiles filling the screen, then back up to the picks.

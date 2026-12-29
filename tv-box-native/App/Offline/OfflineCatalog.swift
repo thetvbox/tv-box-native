@@ -64,6 +64,10 @@ nonisolated struct OfflineCatalog: TmdbService {
         return providers
     }
 
+    func watchProviders(showID: Int, season: Int) async throws -> TmdbWatchProviders {
+        try await watchProviders(showID: showID)
+    }
+
     func findShow(tvdbID: Int) async throws -> TmdbShowSummary? {
         try await faults.failIfAsked()
         return fixture.shows.values.first { $0.externalIDs?.tvdbID == tvdbID }.map(TmdbShowSummary.init)

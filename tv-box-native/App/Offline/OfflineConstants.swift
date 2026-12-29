@@ -137,6 +137,15 @@ nonisolated enum OfflineConstants {
         static let fileExtension = "csv"
     }
 
+    /// What `-uitest-airing-now` adds: real shows with an episode on the way when the screenshots are taken.
+    enum AiringNow {
+        /// Each line a show's TMDB ID, name, episodes so far, a season, and how many of its episodes were watched.
+        static let file = "OfflineAiringNow"
+        static let fileExtension = "csv"
+        /// Long enough ago to come after the shows Home leads with.
+        static let hoursAgo = 200.0
+    }
+
     /// The day Profile is drawn for, moved by `-uitest-today 2026-06-15` to test Year in Review in and out of its season.
     static var today: Date {
         guard let day = UserDefaults.standard.string(forKey: todayKey) else { return .now }

@@ -120,14 +120,19 @@ private struct AiringRow: View {
         Button("Add to Calendar", systemImage: HomeViewConstants.Symbol.addToCalendar) { addingToCalendar = true }
     }
 
+    /// Where the new episode comes out, or where the show streams until that's known.
+    private var provider: ResolvedProvider? {
+        airing.provider ?? card.provider
+    }
+
     private var details: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
             Text(card.name)
                 .textRole(.rowTitle)
             AiringWords.title(airing)
                 .font(TextRole.rowDetail.font)
-            if let provider = card.provider {
-                fact(Text(ServiceName.display(provider.name))) { ProviderBadge(provider: provider, size: logoSize) }
+            if let provider {
+                fact(Text(ServiceName.short(provider.name))) { ProviderBadge(provider: provider, size: logoSize) }
             }
             fact(AiringWords.before(airing)) {
                 Image(systemName: airing.episodesBefore == 0 ? HomeViewConstants.Symbol.done : HomeViewConstants.Symbol.toWatchFirst)
@@ -157,7 +162,7 @@ private struct AiringRow: View {
     private var spoken: Text {
         let episode = Text("\(card.name), \(AiringWords.title(airing)), airs \(AirDay(day: airing.day).text)")
         let status = Text("\(episode), \(AiringWords.before(airing))")
-        return card.provider.map { Text("\(status), on \(ServiceName.display($0.name))") } ?? status
+        return provider.map { Text("\(status), on \(ServiceName.short($0.name))") } ?? status
     }
 }
 
@@ -190,7 +195,7 @@ enum AiringWords {
     let actions = UpNextActions(mark: { _, _ in }, chooseDate: { _ in }, open: { _ in }, play: { _ in }, hide: { _ in })
     NavigationStack {
         ScrollView {
-            AiringSchedule(days: model.sections.airingDays, cards: model.cards, zoom: zoom, actions: actions)
+            AiringSchedule(days: model.sections.airingDays, cards: model.sections.airingCards, zoom: zoom, actions: actions)
         }
     }
     .task { await model.load() }

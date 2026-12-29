@@ -14,12 +14,7 @@ extension HomeModel {
     public var airings: HomeAirings? {
         guard phase == .loaded, nowWatching.isEmpty || hasEnriched else { return nil }
         guard cards.isEmpty || cards.contains(where: { !$0.failedToLoad }) else { return nil }
-        let finished = activity.shows
-            .filter { $0.finished && !$0.dropped && !$0.dismissed }
-            .sorted { ($0.finishedAt ?? .distantPast) > ($1.finishedAt ?? .distantPast) }
-            .prefix(HomeConstants.finishedShowsWatchedFor)
-            .map(\.showID)
-        return HomeAirings(inProgress: content.airings, finished: finished)
+        return HomeAirings(inProgress: content.airings, finished: activity.recentlyFinished.map(\.showID))
     }
 
     /// Those episodes and any of finished shows coming back, or nil when the finished shows can't be read.
@@ -81,7 +76,8 @@ extension HomeModel {
             lastNumber: last,
             day: first.day,
             occasion: SeasonOccasion(first: key.episode, last: last, in: season),
-            episodesBefore: earlierSeasons + earlierEpisodes
+            episodesBefore: earlierSeasons + earlierEpisodes,
+            provider: readings.airingProviders[SeasonKey(showID: card.id, season: key.season)]
         )
     }
 

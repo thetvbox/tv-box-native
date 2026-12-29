@@ -78,6 +78,7 @@ enum HomeViewConstants {
     static let previewWidth: CGFloat = 320
     static let emptyActionWidth: CGFloat = 260
     static let weekdayHorizonDays = 6
+    static let yearlessDays = 180
     static let airingPosterWidth: CGFloat = 64
     static let airingLogoSize: CGFloat = 18
     /// How far below an icon's middle its words' baseline runs, as a share of its size, so the two look level.

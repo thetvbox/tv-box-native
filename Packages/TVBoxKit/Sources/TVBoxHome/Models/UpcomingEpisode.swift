@@ -12,6 +12,8 @@ public nonisolated struct UpcomingEpisode: Identifiable, Equatable, Sendable {
     public let occasion: SeasonOccasion?
     /// Episodes before it that the member hasn't watched.
     public let episodesBefore: Int
+    /// Where the new episodes come out, once that's known; older seasons can be somewhere else.
+    public let provider: ResolvedProvider?
 
     public var id: Int { showID }
 }

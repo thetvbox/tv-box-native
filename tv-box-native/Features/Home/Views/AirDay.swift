@@ -10,10 +10,10 @@ struct AirDay {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day ?? 0
     }
 
-    /// "Wednesday, December 30", with the year once it's another one.
+    /// "Wednesday, December 30", with the year only when it's far enough off to wonder which.
     var heading: Text {
         let date = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
-        return Text(day, format: calendar.isDate(day, equalTo: now, toGranularity: .year) ? date : date.year())
+        return Text(day, format: daysAway < HomeViewConstants.yearlessDays ? date : date.year())
     }
 
     /// How long until then: "Today", "Tomorrow", or "In 5 Days".

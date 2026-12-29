@@ -10,6 +10,7 @@ public final class FakeTmdbService: TmdbService, Sendable {
         public var seasons: [Int: [Int: TmdbSeasonDetail]] = [:]
         public var logos: [Int: TmdbLogo] = [:]
         public var providers: [Int: TmdbWatchProviders] = [:]
+        public var seasonProviders: [Int: [Int: TmdbWatchProviders]] = [:]
         public var providerList: [TmdbProviderListItem] = []
         public var discovered: [TmdbShowSummary] = []
         public var found: [Int: TmdbShowSummary] = [:]
@@ -109,6 +110,10 @@ public final class FakeTmdbService: TmdbService, Sendable {
     public func watchProviders(showID: Int) async throws -> TmdbWatchProviders {
         providerCalls.withLock { $0.append(showID) }
         return try answer { $0.providers[showID] }
+    }
+
+    public func watchProviders(showID: Int, season: Int) async throws -> TmdbWatchProviders {
+        try answer { $0.seasonProviders[showID]?[season] }
     }
 
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {

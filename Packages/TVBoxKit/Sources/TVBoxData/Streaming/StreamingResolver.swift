@@ -53,6 +53,24 @@ public actor StreamingResolver {
         )
     }
 
+    /// Where each show's season comes out: the member's own choice, where it's listed, or where the season before it is.
+    public func newEpisodePlatforms(for seasons: [Int: Int], region: String) async -> [Int: ResolvedProvider] {
+        guard !seasons.isEmpty else { return [:] }
+        let chosen = await (try? overrides.fetch(showIDs: Array(seasons.keys))) ?? [:]
+        let tmdb = tmdb
+        return await boundedResults(for: Array(seasons.keys)) { show in
+            if let manual = chosen[show] { return ResolvedProvider(name: manual.providerName, logoPath: manual.providerLogoPath) }
+            guard let season = seasons[show] else { return nil }
+            for number in [season, season - 1] where number > 0 {
+                let listed = try? await tmdb.watchProviders(showID: show, season: number).results[region]
+                if let best = ProviderRules.bestFree(in: listed) {
+                    return ResolvedProvider(name: best.providerName, logoPath: best.logoPath)
+                }
+            }
+            return nil
+        }
+    }
+
     /// Forgets every cached answer for a show, in all regions.
     public func invalidate(showID: Int) {
         invalidations[showID, default: 0] += 1

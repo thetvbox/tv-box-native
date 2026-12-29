@@ -65,6 +65,10 @@ public nonisolated final class TmdbClient: TmdbService {
         try await fetch(TmdbAPI.Path.watchProviders(showID), timeToLive: NetworkConstants.TimeToLive.providers)
     }
 
+    public func watchProviders(showID: Int, season: Int) async throws -> TmdbWatchProviders {
+        try await fetch(TmdbAPI.Path.watchProviders(show: showID, season: season), timeToLive: NetworkConstants.TimeToLive.providers)
+    }
+
     public func allTvProviders(region: String) async throws -> [TmdbProviderListItem] {
         let page: ResultsPage<TmdbProviderListItem> = try await fetch(
             TmdbAPI.Path.providerList,

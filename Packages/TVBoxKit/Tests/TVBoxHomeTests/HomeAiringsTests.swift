@@ -64,6 +64,28 @@ struct HomeAiringsTests {
         #expect(returning.map(\.number) == [1, 2])
     }
 
+    @Test func aFinishedShowComingBackIsInAiringSoonAndNowhereElse() async throws {
+        finishTheBear()
+        bearReturns(next: TmdbFixtures.airing(season: 3, number: 1, on: "2026-06-24"))
+        let model = await harness.loadedModel()
+
+        let premiere = try #require(model.sections.upcoming.first { $0.showID == HomeHarness.bear })
+        #expect(premiere.occasion == .premiere)
+        #expect(premiere.episodesBefore == 0)
+        #expect(model.sections.airingCards.contains { $0.id == HomeHarness.bear })
+        #expect(!model.cards.contains { $0.id == HomeHarness.bear })
+        #expect(!model.sections.waiting.contains { $0.id == HomeHarness.bear })
+
+        await model.hide(showID: HomeHarness.bear)
+        #expect(!model.sections.upcoming.contains { $0.showID == HomeHarness.bear })
+    }
+
+    @Test func aFinishedShowWithNothingComingIsntInAiringSoon() async {
+        finishTheBear()
+        let model = await harness.loadedModel()
+        #expect(!model.sections.airingCards.contains { $0.id == HomeHarness.bear })
+    }
+
     @Test func aFinishedShowWithNothingNewOrWhoseSeasonCantBeReadHasNone() async throws {
         finishTheBear()
         let over = await harness.loadedModel()

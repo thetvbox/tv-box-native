@@ -65,12 +65,7 @@ Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
 | Promotional Text | `Know what to watch next, the day new episodes come out, and what your friends are watching. Free, with no ads.` | Can change at any time, without a review |
 | Keywords | `episode,series,watchlist,friends,season,streaming,binge,calendar,rating,diary,anime,kdrama,log,list` | 99 of 100 characters, with nothing the name or subtitle already says |
 
-**Screenshots,** in this order, since search shows only the first three:
-
-1. **Home**, on Continue Watching: what to watch next
-2. **Home**, on Airing Soon: the day, the episode, and what to watch first
-3. **Activity:** what friends are watching
-4. A show's page, then Search, Profile, and Year in Review
+**Screenshots:** all three sets, from `TV Box 1.5 App Store Screenshots.zip`, in their numbered order, since search shows only the first three: Home, Airing Soon, and Activity.
 
 **Asking Apple to feature it** (App Store Connect › Apps › Featuring › Nominations): at least two weeks before the release, and up to three months for the most reach. Type: **App Enhancements**. Name: `TV Box 1.5`. Description:
 
@@ -261,4 +256,4 @@ Read the message in **App Review** in the sidebar, then send it to Claude. The u
   - Gmail sends at most about 500 sign-in emails a day.
   - Upgrade either if TV Box grows.
 - **Keep TV Box free.** TMDB's free data is for non-commercial apps. Before adding ads, subscriptions, or tips, get TMDB's commercial license, and check with Trakt about the IMDb and Rotten Tomatoes scores.
-- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `medium-dark`, `ipad-dark`, and `duo-dark`, `.verify/only-tour` naming `testAppStoreScreenshots`, `testAppStoreImport`, and `testAppStoreProfile`, then `./scripts/verify.sh screens`).
+- **New screenshots for a release:** have Claude retake them (`.verify/only-screens` naming `medium-dark`, `ipad-dark`, and `duo-dark`, `.verify/only-tour` naming `testAppStoreScreenshots`, `testAppStoreAiringSoon`, `testAppStoreImport`, and `testAppStoreProfile`, then `./scripts/verify.sh screens`). First put shows with an episode on the way that week in `OfflineAiringNow.csv`, and check their dates.

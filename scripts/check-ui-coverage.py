@@ -21,6 +21,7 @@ DEVICE_ONLY_FILES = (
     # A failed button on a push, said while the app is closed.
     "App/PushActionFailure.swift",
     # Libraries only `verify.sh perf` and the App Store screenshots open.
+    "App/Offline/OfflineAiringNowSeeds.swift",
     "App/Offline/OfflineFullYearSeeds.swift",
     "App/Offline/OfflineHeavySeeds.swift",
     "App/Offline/TourArtworkLoader.swift",
