@@ -66,7 +66,7 @@ It's made by one person. It's free, with no ads and no tracking, and only people
 
 ## Version 1.5
 
-Submitted December 29, 2026, with the build uploaded that morning.
+Submitted December 29, 2026, with the build uploaded that morning, and on the App Store the same day.
 
 **What's New in This Version:**
 
