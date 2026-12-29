@@ -64,7 +64,8 @@ struct RootView: View {
                         } content: {
                             if authModel.isNewMember {
                                 PickShowsView(
-                                    user: user, data: environment.data, gate: environment.gate, artwork: environment.images,
+                                    user: user, data: environment.data, routes: environment.routes, gate: environment.gate,
+                                    artwork: environment.images,
                                     onDone: authModel.welcomed
                                 )
                                 .transition(.opacity)

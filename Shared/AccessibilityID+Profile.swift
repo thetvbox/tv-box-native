@@ -12,7 +12,6 @@ extension AccessibilityID {
         static let historyFilter = "profile.history-filter"
         static let retry = "profile.retry"
         static let retryFollowList = "profile.retry-follow-list"
-        static let share = "profile.share"
         static let filterClear = "profile.filter-clear"
         static let filterDone = "profile.filter-done"
         static let clearFilters = "profile.clear-filters"

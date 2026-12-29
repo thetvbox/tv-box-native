@@ -3,6 +3,20 @@ import XCTest
 /// Every page between signing in and Home, for a new account and for an older one missing its birthday.
 extension ScreenTourUITests {
     @MainActor
+    func testJoiningFromAnInvitation() {
+        let app = launch(UILaunch.Scenario.needsAccount, [UITestArgument.invited])
+        app.fillInNewAccount(username: "ada_l")
+        app.createAccount()
+        let paste = app.buttons[AccessibilityID.FirstPicks.pasteInvite]
+        XCTAssertTrue(paste.appears(timeout: UITimeout.element))
+        capture(app, "06d-invited")
+        app.scroll(to: paste)
+        paste.tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.FirstPicks.invitedBy).appears())
+        capture(app, "06e-invited-by")
+    }
+
+    @MainActor
     func testSettingUpTheAccount() {
         let app = launch(UILaunch.Scenario.needsAccount)
         XCTAssertTrue(app.textFields[AccessibilityID.AccountSetup.usernameField].appears())

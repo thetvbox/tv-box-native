@@ -56,6 +56,18 @@ final class FirstPicksUITests: XCTestCase {
     }
 
     @MainActor
+    func testAFriendsCopiedInvitationOpensTheirProfileNext() {
+        let app = join([UITestArgument.invited])
+        app.buttons[AccessibilityID.FirstPicks.pasteInvite].tapWhenReady()
+        XCTAssertTrue(app.anyElement(AccessibilityID.FirstPicks.invitedBy).waitForLabel(containing: "@ada"))
+
+        app.buttons[AccessibilityID.FirstPicks.skip].tap()
+
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.screen).appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.follow].appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
     func testOfflineItSaysSoAndASearchThatFailsCanRunAgain() {
         let app = UILaunch.app(
             scenario: UILaunch.Scenario.needsAccount,

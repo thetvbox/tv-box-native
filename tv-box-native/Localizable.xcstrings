@@ -68,6 +68,9 @@
         }
       }
     },
+    "@%@'s profile opens next" : {
+
+    },
     "**@%@** finished %@" : {
 
     },
@@ -926,9 +929,6 @@
     "As long as ^[%lld school day](inflect: true)" : {
 
     },
-    "Ask a friend to point their iPhone camera at this. It opens your profile, so they can ask to follow you." : {
-
-    },
     "At Least" : {
 
     },
@@ -1294,6 +1294,9 @@
     "Diary" : {
 
     },
+    "Did a friend invite you? Paste their link, and you'll go to them next." : {
+
+    },
     "Did You Mean" : {
 
     },
@@ -1509,6 +1512,9 @@
 
     },
     "Found ^[%lld show](inflect: true)" : {
+
+    },
+    "Friends can point their iPhone camera at this, or you can send them your link. It opens your profile in TV Box, and helps them get the app first if they don't have it." : {
 
     },
     "Friends' average %@★ from ^[%lld rating](inflect: true)" : {
@@ -2049,9 +2055,6 @@
       }
     },
     "My %@ in TV" : {
-
-    },
-    "My Code" : {
 
     },
     "My year in TV" : {
@@ -2700,7 +2703,7 @@
     "Search for a show" : {
 
     },
-    "Search for someone by name or username, or send them your link." : {
+    "Search for someone by name or username, or invite them with your link or code." : {
 
     },
     "Season" : {
@@ -3112,6 +3115,9 @@
 
     },
     "Thanks for Reporting" : {
+
+    },
+    "That isn't a link to someone on TV Box." : {
 
     },
     "That Was Your %@" : {

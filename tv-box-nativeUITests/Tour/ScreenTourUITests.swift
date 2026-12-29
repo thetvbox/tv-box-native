@@ -186,6 +186,11 @@ final class ScreenTourUITests: XCTestCase {
     func testActivity() {
         let empty = UILaunch.activity(scenario: UILaunch.Scenario.ready, extraArguments: style)
         capture(empty, "29-activity-empty")
+        let invite = empty.buttons[AccessibilityID.Members.invite].firstMatch
+        empty.scroll(to: invite)
+        invite.tap()
+        XCTAssertTrue(empty.anyElement(AccessibilityID.Members.code).appears())
+        capture(empty, "29a-invite-friends")
 
         let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: style)
         app.scroll(to: app.element(containing: "Grace Hopper rated Slow Horses"), limit: UITimeout.longPageSwipes)

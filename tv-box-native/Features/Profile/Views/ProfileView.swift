@@ -87,11 +87,8 @@ struct ProfileView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if let link = WebLink.profile(user.username) {
-                ShareLink(item: link, subject: Text(PersonName(user).full)) {
-                    Label("Share Profile", systemImage: AppSymbols.share)
-                }
-                .accessibilityIdentifier(AccessibilityID.Profile.share)
+            InviteButton(user: user) {
+                Label("Invite Friends", systemImage: AppSymbols.share)
             }
         }
         AdaptiveToolbarSpacer()

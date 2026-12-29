@@ -80,7 +80,7 @@ With two accounts on two iPhones:
 - [ ] Follow turns into Requested; the other iPhone gets a push whose Accept and Decline work without opening the app
 - [ ] Accepting offers Follow Back; declining tells nobody
 - [ ] A profile you aren't let into shows a lock and two counts, and no shows
-- [ ] Scanning My Code with the Camera app, and opening an invite link from Messages, open the profile in TV Box
+- [ ] Scanning the Invite Friends code with the Camera app, and opening an invite link from Messages, open the profile in TV Box
 - [ ] Remove a follower, and block someone: each stops seeing what you watch at once
 - [ ] Settings › Who Sees What You Watch: Anyone on TV Box lets a stranger in without asking, and Show Me in Search takes you out of search
 

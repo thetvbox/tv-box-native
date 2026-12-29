@@ -13,8 +13,7 @@ struct Visit {
 
     /// Who the link they opened is about, whose profile takes an account to see.
     var person: String? {
-        guard gate.request == nil, case .username(let name) = routes.activityPath.last else { return nil }
-        return name
+        gate.request == nil ? routes.personToOpen : nil
     }
 
     /// Forgets what was tapped when the sheet is closed; signing in takes the page away with everything still held.

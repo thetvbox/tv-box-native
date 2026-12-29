@@ -51,7 +51,35 @@ Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
 • Airing Soon is now a schedule: the day, the episode, and what to watch first.
 • More accurate air dates, in your own time zone.
 • Shows load in more places around the world.
+• Invite friends from one place, by link or code.
 • Rate TV Box from Settings.
+```
+
+**Before it goes to TestFlight or review:** the website with pages for shared links has to be live, or this version's links lead nowhere.
+
+**Also change these, in the version's page:**
+
+| Field | New entry | Why |
+| --- | --- | --- |
+| Subtitle | `Know what to watch next` | The words people search for, and what the app is for. The name already says it tracks shows |
+| Promotional Text | `Know what to watch next, the day new episodes come out, and what your friends are watching. Free, with no ads.` | Can change at any time, without a review |
+| Keywords | `episode,series,watchlist,friends,season,streaming,binge,calendar,rating,diary,anime,kdrama,log,list` | 99 of 100 characters, with nothing the name or subtitle already says |
+
+**Screenshots,** in this order, since search shows only the first three:
+
+1. **Home**, on Continue Watching: what to watch next
+2. **Home**, on Airing Soon: the day, the episode, and what to watch first
+3. **Activity:** what friends are watching
+4. A show's page, then Search, Profile, and Year in Review
+
+**Asking Apple to feature it** (App Store Connect › Apps › Featuring › Nominations): at least two weeks before the release, and up to three months for the most reach. Type: **App Enhancements**. Name: `TV Box 1.5`. Description:
+
+```
+TV Box answers "what do I watch next?" It keeps your place in every show, says the day the next episode comes out and what to watch before it, and shows what the friends you approve are watching. Version 1.5 adds a private reminder on the day an episode is out, set on the iPhone itself, and an Airing Soon schedule that looks ahead even when you're a season behind.
+
+It's built only for iPhone and iPad, in SwiftUI: Liquid Glass, widgets, Siri and Shortcuts, a Control Center control, Handoff, passkeys, and Apple Intelligence on the device for a spoiler-free catch-up. It supports VoiceOver, the largest text sizes, Reduce Motion, and Increased Contrast.
+
+It's made by one person. It's free, with no ads and no tracking, and only people you approve see what you watch.
 ```
 
 ## Version 1.4

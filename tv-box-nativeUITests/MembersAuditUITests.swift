@@ -6,12 +6,12 @@ final class MembersAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testFindPeopleMyCodeAndAPrivateProfilePassTheAudit() throws {
+    func testFindPeopleInvitingAndAPrivateProfilePassTheAudit() throws {
         let app = UILaunch.findPeople(extraArguments: [UITestArgument.requests])
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("ada")].appears(timeout: UITimeout.element))
         try audit(app, skipping: [.dynamicType, .textClipped])
 
-        app.buttons[AccessibilityID.Members.myCode].tap()
+        app.buttons[AccessibilityID.Members.invite].tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears(timeout: UITimeout.element))
         try audit(app, skipping: .dynamicType)
         app.buttons["Close"].tap()

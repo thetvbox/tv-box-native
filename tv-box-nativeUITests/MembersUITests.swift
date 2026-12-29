@@ -59,13 +59,21 @@ final class MembersUITests: XCTestCase {
     }
 
     @MainActor
-    func testMyCodeShowsACodeAndTheLinkToShare() {
+    func testInvitingIsOnePageWithACodeAndALinkFromFindPeopleAndFromYourProfile() {
         let app = UILaunch.findPeople()
+        checkInvitation(in: app)
 
-        app.buttons[AccessibilityID.Members.myCode].tapWhenReady()
+        app.openTab("Profile")
+        checkInvitation(in: app)
+    }
 
+    @MainActor
+    private func checkInvitation(in app: XCUIApplication) {
+        app.buttons[AccessibilityID.Members.invite].firstMatch.tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears(timeout: UITimeout.element))
-        XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].firstMatch.exists)
+        XCTAssertTrue(app.buttons[AccessibilityID.Members.shareLink].exists)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).disappears(timeout: UITimeout.element))
     }
 
     @MainActor

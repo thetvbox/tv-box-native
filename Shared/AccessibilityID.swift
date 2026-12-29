@@ -93,6 +93,8 @@ enum AccessibilityID {
         static let screen = "first-picks.screen"
         static let skip = "first-picks.skip"
         static let importHistory = "first-picks.import"
+        static let pasteInvite = "first-picks.paste-invite"
+        static let invitedBy = "first-picks.invited-by"
         static let retry = "first-picks.retry"
 
         static func show(_ showID: Int) -> String {
@@ -161,7 +163,7 @@ enum AccessibilityID {
         static let screen = "members.screen"
         static let retry = "members.retry"
         static let invite = "members.invite"
-        static let myCode = "members.my-code"
+        static let shareLink = "members.share-link"
         static let code = "members.code"
         static let requests = "members.requests"
         static let requestsScreen = "members.requests.screen"

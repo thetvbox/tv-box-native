@@ -10,7 +10,6 @@ struct FindPeopleView: View {
     let directory: MembersModel
     @State private var finder: FindPeopleModel
     @State private var query = ""
-    @State private var showingCode = false
 
     init(user: AppUser, directory: MembersModel, finder: @autoclosure () -> FindPeopleModel) {
         self.user = user
@@ -28,7 +27,6 @@ struct FindPeopleView: View {
             .accessibilityIdentifier(AccessibilityID.Members.screen)
             .task { await directory.load() }
             .task(id: query) { await finder.search(query) }
-            .sheet(isPresented: $showingCode) { MyCodeView(user: user) }
     }
 
     @ViewBuilder private var content: some View {
@@ -47,15 +45,11 @@ struct FindPeopleView: View {
         List {
             FollowRequestsLink(requests: directory.requests)
             Section {
-                InviteLink(user: user) {
+                InviteButton(user: user) {
                     SettingsLabel("Invite Friends", symbol: PeopleViewConstants.Symbol.invite, tint: .blue)
                 }
-                Button { showingCode = true } label: {
-                    SettingsLabel("My Code", symbol: PeopleViewConstants.Symbol.code, tint: .indigo)
-                }
-                .accessibilityIdentifier(AccessibilityID.Members.myCode)
             } footer: {
-                Text("Search for someone by name or username, or send them your link.")
+                Text("Search for someone by name or username, or invite them with your link or code.")
                     .foregroundStyle(Palette.secondaryText)
             }
             if !directory.toFollowBack.isEmpty {
@@ -99,7 +93,7 @@ struct PeopleFound<Rows: View>: View {
                 Text("Check the spelling, or invite them to TV Box.")
                     .foregroundStyle(Palette.secondaryText)
             } actions: {
-                InviteLink(user: user) { Text("Invite Friends") }
+                InviteButton(user: user) { Text("Invite Friends") }
                     .prominentActionStyle()
             }
         } else {

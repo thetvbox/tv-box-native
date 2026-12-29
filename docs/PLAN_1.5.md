@@ -47,11 +47,12 @@ TMDB's usual address is reported blocked in mainland China and on some networks,
 
 ## 3. More people finding it
 
-- [ ] **Links that show something.** The website's pages get a picture, a title, and a description when shared, and Apple's banner that opens or gets the app
-- [ ] **Invites.** Someone who joins from a member's link is offered to follow them as soon as they have an account
-- [ ] **Moving from TV Time.** TV Time closed on July 15, 2026, and TV Box reads its export. A page on the website says so, in words people search for. Never other apps' names in the App Store's keywords, which Apple rejects
-- [ ] **The App Store page.** Keywords and the first three screenshots reworked for "what do I watch next"
-- [ ] **Asking Apple to feature it.** Apple wants at least two weeks' notice, and up to three months for the most reach, so it goes in as soon as 1.5 has a date
+- [x] **Links that show something.** The website's pages get a picture, a title, and a description when shared, and Apple's banner that opens or gets the app
+- [x] **Invites.** One Invite Friends page, with a code and a link, wherever the app offers it. Someone who joins from a link pastes it, and their friend's profile opens as soon as they're in
+- [x] **The app before the website.** A shared link opens the app where it's installed. Where iOS opens the browser instead, the page offers the app first, even to someone signed in there
+- [x] **Moving from TV Time.** TV Time closed on July 15, 2026, and TV Box reads its export. A page on the website says so, in words people search for. Never other apps' names in the App Store's keywords, which Apple rejects
+- [ ] **The App Store page.** Words are in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md), around "what do I watch next". The screenshots are taken once 1.5 is done
+- [ ] **Asking Apple to feature it.** Apple wants at least two weeks' notice, and up to three months for the most reach, so it goes in as soon as 1.5 has a date. The nomination is written
 
 ## 4. Ratings
 
@@ -70,6 +71,8 @@ Sharing the Year in Review isn't one of the moments: the share sheet doesn't say
 
 ## Before it's submitted
 
+- [ ] The website with pages for shared links is live, before this version's links reach anyone
+- [ ] On an iPhone: a shared link opens the app from Messages, and Safari's banner and Open in TV Box do from the website
 - [ ] Everything in `SKILL.md`'s definition of done, on iOS 18, 26, and 27
 - [ ] Privacy policy, if what a notification needs changes what's kept
 - [ ] The counts behind the goals, taken again

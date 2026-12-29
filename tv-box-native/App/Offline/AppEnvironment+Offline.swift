@@ -19,6 +19,7 @@ extension AppEnvironment {
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.darkAppearance) { appearance.choose(.dark) }
         let viewing = ViewingPreferences(defaults: defaults)
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.hideSpoilers) { viewing.setHidesSpoilers(true) }
+        OfflineInvitation.setPasteboard(isInvited: ProcessInfo.processInfo.arguments.contains(UITestArgument.invited))
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.importPaste) { OfflineImportSamples.copyToPasteboard() }
         if ProcessInfo.processInfo.arguments.contains(UITestArgument.rating) {
             defaults.set(Date.distantPast, forKey: ShellConstants.Rating.firstUseKey)

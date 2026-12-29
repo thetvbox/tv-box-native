@@ -34,6 +34,12 @@ final class AppRoutes {
         selectedTab == .home && homePath.isEmpty && !showingNotifications && !showingSettings && importing == nil
     }
 
+    /// Whose profile a link asked for, waiting to open once there's an account and nothing else to answer.
+    var personToOpen: String? {
+        guard case .username(let name) = activityPath.last else { return nil }
+        return name
+    }
+
     /// Opens the notifications sheet, on the page a tapped push is about when there is one.
     func openNotifications(at route: PeopleRoute? = nil) {
         closeSheets()
@@ -88,7 +94,7 @@ final class AppRoutes {
     }
 
     /// Opens someone's profile over Activity, where the people followed are; kept until sign-in when nobody's signed in yet.
-    private func openPerson(_ username: String) {
+    func openPerson(_ username: String) {
         closeSheets()
         selectedTab = .activity
         activityPath = [.username(username)]

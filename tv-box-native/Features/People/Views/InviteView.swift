@@ -4,8 +4,8 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The member's own code, in their own colour with their face in the middle, for a friend to point a camera at.
-struct MyCodeView: View {
+/// The one way to bring a friend in: the member's own code to point a camera at, in their own colour, and the same link to send.
+struct InviteView: View {
     let user: AppUser
     @Environment(\.dismiss) private var dismiss
 
@@ -14,23 +14,33 @@ struct MyCodeView: View {
             ScrollView {
                 VStack(spacing: Metrics.spacingLarge) {
                     card
-                    Text("Ask a friend to point their iPhone camera at this. It opens your profile, so they can ask to follow you.")
+                    Text("""
+                        Friends can point their iPhone camera at this, or you can send them your link. It opens your profile in TV Box, \
+                        and helps them get the app first if they don't have it.
+                        """)
                         .textRole(.rowDetail)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                    InviteLink(user: user) {
-                        Label("Share My Link", systemImage: AppSymbols.share)
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget)
+                    if let link {
+                        ShareLink(
+                            item: link,
+                            subject: Text("Follow me on TV Box"),
+                            message: Text("Follow me on TV Box to see what I'm watching. I'm @\(user.username).")
+                        ) {
+                            Label("Share My Link", systemImage: AppSymbols.share)
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity, minHeight: Metrics.minimumTapTarget)
+                        }
+                        .prominentActionStyle()
+                        .accessibilityIdentifier(AccessibilityID.Members.shareLink)
                     }
-                    .prominentActionStyle()
                 }
                 .frame(maxWidth: Metrics.formMaxWidth)
                 .padding(.vertical, Metrics.spacingLarge)
                 .frame(maxWidth: .infinity)
                 .pageMargins()
             }
-            .navigationTitle("My Code")
+            .navigationTitle("Invite Friends")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -40,10 +50,14 @@ struct MyCodeView: View {
         }
     }
 
+    private var link: URL? {
+        WebLink.profile(user.username)
+    }
+
     /// Always dark on white, which every camera reads, whatever the appearance.
     private var card: some View {
         VStack(spacing: Metrics.spacingMedium) {
-            if let link = WebLink.profile(user.username), let code = ProfileCode(link) {
+            if let link, let code = ProfileCode(link) {
                 ProfileCodeArt(code: code, tint: PersonTint.color(for: user.username))
                     .overlay {
                         Monogram(name: PersonName(user), size: PeopleViewConstants.Code.width * PeopleViewConstants.Code.faceShare)
@@ -114,5 +128,5 @@ struct ProfileCodeArt: View {
 }
 
 #Preview {
-    MyCodeView(user: PreviewSamples.user)
+    InviteView(user: PreviewSamples.user)
 }

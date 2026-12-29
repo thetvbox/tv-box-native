@@ -34,6 +34,8 @@ nonisolated enum UITestArgument {
     static let fullYear = "-uitest-full-year"
     /// Puts a copied list and a copied screenshot on the pasteboard, for Paste.
     static let importPaste = "-uitest-import-paste"
+    /// Puts a friend's invitation on the pasteboard, as the website does on the way to the App Store.
+    static let invited = "-uitest-invited"
     /// Gives Year in Review a finished show, hours, and an earlier year.
     static let recap = "-uitest-recap"
     /// Gives Ada ten thousand episodes over two hundred shows, as big a library as the group's busiest member's.

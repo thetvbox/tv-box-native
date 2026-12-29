@@ -52,7 +52,9 @@ extension DataServices {
         let seeded = scenario == .watching
         let now = Date.now
         let ratings = OfflineRatings(seeded: seeded, now: now, faults: faults)
-        let people = seeded ? OfflineSocialSeeds.members(now: now) : []
+        // Someone joining from a friend's invitation has that friend to go to.
+        let isInvited = ProcessInfo.processInfo.arguments.contains(UITestArgument.invited)
+        let people = seeded || isInvited ? OfflineSocialSeeds.members(now: now) : []
         let follows = OfflineFollowsBackend(rows: seeded ? OfflineSocialSeeds.rows(now: now) : .init(), people: people, faults: faults)
         let arrives = seeded && ProcessInfo.processInfo.arguments.contains(UITestArgument.liveActivity)
         return DataServices(

@@ -23,7 +23,6 @@ enum PeopleViewConstants {
         static let find = "person.badge.plus"
         static let noOneFound = "person.crop.circle.badge.questionmark"
         static let invite = "paperplane.fill"
-        static let code = "qrcode"
         static let locked = "lock.fill"
         static let noRequests = "person.crop.circle.badge.checkmark"
         static let noFollows = "person.2"

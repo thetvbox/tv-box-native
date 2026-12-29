@@ -9,6 +9,7 @@ import TVBoxSearch
 struct PickShowsView: View {
     let user: AppUser
     let data: DataServices
+    let routes: AppRoutes
     let gate: AccountGate
     let artwork: ImagePipeline
     let onDone: () -> Void
@@ -16,11 +17,21 @@ struct PickShowsView: View {
     @State private var query = ""
     @State private var attempt = 0
     @State private var isImporting = false
+    @State private var hasCopiedLink = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(user: AppUser, data: DataServices, gate: AccountGate, artwork: ImagePipeline, onDone: @escaping () -> Void) {
+    init(
+        user: AppUser,
+        data: DataServices,
+        routes: AppRoutes,
+        gate: AccountGate,
+        artwork: ImagePipeline,
+        onDone: @escaping () -> Void
+    ) {
         self.user = user
         self.data = data
+        self.routes = routes
         self.gate = gate
         self.artwork = artwork
         self.onDone = onDone
@@ -57,6 +68,7 @@ struct PickShowsView: View {
             .adaptiveBottomBar { if !typeSize.isAccessibilitySize { done } }
         }
         .task { await trending.load() }
+        .task(id: scenePhase) { hasCopiedLink = await FriendInvitation.isLinkCopied() }
         .task(id: PickSearch(query: query, attempt: attempt)) { await model.search(query) }
         .sensoryFeedback(.selection, trigger: model.picked)
         .sheet(isPresented: $isImporting, onDismiss: finishIfImported) {
@@ -72,6 +84,7 @@ struct PickShowsView: View {
             Button("Import From Another App", systemImage: HomeViewConstants.Symbol.importHistory) { isImporting = true }
                 .secondaryActionStyle()
                 .accessibilityIdentifier(AccessibilityID.FirstPicks.importHistory)
+            if hasCopiedLink || routes.personToOpen != nil { FriendInvitation(routes: routes) }
         }
     }
 
@@ -164,5 +177,7 @@ private struct PickableShow: View {
 
 #Preview {
     let environment = PreviewSamples.environment(.ready)
-    PickShowsView(user: PreviewSamples.user, data: environment.data, gate: environment.gate, artwork: environment.images) {}
+    PickShowsView(
+        user: PreviewSamples.user, data: environment.data, routes: environment.routes, gate: environment.gate, artwork: environment.images
+    ) {}
 }

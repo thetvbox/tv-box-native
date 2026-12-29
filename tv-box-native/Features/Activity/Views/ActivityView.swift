@@ -196,7 +196,7 @@ private struct ActivityEmptyState: View {
             }
             .prominentActionStyle()
             .accessibilityIdentifier(AccessibilityID.Activity.findFirstPeople)
-            InviteLink(user: user) { Text("Invite Friends") }
+            InviteButton(user: user) { Text("Invite Friends") }
                 .secondaryActionStyle()
         }
         .safeAreaInset(edge: .top) {
