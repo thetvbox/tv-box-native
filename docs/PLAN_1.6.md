@@ -14,10 +14,10 @@ Delete this file when 1.6 ships, after moving its decisions into [`IMPLEMENTATIO
 - [x] A country the streaming guide doesn't cover is asked about once a month, not at every visit
 - [x] The email sign-in sheet keeps its height as the code page slides in
 
-## To turn on, each with the owner's yes
+## Turned on, December 29, 2026
 
-- [ ] The database rules (`20261230000100_know_the_caller_once.sql`), which help every version already out
-- [ ] The `streaming-guide` function
+- [x] The database rules (`20261230000100_know_the_caller_once.sql`), for every version already out: the same answers for every account before and after
+- [x] The `streaming-guide` function
 
 ## Next
 

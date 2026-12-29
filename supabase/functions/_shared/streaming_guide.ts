@@ -16,7 +16,7 @@ const HOUR_MS = 60 * 60 * 1000
 const CHARTS_TTL_MS = 24 * HOUR_MS
 /** How long the API is left alone after it fails, so an outage doesn't spend the month. */
 const FAILED_HOLD_MS = HOUR_MS
-/** How long it's left alone about a country it turned down. */
+/** How long it's left alone about a country it turned down and has never answered for. */
 const REFUSED_HOLD_MS = 30 * 24 * HOUR_MS
 /** Links to a show in its app rarely change, so they're kept a month. */
 const LINKS_TTL_MS = 30 * 24 * HOUR_MS
@@ -194,7 +194,7 @@ export async function charts(
     return fresh
   } catch (error) {
     console.error('Charts refresh failed', error)
-    const hold = error instanceof Refused ? REFUSED_HOLD_MS : FAILED_HOLD_MS
+    const hold = error instanceof Refused && cached.length === 0 ? REFUSED_HOLD_MS : FAILED_HOLD_MS
     await holdUntil(new Date(now + hold).toISOString())
     return cached
   }

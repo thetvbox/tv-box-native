@@ -23,3 +23,6 @@ supabase/.temp/
 supabase/.branches/
 .env.local
 __pycache__/
+
+# Written by the function tests on a Mac.
+supabase/functions/deno.lock

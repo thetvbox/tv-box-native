@@ -218,6 +218,17 @@ Deno.test("a country the API doesn't cover is asked about once, not at every vis
   })
   await forget('zq')
 
+  // A country it has answered for is asked about again within hours.
+  await withFetch(streamingAPI([]), async () => {
+    await charts(admin, crypto.randomUUID(), 'zq', access, now)
+  })
+  await withFetch(refusing([]), async () => {
+    assertEquals((await charts(admin, crypto.randomUUID(), 'zq', access, now + DAY_MS * 2))[0].top.length, 2)
+  })
+  const { data: held } = await admin.from('streaming_charts').select('claimed_until').eq('region', 'zq').single()
+  assert(Date.parse(held!.claimed_until) < now + DAY_MS * 3)
+  await forget('zq')
+
   // Links already kept outlast a refusal.
   await withFetch(streamingAPI([]), async () => {
     assertEquals((await links(admin, crypto.randomUUID(), 95396, 'us', access, now)).length, 1)
