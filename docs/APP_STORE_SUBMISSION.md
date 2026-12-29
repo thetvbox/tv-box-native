@@ -40,9 +40,21 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 - **Description:** paste the one below. The old one promised alerts for new episodes, a Live Activity, and ratings for single episodes, which TV Box doesn't have, and Trakt asks for its notice.
 - **App Privacy:** press **Edit** under Data Collection, tick **Photos or Videos** under User Content, and answer as for the rest: App Functionality only, linked to the user, not used for tracking. What the camera in Search sees stays on the iPhone.
 
+## Version 1.6
+
+**Asking Apple to feature it** (App Store Connect › Apps › Featuring › Nominations): at least two weeks before the release, and up to three months for the most reach. Type: **App Enhancements**. Name: `TV Box 1.6`. The owner is saving it for 1.6, so it can go in months ahead. This is what was written for 1.5; bring it up to date with what 1.6 adds:
+
+```
+TV Box answers "what do I watch next?" It keeps your place in every show, says the day the next episode comes out and what to watch before it, and shows what the friends you approve are watching. Version 1.5 adds a private reminder on the day an episode is out, set on the iPhone itself, and an Airing Soon schedule that looks ahead even when you're a season behind.
+
+It's built only for iPhone and iPad, in SwiftUI: Liquid Glass, widgets, Siri and Shortcuts, a Control Center control, Handoff, passkeys, and Apple Intelligence on the device for a spoiler-free catch-up. It supports VoiceOver, the largest text sizes, Reduce Motion, and Increased Contrast.
+
+It's made by one person. It's free, with no ads and no tracking, and only people you approve see what you watch.
+```
+
 ## Version 1.5
 
-Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
+Built and on TestFlight. What's left before it goes to review is in [`PLAN_1.5.md`](PLAN_1.5.md).
 
 **What's New in This Version:**
 
@@ -55,8 +67,6 @@ Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
 • Rate TV Box from Settings.
 ```
 
-**Before it goes to TestFlight or review:** the website with pages for shared links has to be live, or this version's links lead nowhere.
-
 **Also change these, in the version's page:**
 
 | Field | New entry | Why |
@@ -66,16 +76,6 @@ Not finished: this grows with [`PLAN_1.5.md`](PLAN_1.5.md).
 | Keywords | `episode,series,watchlist,friends,season,streaming,binge,calendar,rating,diary,anime,kdrama,log,list` | 99 of 100 characters, with nothing the name or subtitle already says |
 
 **Screenshots:** all three sets, from `TV Box 1.5 App Store Screenshots.zip`, in their numbered order, since search shows only the first three: Home, Airing Soon, and Activity.
-
-**Asking Apple to feature it** (App Store Connect › Apps › Featuring › Nominations): at least two weeks before the release, and up to three months for the most reach. Type: **App Enhancements**. Name: `TV Box 1.5`. Description:
-
-```
-TV Box answers "what do I watch next?" It keeps your place in every show, says the day the next episode comes out and what to watch before it, and shows what the friends you approve are watching. Version 1.5 adds a private reminder on the day an episode is out, set on the iPhone itself, and an Airing Soon schedule that looks ahead even when you're a season behind.
-
-It's built only for iPhone and iPad, in SwiftUI: Liquid Glass, widgets, Siri and Shortcuts, a Control Center control, Handoff, passkeys, and Apple Intelligence on the device for a spoiler-free catch-up. It supports VoiceOver, the largest text sizes, Reduce Motion, and Increased Contrast.
-
-It's made by one person. It's free, with no ads and no tracking, and only people you approve see what you watch.
-```
 
 ## Version 1.4
 
