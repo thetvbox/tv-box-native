@@ -66,7 +66,7 @@ final class SmartImportUITests: XCTestCase {
         app.buttons["Paste"].firstMatch.tap()
 
         let summary = app.anyElement(AccessibilityID.ImportHistory.summary)
-        XCTAssertTrue(summary.appears(timeout: UITimeout.navigation))
+        XCTAssertTrue(summary.appears(timeout: UITimeout.systemLoad))
         XCTAssertTrue(summary.label.hasPrefix("5 episodes from 4 shows"))
         let check = app.buttons[AccessibilityID.ImportHistory.check(ShowID.slowHorses)]
         // Not scrolled to: iOS 18 calls a menu in a list's row unhittable, though it opens at a tap.

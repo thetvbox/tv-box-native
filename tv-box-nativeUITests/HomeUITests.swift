@@ -59,7 +59,7 @@ final class HomeUITests: XCTestCase {
         let calendar = app.buttons[AccessibilityID.Home.addToCalendar(ShowID.severance)]
         app.scroll(to: calendar)
         calendar.tap()
-        XCTAssertTrue(app.navigationBars["New Event"].appears(timeout: UITimeout.systemSheet))
+        XCTAssertTrue(app.navigationBars["New Event"].appears(timeout: UITimeout.systemLoad))
     }
 
     @MainActor

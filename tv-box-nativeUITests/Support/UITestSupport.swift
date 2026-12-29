@@ -15,8 +15,8 @@ enum UITimeout {
     static let retryAnswer: TimeInterval = 1
     /// Less than the wait before the app's own notification, so the prompt is answered first.
     static let systemPrompt: TimeInterval = 2
-    /// How long one of the system's own sheets, which run outside the app, gets to load on a simulator that has just started.
-    static let systemSheet: TimeInterval = 30
+    /// How long a part of the system, such as New Event or its text reader, gets to load on a simulator that has just started.
+    static let systemLoad: TimeInterval = 30
     /// How long a test that may hang in the simulator's accessibility audit gets before it gives up and retries.
     static let stuckAudit: TimeInterval = 60
 }
@@ -229,6 +229,8 @@ extension XCUIApplication {
         // Placeholders hold the Top 10's place first, so wait for its posters.
         let top = anyElement(AccessibilityID.Search.topChart)
         XCTAssertTrue(top.buttons.firstMatch.appears(timeout: UITimeout.element))
+        // The field is still moving into place when the posters land, so a tap aimed at it can hit one of them.
+        waitForStillness()
     }
 
     @MainActor
