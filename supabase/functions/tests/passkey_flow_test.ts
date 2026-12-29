@@ -5,6 +5,9 @@ import { admin, anon, anonKey, sessionToken } from './clients.ts'
 import { type Answer, failing, withFetch } from './fetch_stub.ts'
 import { invoke } from './invoke.ts'
 
+/** How Apple Passwords names itself in the passkeys it makes. */
+const APPLE_PASSWORDS = 'fbfc3007-154e-4ecc-8c0b-6e020557d7bd'
+
 type Cbor = number | string | Uint8Array | Map<number, Cbor> | { [key: string]: Cbor }
 
 function cborEncode(value: Cbor): Uint8Array {
@@ -85,7 +88,7 @@ class SoftAuthenticator {
       rpIdHash,
       new Uint8Array([0x45]),
       new Uint8Array(4),
-      new Uint8Array(16),
+      uuidToBytes(APPLE_PASSWORDS),
       credentialIdLength,
       this.credentialId,
       await this.coseKey(),
@@ -212,6 +215,8 @@ Deno.test('register then sign in: session is minted for the right account and th
   const authenticator = await SoftAuthenticator.create()
 
   assertEquals((await registerPasskey(token, authenticator)).status, 200)
+  const { data: saved } = await admin.from('webauthn_credentials').select('aaguid').eq('credential_id', authenticator.credentialIdB64).single()
+  assertEquals(saved?.aaguid, APPLE_PASSWORDS)
 
   const { challengeId, response } = await login(authenticator, user.id)
   const result = await callFunction('passkey-login-verify', { challenge_id: challengeId, response })

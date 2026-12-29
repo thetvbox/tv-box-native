@@ -38,7 +38,7 @@ servePost(async (req) => {
   // The library adds registrationInfo only to a verified registration.
   if (!verification.registrationInfo) return jsonResponse({ error: REGISTRATION_FAILED }, 400)
 
-  const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
+  const { aaguid, credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
   const { error } = await admin.from('webauthn_credentials').insert({
     user_id: user.id,
     credential_id: credential.id,
@@ -47,6 +47,8 @@ servePost(async (req) => {
     device_type: credentialDeviceType,
     backed_up: credentialBackedUp,
     transports: credential.transports ?? [],
+    // Says which password manager keeps it, for the member's own list of passkeys.
+    aaguid,
   })
   if (error) {
     if (error.code === '23505') return jsonResponse({ error: 'This passkey is already registered.' }, 409)
