@@ -72,6 +72,16 @@ async function forget(region: string) {
   await admin.from('streaming_api_usage').delete().neq('kind', '')
 }
 
+/** Turns every request down, as the API does for a country it doesn't cover. */
+function refusing(calls: string[]): Answer {
+  return (request) => {
+    const { host, pathname } = new URL(request.url)
+    if (host !== 'api.movieofthenight.com') return undefined
+    calls.push(pathname)
+    return new Response('unsupported country', { status: 400 })
+  }
+}
+
 /** Uses up this month's allowance for a kind, as a busy month would. */
 async function exhaust(kind: keyof typeof MONTHLY_CALLS) {
   await admin.from('streaming_api_usage').delete().eq('kind', kind)
@@ -193,6 +203,29 @@ Deno.test('a refresh where no top list answers keeps the cached charts, and list
     assertEquals(calls.length, CHART_REFRESH_CALLS)
   })
   assertEquals(await charts(admin, crypto.randomUUID(), 'zw', null, now), [])
+})
+
+Deno.test("a country the API doesn't cover is asked about once, not at every visit", async () => {
+  await forget('zq')
+  const calls: string[] = []
+  const now = Date.now()
+  await withFetch(refusing(calls), async () => {
+    for (const day of [0, 2]) {
+      assertEquals(await charts(admin, crypto.randomUUID(), 'zq', access, now + DAY_MS * day), [])
+      assertEquals(await links(admin, crypto.randomUUID(), 95396, 'zq', access, now + DAY_MS * day), [])
+    }
+    assertEquals(calls.length, CHART_REFRESH_CALLS + 1)
+  })
+  await forget('zq')
+
+  // Links already kept outlast a refusal.
+  await withFetch(streamingAPI([]), async () => {
+    assertEquals((await links(admin, crypto.randomUUID(), 95396, 'us', access, now)).length, 1)
+  })
+  await withFetch(refusing(calls), async () => {
+    assertEquals((await links(admin, crypto.randomUUID(), 95396, 'us', access, now + DAY_MS * 31)).length, 1)
+  })
+  await admin.from('show_watch_links').delete().eq('region', 'us').eq('show_id', 95396)
 })
 
 Deno.test("past the month's allowance, or while another request refreshes, the API is left alone", async () => {

@@ -16,6 +16,8 @@ const HOUR_MS = 60 * 60 * 1000
 const CHARTS_TTL_MS = 24 * HOUR_MS
 /** How long the API is left alone after it fails, so an outage doesn't spend the month. */
 const FAILED_HOLD_MS = HOUR_MS
+/** How long it's left alone about a country it turned down. */
+const REFUSED_HOLD_MS = 30 * 24 * HOUR_MS
 /** Links to a show in its app rarely change, so they're kept a month. */
 const LINKS_TTL_MS = 30 * 24 * HOUR_MS
 /** How long one request holds a region's refresh before another may try, in case it never finishes. */
@@ -108,23 +110,29 @@ function unique(shows: (ChartShow | null)[]): ChartShow[] {
   return shows.filter((show): show is ChartShow => show !== null && !seen.has(show.tmdbId) && !!seen.add(show.tmdbId))
 }
 
+/** The API turning a request down, as it does for a country it doesn't cover, so asking again soon would only waste a call. */
+class Refused extends Error {}
+
 /** One answer from the API, or null when it has nothing under that path. */
 async function getJSON(access: Access, path: string, params: Record<string, string>): Promise<unknown> {
   const url = new URL(access.base + path)
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
   const response = await fetch(url, { headers: access.headers })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`Streaming Availability answered ${response.status} for ${path}`)
-  return await response.json()
+  if (response.ok) return await response.json()
+  const problem = `Streaming Availability answered ${response.status} for ${path}`
+  throw response.status === 400 ? new Refused(problem) : new Error(problem)
 }
 
 /** Every service's chart, read fresh in CHART_REFRESH_CALLS calls; failed lists are left empty, but no top list at all is an error. */
 export async function fetchCharts(access: Access, region: string, now: number): Promise<ServiceChart[]> {
   const series = { country: region, show_type: 'series' }
   const changes = { ...series, item_type: 'show', catalogs: CHART_SERVICES.map((service) => service.id).join(',') }
+  let refused = false
   const read = (path: string, params: Record<string, string>) =>
     getJSON(access, path, params).then((answer) => ({ answer })).catch((error) => {
       console.error('Streaming Availability read failed', path, params, error)
+      refused ||= error instanceof Refused
       return null
     })
   const [tops, arriving, leaving] = await Promise.all([
@@ -132,7 +140,10 @@ export async function fetchCharts(access: Access, region: string, now: number): 
     read('/changes', { ...changes, change_type: 'new', order_direction: 'desc' }),
     read('/changes', { ...changes, change_type: 'expiring', from: String(Math.floor(now / 1000)), order_direction: 'asc' }),
   ])
-  if (tops.every((top) => top === null)) throw new Error('No service answered with its top shows')
+  if (tops.every((top) => top === null)) {
+    const problem = 'No service answered with its top shows'
+    throw refused ? new Refused(problem) : new Error(problem)
+  }
   return CHART_SERVICES.map((service, index) => ({
     service: service.id,
     name: service.name,
@@ -183,7 +194,8 @@ export async function charts(
     return fresh
   } catch (error) {
     console.error('Charts refresh failed', error)
-    await holdUntil(new Date(now + FAILED_HOLD_MS).toISOString())
+    const hold = error instanceof Refused ? REFUSED_HOLD_MS : FAILED_HOLD_MS
+    await holdUntil(new Date(now + hold).toISOString())
     return cached
   }
 }
@@ -202,7 +214,12 @@ export async function links(
   if (!access || (data && now - Date.parse(data.fetched_at) < LINKS_TTL_MS)) return cached
   if (!(await mayRead(admin, 'links', login)) || !(await spend(admin, 'links', 1))) return cached
   try {
-    const fresh = watchLinks(await getJSON(access, `/shows/tv/${showID}`, { country: region }), region)
+    const answer = await getJSON(access, `/shows/tv/${showID}`, { country: region }).catch((error) => {
+      // Turned down with nothing kept, the show has no links there; that's remembered like any other answer.
+      if (error instanceof Refused && !data) return null
+      throw error
+    })
+    const fresh = watchLinks(answer, region)
     const row = { region, show_id: showID, links: fresh, fetched_at: new Date(now).toISOString() }
     const { error } = await admin.from('show_watch_links').upsert(row)
     if (error) console.error('Watch links cache write failed', error)
