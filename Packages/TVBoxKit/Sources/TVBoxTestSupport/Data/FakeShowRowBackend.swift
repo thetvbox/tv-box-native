@@ -9,6 +9,8 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
     public var fetchGate: AsyncGate?
     public var upsertResult: Row?
 
+    /// How many times a member's rows were read.
+    public private(set) var fetches = 0
     public private(set) var upserted: [Row] = []
     public private(set) var deleted: [Int] = []
 
@@ -17,6 +19,7 @@ public final class FakeShowRowBackend<Row: TrackedShowRow>: ShowRowBackend, @unc
     }
 
     public func fetch(userID: UUID, limit: Int) async throws -> [Row] {
+        fetches += 1
         let answer = rows.filter { $0.userID == userID }
         await fetchGate?.wait()
         if let failure { throw failure }

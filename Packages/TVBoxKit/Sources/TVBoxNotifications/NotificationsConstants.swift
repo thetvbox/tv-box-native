@@ -3,6 +3,8 @@ import Foundation
 /// Fetch sizes, storage keys, and table and column names of notifications and pushes.
 nonisolated enum NotificationsConstants {
     static let fetchLimit = 30
+    /// How long a saved push token is taken as still saved, since iOS hands over the same one each time the app comes forward.
+    static let tokenSavedInterval: TimeInterval = 3_600
     static let staleSeenInterval: TimeInterval = 86_400
     static let alertsRequestedKey = "tvbox.notifications.alertsRequested"
     /// Set while quiet delivery is only for this phone's own alerts, so no token is saved for someone who never turned pushes on.

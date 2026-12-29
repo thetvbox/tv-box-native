@@ -43,6 +43,40 @@ struct UserLibraryTests {
         #expect(library.statusError == nil)
     }
 
+    @Test func pagesAskingTogetherOrSoonAfterShareOneRead() async {
+        let library = makeLibrary()
+        async let home: Void = library.refresh(.unlessRecent)
+        async let profile: Void = library.refresh(.unlessRecent)
+        _ = await (home, profile)
+        await library.refresh(.unlessRecent)
+        #expect(ratings.fetches == 1)
+
+        await library.refresh(.always)
+        #expect(ratings.fetches == 2)
+    }
+
+    @Test func aFailedReadIsAskedForAgain() async {
+        ratings.failure = TestError()
+        let library = makeLibrary()
+        await library.refresh(.unlessRecent)
+        ratings.failure = nil
+
+        await library.refresh(.unlessRecent)
+        #expect(ratings.fetches == 2)
+        #expect(library.statusError == nil)
+    }
+
+    @Test func nothingIsReadForSomeoneWhoSignedOut() async {
+        let library = makeLibrary()
+        library.close()
+
+        await library.refresh(.always)
+        await library.follows.load()
+        #expect(library.isClosed)
+        #expect(ratings.fetches == 0)
+        #expect(library.follows.phase == .idle)
+    }
+
     @Test func aShowIsSavedForLaterThenTakenOffWithAnUndo() async {
         let library = makeLibrary()
         let show = ShowRef(id: 4, name: "Severance", posterPath: nil)
@@ -91,7 +125,7 @@ struct UserLibraryTests {
         await library.loadStatuses()
         #expect(library.watchlist.rows.isEmpty)
 
-        await library.reloadStatuses()
+        await library.refresh(.always)
         #expect(library.watchlist.contains(showID: 4))
     }
 

@@ -87,6 +87,7 @@ final class MemberCache {
     /// Forgets every kept library as signing out does; the screens keep theirs while they fade, or they'd read again with no session.
     func forgetEverything() {
         hasSignedOut = true
+        currentLibrary?.close()
         preferences.removeObject(forKey: Self.lastMemberKey)
         let (writing, snapshots) = (keeping, snapshots)
         keeping = Task {

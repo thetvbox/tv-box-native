@@ -14,14 +14,16 @@ struct PushModelTests {
     private func makeModel(
         _ permission: FakePermission,
         devices: FakeDevices = FakeDevices(),
-        registrar: FakeRegistrar = FakeRegistrar()
+        registrar: FakeRegistrar = FakeRegistrar(),
+        clock: TestClock = TestClock()
     ) -> PushModel {
         PushModel(
             permission: permission,
             devices: devices,
             registrar: registrar,
             environment: .sandbox,
-            defaults: defaults
+            defaults: defaults,
+            now: { clock.now }
         )
     }
 
@@ -116,6 +118,24 @@ struct PushModelTests {
 
         #expect(devices.registered == ["0aff0042"])
         #expect(devices.environments == [.sandbox])
+    }
+
+    @Test func theSameTokenIsSavedOnceAnHourAndAgainForWhoeverSignsInNext() async {
+        let (devices, clock) = (FakeDevices(), TestClock())
+        let model = makeModel(FakePermission(status: .authorized), devices: devices, clock: clock)
+        await model.accountReady()
+        await model.received(deviceToken: token)
+        await model.received(deviceToken: token)
+        #expect(devices.registered.count == 1)
+
+        clock.advance(by: NotificationsConstants.tokenSavedInterval)
+        await model.received(deviceToken: token)
+        #expect(devices.registered.count == 2)
+
+        await model.signOut()
+        await model.accountReady()
+        await model.received(deviceToken: token)
+        #expect(devices.registered.count == 3)
     }
 
     @Test func aTokenThatArrivesSignedOutIsKeptButNotSaved() async {

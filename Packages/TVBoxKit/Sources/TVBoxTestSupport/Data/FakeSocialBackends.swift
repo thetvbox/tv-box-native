@@ -6,6 +6,8 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     public var failure: (any Error)?
     public var ownFollowsFailure: (any Error)?
     public var gate: AsyncGate?
+    /// How many times who's followed was read.
+    public private(set) var followingReads = 0
     public private(set) var unfollowed: [UUID] = []
     /// Who lets anyone follow them; everyone else is asked.
     public var open: Set<UUID> = []
@@ -20,6 +22,7 @@ public final class FakeFollowsBackend: FollowsBackend, @unchecked Sendable {
     }
 
     public func fetchFollowing(userID: UUID) async throws -> [Follow] {
+        followingReads += 1
         if let failure = failure ?? ownFollowsFailure { throw failure }
         return follows.filter { $0.followerID == userID }
     }

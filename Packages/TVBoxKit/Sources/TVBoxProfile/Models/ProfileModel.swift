@@ -153,7 +153,7 @@ public final class ProfileModel {
             if let kept = await readKept() { show(kept) }
         }
         phase = library.isRestored && isFirst ? .loaded : .loading
-        await refresh()
+        await read(.unlessRecent)
     }
 
     /// The library's rows and the diary's, to keep for the next launch.
@@ -190,7 +190,8 @@ public final class ProfileModel {
     public func refreshIfStale(now: Date = .now) async {
         guard phase == .loaded, let refreshedAt else { return }
         let isOld = now.timeIntervalSince(refreshedAt) > ProfileConstants.staleAfterSeconds
-        if isOld || readRevisions != diaryRevisions { await refresh() }
+        guard isOld || readRevisions != diaryRevisions else { return }
+        await read(isOld && refreshedAt != .distantPast ? .always : .unlessRecent)
     }
 
     /// Goes up with every rating, watch, or rewatch, which the diary and the year's Watch Time are read apart from.
@@ -200,16 +201,20 @@ public final class ProfileModel {
 
     /// Reads the profile again; pull to refresh lands here.
     public func refresh() async {
+        await read(.always)
+    }
+
+    /// Reads the library's part of the profile, then the diary's.
+    private func read(_ reread: Reread) async {
+        guard !library.isClosed else { return }
         loadError = nil
         let userID = library.userID
         let watched = services.watched
         async let diaryRows = Self.read { try await watched.fetchRecent(userID: userID, datedOnly: true) }
         async let undatedRead = Self.read { try await watched.fetchUndatedSummaries(userID: userID) }
         await withDiscardingTaskGroup { group in
-            group.addTask { await self.library.reloadStatuses() }
-            group.addTask { await self.library.watched.loadSummaries() }
-            group.addTask { await self.library.lists.load() }
-            group.addTask { await self.library.follows.load() }
+            group.addTask { await self.library.refresh(reread) }
+            group.addTask { await self.library.follows.load(reread) }
         }
         let (dated, undated) = await (diaryRows, undatedRead)
         guard !Task.isCancelled else {

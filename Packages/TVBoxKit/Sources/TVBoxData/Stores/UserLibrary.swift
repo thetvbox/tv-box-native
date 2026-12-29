@@ -80,6 +80,8 @@ public final class UserLibrary {
     /// Whether this is the empty library of someone looking around without an account.
     public var isVisitors: Bool { userID == AppUser.visitor.id }
 
+    private let reading = SharedRead()
+
     /// True once rows kept from a past launch fill the library, so screens can draw before the server answers.
     public private(set) var isRestored = false
 
@@ -123,13 +125,26 @@ public final class UserLibrary {
         }
     }
 
-    /// Reads every per-show status again, all at once.
-    public func reloadStatuses() async {
-        let loads = pendingStatusLoads(includingLoaded: true)
-        await withDiscardingTaskGroup { group in
-            for load in loads { group.addTask { await load() } }
+    /// Reads every per-show status, the watch totals, and the lists again, all at once; Home and Profile share it.
+    public func refresh(_ reread: Reread) async {
+        await reading.run(reread) { [self] in
+            let loads = pendingStatusLoads(includingLoaded: true)
+            await withDiscardingTaskGroup { group in
+                for load in loads { group.addTask { await load() } }
+                group.addTask { await self.watched.loadSummaries() }
+                group.addTask { await self.lists.load() }
+            }
+            return statusError == nil && watched.summariesPhase == .loaded && lists.phase == .loaded
         }
     }
+
+    /// Reads nothing more for a member who has signed out, whose pages are still fading away.
+    public func close() {
+        reading.close()
+        follows.close()
+    }
+
+    public var isClosed: Bool { reading.isClosed }
 
     /// Whether something can be done to a show now; someone without an account is asked to sign in for it instead.
     public func allows(_ action: AccountAction, for show: ShowRef) -> Bool {

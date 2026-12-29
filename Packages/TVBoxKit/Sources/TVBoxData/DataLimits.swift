@@ -17,6 +17,8 @@ public nonisolated enum DataLimits {
     static let episodesPerImportRequest = 500
     /// How long the app reuses the streaming guide's answers; the server refreshes its own copy twice a day.
     public static let streamingGuideSeconds = 10_800
+    /// How long one page's read of the library will do for the next, such as Profile opened right after Home.
+    static let recentReadSeconds = 30
     public static let undoSeconds = 8
     public static let undoSecondsWithMoreTime = 20
     public static let listCoverCount = 4

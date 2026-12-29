@@ -24,6 +24,7 @@ public final class FollowStore: ReadingStore {
     var pendingFollows: Set<UUID> = []
     var pendingUnfollows: Set<UUID> = []
     @ObservationIgnored var changes = LocalChanges<UUID>()
+    @ObservationIgnored private let reading = SharedRead()
 
     public init(backend: any FollowsBackend, userID: UUID, readsRequests: Bool = true, undo: UndoSlot = UndoSlot()) {
         self.backend = backend
@@ -58,8 +59,21 @@ public final class FollowStore: ReadingStore {
         phase = .loaded
     }
 
+    /// Reads the lists again; Activity, Find People, and Profile share a read under way where that's new enough.
+    public func load(_ reread: Reread = .always) async {
+        await reading.run(reread) { [self] in
+            await readLists()
+            return phase == .loaded
+        }
+    }
+
+    /// Reads nothing more for a member who has signed out.
+    func close() {
+        reading.close()
+    }
+
     /// Reads the lists, keeping any change made here while the read ran.
-    public func load() async {
+    private func readLists() async {
         let before = changes
         await read {
             async let followingRows = backend.fetchFollowing(userID: userID)

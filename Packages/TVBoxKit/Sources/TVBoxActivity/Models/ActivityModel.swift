@@ -54,15 +54,19 @@ public final class ActivityModel {
     public func load() async {
         guard phase.needsLoad else { return }
         phase = .loading
-        await refresh()
+        await read(.unlessRecent)
     }
 
     /// Reads who's followed, then what they did; only the newest read lands.
     public func refresh() async {
+        await read(.always)
+    }
+
+    private func read(_ reread: Reread) async {
         generation += 1
         let current = generation
         let services = services
-        await follows.load()
+        await follows.load(reread)
         let following = follows.following.map(\.followedID)
         let result = await Self.read(services, following: following)
         guard current == generation else { return }

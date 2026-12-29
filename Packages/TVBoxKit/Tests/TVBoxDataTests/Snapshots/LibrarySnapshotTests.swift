@@ -100,7 +100,7 @@ struct LibrarySnapshotTests {
         #expect(library.snapshot == snapshot, "the library keeps all but the diary's rows, which are Profile's")
 
         ratings.rows = [DataFixtures.showRating(show: 9, name: "Andor", rating: 4)]
-        await library.reloadStatuses()
+        await library.refresh(.always)
         #expect(library.ratings.rows.map(\.showName) == ["Andor"])
     }
 

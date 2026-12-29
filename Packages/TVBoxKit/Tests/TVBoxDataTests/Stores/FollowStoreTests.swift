@@ -30,6 +30,17 @@ struct FollowStoreTests {
         #expect(!store.followsYou(ada))
     }
 
+    @Test func pagesOpeningTogetherReadFollowsOnce() async {
+        let (store, backend) = makeStore()
+        async let activity: Void = store.load(.unlessRecent)
+        async let people: Void = store.load(.unlessRecent)
+        _ = await (activity, people)
+
+        #expect(backend.followingReads == 1)
+        await store.load()
+        #expect(backend.followingReads == 2)
+    }
+
     @Test func aFailedLoadSaysWhy() async {
         let (store, backend) = makeStore()
         backend.failure = TestError()

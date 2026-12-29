@@ -185,17 +185,24 @@ public final class HomeModel {
     public func load() async {
         guard phase.needsLoad else { return }
         phase = library.isRestored && phase == .idle ? .loaded : .loading
-        await refresh()
+        await read(.unlessRecent)
     }
 
     /// Reads Home again when it was last read long enough ago that new episodes may have aired.
     public func refreshIfStale() async {
         guard let refreshedAt, services.now().timeIntervalSince(refreshedAt) > HomeConstants.staleAfterSeconds else { return }
-        await refresh()
+        // Left before its first read finished, Home takes what that read brought.
+        await read(refreshedAt == .distantPast ? .unlessRecent : .always)
     }
 
-    /// Reads the member's statuses and watch totals again, then everything the cards need; pull to refresh lands here.
+    /// Reads Home again; pull to refresh lands here.
     public func refresh() async {
+        await read(.always)
+    }
+
+    /// Reads the member's statuses and watch totals, then everything the cards need.
+    private func read(_ reread: Reread) async {
+        guard !library.isClosed else { return }
         loadError = nil
         let known = HomeReread(
             episodes: Set(nowWatching.map(\.showID).filter(library.watched.isLoaded)),
@@ -203,11 +210,7 @@ public final class HomeModel {
             schedules: Set(readings.schedules.keys),
             seasons: Set(readings.seasons.keys)
         )
-        await withDiscardingTaskGroup { group in
-            group.addTask { await self.library.reloadStatuses() }
-            group.addTask { await self.library.watched.loadSummaries() }
-            group.addTask { await self.library.lists.load() }
-        }
+        await library.refresh(reread)
         guard !Task.isCancelled else {
             if phase == .loading { phase = .idle }
             refreshedAt = .distantPast

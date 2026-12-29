@@ -30,7 +30,7 @@ public final class MembersModel {
         if let loading { return await loading.value }
         guard phase.needsLoad else { return }
         phase = .loading
-        let work = Task { await refresh() }
+        let work = Task { await read(.unlessRecent) }
         loading = work
         await work.value
         loading = nil
@@ -38,10 +38,14 @@ public final class MembersModel {
 
     /// Reads the directory and follows again; pull to refresh lands here.
     public func refresh() async {
+        await read(.always)
+    }
+
+    private func read(_ reread: Reread) async {
         loadError = nil
         let backend = backend
         async let directory = backend.fetchAll()
-        await follows.load()
+        await follows.load(reread)
         do {
             members = try await directory
         } catch where DataError.isCancellation(error) {

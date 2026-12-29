@@ -309,6 +309,26 @@ struct HomeModelTests {
 }
 
 extension HomeModelTests {
+    @Test func leavingHomeWhileItReadsCostsNoSecondRead() async {
+        let model = harness.model()
+        let opening = Task { await model.load() }
+        opening.cancel()
+        await opening.value
+        #expect(model.phase == .idle)
+
+        await model.load()
+        #expect(model.phase == .loaded)
+        #expect(harness.ratings.fetches == 1)
+    }
+
+    @Test func homeReadsNothingOnceSignedOut() async {
+        let model = await harness.loadedModel()
+        harness.library.close()
+
+        await model.refresh()
+        #expect(harness.ratings.fetches == 1)
+    }
+
     @Test func homeReadsTheMembersListsForItsShelf() async {
         harness.lists.lists = [ShowListSummary(list: DataFixtures.list(name: "Comfort"), itemCount: 3)]
 
