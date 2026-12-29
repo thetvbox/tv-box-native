@@ -50,7 +50,7 @@ struct VisitorBackendTests {
         #expect(try await shared.fetchBlocked(by: id).isEmpty)
         #expect(try await shared.fetchAll(limit: 1).isEmpty)
         #expect(try await shared.fetch(showID: 1) == nil)
-        #expect(try await shared.fetch(showIDs: [1]).isEmpty)
+        #expect(try await shared.fetchChoices().isEmpty)
         for await _ in shared.changes() { Issue.record("Nobody's changes should be heard") }
     }
 

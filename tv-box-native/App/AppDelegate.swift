@@ -22,8 +22,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().setNotificationCategories(PushCategory.all)
         if environment.isOffline {
-            // Skips UIKit's transition animations in UI tests, unless one asks for motion.
-            UIView.setAnimationsEnabled(OfflineConstants.keepsMotion)
+            // Skips UIKit's transition animations in UI tests, unless one asks for them.
+            UIView.setAnimationsEnabled(OfflineConstants.keepsTransitions)
             Task { await OfflineLocalPush.scheduleIfAsked() }
         } else {
             // Lets Siri, Spotlight, and the widgets reach the member's shows.

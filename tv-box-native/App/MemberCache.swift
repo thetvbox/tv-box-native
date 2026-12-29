@@ -102,6 +102,7 @@ final class MemberCache {
         currentLibrary = nil
         keptSnapshot = nil
         clearScreens()
+        Task { [services] in await services.streaming.forgetEverything() }
     }
 
     func library(for userID: UUID) -> UserLibrary {

@@ -6,7 +6,8 @@ public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unch
     public var failure: (any Error)?
     public var onFetch: (@Sendable () async -> Void)?
 
-    public private(set) var fetchedBatches: [[Int]] = []
+    /// How many times every choice was read.
+    public private(set) var fetches = 0
 
     public init(overrides: [Int: StreamingOverride] = [:]) {
         self.overrides = overrides
@@ -17,11 +18,12 @@ public final class FakeStreamingOverrideBackend: StreamingOverrideBackend, @unch
         return overrides[showID]
     }
 
-    public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
-        fetchedBatches.append(showIDs)
+    public func fetchChoices() async throws -> [Int: StreamingOverride] {
+        fetches += 1
+        let answer = overrides
         await onFetch?()
         if let failure { throw failure }
-        return overrides.filter { showIDs.contains($0.key) }
+        return answer
     }
 
     public func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride {

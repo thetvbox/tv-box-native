@@ -26,26 +26,13 @@ struct SupabaseStreamingOverrideBackendTests {
         #expect(try await missing.fetch(showID: 3) == nil)
     }
 
-    @Test func fetchingManyKeysTheOverridesByShow() async throws {
-        let (backend, server) = makeBackend { _ in
-            .json("[\(self.overrideJSON(show: 1)),\(self.overrideJSON(show: 2, provider: "Hulu"))]")
-        }
-        let overrides = try await backend.fetch(showIDs: [1, 2, 3])
+    @Test func fetchingAllKeysTheChoicesByShowKeepingTheFirstOfDuplicates() async throws {
+        let rows = [overrideJSON(show: 1), overrideJSON(show: 2, provider: "Hulu"), overrideJSON(show: 1, provider: "Max")]
+        let (backend, server) = makeBackend { _ in .json("[\(rows.joined(separator: ","))]") }
+        let overrides = try await backend.fetchChoices()
 
-        #expect(overrides[2]?.providerName == "Hulu")
-        #expect(overrides.keys.sorted() == [1, 2])
-        #expect(server.requests.first?.decodedQuery.contains("show_id=in.(1,2,3)") == true)
-    }
-
-    @Test func fetchingManyKeepsTheFirstOfDuplicates() async throws {
-        let (backend, _) = makeBackend { _ in .json("[\(self.overrideJSON(show: 1)),\(self.overrideJSON(show: 1, provider: "Hulu"))]") }
-        #expect(try await backend.fetch(showIDs: [1])[1]?.providerName == "Netflix")
-    }
-
-    @Test func fetchingNoShowsMakesNoRequest() async throws {
-        let (backend, server) = makeBackend { _ in .json("[]") }
-        #expect(try await backend.fetch(showIDs: []).isEmpty)
-        #expect(server.requests.isEmpty)
+        #expect(overrides.mapValues(\.providerName) == [1: "Netflix", 2: "Hulu"])
+        #expect(server.requests.map(\.path) == ["/rest/v1/streaming_choices"])
     }
 
     @Test func settingUpsertsTheChosenProvider() async throws {
@@ -84,6 +71,6 @@ struct SupabaseStreamingOverrideBackendTests {
     @Test func aServerErrorSurfaces() async {
         let (backend, _) = makeBackend(StubServer.failure)
         await #expect(throws: (any Error).self) { try await backend.fetch(showID: 3) }
-        await #expect(throws: (any Error).self) { try await backend.fetch(showIDs: [1, 2]) }
+        await #expect(throws: (any Error).self) { try await backend.fetchChoices() }
     }
 }

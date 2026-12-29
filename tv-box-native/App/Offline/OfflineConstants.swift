@@ -20,6 +20,7 @@ nonisolated enum OfflineConstants {
     static let secondsPerMinute: TimeInterval = 60
     static let localPushDelay: TimeInterval = 4
     static var keepsMotion: Bool { ProcessInfo.processInfo.arguments.contains(UITestArgument.motion) }
+    static var keepsTransitions: Bool { ProcessInfo.processInfo.arguments.contains(UITestArgument.transitions) }
     static let askedGenre = "Drama"
     /// What Watch Time compares every show with in UI tests that turn Apple Intelligence on.
     static let matchedActivity = "therapy sessions"

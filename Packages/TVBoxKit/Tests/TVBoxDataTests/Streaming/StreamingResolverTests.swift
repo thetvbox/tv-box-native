@@ -106,7 +106,7 @@ struct StreamingResolverTests {
         _ = await setup.resolver.platforms(for: [1], region: "US")
         _ = await setup.resolver.lookup([1], region: "US").names
         #expect(setup.tmdb.watchProviderCalls == [1])
-        #expect(setup.backend.fetchedBatches.count == 1)
+        #expect(setup.backend.fetches == 1)
 
         let other = await setup.resolver.platforms(for: [1], region: "GB")
         #expect(setup.tmdb.watchProviderCalls == [1, 1])
@@ -163,8 +163,33 @@ struct StreamingResolverTests {
         _ = await setup.resolver.platforms(for: [1], region: "US")
 
         #expect(badge(platforms, 1)?.name == "Netflix")
-        #expect(setup.backend.fetchedBatches.count == 2)
+        #expect(setup.backend.fetches == 2)
         #expect(setup.tmdb.watchProviderCalls == [1, 1])
+    }
+
+    @Test func theMembersChoicesAreReadOnceUntilOneChanges() async {
+        let setup = makeSetup(providers: netflix())
+        async let shows = setup.resolver.platforms(for: [1], region: "US")
+        async let seasons = setup.resolver.seasonPlatforms(for: [2: 1], region: "US")
+        _ = await (shows, seasons)
+        #expect(setup.backend.fetches == 1)
+
+        setup.backend.overrides = [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")]
+        await setup.resolver.invalidate(showID: 1)
+        #expect(badge(await setup.resolver.platforms(for: [1], region: "US"), 1)?.name == "Criterion")
+        #expect(setup.backend.fetches == 2)
+    }
+
+    @Test func nothingChosenByOneMemberIsShownToTheNext() async {
+        let setup = makeSetup(providers: netflix(), overrides: [1: DataFixtures.streamingOverride(show: 1, provider: "Criterion")])
+        let resolver = setup.resolver
+        // The first member signs out while their choices are still on the way.
+        setup.backend.onFetch = { await resolver.forgetEverything() }
+        _ = await resolver.platforms(for: [1], region: "US")
+        setup.backend.onFetch = nil
+        setup.backend.overrides = [:]
+
+        #expect(badge(await resolver.platforms(for: [1], region: "US"), 1)?.name == "Netflix")
     }
 
     @Test func aShowWithoutAnAnswerIsLeftOutOfTheNames() async {
@@ -188,7 +213,7 @@ struct StreamingResolverTests {
     @Test func noShowsMeansNoWork() async {
         let setup = makeSetup()
         #expect(await setup.resolver.platforms(for: [], region: "US").isEmpty)
-        #expect(setup.backend.fetchedBatches.isEmpty)
+        #expect(setup.backend.fetches == 0)
     }
 
     @Test func duplicateIDsAreAnsweredOnce() async {

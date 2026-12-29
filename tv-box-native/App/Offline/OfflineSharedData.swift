@@ -17,9 +17,9 @@ nonisolated final class OfflineStreamingOverrideBackend: StreamingOverrideBacken
         return overrides.withLock { $0[showID] }
     }
 
-    func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
+    func fetchChoices() async throws -> [Int: StreamingOverride] {
         try await faults.failIfAsked()
-        return overrides.withLock { stored in stored.filter { showIDs.contains($0.key) } }
+        return overrides.withLock { $0 }
     }
 
     func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride {

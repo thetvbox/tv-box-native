@@ -15,11 +15,12 @@ public nonisolated final class SupabaseStreamingOverrideBackend: StreamingOverri
         )
     }
 
-    public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] {
-        let rows: [StreamingOverride] = try await SupabaseRows.batched(showIDs) { [client] batch in
-            try await SupabaseRows.rows(
-                client.from(DataSchema.Table.streamingChoices).select().in(DataSchema.Column.showID, values: batch)
-            )
+    public func fetchChoices() async throws -> [Int: StreamingOverride] {
+        let rows: [StreamingOverride] = try await SupabaseRows.paged(maxRows: DataLimits.activityFetch) { [client] from, to in
+            client.from(DataSchema.Table.streamingChoices)
+                .select(count: SupabaseRows.countOption(from: from))
+                .order(DataSchema.Column.showID)
+                .range(from: from, to: to)
         }
         return Dictionary(rows.map { ($0.showID, $0) }, uniquingKeysWith: { first, _ in first })
     }

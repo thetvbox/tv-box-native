@@ -30,7 +30,7 @@ extension VisitorShared: GroupChangesBackend, StreamingOverrideBackend {
     }
 
     public func fetch(showID: Int) async throws -> StreamingOverride? { nil }
-    public func fetch(showIDs: [Int]) async throws -> [Int: StreamingOverride] { [:] }
+    public func fetchChoices() async throws -> [Int: StreamingOverride] { [:] }
     public func set(showID: Int, provider: ProviderChoice, memberID: UUID) async throws -> StreamingOverride {
         throw DataError.needsAccount
     }

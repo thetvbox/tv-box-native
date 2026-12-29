@@ -11,6 +11,8 @@ nonisolated enum UITestArgument {
     static let localEpisode = "-uitest-local-episode"
     /// Keeps backgrounds and placeholders moving, which UI tests otherwise hold still for steady screenshots.
     static let motion = "-uitest-motion"
+    /// Keeps UIKit's transition animations, which other tests skip.
+    static let transitions = "-uitest-transitions"
     /// Makes the next finished show the one that earns a rating request.
     static let rating = "-uitest-rating"
     /// Notifications on quiet delivery, as for someone who answered iOS's prompt once and wasn't asked again.
