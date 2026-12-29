@@ -1,6 +1,6 @@
-# TV Box 1.6: faster and steadier
+# TV Box 1.6: faster, steadier, and clearer
 
-One aim for now: the same app, quicker and with fewer loose ends. What else goes in waits for the counts a week after 1.5 is out.
+The same app, quicker, with fewer loose ends, and with friends, ratings, passkeys, and your own profile each in the one place you'd look.
 
 Delete this file when 1.6 ships, after moving its decisions into [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). The exact code of 1.5 is the commit `0eb1b85`, for a 1.5.1 if one is needed.
 
@@ -13,6 +13,14 @@ Delete this file when 1.6 ships, after moving its decisions into [`IMPLEMENTATIO
 - [x] Nothing more is read once someone signs out
 - [x] A country the streaming guide doesn't cover is asked about once a month, not at every visit
 - [x] The email sign-in sheet keeps its height as the code page slides in
+- [x] Rating a finished show from Profile takes a page of its own and a Rate button
+- [x] Activity is Friends, Find People is Add Friends, and Search says what it searches
+- [x] Settings lists passkeys, and has one Edit Profile, with a username that can change
+
+## Waiting to be turned on
+
+- [ ] `20261231000100_passkeys_you_can_see.sql`, then the `passkey-register-verify` function
+- [ ] `20261231000200_change_your_username.sql`
 
 ## Turned on, December 29, 2026
 

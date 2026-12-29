@@ -76,7 +76,7 @@ What the Simulator can't prove. Run it on a real iPhone, with a TestFlight build
 
 ## People
 With two accounts on two iPhones:
-- [ ] Find People lists nobody until two letters are typed, then finds a name or username
+- [ ] Add Friends, from Friends or Profile, lists nobody until two letters are typed, then finds a name or username
 - [ ] Follow turns into Requested; the other iPhone gets a push whose Accept and Decline work without opening the app
 - [ ] Accepting offers Follow Back; declining tells nobody
 - [ ] A profile you aren't let into shows a lock and two counts, and no shows
@@ -97,13 +97,14 @@ With two accounts on two iPhones:
 - [ ] The Sunday recap arrives and opens Activity
 - [ ] Handoff: a show open on the iPhone appears on the Mac or iPad, and opening it there lands on the same show
 - [ ] Activity: Watching Now has each friend once with a poster cut off at the edge when there are more; a friend's card shows three things and Show More opens the rest
-- [ ] Home, Activity, Profile, and Search each open with their name large at the top left, buttons at the right
+- [ ] Home, Friends, Profile, and Search each open with their name large at the top left, buttons at the right
 - [ ] Activity updates live when a friend marks an episode on the web
 - [ ] Year in Review plays through, and its share card shows your year; its card is on Profile only in December and January, and Settings and Watch Time open it any day
 - [ ] Import: Camera reads a poster on a wall; sharing one photo from Photos, a new screenshot, and a file from Files or Mail to TV Box opens it in Import
 - [ ] Spoiler shield: unwatched episodes' stills and synopses are blurred until tapped
 - [ ] Shake to Report opens Report a Problem; closing it with words typed asks first
-- [ ] Settings: Add Passkey offers the system sheet and won't make a second passkey on the same iPhone
+- [ ] Settings › Passkeys lists yours with the app that keeps it. Adding one offers the system sheet and won't make a second on the same iPhone; removing one takes it out of the Passwords app too (iOS 26 and later)
+- [ ] Edit Profile: a new username shows on Profile at once, a link with the old one still opens your profile, and the Passwords app shows the new one
 - [ ] Sign Out stops pushes to this iPhone and leaves you signed in on the web
 - [ ] Delete Account removes the account; signing in again with the same email finds no account
 - [ ] Lock the app, open a sheet (Settings, say), leave the app: the app switcher shows the privacy cover over the sheet too

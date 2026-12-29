@@ -2,20 +2,19 @@
 
 What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Box: Show Tracker › TestFlight) for a build and its testers. Copy each grey box as it is. Anything in **[brackets]** is yours to fill in.
 
-## What to Test (version 1.4)
+## What to Test (version 1.6)
 
 On the build's page, under **Test Details**, paste this into **What to Test**:
 
 ```
-TV Box 1.4 keeps what you watch between you and people you approve, and makes starting easier.
+TV Box 1.6 makes friends, ratings, and your own profile clearer.
 
 Please try:
-- Find People, from Activity or Profile: search for a friend and ask to follow them, or share your link or code.
-- Answering a request, from the notification or from Activity.
-- Activity: what each friend is watching now, then a card for each friend each day.
-- Settings › Who Sees What You Watch.
-- A new show you're already partway through: tap Start Watching, then Already Partway Through?
-- If you can, delete the app and install it again: look around before signing in, then start a show.
+- The Friends tab, which was Activity, and its Add Friends button. The same button is on Profile.
+- Typing a friend's name in Search, then Looking for a Friend? under what it finds.
+- Profile › Ratings: tap Rate beside a show you've finished, choose stars, and press Rate.
+- Settings › your name at the top: change your photo, name, or username.
+- Settings › Passkeys: see the ones you have, add one, or remove one.
 
 Anything that looks wrong, feels slow, or crashes: take a screenshot and use Send Beta Feedback (it appears when you take a screenshot in a TestFlight app).
 ```
