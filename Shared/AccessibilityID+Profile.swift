@@ -5,6 +5,7 @@ extension AccessibilityID {
     enum Profile {
         static let screen = "profile.screen"
         static let settings = "profile.settings"
+        static let addFriends = "profile.add-friends"
         static let followers = "profile.followers"
         static let following = "profile.following"
         static let newList = "profile.new-list"
@@ -17,6 +18,12 @@ extension AccessibilityID {
         static let clearFilters = "profile.clear-filters"
         static let retryDetails = "profile.retry-details"
         static let ratingsPage = "profile.ratings-page"
+        static let ratingSheet = "profile.rating-sheet"
+        static let ratingStars = "profile.rating-sheet.stars"
+        static let ratingSave = "profile.rating-sheet.save"
+        static let ratingSkip = "profile.rating-sheet.skip"
+        /// The button that opens an unrated show's stars, such as "profile.rate.136315".
+        static func rate(_ showID: Int) -> String { "profile.rate.\(showID)" }
         static let newListCard = "profile.new-list-card"
         static let watchTimePeriod = "profile.watch-time-period"
         static let watchTimeTotals = "profile.watch-time-totals"

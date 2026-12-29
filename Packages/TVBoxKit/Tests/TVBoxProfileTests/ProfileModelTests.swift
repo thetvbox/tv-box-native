@@ -107,26 +107,6 @@ struct ProfileModelTests {
         #expect(model.history.map(\.showID).sorted() == [1, 2], "a rated season doesn't finish a show")
     }
 
-    @Test func finishedShowsWithoutStarsWaitToBeRatedFromTheProfile() async throws {
-        seed()
-        watched.summaries.append(DataFixtures.showSummary(show: 3, name: "Andor", watched: 24, total: 24))
-        let model = makeModel()
-        await model.load()
-        let show = try #require(model.unrated.first)
-        #expect(model.unrated.map(\.showID) == [3])
-
-        ratings.failure = TestError()
-        await model.rate(show, rating: 4)
-        #expect(model.unrated.count == 1)
-        #expect(model.saveError != nil)
-
-        ratings.failure = nil
-        await model.rate(show, rating: 4)
-        #expect(model.unrated.isEmpty)
-        #expect(model.stats.showsRated == 3)
-        #expect(model.undo.current != nil)
-    }
-
     @Test func watchTimeTotalsTheDiaryByYearAndMovesOnWithTheDay() async {
         seed()
         watched.episodes.append(DataFixtures.episode(show: 1, name: "Severance", episode: 2, at: "2025-05-01T12:00:00Z"))

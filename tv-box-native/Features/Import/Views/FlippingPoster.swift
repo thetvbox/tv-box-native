@@ -20,10 +20,7 @@ struct FlippingPoster: View {
                     TurningCard(turn: isRevealed ? ImportViewConstants.Showcase.over : 0) { photo } back: { poster }
                 }
             }
-            .shadow(
-                color: .black.opacity(ImportViewConstants.Showcase.shadowOpacity), radius: ImportViewConstants.Showcase.shadowRadius,
-                y: Metrics.spacingXSmall
-            )
+            .showcaseShadow()
             .sensoryFeedback(.success, trigger: isRevealed)
             .task {
                 guard !isRevealed else { return }
@@ -43,16 +40,6 @@ struct FlippingPoster: View {
 
     private var poster: some View {
         PosterImage(path: posterPath, size: .w500)
-    }
-}
-
-extension View {
-    /// The large poster's size: a share of the page, so what's below it shows on a small screen or beside very large words too.
-    func showcasePosterSize() -> some View {
-        containerRelativeFrame(.vertical) { height, _ in
-            min(height * ImportViewConstants.showcasePosterShare,
-                ImportViewConstants.showcasePosterWidth / ShowsViewConstants.posterAspectRatio)
-        }
     }
 }
 
@@ -81,5 +68,5 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
 
 #Preview {
     FlippingPoster(picture: Data(), posterPath: nil)
-        .frame(width: ImportViewConstants.showcasePosterWidth)
+        .frame(width: ShowsViewConstants.Showcase.posterWidth)
 }

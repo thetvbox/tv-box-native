@@ -107,15 +107,40 @@ final class ShowRatingsUITests: XCTestCase {
         let before = rated.label
         rated.tap()
 
-        let stars = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Rate '")).firstMatch
-        XCTAssertTrue(stars.appears(timeout: UITimeout.navigation))
-        let name = stars.label
-        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        let rate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rate '")).firstMatch
+        XCTAssertTrue(rate.appears(timeout: UITimeout.navigation))
+        let name = rate.label
+        rate.tap()
+        let save = app.buttons[AccessibilityID.Profile.ratingSave]
+        XCTAssertTrue(save.appears(timeout: UITimeout.element))
+        XCTAssertFalse(save.isEnabled, "nothing picked, nothing to save")
+        let stars = app.anyElement(AccessibilityID.Profile.ratingStars)
+        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
+        XCTAssertTrue(stars.waitForValue("4 of 5 stars"))
+        save.tap()
+        XCTAssertTrue(app.element(containing: "2 of ").appears(timeout: UITimeout.element), "the next show slides in")
+        app.buttons["Close"].tap()
 
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
-            .disappears(timeout: UITimeout.element))
+        XCTAssertTrue(app.buttons[name].disappears(timeout: UITimeout.element))
         app.goBack()
         XCTAssertTrue(UIWait.until(UITimeout.element) { rated.label != before })
+    }
+
+    @MainActor
+    func testARatingIsChangedFromTheRatingsPage() {
+        let app = UILaunch.profile(scenario: UILaunch.Scenario.watching)
+        app.showSection("Ratings")
+        let andor = app.button(startingWith: "Andor")
+        app.scroll(to: andor)
+        XCTAssertTrue(andor.label.contains("4.5 stars"), andor.label)
+        andor.press(forDuration: UITimeout.longPress)
+        app.buttons["Change Rating"].tapWhenReady()
+
+        app.anyElement(AccessibilityID.Profile.ratingStars).coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.5)).tap()
+        app.buttons[AccessibilityID.Profile.ratingSave].tapWhenReady()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.Profile.ratingSave].disappears(timeout: UITimeout.element))
+        XCTAssertTrue(app.button(startingWith: "Andor").waitForLabel(containing: "2 stars"))
     }
 
     @MainActor

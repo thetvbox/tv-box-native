@@ -10,8 +10,6 @@ enum ImportViewConstants {
     static let rowPosterWidth: CGFloat = 40
     static let foundPosterWidth: CGFloat = 52
     /// The one show a picture turned out to be, large, and its seasons as smaller posters.
-    static let showcasePosterWidth: CGFloat = 164
-    static let showcasePosterShare = 0.29
     static let seasonPosterWidth: CGFloat = 92
     static let seasonWidestPoster: CGFloat = 180
     static let finishedPosterWidth: CGFloat = 96
@@ -39,7 +37,7 @@ enum ImportViewConstants {
         static let colors: [Color] = [.blue, .purple, .pink, .orange, .yellow, .cyan, .blue]
     }
 
-    /// How a photo turns into the real poster, and the colour behind it.
+    /// How a photo turns into the real poster.
     enum Showcase {
         /// How long the photo stays before it turns over.
         static let photoShows: Duration = .seconds(photoSeconds)
@@ -51,14 +49,6 @@ enum ImportViewConstants {
         static let perspective = 0.45
         static let flipBounce = 0.22
         static let flip: Animation = .spring(duration: flipSeconds, bounce: flipBounce)
-        static let shadowOpacity = 0.35
-        static let shadowRadius: CGFloat = 24
-        static let backdropHeight: CGFloat = 480
-        static let backdropRise: CGFloat = 140
-        /// How much wider than the page it is, shared by both sides.
-        static let backdropSpill: CGFloat = 280
-        static let backdropBlur: CGFloat = 50
-        static let backdropOpacity = 0.55
     }
 
     /// How pictures and files are drawn and read for their text.

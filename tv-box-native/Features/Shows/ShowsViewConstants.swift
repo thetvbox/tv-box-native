@@ -50,6 +50,20 @@ nonisolated enum ShowsViewConstants {
     static let fannedBorder: CGFloat = 1.5
     static let undoSymbol = "arrow.uturn.backward"
 
+    /// One show's poster with a page to itself, and its own colours behind it.
+    enum Showcase {
+        static let posterWidth: CGFloat = 164
+        static let posterShare = 0.29
+        static let shadowOpacity = 0.35
+        static let shadowRadius: CGFloat = 24
+        static let backdropHeight: CGFloat = 480
+        static let backdropRise: CGFloat = 140
+        /// How much wider than the page it is, shared by both sides.
+        static let backdropSpill: CGFloat = 280
+        static let backdropBlur: CGFloat = 50
+        static let backdropOpacity = 0.55
+    }
+
     enum Symbol {
         static let watched = "checkmark.circle.fill"
         static let start = "play.circle"

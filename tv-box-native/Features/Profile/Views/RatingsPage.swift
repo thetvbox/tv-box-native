@@ -8,10 +8,14 @@ struct RatingsPage: View {
     let model: ProfileModel
     let owner: ProfileOwner
     let rating: Double?
+    /// The shows being rated in the sheet over the page.
+    @State private var round: RatingRound?
 
     var body: some View {
         List {
-            if owner.isYou, rating == nil { UnratedSection(model: model) }
+            if owner.isYou, rating == nil {
+                UnratedSection(model: model, owner: owner) { round = model.ratingRound(from: $0) }
+            }
             if buckets.isEmpty, !owner.isYou || model.unrated.isEmpty {
                 EmptyState(
                     "No Ratings Yet",
@@ -37,6 +41,7 @@ struct RatingsPage: View {
         .navigationBarTitleDisplayMode(.large)
         .accessibilityIdentifier(AccessibilityID.Profile.ratingsPage)
         .pullToRefresh { await model.refresh() }
+        .sheet(item: $round) { RatingSheet(round: $0) }
     }
 
     private var title: Text {
@@ -66,12 +71,28 @@ struct RatingsPage: View {
                 provider: model.providers[show.showID]
             )
         }
+        .swipeActions(edge: .leading) {
+            if owner.isYou { changeButton(show).tint(Palette.prominentFill) }
+        }
+        .contextMenu {
+            if owner.isYou { changeButton(show) }
+        }
+    }
+
+    /// Opens the show's stars to change them, or to give it its own where they come from its seasons.
+    private func changeButton(_ show: ShowRating) -> some View {
+        let isFromSeasons = model.rated.seasonCounts[show.showID] != nil
+        return Button(isFromSeasons ? "Rate Show" : "Change Rating", systemImage: ProfileViewConstants.Symbol.star) {
+            round = model.ratingRound(changing: show)
+        }
     }
 }
 
-/// The shows the member has finished but not rated, each with its stars to tap, a few at a time.
+/// The shows the member has finished but not rated, a few at a time, each with a button that opens its stars.
 private struct UnratedSection: View {
     let model: ProfileModel
+    let owner: ProfileOwner
+    let onRate: (ShowActivity) -> Void
     @State private var showsAll = false
 
     var body: some View {
@@ -79,7 +100,7 @@ private struct UnratedSection: View {
         if !unrated.isEmpty {
             Section {
                 ForEach(showsAll ? unrated : Array(unrated.prefix(ProfileViewConstants.unratedPreviewCount)), id: \.showID) { show in
-                    UnratedRow(show: show) { rating in Task { await model.rate(show, rating: rating) } }
+                    UnratedRow(show: show, route: owner.route(for: ShowRoute(show.show))) { onRate(show) }
                 }
                 if !showsAll, unrated.count > ProfileViewConstants.unratedPreviewCount {
                     Button("Show All \(unrated.count)") { showsAll = true }
@@ -95,26 +116,39 @@ private struct UnratedSection: View {
     }
 }
 
-/// A finished show over five stars; rating it moves it down among the rest.
+/// A finished show, which opens its page, beside the button that opens its stars.
 private struct UnratedRow: View {
     let show: ShowActivity
-    let onRate: (Double) -> Void
+    let route: PeopleRoute
+    let onRate: () -> Void
 
     var body: some View {
-        AdaptiveStack(regular: HStackLayout(spacing: Metrics.spacingSmall)) {
-            PosterImage(path: show.showPosterPath, size: .w154, compact: true)
-                .frame(width: ProfileViewConstants.rowPosterWidth)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: show.showName)
-                    .font(.body.weight(.semibold))
-                StarRatingControl(label: Text("Rate \(show.showName)"), rating: nil) { rating in
-                    if let rating { onRate(rating) }
-                }
-                // Five stars at the very largest sizes would be wider than the row.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+        // The link and Rate sit side by side, each pressed on its own, as Follow is beside a person.
+        AdaptiveStack {
+            NavigationLink(value: route) {
+                ShowRow(name: show.showName, posterPath: show.showPosterPath, detail: detail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .hidesNavigationLinkIndicator()
+            Button(action: onRate) {
+                Text("Rate")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.prominentFillLabel)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(Palette.prominentFill)
+            .layoutPriority(1)
+            .accessibilityLabel(Text("Rate \(show.showName)"))
+            .accessibilityIdentifier(AccessibilityID.Profile.rate(show.showID))
         }
+    }
+
+    private var detail: Text {
+        guard let finished = show.finishedAt, !show.finishedAtUnknown else { return Text("Finished a while ago") }
+        return Text("Finished \(finished, format: .dateTime.month(.abbreviated).day().year())")
     }
 }
 

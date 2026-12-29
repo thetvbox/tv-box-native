@@ -28,5 +28,5 @@ struct BroughtPicture: View {
 
 #Preview {
     BroughtPicture(data: Data())
-        .frame(width: ImportViewConstants.showcasePosterWidth, height: ImportViewConstants.showcasePosterWidth)
+        .frame(width: ShowsViewConstants.Showcase.posterWidth, height: ShowsViewConstants.Showcase.posterWidth)
 }

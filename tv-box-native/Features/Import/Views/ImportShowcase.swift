@@ -25,7 +25,7 @@ struct ImportShowcase: View {
             .padding(.bottom, Metrics.spacingLarge)
             .frame(maxWidth: Metrics.readableWidth)
             .frame(maxWidth: .infinity)
-            .background(alignment: .top) { ShowcaseBackdrop(posterPath: posterPath) }
+            .background(alignment: .top) { PosterBackdrop(posterPath: posterPath) }
         }
         .accessibilityIdentifier(AccessibilityID.ImportHistory.showcase)
         .adaptiveBottomBar { ShowcaseAction(model: model, show: show, isImporting: isImporting) }
@@ -50,23 +50,6 @@ struct ImportShowcase: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The poster's own colours, blurred, behind the top of the page and gone before the words start.
-private struct ShowcaseBackdrop: View {
-    let posterPath: String?
-
-    var body: some View {
-        RemoteImage(url: TmdbImage.poster(posterPath, size: .w342))
-            .frame(height: ImportViewConstants.Showcase.backdropHeight)
-            .blur(radius: ImportViewConstants.Showcase.backdropBlur, opaque: true)
-            .opacity(ImportViewConstants.Showcase.backdropOpacity)
-            .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
-            // Reaches past the sides and up behind the toolbar, so its colour has no edge there, even beside iPhone Duo's camera.
-            .containerRelativeFrame(.horizontal) { width, _ in width + ImportViewConstants.Showcase.backdropSpill }
-            .padding(.top, -ImportViewConstants.Showcase.backdropRise)
-            .accessibilityHidden(true)
     }
 }
 
