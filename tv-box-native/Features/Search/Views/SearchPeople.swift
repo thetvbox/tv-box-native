@@ -22,7 +22,7 @@ struct PersonPortrait: View {
     }
 }
 
-/// People whose names start with what's typed, like the cast row in the TV app; a tap searches for their shows.
+/// Actors and makers whose names start with what's typed, like the cast row in the TV app; a tap searches for their shows.
 struct SearchPeopleShelf: View {
     let people: [TmdbPerson]
     let onPick: (TmdbPerson) -> Void
@@ -30,7 +30,7 @@ struct SearchPeopleShelf: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
-            SectionHeader(Text("People"))
+            SectionHeader(Text("Cast & Crew"))
                 .pageMargins()
             Shelf {
                 ForEach(people) { person in

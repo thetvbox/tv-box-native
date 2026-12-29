@@ -1,7 +1,7 @@
 import XCTest
 
 extension UILaunch {
-    /// Find People, which Activity opens, with nothing typed yet.
+    /// Add Friends, which the Friends tab opens, with nothing typed yet.
     @MainActor
     static func findPeople(extraArguments: [String] = []) -> XCUIApplication {
         let app = activity(scenario: Scenario.watching, extraArguments: extraArguments)
@@ -22,7 +22,7 @@ extension UILaunch {
 }
 
 extension XCUIApplication {
-    /// Types into Find People's search field and waits for that person's row.
+    /// Types into Add Friends' search field and waits for that person's row.
     @MainActor
     func findPerson(_ username: String) {
         let field = searchFields.firstMatch

@@ -8,7 +8,7 @@ struct VisitorPeople: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
+            Label("Find a Friend", systemImage: PeopleViewConstants.Symbol.find)
         } description: {
             Text("Sign in to look up people you know by username.")
                 .foregroundStyle(Palette.secondaryText)

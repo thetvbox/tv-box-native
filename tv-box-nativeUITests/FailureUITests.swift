@@ -35,7 +35,7 @@ final class FailureUITests: XCTestCase {
         let app = UILaunch.failing(Fault.activity, times: 3)
         app.waitForHome()
 
-        app.openTab("Activity")
+        app.openTab("Friends")
         app.retry(AccessibilityID.Activity.retry)
 
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
@@ -43,13 +43,13 @@ final class FailureUITests: XCTestCase {
 
     @MainActor
     func testProfileRetriesAfterAFailedLoadAndFindPeopleSaysWhyFollowersAreMissing() {
-        // Activity and Find People each read who's known once before the pull.
+        // Friends and Add Friends each read who's known once before the pull.
         let app = UILaunch.failing(Fault.profile, Fault.profile, Fault.profile, Fault.members, Fault.members)
         app.waitForHome()
 
         app.openTab("Profile")
         app.retry(AccessibilityID.Profile.retry)
-        app.openTab("Activity")
+        app.openTab("Friends")
         app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].appears(timeout: UITimeout.element), "searching and inviting still work")
         app.pullDown()

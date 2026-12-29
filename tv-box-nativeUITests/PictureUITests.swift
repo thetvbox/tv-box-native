@@ -61,7 +61,7 @@ final class PictureUITests: XCTestCase {
         save(app)
 
         // Friends' own pictures stand in for their initials wherever they appear.
-        app.openTab("Activity")
+        app.openTab("Friends")
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
     }
 

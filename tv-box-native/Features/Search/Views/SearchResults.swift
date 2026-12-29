@@ -24,7 +24,10 @@ struct SearchResults: View {
             case .failed:
                 SearchFailure(message: model.errorMessage, retry: onRetry)
             case .loaded where model.understood == nil && model.results.isEmpty && model.people.isEmpty:
-                ContentUnavailableView.search(text: model.searchedQuery)
+                VStack(spacing: Metrics.spacingLarge) {
+                    ContentUnavailableView.search(text: model.searchedQuery)
+                    findFriend
+                }
             // The last matches stay while the next ones load, as in the App Store, so the page changes once instead of blinking.
             case .loading where !model.pool.isEmpty, .loaded:
                 found
@@ -57,6 +60,15 @@ struct SearchResults: View {
             } else if let understood = model.understood {
                 SearchNotes(understood: understood).pageMargins()
             }
+            if model.understood == nil { findFriend }
+        }
+    }
+
+    /// The way on for a friend's name typed here, which this page would otherwise take for a show or an actor.
+    @ViewBuilder private var findFriend: some View {
+        if let name = SearchFriendRow.name(in: model.searchedQuery) {
+            SearchFriendRow(name: name) { routes.searchQuery = SearchViewConstants.memberPrefix + name }
+                .pageMargins()
         }
     }
 

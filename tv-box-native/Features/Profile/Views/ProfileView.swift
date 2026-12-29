@@ -87,9 +87,10 @@ struct ProfileView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            InviteButton(user: user) {
-                Label("Invite Friends", systemImage: AppSymbols.share)
+            NavigationLink(value: PeopleRoute.findPeople) {
+                Label("Add Friends", systemImage: PeopleViewConstants.Symbol.find)
             }
+            .accessibilityIdentifier(AccessibilityID.Profile.addFriends)
         }
         AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) {

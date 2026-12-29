@@ -117,8 +117,8 @@ enum UILaunch {
     static func activity(scenario: String, extraArguments: [String] = []) -> XCUIApplication {
         let app = app(scenario: scenario, extraArguments: extraArguments)
         app.waitForHome()
-        app.openTab("Activity")
-        XCTAssertTrue(app.navigationBars["Activity"].appears(timeout: UITimeout.element))
+        app.openTab("Friends")
+        XCTAssertTrue(app.navigationBars["Friends"].appears(timeout: UITimeout.element))
         return app
     }
 }

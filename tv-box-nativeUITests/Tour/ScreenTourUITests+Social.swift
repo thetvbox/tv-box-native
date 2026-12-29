@@ -92,7 +92,7 @@ extension ScreenTourUITests {
     func testShrunkTabBar() {
         let app = launch(UILaunch.Scenario.watching)
         app.waitForHome()
-        for (index, tab) in ["Home", "Activity", "Profile"].enumerated() {
+        for (index, tab) in ["Home", "Friends", "Profile"].enumerated() {
             app.openTab(tab)
             app.waitForStillness()
             app.swipeUp(velocity: .slow)
@@ -122,6 +122,12 @@ extension ScreenTourUITests {
         app.buttons[AccessibilityID.Profile.library("ratings")].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.Profile.ratingsPage).appears())
         capture(app, "48c-ratings-to-rate")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rate '")).firstMatch.tapWhenReady()
+        let stars = app.anyElement(AccessibilityID.Profile.ratingStars)
+        XCTAssertTrue(stars.appears())
+        capture(app, "48h-rate-show")
+        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.5)).tap()
+        capture(app, "48i-rate-show-picked")
     }
 
     /// Choosing a profile picture: as it opens, a photo being fitted, an emoji on its colour, then the new picture on Profile.
@@ -152,7 +158,7 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.anyElement(AccessibilityID.Picture.stage).appears())
         capture(app, "49e-picture-emoji")
         app.buttons["Close"].tap()
-        app.openTab("Activity")
+        app.openTab("Friends")
         app.waitForStillness()
         capture(app, "49f-activity-pictures")
     }
@@ -177,7 +183,7 @@ extension ScreenTourUITests {
     func testReactions() {
         let app = launch(UILaunch.Scenario.watching, [UITestArgument.friends])
         app.waitForHome()
-        app.openTab("Activity")
+        app.openTab("Friends")
         XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears())
         capture(app, "48a-activity-reactions")
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
@@ -206,7 +212,7 @@ extension ScreenTourUITests {
     func testFindingPeople() {
         let app = launch(UILaunch.Scenario.watching, [UITestArgument.requests, UITestArgument.pictures])
         app.waitForHome()
-        app.openTab("Activity")
+        app.openTab("Friends")
         XCTAssertTrue(app.buttons[AccessibilityID.Members.requests].appears())
         capture(app, "50a-activity-requests")
         app.buttons[AccessibilityID.Members.requests].tapWhenReady()

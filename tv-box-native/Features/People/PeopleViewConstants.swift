@@ -19,7 +19,7 @@ enum PeopleViewConstants {
         static let following = "person.badge.checkmark"
         static let requested = "person.badge.clock"
         static let unfollow = "person.badge.minus"
-        /// Finding people to follow, kept apart from the Activity tab's two friends, which show at the foot of the same page.
+        /// Adding friends, kept apart from the Friends tab's own symbol, which shows at the foot of the same page.
         static let find = "person.badge.plus"
         static let noOneFound = "person.crop.circle.badge.questionmark"
         static let invite = "paperplane.fill"

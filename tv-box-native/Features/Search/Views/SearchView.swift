@@ -81,7 +81,7 @@ struct SearchView: View {
             text: $routes.searchQuery,
             tokens: $routes.searchTokens,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text("Shows, people, and more")
+            prompt: Text("Shows, actors, and more")
         ) { token in
             Label(token.name, systemImage: token.symbol)
         }

@@ -82,7 +82,7 @@ private struct PeopleDestination: View {
 #Preview {
     let environment = PreviewSamples.environment()
     NavigationStack {
-        NavigationLink("Find People", value: PeopleRoute.findPeople)
+        NavigationLink("Add Friends", value: PeopleRoute.findPeople)
             .peopleDestinations(user: PreviewSamples.user, data: environment.data)
     }
 }

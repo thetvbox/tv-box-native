@@ -5,7 +5,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The Activity tab: what the people you follow are watching now, then what each did, day by day.
+/// The Friends tab: what the people you follow are watching now, then what each did, day by day.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -29,7 +29,7 @@ struct ActivityView: View {
         NavigationStack(path: $routes.activityPath) {
             following
                 .background(Palette.groupedBackground)
-                .navigationTitle("Activity")
+                .navigationTitle("Friends")
                 .titleBesideButtons()
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
@@ -58,7 +58,7 @@ struct ActivityView: View {
     }
 
     private var following: some View {
-        let failure = LoadFailureView(title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
+        let failure = LoadFailureView(title: "Couldn't Load Your Friends", message: model.loadError, retryID: AccessibilityID.Activity.retry) {
             await model.load()
         }
         return PhasedContent(phase: model.phase, failure: failure) { loaded } placeholder: { ActivityPlaceholder() }
@@ -163,7 +163,7 @@ struct ActivityView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             NavigationLink(value: PeopleRoute.findPeople) {
-                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
+                Label("Add Friends", systemImage: PeopleViewConstants.Symbol.find)
             }
             .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
         }
@@ -172,7 +172,7 @@ struct ActivityView: View {
     }
 }
 
-/// Why the feed is empty and what to do: find people to follow, or invite them.
+/// Why the feed is empty and what to do: add friends, or invite them.
 private struct ActivityEmptyState: View {
     let user: AppUser
     let model: ActivityModel
@@ -192,7 +192,7 @@ private struct ActivityEmptyState: View {
             .foregroundStyle(Palette.secondaryText)
         } actions: {
             NavigationLink(value: PeopleRoute.findPeople) {
-                Label("Find People", systemImage: PeopleViewConstants.Symbol.find)
+                Label("Add Friends", systemImage: PeopleViewConstants.Symbol.find)
             }
             .prominentActionStyle()
             .accessibilityIdentifier(AccessibilityID.Activity.findFirstPeople)
@@ -234,7 +234,7 @@ private struct ActivityPlaceholder: View {
         .redacted(reason: .placeholder)
         .disabled(true)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Loading activity"))
+        .accessibilityLabel(Text("Loading what your friends watched"))
     }
 }
 

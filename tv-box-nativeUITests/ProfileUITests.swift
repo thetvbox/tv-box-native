@@ -178,7 +178,7 @@ final class ProfileUITests: XCTestCase {
     @MainActor
     func testFollowingAMemberCountsOnTheProfile() {
         let app = openProfile()
-        app.openTab("Activity")
+        app.openTab("Friends")
         app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
 
         app.buttons[AccessibilityID.Members.follow("ada")].tapWhenReady()

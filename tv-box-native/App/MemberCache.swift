@@ -201,7 +201,7 @@ final class MemberCache {
         )
     }
 
-    /// The feed of the people followed, sharing the member's follows with Find People and Profile.
+    /// The feed of the people followed, sharing the member's follows with Add Friends and Profile.
     func activity(for userID: UUID) -> ActivityModel {
         let library = library(for: userID)
         if let currentActivity { return currentActivity }

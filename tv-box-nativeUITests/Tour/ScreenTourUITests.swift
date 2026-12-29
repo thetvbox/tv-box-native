@@ -57,7 +57,7 @@ final class ScreenTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.Visitor.close].appears())
         capture(app, "04b-sign-in-sheet")
         app.buttons[AccessibilityID.Visitor.close].tap()
-        for (tab, name) in [("Activity", "04c-activity-visitor"), ("Profile", "04d-profile-visitor")] {
+        for (tab, name) in [("Friends", "04c-activity-visitor"), ("Profile", "04d-profile-visitor")] {
             app.openTab(tab)
             XCTAssertTrue(app.buttons[AccessibilityID.Visitor.signIn].appears())
             capture(app, name)
@@ -239,7 +239,7 @@ final class ScreenTourUITests: XCTestCase {
         app.buttons[AccessibilityID.Profile.followers].tap()
         capture(app, "38-followers")
         back(app)
-        app.openTab("Activity")
+        app.openTab("Friends")
         app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
         let ada = app.element(containing: "Ada Lovelace")
         XCTAssertTrue(ada.appears())

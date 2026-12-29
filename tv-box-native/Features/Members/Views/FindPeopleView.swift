@@ -19,7 +19,7 @@ struct FindPeopleView: View {
 
     var body: some View {
         content
-            .navigationTitle("Find People")
+            .navigationTitle("Add Friends")
             .readableContentWidth()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Name or username"))
             .textInputAutocapitalization(.never)
@@ -71,7 +71,7 @@ struct FindPeopleView: View {
     }
 }
 
-/// What searching for people found, or why it found no one, shared by Find People and the Search tab.
+/// What searching for people found, or why it found no one, shared by Add Friends and the Search tab.
 struct PeopleFound<Rows: View>: View {
     let user: AppUser
     let finder: FindPeopleModel

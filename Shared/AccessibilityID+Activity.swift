@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Activity tab's identifiers, kept apart so the shared list stays short.
+/// The Friends tab's identifiers, kept apart so the shared list stays short.
 extension AccessibilityID {
     enum Activity {
         static let screen = "activity.screen"

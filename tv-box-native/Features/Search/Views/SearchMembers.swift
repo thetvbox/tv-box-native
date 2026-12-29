@@ -14,7 +14,7 @@ struct SearchMembers: View {
         Group {
             if FindPeopleModel.searchable(query) == nil {
                 EmptyState(
-                    "Find People", systemImage: PeopleViewConstants.Symbol.find, description: Text("Type a name or username after the @.")
+                    "Find a Friend", systemImage: PeopleViewConstants.Symbol.find, description: Text("Type a name or username after the @.")
                 )
             } else {
                 PeopleFound(user: user, finder: finder, query: query) { found in

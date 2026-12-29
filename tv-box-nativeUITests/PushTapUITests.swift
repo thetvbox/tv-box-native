@@ -44,7 +44,7 @@ final class PushTapUITests: XCTestCase {
         XCTAssertTrue(banner.waitForExistence(timeout: UITimeout.element), "the system shows the digest")
         banner.tap()
 
-        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element), "on Activity")
+        XCTAssertTrue(app.anyElement(AccessibilityID.Activity.screen).appears(timeout: UITimeout.element), "on Friends")
     }
 
     @MainActor

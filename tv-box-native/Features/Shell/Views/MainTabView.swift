@@ -8,7 +8,7 @@ import TVBoxIntents
 import TVBoxNotifications
 import TVBoxShell
 
-/// The signed-in app: Home, Activity, Search, and Profile in a Liquid Glass tab bar, with the sheets any screen or push can open.
+/// The signed-in app: Home, Friends, Search, and Profile in a Liquid Glass tab bar, with the sheets any screen or push can open.
 struct MainTabView: View {
     let user: AppUser
     let environment: AppEnvironment
@@ -29,7 +29,7 @@ struct MainTabView: View {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
                 HomeView(user: user, model: home, data: environment.data, routes: environment.routes, bell: bell)
             }
-            Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
+            Tab("Friends", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
                 ActivityView(user: user, model: activity, data: environment.data, routes: environment.routes, bell: bell)
             }
             .badge(activity.newCount)

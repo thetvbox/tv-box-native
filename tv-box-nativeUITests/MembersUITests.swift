@@ -59,11 +59,13 @@ final class MembersUITests: XCTestCase {
     }
 
     @MainActor
-    func testInvitingIsOnePageWithACodeAndALinkFromFindPeopleAndFromYourProfile() {
+    func testAddFriendsHasOneInvitePageAndOpensFromFriendsAndFromYourProfile() {
         let app = UILaunch.findPeople()
         checkInvitation(in: app)
 
         app.openTab("Profile")
+        app.buttons[AccessibilityID.Profile.addFriends].tapWhenReady()
+        XCTAssertTrue(app.navigationBars["Add Friends"].appears(timeout: UITimeout.navigation))
         checkInvitation(in: app)
     }
 
@@ -87,6 +89,19 @@ final class MembersUITests: XCTestCase {
 
         app.buttons[AccessibilityID.Members.row("linus")].tapWhenReady()
 
+        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
+    }
+
+    @MainActor
+    func testAFriendsNameTypedAmongShowsIsOneTapFromFindingThem() {
+        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
+        app.waitForHome()
+        app.openSearch()
+        app.searchField().tapAndType("linus\n")
+        let find = app.buttons[AccessibilityID.Search.findFriend]
+        app.scroll(to: find)
+        find.tap()
+        app.buttons[AccessibilityID.Members.row("linus")].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
     }
 }

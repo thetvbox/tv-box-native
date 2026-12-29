@@ -33,7 +33,7 @@ final class LookingAroundAuditUITests: XCTestCase {
     @MainActor
     func testActivityAndProfilePassTheAudit() throws {
         let app = UILaunch.app(scenario: UILaunch.Scenario.browsing)
-        for tab in ["Activity", "Profile"] {
+        for tab in ["Friends", "Profile"] {
             app.openTab(tab)
             XCTAssertTrue(app.buttons[AccessibilityID.Visitor.signIn].appears(timeout: UITimeout.element))
             // The system's own empty page keeps its heading to one size step.
