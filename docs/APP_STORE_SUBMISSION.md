@@ -54,7 +54,7 @@ It's made by one person. It's free, with no ads and no tracking, and only people
 
 ## Version 1.5
 
-Built and on TestFlight. What's left before it goes to review is in [`PLAN_1.5.md`](PLAN_1.5.md).
+Submitted December 29, 2026, with the build uploaded that morning.
 
 **What's New in This Version:**
 

@@ -51,7 +51,7 @@ TMDB's usual address is reported blocked in mainland China and on some networks,
 - [x] **Invites.** One Invite Friends page, with a code and a link, wherever the app offers it. Someone who joins from a link pastes it, and their friend's profile opens as soon as they're in
 - [x] **The app before the website.** A shared link opens the app where it's installed. Where iOS opens the browser instead, the page offers the app first, even to someone signed in there
 - [x] **Moving from TV Time.** TV Time closed on July 15, 2026, and TV Box reads its export. A page on the website says so, in words people search for. Never other apps' names in the App Store's keywords, which Apple rejects
-- [ ] **The App Store page.** The words, around "what do I watch next", are in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md), and the screenshots are taken. They go in with the submission
+- [x] **The App Store page.** The words, around "what do I watch next", are in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md), and the screenshots are taken. They went in with the submission on December 29, 2026
 - **Asking Apple to feature it** moved to 1.6 (owner, 2026-12-29), so it can go in up to three months ahead. The words are in [`APP_STORE_SUBMISSION.md`](APP_STORE_SUBMISSION.md)
 
 ## 4. Ratings
