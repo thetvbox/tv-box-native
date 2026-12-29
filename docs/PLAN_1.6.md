@@ -17,15 +17,12 @@ Delete this file when 1.6 ships, after moving its decisions into [`IMPLEMENTATIO
 - [x] Activity is Friends, Find People is Add Friends, and Search says what it searches
 - [x] Settings lists passkeys, and has one Edit Profile, with a username that can change
 
-## Waiting to be turned on
-
-- [ ] `20261231000100_passkeys_you_can_see.sql`, then the `passkey-register-verify` function
-- [ ] `20261231000200_change_your_username.sql`
-
 ## Turned on, December 29, 2026
 
 - [x] The database rules (`20261230000100_know_the_caller_once.sql`), for every version already out: the same answers for every account before and after
 - [x] The `streaming-guide` function
+- [x] `20261231000100_passkeys_you_can_see.sql` and the `passkey-register-verify` function: every passkey's owner sees their own, and each has another way to sign in
+- [x] `20261231000200_change_your_username.sql`
 
 ## Next
 
