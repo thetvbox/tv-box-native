@@ -13,12 +13,13 @@ struct SearchHome: View {
     let library: UserLibrary
     let onPick: (SearchFacet) -> Void
     let onRetry: () -> Void
+    @State private var tuningPicks = false
     @Environment(\.isSearching) private var isSearching
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.spacingExtraLarge) {
             if picks.isShown {
-                PicksShelf(picks: picks, zoom: zoom, library: library)
+                PicksShelf(picks: picks, zoom: zoom, library: library) { tuningPicks = true }
             }
             ServiceChartsSection(model: model, zoom: zoom, library: library)
             if !members.popular.isEmpty { popular }
@@ -34,6 +35,8 @@ struct SearchHome: View {
         .opacity(isSearching ? 0 : 1)
         .accessibilityHidden(isSearching)
         .motionSensitiveAnimation(.easeOut, value: isSearching)
+        // On the page rather than the shelf, which can leave while picks are gathered again and would take the sheet with it.
+        .sheet(isPresented: $tuningPicks) { PicksTuneSheet(picks: picks) }
         .task { await members.load() }
     }
 

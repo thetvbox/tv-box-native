@@ -9,8 +9,8 @@ struct PicksShelf: View {
     let picks: PicksModel
     let zoom: Namespace.ID
     let library: UserLibrary
+    let onTune: () -> Void
     @WideScaledMetric(relativeTo: .headline) private var cardWidth = SearchViewConstants.pickWidth
-    @State private var tuning = false
     @State private var position = ScrollPosition(edge: .leading)
 
     var body: some View {
@@ -29,14 +29,13 @@ struct PicksShelf: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Search.picks)
         .errorAlert(message: picks.errorMessage, dismiss: picks.dismissError)
-        .sheet(isPresented: $tuning) { PicksTuneSheet(picks: picks) }
     }
 
     /// The title and Tune side by side, over one line saying what the picks come from.
     private var heading: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(Text("Picks for You")) {
-                Button("Tune", systemImage: SearchViewConstants.Symbol.tune) { tuning = true }
+                Button("Tune", systemImage: SearchViewConstants.Symbol.tune, action: onTune)
                     .buttonStyle(.chip(isSelected: !picks.tuning.isUntouched))
                     .accessibilityHint(Text("Changes what's picked for you."))
                     .accessibilityIdentifier(AccessibilityID.Search.tunePicks)
@@ -98,7 +97,7 @@ struct PicksShelf: View {
     @Previewable @Namespace var zoom
     NavigationStack {
         ScrollView {
-            PicksShelf(picks: picks, zoom: zoom, library: PreviewSamples.library)
+            PicksShelf(picks: picks, zoom: zoom, library: PreviewSamples.library) {}
         }
     }
     .task { await PreviewSamples.fill(picks, from: search) }
