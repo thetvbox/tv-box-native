@@ -12,8 +12,15 @@ export const CHART_SERVICES = [
 ] as const
 
 const HOUR_MS = 60 * 60 * 1000
-/** Once a day, so two countries fit a month's allowance. */
-const CHARTS_TTL_MS = 24 * HOUR_MS
+const DAY_MS = 24 * HOUR_MS
+/** At most once a day, and less often once more countries ask than the allowance covers daily. */
+const CHARTS_TTL_MS = DAY_MS
+/** A country whose charts were read this lately is one people are using. */
+const IN_USE_MS = 10 * DAY_MS
+/** How many days' worth of chart calls may be spent ahead of an even pace through the month. */
+const HEAD_START_DAYS = 3
+/** How long after a day ends in UTC it's over for everyone in the Americas too. */
+const LAST_MIDNIGHT_MS = 12 * HOUR_MS
 /** How long the API is left alone after it fails, so an outage doesn't spend the month. */
 const FAILED_HOLD_MS = HOUR_MS
 /** How long it's left alone about a country it turned down and has never answered for. */
@@ -23,7 +30,7 @@ const LINKS_TTL_MS = 30 * 24 * HOUR_MS
 /** How long one request holds a region's refresh before another may try, in case it never finishes. */
 const CLAIM_HOLD = '5 minutes'
 /** Calls a month each kind may spend, together under the free plan's 1,000 with room to spare. */
-export const MONTHLY_CALLS = { charts: 500, links: 400 } as const
+export const MONTHLY_CALLS = { charts: 550, links: 350 } as const
 /** Fresh reads one login may cause in a day, so nobody uses up everyone's month. */
 export const DAILY_READS = { charts: 3, links: 25 } as const
 /** Calls one refresh of a region's charts costs: a top list per service, then arrivals and departures for all of them at once. */
@@ -153,6 +160,46 @@ export async function fetchCharts(access: Access, region: string, now: number): 
   }))
 }
 
+/** The charts without shows whose last day has passed, which a chart kept for a few days would still call leaving. */
+export function withoutDeparted(charts: ServiceChart[], now = Date.now()): ServiceChart[] {
+  const today = new Date(now - LAST_MIDNIGHT_MS).toISOString().slice(0, 10)
+  return charts.map((chart) => ({ ...chart, leaving: chart.leaving.filter((show) => !show.date || show.date >= today) }))
+}
+
+/** The first moment of a time's month in UTC, and of the month after. */
+function monthOf(now: number): { start: number; end: number } {
+  const date = new Date(now)
+  const [year, month] = [date.getUTCFullYear(), date.getUTCMonth()]
+  return { start: Date.UTC(year, month), end: Date.UTC(year, month + 1) }
+}
+
+/** How old charts get before they're read again, so this many countries share the month's allowance evenly. */
+export function chartsAge(countries: number, now: number): number {
+  const { start, end } = monthOf(now)
+  return Math.max(CHARTS_TTL_MS, Math.ceil((countries * CHART_REFRESH_CALLS * (end - start)) / MONTHLY_CALLS.charts))
+}
+
+/** The chart calls that may be spent by now, so a rush of new countries can't use up the month early. */
+export function pacedChartCalls(now: number): number {
+  const { start, end } = monthOf(now)
+  const share = (now - start + HEAD_START_DAYS * DAY_MS) / (end - start)
+  return Math.min(MONTHLY_CALLS.charts, Math.floor(MONTHLY_CALLS.charts * share))
+}
+
+/** How many countries' charts people are using. */
+async function countriesInUse(admin: SupabaseClient, now: number): Promise<number> {
+  const since = new Date(now - IN_USE_MS).toISOString()
+  const { count } = await admin.from('streaming_charts').select('region', { count: 'exact', head: true }).gt('fetched_at', since)
+  return count ?? 0
+}
+
+/** Whether another refresh keeps to the month's pace, asked before it counts against a login's own limit. */
+async function onPace(admin: SupabaseClient, now: number): Promise<boolean> {
+  const month = new Date(monthOf(now).start).toISOString().slice(0, 10)
+  const { data } = await admin.from('streaming_api_usage').select('calls').eq('month', month).eq('kind', 'charts').maybeSingle()
+  return (data?.calls ?? 0) + CHART_REFRESH_CALLS <= pacedChartCalls(now)
+}
+
 /** Counts calls against this month's allowance for a kind; false, and nothing spent, once they would go over it. */
 export async function spend(admin: SupabaseClient, kind: keyof typeof MONTHLY_CALLS, calls: number): Promise<boolean> {
   const { data, error } = await admin.rpc('spend_streaming_calls', { p_kind: kind, p_calls: calls, p_limit: MONTHLY_CALLS[kind] })
@@ -167,7 +214,7 @@ async function mayRead(admin: SupabaseClient, kind: keyof typeof DAILY_READS, lo
   return data === true
 }
 
-/** The region's charts from the cache, refreshed daily by the first request to claim it; otherwise whatever was cached. */
+/** The region's charts from the cache, refreshed once old enough by the first request to claim it; otherwise whatever was cached. */
 export async function charts(
   admin: SupabaseClient,
   login: string,
@@ -177,12 +224,16 @@ export async function charts(
 ): Promise<ServiceChart[]> {
   const { data } = await admin.from('streaming_charts').select('charts, fetched_at').eq('region', region).maybeSingle()
   const cached = (data?.charts ?? []) as ServiceChart[]
-  if (!access || (data && now - Date.parse(data.fetched_at) < CHARTS_TTL_MS)) return cached
-  const staleBefore = new Date(now - CHARTS_TTL_MS).toISOString()
+  const age = data ? now - Date.parse(data.fetched_at) : Infinity
+  if (!access || age < CHARTS_TTL_MS) return cached
+  const oldest = chartsAge(await countriesInUse(admin, now), now)
+  if (age < oldest) return cached
+  const staleBefore = new Date(now - oldest).toISOString()
   const { data: claimed } = await admin.rpc('claim_streaming_charts', { p_region: region, p_stale_before: staleBefore, p_hold: CLAIM_HOLD })
   if (claimed !== true) return cached
   const holdUntil = (time: string | null) => admin.from('streaming_charts').update({ claimed_until: time }).eq('region', region)
-  if (!(await mayRead(admin, 'charts', login)) || !(await spend(admin, 'charts', CHART_REFRESH_CALLS))) {
+  const allowed = await onPace(admin, now) && await mayRead(admin, 'charts', login) && await spend(admin, 'charts', CHART_REFRESH_CALLS)
+  if (!allowed) {
     await holdUntil(null)
     return cached
   }

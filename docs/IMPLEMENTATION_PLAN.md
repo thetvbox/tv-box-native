@@ -29,6 +29,7 @@ What is true now, what was decided and why, and what is left. The engineering ru
 | Sideways rows | `PeekingRow` sizes the cards so one is always cut off when there are more | Apple's guidance: part of a card at the edge says there's more |
 | Names | Someone you don't follow is shown by first name and @username; a display name is only what Home greets you by | The settings page said so, but searching showed display names |
 | Before signing in | A new iPhone opens on Home. Whatever needs an account asks in one sheet and is done afterwards. Someone who signed out gets the welcome page | Most new people never saw a show |
+| Sharing the streaming allowance | A country's charts are read at most daily, and less often the more countries are in use, so a month's calls last to its last day. A kept chart drops shows whose last day has passed | December's calls ran out on the 25th with three countries, and Search kept saying "Leaves Dec 26" after it |
 | A first show | An empty Home and the picks after signing up both offer Popular on TV Box, then TMDB's trending shows, never a service's chart | Charts name shows by service, and need the monthly allowance |
 | Partway through a show | Already Partway Through? on the card of a show just started, or its tile's menu. It marks everything before an episode without a date, and marks without a date tell nobody | Start Watching stays one tap |
 | Asking about notifications | After the first show, or the first request sent or received | A new account has nothing to be told about |

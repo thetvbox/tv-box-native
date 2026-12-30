@@ -3,7 +3,7 @@
 import { authUserFromToken } from '../_shared/accounts.ts'
 import { serviceClient } from '../_shared/clients.ts'
 import { bearerToken, jsonResponse, readJson, servePost } from '../_shared/http.ts'
-import { apiAccess, charts, links } from '../_shared/streaming_guide.ts'
+import { apiAccess, charts, links, withoutDeparted } from '../_shared/streaming_guide.ts'
 
 servePost(async (req) => {
   const admin = serviceClient()
@@ -16,7 +16,9 @@ servePost(async (req) => {
   const region = typeof body?.region === 'string' && /^[A-Za-z]{2}$/.test(body.region) ? body.region.toLowerCase() : null
   if (!region) return jsonResponse({ error: 'region must be a two-letter country code' }, 400)
 
-  if (body?.action === 'charts') return jsonResponse({ charts: await charts(admin, reader, region, access) }, 200)
+  if (body?.action === 'charts') {
+    return jsonResponse({ charts: withoutDeparted(await charts(admin, reader, region, access)) }, 200)
+  }
   if (body?.action === 'links') {
     const showID = body.showID
     if (typeof showID !== 'number' || !Number.isInteger(showID) || showID <= 0) {

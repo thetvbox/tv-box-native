@@ -5,14 +5,17 @@ import {
   CHART_REFRESH_CALLS,
   CHART_SERVICES,
   charts,
+  chartsAge,
   dayOf,
   links,
   DAILY_READS,
   MONTHLY_CALLS,
+  pacedChartCalls,
   spend,
   tmdbShowID,
   topShows,
   watchLinks,
+  withoutDeparted,
 } from '../_shared/streaming_guide.ts'
 import { type Answer, failing, withFetch } from './fetch_stub.ts'
 import { admin, anonKey, sessionToken } from './clients.ts'
@@ -260,6 +263,81 @@ Deno.test("past the month's allowance, or while another request refreshes, the A
     assertEquals(await spend(admin, 'links', 1), false)
   })
   await forget('zs')
+})
+
+Deno.test('chart calls are paced so the allowance lasts to the end of the month', () => {
+  const first = pacedChartCalls(Date.UTC(2027, 0, 1))
+  assert(first >= CHART_REFRESH_CALLS * 5 && first < MONTHLY_CALLS.charts / 5)
+  const middle = pacedChartCalls(Date.UTC(2027, 0, 16))
+  assert(middle > MONTHLY_CALLS.charts / 2 && middle < MONTHLY_CALLS.charts)
+  assertEquals(pacedChartCalls(Date.UTC(2027, 0, 31, 23)), MONTHLY_CALLS.charts)
+
+  assertEquals(chartsAge(1, Date.UTC(2027, 0, 1)), DAY_MS)
+  // Twelve countries asking every hour each get fresh charts within the week, all month long.
+  let spent = 0
+  const read = new Array<number>(12).fill(Date.UTC(2026, 11, 31))
+  for (let now = Date.UTC(2027, 0, 1); now < Date.UTC(2027, 1, 1); now += DAY_MS / 24) {
+    read.forEach((last, country) => {
+      assert(now - last < DAY_MS * 7)
+      if (now - last < chartsAge(12, now) || spent + CHART_REFRESH_CALLS > pacedChartCalls(now)) return
+      spent += CHART_REFRESH_CALLS
+      read[country] = now
+    })
+  }
+  assert(spent <= MONTHLY_CALLS.charts)
+})
+
+Deno.test('charts of many countries are each read less often', async () => {
+  await forget('zo')
+  const now = Date.now()
+  const regions = Array.from({ length: 12 }, (_, index) => `y${String.fromCharCode(97 + index)}`)
+  await admin.from('streaming_charts').insert(regions.map((region) => ({ region, charts: [], fetched_at: new Date(now).toISOString() })))
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls), async () => {
+    await charts(admin, crypto.randomUUID(), 'zo', access, now)
+    await charts(admin, crypto.randomUUID(), 'zo', access, now + DAY_MS * 2)
+    assertEquals(calls.length, CHART_REFRESH_CALLS)
+    await charts(admin, crypto.randomUUID(), 'zo', access, now + DAY_MS * 7)
+    assertEquals(calls.length, CHART_REFRESH_CALLS * 2)
+  })
+  // When the countries can't be counted, charts are read again after a day as usual.
+  const [uncounted, api] = [failing('HEAD', '/rest/v1/streaming_charts'), streamingAPI(calls)]
+  await withFetch((request) => uncounted(request) ?? api(request), async () => {
+    await charts(admin, crypto.randomUUID(), 'zo', access, now + DAY_MS * 8.5)
+    assertEquals(calls.length, CHART_REFRESH_CALLS * 3)
+  })
+  await admin.from('streaming_charts').delete().in('region', regions)
+  await forget('zo')
+})
+
+Deno.test("ahead of the month's pace, charts wait without using up the login's reads", async () => {
+  await forget('zp')
+  const login = crypto.randomUUID()
+  const now = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)
+  const month = new Date(now).toISOString().slice(0, 10)
+  await admin.from('streaming_api_usage').insert({ month, kind: 'charts', calls: pacedChartCalls(now) })
+  const calls: string[] = []
+  await withFetch(streamingAPI(calls), async () => {
+    for (let visit = 0; visit <= DAILY_READS.charts; visit++) {
+      assertEquals(await charts(admin, login, 'zp', access, now), [])
+    }
+    assertEquals(calls, [])
+    await admin.from('streaming_api_usage').delete().neq('kind', '')
+    assertEquals((await charts(admin, login, 'zp', access, now))[0].top.length, 2)
+  })
+  await forget('zp')
+})
+
+Deno.test('a kept chart stops calling a show leaving once its last day is over', () => {
+  const show = (title: string, date?: string) => ({ tmdbId: 1, title, date })
+  const chart = { service: 'netflix', name: 'Netflix', top: [show('Top')], arriving: [], leaving: [
+    show('Gone', '2026-12-28'), show('Today', '2026-12-29'), show('Later', '2027-01-04'), show('Someday'),
+  ] }
+  const left = (now: number) => withoutDeparted([chart], now)[0].leaving.map((leaving) => leaving.title)
+  // One in the morning in UTC is still the evening before in the Americas.
+  assertEquals(left(Date.UTC(2026, 11, 30, 1)), ['Today', 'Later', 'Someday'])
+  assertEquals(left(Date.UTC(2026, 11, 30, 13)), ['Later', 'Someday'])
+  assertEquals(withoutDeparted([chart], 0)[0].top, chart.top)
 })
 
 Deno.test('watch links are read once a month, a show the API lacks has none, and a failed read keeps the cache', async () => {
