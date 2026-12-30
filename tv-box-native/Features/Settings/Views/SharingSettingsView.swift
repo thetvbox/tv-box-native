@@ -58,7 +58,7 @@ struct SharingSettingsView: View {
                 Toggle(isOn: Binding(
                     get: { model.privacy.isFindable }, set: { on in Task { await model.change { $0.isFindable = on } } }
                 )) {
-                    SettingsLabel("Show Me in Search", symbol: SettingsViewConstants.Symbol.findable, tint: .gray)
+                    SettingsLabel("Let People Find Me", symbol: SettingsViewConstants.Symbol.findable, tint: .gray)
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.findable)
             } footer: {

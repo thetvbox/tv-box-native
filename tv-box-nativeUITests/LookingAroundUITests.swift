@@ -79,11 +79,8 @@ final class LookingAroundUITests: XCTestCase {
         assertAsked(app, "Sign in to TV Box")
         closeSheet(app)
 
-        app.openTab("Friends")
+        app.openTab("Activity")
         XCTAssertTrue(app.element(containing: "See What Friends Watch").appears(timeout: UITimeout.element))
-        app.openSearch()
-        app.searchField().tapAndType("@ada")
-        XCTAssertTrue(app.element(containing: "Sign in to look up people").appears(timeout: UITimeout.element))
     }
 
     @MainActor

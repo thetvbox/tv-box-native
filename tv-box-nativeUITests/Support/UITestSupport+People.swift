@@ -1,19 +1,20 @@
 import XCTest
 
 extension UILaunch {
-    /// Add Friends, which the Friends tab opens, with nothing typed yet.
+    /// Add Friends, which Profile opens, with nothing typed yet.
     @MainActor
     static func findPeople(extraArguments: [String] = []) -> XCUIApplication {
-        let app = activity(scenario: Scenario.watching, extraArguments: extraArguments)
-        app.buttons[AccessibilityID.Activity.findPeople].tap()
-        XCTAssertTrue(app.anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))
+        let app = app(scenario: Scenario.watching, extraArguments: extraArguments)
+        app.waitForHome()
+        app.openAddFriends()
         return app
     }
 
     @MainActor
     static func adasProfile(extraArguments: [String] = []) -> XCUIApplication {
-        let app = activity(scenario: Scenario.watching, extraArguments: extraArguments)
-        app.buttons[AccessibilityID.Activity.findPeople].tap()
+        let app = app(scenario: Scenario.watching, extraArguments: extraArguments)
+        app.waitForHome()
+        app.openAddFriends()
         app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.screen).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.MemberProfile.compare].appears(timeout: UITimeout.element))
@@ -22,6 +23,14 @@ extension UILaunch {
 }
 
 extension XCUIApplication {
+    /// Add Friends, from the button on Profile.
+    @MainActor
+    func openAddFriends() {
+        openTab("Profile")
+        buttons[AccessibilityID.Profile.addFriends].tapWhenReady()
+        XCTAssertTrue(anyElement(AccessibilityID.Members.screen).appears(timeout: UITimeout.element))
+    }
+
     /// Types into Add Friends' search field and waits for that person's row.
     @MainActor
     func findPerson(_ username: String) {

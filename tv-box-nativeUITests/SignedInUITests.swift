@@ -16,8 +16,8 @@ final class SignedInUITests: XCTestCase {
         let app = UILaunch.app(scenario: UILaunch.Scenario.ready)
         app.waitForHome()
 
-        app.openTab("Friends")
-        XCTAssertTrue(app.navigationBars["Friends"].appears(timeout: UITimeout.navigation))
+        app.openTab("Activity")
+        XCTAssertTrue(app.navigationBars["Activity"].appears(timeout: UITimeout.navigation))
         app.openTab("Search")
         XCTAssertTrue(app.navigationBars["Search"].appears(timeout: UITimeout.navigation))
         app.openTab("Profile")

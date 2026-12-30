@@ -58,8 +58,7 @@ final class PerformanceUITests: XCTestCase {
     func testOpeningABigProfile() {
         let options = XCTMeasureOptions()
         options.iterationCount = Self.scrollRounds
-        let app = UILaunch.activity(scenario: UILaunch.Scenario.watching, extraArguments: [UITestArgument.heavy])
-        app.buttons[AccessibilityID.Activity.findPeople].tap()
+        let app = UILaunch.findPeople(extraArguments: [UITestArgument.heavy])
         let ada = app.buttons[AccessibilityID.Members.row("ada")]
         XCTAssertTrue(ada.appears(timeout: UITimeout.element))
         measure(metrics: [XCTClockMetric()], options: options) {

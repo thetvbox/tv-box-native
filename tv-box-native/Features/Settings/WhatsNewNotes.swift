@@ -16,9 +16,9 @@ enum WhatsNewNotes {
 
     static let features = [
         WhatsNewFeature(
-            title: "Friends Has Its Own Tab",
-            detail: "Activity is now Friends, with one button to add someone or invite them.",
-            symbol: "person.2.fill"
+            title: "Friends Are Easier to Add",
+            detail: "Find and invite people from one button at the top of your profile.",
+            symbol: "person.badge.plus"
         ),
         WhatsNewFeature(
             title: "Rate Without a Slip",

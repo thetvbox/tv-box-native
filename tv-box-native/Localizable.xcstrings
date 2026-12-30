@@ -710,7 +710,7 @@
     "Across ^[%lld show](inflect: true)." : {
 
     },
-    "Activity is now Friends, with one button to add someone or invite them." : {
+    "Activity" : {
 
     },
     "Actor" : {
@@ -1150,6 +1150,9 @@
     "Couldn't Load" : {
 
     },
+    "Couldn't Load Activity" : {
+
+    },
     "Couldn't Load Blocked Members" : {
 
     },
@@ -1184,9 +1187,6 @@
 
     },
     "Couldn't Load Your Choices" : {
-
-    },
-    "Couldn't Load Your Friends" : {
 
     },
     "Couldn't Load Your Lists" : {
@@ -1455,19 +1455,16 @@
     "Find" : {
 
     },
-    "Find “%@” on TV Box" : {
-
-    },
     "Find %@" : {
-
-    },
-    "Find a Friend" : {
 
     },
     "Find a Show" : {
 
     },
     "Find a Show with the Camera" : {
+
+    },
+    "Find and invite people from one button at the top of your profile." : {
 
     },
     "Find Another Show…" : {
@@ -1557,13 +1554,13 @@
     "Friends" : {
 
     },
+    "Friends Are Easier to Add" : {
+
+    },
     "Friends can find you by it, and it's in your link." : {
 
     },
     "Friends can point their iPhone camera at this, or you can send them your link. It opens your profile in TV Box, and helps them get the app first if they don't have it." : {
-
-    },
-    "Friends Has Its Own Tab" : {
 
     },
     "Friends' average %@★ from ^[%lld rating](inflect: true)" : {
@@ -1832,6 +1829,9 @@
     "Let Anyone See What You Watch?" : {
 
     },
+    "Let People Find Me" : {
+
+    },
     "Light" : {
 
     },
@@ -1847,6 +1847,9 @@
     "Loading" : {
 
     },
+    "Loading activity" : {
+
+    },
     "Loading genres" : {
 
     },
@@ -1854,9 +1857,6 @@
 
     },
     "Loading Picture" : {
-
-    },
-    "Loading what your friends watched" : {
 
     },
     "Loading your shows" : {
@@ -1992,9 +1992,6 @@
 
     },
     "Looking around without an account" : {
-
-    },
-    "Looking for a Friend?" : {
 
     },
     "Looking for shows and episodes…" : {
@@ -2248,6 +2245,9 @@
 
     },
     "Not Interested" : {
+
+    },
+    "Not on TV Box Yet?" : {
 
     },
     "Not rated" : {
@@ -2794,9 +2794,6 @@
     "Search for a show" : {
 
     },
-    "Search for someone by name or username, or invite them with your link or code." : {
-
-    },
     "Season" : {
 
     },
@@ -2905,6 +2902,9 @@
     "Send" : {
 
     },
+    "Send your link, or show your code." : {
+
+    },
     "Series Premiere" : {
 
     },
@@ -2960,9 +2960,6 @@
 
     },
     "Show details and artwork come from TMDB, and other details from Trakt, TVmaze, JustWatch, and Movie of the Night. TV Box isn't endorsed or certified by any of them. Show names, artwork, and the names and logos of streaming services, IMDb, and Rotten Tomatoes belong to their owners and appear only to identify them. Links that open another service are governed by that service's own terms." : {
-
-    },
-    "Show Me in Search" : {
 
     },
     "Show name" : {
@@ -3062,9 +3059,6 @@
 
     },
     "Sign in to keep your diary, ratings, lists, and hours watched here." : {
-
-    },
-    "Sign in to look up people you know by username." : {
 
     },
     "Sign in to see @%@" : {
@@ -3393,9 +3387,6 @@
 
     },
     "TVmaze" : {
-
-    },
-    "Type a name or username after the @." : {
 
     },
     "Unblock" : {

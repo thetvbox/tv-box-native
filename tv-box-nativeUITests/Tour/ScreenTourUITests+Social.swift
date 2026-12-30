@@ -92,7 +92,7 @@ extension ScreenTourUITests {
     func testShrunkTabBar() {
         let app = launch(UILaunch.Scenario.watching)
         app.waitForHome()
-        for (index, tab) in ["Home", "Friends", "Profile"].enumerated() {
+        for (index, tab) in ["Home", "Activity", "Profile"].enumerated() {
             app.openTab(tab)
             app.waitForStillness()
             app.swipeUp(velocity: .slow)
@@ -159,7 +159,7 @@ extension ScreenTourUITests {
         app.buttons["Close"].firstMatch.tap()
         app.buttons[AccessibilityID.EditProfile.cancel].tapWhenReady()
         app.buttons["Close"].firstMatch.tapWhenReady()
-        app.openTab("Friends")
+        app.openTab("Activity")
         app.waitForStillness()
         capture(app, "49f-activity-pictures")
     }
@@ -184,7 +184,7 @@ extension ScreenTourUITests {
     func testReactions() {
         let app = launch(UILaunch.Scenario.watching, [UITestArgument.friends])
         app.waitForHome()
-        app.openTab("Friends")
+        app.openTab("Activity")
         XCTAssertTrue(app.buttons["Fire, 1 reaction"].appears())
         capture(app, "48a-activity-reactions")
         let row = app.element(containing: "Grace Hopper rated Slow Horses")
@@ -213,7 +213,7 @@ extension ScreenTourUITests {
     func testFindingPeople() {
         let app = launch(UILaunch.Scenario.watching, [UITestArgument.requests, UITestArgument.pictures])
         app.waitForHome()
-        app.openTab("Friends")
+        app.openTab("Activity")
         XCTAssertTrue(app.buttons[AccessibilityID.Members.requests].appears())
         capture(app, "50a-activity-requests")
         app.buttons[AccessibilityID.Members.requests].tapWhenReady()
@@ -223,7 +223,7 @@ extension ScreenTourUITests {
         XCTAssertTrue(app.buttons[AccessibilityID.Members.follow("katherine")].appears())
         capture(app, "50d-request-accepted")
         app.goBack()
-        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
+        app.openAddFriends()
         XCTAssertTrue(app.buttons[AccessibilityID.Members.invite].appears())
         capture(app, "50e-find-people")
         app.buttons[AccessibilityID.Members.invite].tap()

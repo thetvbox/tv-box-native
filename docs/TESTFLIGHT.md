@@ -10,8 +10,7 @@ On the build's page, under **Test Details**, paste this into **What to Test**:
 TV Box 1.6 makes friends, ratings, and your own profile clearer.
 
 Please try:
-- The Friends tab, which was Activity, and its Add Friends button. The same button is on Profile.
-- Typing a friend's name in Search, then Looking for a Friend? under what it finds.
+- Add Friends, at the top of Profile: search for someone, or invite them with your link or code.
 - Profile › Ratings: tap Rate beside a show you've finished, choose stars, and press Rate.
 - Settings › your name at the top: change your photo, name, or username.
 - Settings › Passkeys: see the ones you have, add one, or remove one.

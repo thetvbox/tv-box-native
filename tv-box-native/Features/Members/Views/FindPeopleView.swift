@@ -45,12 +45,9 @@ struct FindPeopleView: View {
         List {
             FollowRequestsLink(requests: directory.requests)
             Section {
-                InviteButton(user: user) {
-                    SettingsLabel("Invite Friends", symbol: PeopleViewConstants.Symbol.invite, tint: .blue)
-                }
-            } footer: {
-                Text("Search for someone by name or username, or invite them with your link or code.")
-                    .foregroundStyle(Palette.secondaryText)
+                InviteButton(user: user) { InviteRow() }
+            } header: {
+                SectionTitle("Not on TV Box Yet?")
             }
             if !directory.toFollowBack.isEmpty {
                 Section {
@@ -71,8 +68,25 @@ struct FindPeopleView: View {
     }
 }
 
-/// What searching for people found, or why it found no one, shared by Add Friends and the Search tab.
-struct PeopleFound<Rows: View>: View {
+/// Invite Friends with what it offers, so nobody has to open it to know.
+private struct InviteRow: View {
+    var body: some View {
+        HStack(spacing: Metrics.spacingSmall) {
+            IconTile(symbol: PeopleViewConstants.Symbol.invite, tint: .blue)
+            VStack(alignment: .leading, spacing: Metrics.spacingTiny) {
+                Text("Invite Friends")
+                    .textRole(.rowTitle)
+                    .foregroundStyle(Color.primary)
+                Text("Send your link, or show your code.")
+                    .textRole(.rowDetail)
+            }
+            .multilineTextAlignment(.leading)
+        }
+    }
+}
+
+/// What searching for people found, or why it found no one.
+private struct PeopleFound<Rows: View>: View {
     let user: AppUser
     let finder: FindPeopleModel
     let query: String

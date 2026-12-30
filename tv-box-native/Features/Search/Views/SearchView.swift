@@ -3,7 +3,6 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSearch
-import TVBoxSocial
 
 /// The Search tab: services' charts, trending, services, and genres to browse, TMDB's matches as the member types, and filters.
 struct SearchView: View {
@@ -12,7 +11,6 @@ struct SearchView: View {
     let routes: AppRoutes
     @State private var model: SearchModel
     @State private var picks: PicksModel
-    @State private var finder: FindPeopleModel
     @State private var attempt = 0
     @State private var showingCamera = false
     @State private var stack: PeopleStack
@@ -20,7 +18,6 @@ struct SearchView: View {
     @State private var scroll = ScrollPosition(edge: .top)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.imagePipeline) private var artwork
-    @Environment(\.visit) private var visit
     @Namespace private var zoom
 
     init(user: AppUser, data: DataServices, routes: AppRoutes) {
@@ -31,7 +28,6 @@ struct SearchView: View {
         _model = State(initialValue: SearchModel(services: data.search, recents: recents, interpreter: data.interpreter))
         let library = data.members.library(for: user.id)
         _picks = State(initialValue: PicksModel(services: data.search, library: library, defaults: data.preferences))
-        _finder = State(initialValue: data.members.peopleFinder())
         _stack = State(initialValue: PeopleStack(routes: routes, path: \.searchPath))
     }
 
@@ -99,7 +95,9 @@ struct SearchView: View {
             guard let sources = model.pickSources else { return }
             await picks.load(from: sources)
         }
-        .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) { await search() }
+        .task(id: SearchKey(query: routes.searchQuery, attempt: attempt)) {
+            await model.search(routes.searchQuery)
+        }
         .task(id: browseKey) {
             guard routes.searchQuery.isEmpty else { return }
             await model.browse(filters)
@@ -116,11 +114,7 @@ struct SearchView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if isFindingPeople, let visit {
-            VisitorPeople(gate: visit.gate)
-        } else if isFindingPeople {
-            SearchMembers(user: user, directory: data.members.directory(for: user.id), finder: finder, query: routes.searchQuery)
-        } else if model.isSearching {
+        if model.isSearching {
             SearchResults(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
         } else if filters.isEmpty {
             let members = data.members.trending(for: user.id)
@@ -131,20 +125,6 @@ struct SearchView: View {
             }
         } else {
             SearchBrowsing(model: model, routes: routes, library: library, zoom: zoom) { attempt += 1 }
-        }
-    }
-
-    /// An @ before what's typed looks for members rather than shows, as it does everywhere else people write names.
-    private var isFindingPeople: Bool {
-        routes.searchQuery.trimmed.hasPrefix(SearchViewConstants.memberPrefix)
-    }
-
-    private func search() async {
-        if isFindingPeople {
-            await model.search("")
-            await finder.search(routes.searchQuery)
-        } else {
-            await model.search(routes.searchQuery)
         }
     }
 }

@@ -5,9 +5,6 @@ import TVBoxDesignSystem
 enum SearchViewConstants {
     static let trendingSection = "trending"
     static let popularSection = "popular"
-    static let memberPrefix = "@"
-    /// The most words that could still be someone's name rather than a description of a show.
-    static let friendNameWords = 3
     static let picksSection = "picks"
     static let gridSection = "grid"
     static let titlesSection = "titles"

@@ -9,8 +9,7 @@ final class DetailFailureUITests: XCTestCase {
     func testAMembersProfileAndTheirDiaryRetryAfterAFailedLoad() {
         let app = UILaunch.failing(Fault.adasProfile, Fault.showDiary, times: 2)
         app.waitForHome()
-        app.openTab("Friends")
-        app.buttons[AccessibilityID.Activity.findPeople].tapWhenReady()
+        app.openAddFriends()
 
         app.buttons[AccessibilityID.Members.row("ada")].tapWhenReady()
         app.retry(AccessibilityID.MemberProfile.retry)

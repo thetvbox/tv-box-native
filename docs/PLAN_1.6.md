@@ -14,7 +14,7 @@ Delete this file when 1.6 ships, after moving its decisions into [`IMPLEMENTATIO
 - [x] A country the streaming guide doesn't cover is asked about once a month, not at every visit
 - [x] The email sign-in sheet keeps its height as the code page slides in
 - [x] Rating a finished show from Profile takes a page of its own and a Rate button
-- [x] Activity is Friends, Find People is Add Friends, and Search says what it searches
+- [x] Add Friends is on Profile alone, and Search is only for shows and actors
 - [x] Settings lists passkeys, and has one Edit Profile, with a username that can change
 
 ## Turned on, December 29, 2026

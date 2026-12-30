@@ -65,7 +65,7 @@ final class PictureUITests: XCTestCase {
         app.buttons[AccessibilityID.EditProfile.cancel].tap()
         app.navigationBars["Settings"].buttons["Close"].tapWhenReady()
         // Friends' own pictures stand in for their initials wherever they appear.
-        app.openTab("Friends")
+        app.openTab("Activity")
         XCTAssertTrue(app.element(containing: "Grace Hopper rated Slow Horses").appears(timeout: UITimeout.element))
     }
 

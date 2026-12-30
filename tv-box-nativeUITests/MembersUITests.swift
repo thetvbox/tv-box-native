@@ -59,49 +59,13 @@ final class MembersUITests: XCTestCase {
     }
 
     @MainActor
-    func testAddFriendsHasOneInvitePageAndOpensFromFriendsAndFromYourProfile() {
+    func testAddFriendsInvitesSomeoneWithACodeOrALink() {
         let app = UILaunch.findPeople()
-        checkInvitation(in: app)
-
-        app.openTab("Profile")
-        app.buttons[AccessibilityID.Profile.addFriends].tapWhenReady()
         XCTAssertTrue(app.navigationBars["Add Friends"].appears(timeout: UITimeout.navigation))
-        checkInvitation(in: app)
-    }
-
-    @MainActor
-    private func checkInvitation(in app: XCUIApplication) {
         app.buttons[AccessibilityID.Members.invite].firstMatch.tapWhenReady()
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).appears(timeout: UITimeout.element))
         XCTAssertTrue(app.buttons[AccessibilityID.Members.shareLink].exists)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.anyElement(AccessibilityID.Members.code).disappears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testAnAtNameInTheSearchTabFindsPeopleToo() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
-        app.openTab("Search")
-        let field = app.searchFields.firstMatch
-        field.tapWhenReady()
-        field.typeText("@linus")
-
-        app.buttons[AccessibilityID.Members.row("linus")].tapWhenReady()
-
-        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
-    }
-
-    @MainActor
-    func testAFriendsNameTypedAmongShowsIsOneTapFromFindingThem() {
-        let app = UILaunch.app(scenario: UILaunch.Scenario.watching)
-        app.waitForHome()
-        app.openSearch()
-        app.searchField().tapAndType("linus\n")
-        let find = app.buttons[AccessibilityID.Search.findFriend]
-        app.scroll(to: find)
-        find.tap()
-        app.buttons[AccessibilityID.Members.row("linus")].tapWhenReady()
-        XCTAssertTrue(app.anyElement(AccessibilityID.MemberProfile.locked).appears(timeout: UITimeout.element))
     }
 }

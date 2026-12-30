@@ -5,7 +5,7 @@ import TVBoxData
 import TVBoxDesignSystem
 import TVBoxSocial
 
-/// The Friends tab: what the people you follow are watching now, then what each did, day by day.
+/// The Activity tab: what the people you follow are watching now, then what each did, day by day.
 struct ActivityView: View {
     let user: AppUser
     let model: ActivityModel
@@ -29,7 +29,7 @@ struct ActivityView: View {
         NavigationStack(path: $routes.activityPath) {
             following
                 .background(Palette.groupedBackground)
-                .navigationTitle("Friends")
+                .navigationTitle("Activity")
                 .titleBesideButtons()
                 .toolbar { toolbar }
                 .peopleDestinations(user: user, data: data, zoom: zoom)
@@ -59,7 +59,7 @@ struct ActivityView: View {
 
     private var following: some View {
         let failure = LoadFailureView(
-            title: "Couldn't Load Your Friends", message: model.loadError, retryID: AccessibilityID.Activity.retry
+            title: "Couldn't Load Activity", message: model.loadError, retryID: AccessibilityID.Activity.retry
         ) {
             await model.load()
         }
@@ -69,7 +69,7 @@ struct ActivityView: View {
 
     @ViewBuilder private var loaded: some View {
         if model.isEmpty {
-            ActivityEmptyState(user: user, model: model, requests: directory.requests)
+            ActivityEmptyState(model: model, requests: directory.requests)
         } else {
             feed
         }
@@ -163,20 +163,12 @@ struct ActivityView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            NavigationLink(value: PeopleRoute.findPeople) {
-                Label("Add Friends", systemImage: PeopleViewConstants.Symbol.find)
-            }
-            .accessibilityIdentifier(AccessibilityID.Activity.findPeople)
-        }
-        AdaptiveToolbarSpacer()
         ToolbarItem(placement: .topBarTrailing) { bell }
     }
 }
 
-/// Why the feed is empty and what to do: add friends, or invite them.
+/// Why the feed is empty, and the way to fill it: Add Friends, which is on Profile the rest of the time.
 private struct ActivityEmptyState: View {
-    let user: AppUser
     let model: ActivityModel
     let requests: [Member]
 
@@ -198,8 +190,6 @@ private struct ActivityEmptyState: View {
             }
             .prominentActionStyle()
             .accessibilityIdentifier(AccessibilityID.Activity.findFirstPeople)
-            InviteButton(user: user) { Text("Invite Friends") }
-                .secondaryActionStyle()
         }
         .safeAreaInset(edge: .top) {
             FollowRequestsLink(requests: requests, isCard: true)
@@ -236,7 +226,7 @@ private struct ActivityPlaceholder: View {
         .redacted(reason: .placeholder)
         .disabled(true)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Loading what your friends watched"))
+        .accessibilityLabel(Text("Loading activity"))
     }
 }
 

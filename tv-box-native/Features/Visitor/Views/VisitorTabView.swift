@@ -3,7 +3,7 @@ import TVBoxCore
 import TVBoxData
 import TVBoxDesignSystem
 
-/// The app before there's an account: shows to browse, search, and open like a member, and what Friends and Profile are for.
+/// The app before there's an account: shows to browse, search, and open like a member, and what Activity and Profile are for.
 struct VisitorTabView: View {
     let environment: AppEnvironment
 
@@ -13,9 +13,9 @@ struct VisitorTabView: View {
             Tab("Home", systemImage: ShellViewConstants.Symbol.home, value: AppTab.home) {
                 VisitorHomeView(data: environment.visitor, routes: routes, gate: environment.gate)
             }
-            Tab("Friends", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
+            Tab("Activity", systemImage: ShellViewConstants.Symbol.activity, value: AppTab.activity) {
                 VisitorPage(
-                    title: "Friends", heading: "See What Friends Watch", systemImage: ActivityViewConstants.Symbol.empty,
+                    title: "Activity", heading: "See What Friends Watch", systemImage: ActivityViewConstants.Symbol.empty,
                     description: Text("Sign in to follow people you know. What they watch, finish, and rate shows up here."),
                     gate: environment.gate
                 )

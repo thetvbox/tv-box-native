@@ -45,14 +45,14 @@ What to enter on App Store Connect (appstoreconnect.apple.com › Apps › TV Bo
 **What's New in This Version:**
 
 ```
-• Activity is now Friends, with one button to add or invite someone.
+• Add and invite friends from one button on your profile.
 • Rate finished shows on a page of their own, with no accidental ratings.
 • Edit your photo, name, and username in one place.
 • See your passkeys and remove the ones you don't need.
 • Your shows and friends load faster.
 ```
 
-**App Review Information:** paste the Notes below again. They name the Friends tab and Add Friends, which were Activity and Find People.
+**App Review Information:** paste the Notes below again. They say where Add Friends is, which was Find People on Activity.
 
 **Asking Apple to feature it** (App Store Connect › Apps › Featuring › Nominations): at least two weeks before the release, and up to three months for the most reach. Type: **App Enhancements**. Name: `TV Box 1.6`. The owner is saving it for 1.6, so it can go in months ahead. This is what was written for 1.5; bring it up to date with what 1.6 adds:
 
@@ -167,7 +167,7 @@ Members see each other's shows only after a follow request is accepted, unless a
 
 Safeguards for user-generated content (Guideline 1.2):
 - The Terms of Use (https://thetvbox.github.io/terms) have zero tolerance for objectionable content and abusive members. They're agreed to on the sign-in screen and are always in Settings › Terms of Use.
-- To report or block a member: open the Friends tab, tap the Add Friends button, search for [your username], open the profile, and tap the More (•••) button at the top right. It offers Report @name… and Block @name….
+- To report or block a member: open the Profile tab, tap the Add Friends button at the top right, search for [your username], open the profile, and tap the More (•••) button at the top right. It offers Report @name… and Block @name….
 - Blocking hides that member's activity, profile, and lists from you right away. Blocked members are listed in Settings › Who Sees What You Watch › Blocked Members.
 - Usernames and list names with slurs or explicit words are refused.
 - Every report alerts the developer's iPhone and is reviewed within 24 hours; content that breaks the Terms is removed and the member is removed from TV Box.

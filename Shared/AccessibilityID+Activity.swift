@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Friends tab's identifiers, kept apart so the shared list stays short.
+/// The Activity tab's identifiers, kept apart so the shared list stays short.
 extension AccessibilityID {
     enum Activity {
         static let screen = "activity.screen"
@@ -8,7 +8,6 @@ extension AccessibilityID {
         static let seeAllWatching = "activity.see-all-watching"
         static let kind = "activity.kind"
         static let showMore = "activity.show-more"
-        static let findPeople = "activity.find-people"
         /// The same from an empty feed.
         static let findFirstPeople = "activity.find-first-people"
         static let retry = "activity.retry"
